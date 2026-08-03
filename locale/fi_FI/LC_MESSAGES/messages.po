@@ -7713,8 +7713,8 @@ msgid "Invalid value for the weight field of the SRV record. Must be 0-65535."
 msgstr "Virheellinen SRV-painoarvo. 0-65535."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:336
-msgid "Invalid value for the port field of the SRV record. Must be 1-65535."
-msgstr "Virheellinen SRV-tietueen porttiarvo. On oltava 1-65535."
+msgid "Invalid value for the port field of the SRV record. Must be 0-65535."
+msgstr "Virheellinen arvo SRV-tietueen porttikentässä. On oltava 0-65535."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:345
 #, php-format

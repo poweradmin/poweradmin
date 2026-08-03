@@ -8537,8 +8537,9 @@ msgid "Invalid value for the weight field of the SRV record. Must be 0-65535."
 msgstr "SRV 레코드의 weight 필드 값이 잘못되었습니다. 0-65535여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:336
-msgid "Invalid value for the port field of the SRV record. Must be 1-65535."
-msgstr "댕글링 포인터입니다."
+msgid "Invalid value for the port field of the SRV record. Must be 0-65535."
+msgstr ""
+"SRV 레코드의 포트 필드 값이 유효하지 않습니다. 0-65535 사이여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:345
 #, php-format

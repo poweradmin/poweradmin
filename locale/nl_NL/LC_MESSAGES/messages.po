@@ -8785,9 +8785,9 @@ msgstr ""
 "Ongeldige waarde voor het gewichtsveld van het SRV record. Moet 0-65535 zijn."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:336
-msgid "Invalid value for the port field of the SRV record. Must be 1-65535."
+msgid "Invalid value for the port field of the SRV record. Must be 0-65535."
 msgstr ""
-"Ongeldige waarde voor het poortveld van het SRV record. Moet 1-65535 zijn."
+"Ongeldige waarde voor het poortveld van de SRV-record. Moet 0-65535 zijn."
 
 #: lib/Domain/Service/DnsValidation/SRVRecordValidator.php:345
 #, php-format
