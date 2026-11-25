@@ -38,6 +38,7 @@ use Poweradmin\Application\Service\AuditService;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Domain\Enum\DnssecKeyType;
+use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Zone;
@@ -114,6 +115,17 @@ class ZoneDnssecKeysController extends PublicApiController
 
         $response->send();
         exit;
+    }
+
+    // Adding or removing a key changes an existing zone, so it needs update
+    // rights rather than only create or delete.
+    protected function requiredApiKeyOperations(): array
+    {
+        return match (strtoupper($this->request->getMethod())) {
+            'GET', 'HEAD' => [ApiKeyScope::OP_VIEW],
+            'DELETE' => [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE],
+            default => [ApiKeyScope::OP_UPDATE],
+        };
     }
 
     #[OA\Get(

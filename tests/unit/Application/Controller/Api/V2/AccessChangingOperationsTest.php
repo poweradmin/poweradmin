@@ -26,12 +26,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Controller\Api\V2\GroupZonesController;
+use Poweradmin\Application\Controller\Api\V2\ZoneDnssecKeysController;
 use Poweradmin\Application\Controller\Api\V2\ZoneOwnersController;
 use Poweradmin\Domain\Model\ApiKeyScope;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Changing who may edit a zone is an update: a key limited to
+ * Changing who may edit a zone, or its DNSSEC keys, is an update: a key limited to
  * create or delete must not reach these writes through the verb alone.
  */
 class AccessChangingOperationsTest extends TestCase
@@ -46,6 +47,10 @@ class AccessChangingOperationsTest extends TestCase
             'group zones assign' => [GroupZonesController::class, 'POST', [ApiKeyScope::OP_UPDATE]],
             'group zones unassign' => [GroupZonesController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
             'group zones list' => [GroupZonesController::class, 'GET', [ApiKeyScope::OP_VIEW]],
+            'dnssec key add' => [ZoneDnssecKeysController::class, 'POST', [ApiKeyScope::OP_UPDATE]],
+            'dnssec key change' => [ZoneDnssecKeysController::class, 'PATCH', [ApiKeyScope::OP_UPDATE]],
+            'dnssec key remove' => [ZoneDnssecKeysController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
+            'dnssec key list' => [ZoneDnssecKeysController::class, 'GET', [ApiKeyScope::OP_VIEW]],
         ];
     }
 
@@ -64,10 +69,10 @@ class AccessChangingOperationsTest extends TestCase
         $createOnly = new ApiKeyScope(null, [ApiKeyScope::OP_CREATE], false);
         $deleteOnly = new ApiKeyScope(null, [ApiKeyScope::OP_DELETE], false);
 
-        foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST']] as [$class, $method]) {
+        foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST'], [ZoneDnssecKeysController::class, 'POST']] as [$class, $method]) {
             $this->assertFalse($this->allows($createOnly, $this->operationsFor($class, $method)), $class);
         }
-        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE']] as [$class, $method]) {
+        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE'], [ZoneDnssecKeysController::class, 'DELETE']] as [$class, $method]) {
             $this->assertFalse($this->allows($deleteOnly, $this->operationsFor($class, $method)), $class);
         }
     }
