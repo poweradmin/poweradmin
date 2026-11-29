@@ -40,6 +40,12 @@ class ListGroupsController extends BaseController
 
     public function run(): void
     {
+        // A session still waiting for its second factor has no user id yet
+        if (!$this->getUserContextService()->isAuthenticated()) {
+            $this->redirect('/login');
+            return;
+        }
+
         if (!$this->config->get('permissions', 'show_group_access_templates', true)) {
             $this->showError(_('Group management is not enabled.'));
             return;
