@@ -427,15 +427,50 @@ code {
     color: #e685b5;
 }
 
-.card a {
-    color: var(--text-secondary);
-    background: var(--bg-dark-striped-odd);
-    border-color: var(--border-dark);
+/* Plain links inside cards; :where keeps specificity low so component link rules still win */
+.card a:where(:not(.btn, .badge, .card, .dropdown-item, .page-link, .nav-link, .list-group-item, .alert-link)) {
+    color: #6ea8fe;
 }
 
-.card a:hover, .card a:focus {
+.card a:where(:not(.btn, .badge, .card, .dropdown-item, .page-link, .nav-link, .list-group-item, .alert-link)):hover {
+    color: #9ec5fe;
+}
+
+/* Dividers and headings inside list-group info cards */
+.list-group-item, .list-group-item.border-bottom {
+    border-color: var(--border-dark) !important;
+}
+
+.list-group-item h1, .list-group-item h2, .list-group-item h3,
+.list-group-item h4, .list-group-item h5, .list-group-item h6 {
     color: var(--text-light);
-    background-color: var(--bg-dark-hover);
+}
+
+/* Checkboxes, radios and switches; #6c757d on #212529 is 3.2:1 */
+.form-check-input {
+    background-color: var(--bg-dark-accent);
+    border-color: #6c757d;
+}
+
+.form-check-input:checked {
+    background-color: var(--primary-blue);
+    border-color: var(--primary-blue);
+}
+
+.form-check-input:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Bootstrap's unchecked switch knob is rgba(0,0,0,.25), invisible on dark */
+.form-switch .form-check-input:not(:checked):not(:focus) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23adb5bd'/%3e%3c/svg%3e");
+}
+
+/* bg-dark is !important in Bootstrap, so this must be too */
+.badge.bg-dark {
+    background-color: #495057 !important;
+    color: var(--text-light);
 }
 
 /* index.html declares this hover inline, which darkens the tile in dark mode */
