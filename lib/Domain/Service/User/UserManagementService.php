@@ -688,10 +688,12 @@ class UserManagementService
                 // Giving away a zone is a meta edit; a user manager without that right must not gain zones this way.
                 if ($actingUserId !== null && $this->permissions->getZoneMetaEditPermissionLevel($actingUserId) !== 'all') {
                     foreach ($userZones as $zone) {
-                        if (!$this->permissions->canEditZoneMeta($actingUserId, (int)$zone['domain_id'])) {
+                        // API-mode rows can have no domain_id; the row id then identifies the zone
+                        $zoneId = (int)($zone['domain_id'] ?? 0) ?: (int)($zone['id'] ?? 0);
+                        if (!$this->permissions->canEditZoneMeta($actingUserId, $zoneId)) {
                             return [
                                 'success' => false,
-                                'message' => 'You do not have permission to reassign zone ' . (int)$zone['domain_id'],
+                                'message' => 'You do not have permission to reassign zone ' . $zoneId,
                                 'refusal' => Refusal::FORBIDDEN,
                                 'code' => self::ERR_ZONE_META_FORBIDDEN,
                             ];
