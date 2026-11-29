@@ -50,6 +50,12 @@ class UserAgreementController extends BaseController
 
     public function run(): void
     {
+        // A session still waiting for its second factor has no user id yet
+        if (!$this->userContextService->isAuthenticated()) {
+            $this->redirect('/login');
+            return;
+        }
+
         if (!$this->agreementService->isEnabled()) {
             $this->redirect('/');
         }
