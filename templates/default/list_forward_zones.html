@@ -96,7 +96,7 @@
                         </th>
                         {% endif %}
                         {% if is_group_owner_allowed %}
-                        <th>
+                        <th style="min-width: 10rem; max-width: 16rem">
                             {% if is_group_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/forward?zone_sort_by=group&zone_sort_by_direction={{ zone_sort_by == 'group' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}Group{% endtrans %}
@@ -178,12 +178,12 @@
                         </td>
                         {% endif %}
                         {% if is_group_owner_allowed %}
-                        <td>
+                        <td style="max-width: 16rem">
                             {% set group_count = zone['groups'] is defined ? zone['groups']|length : 0 %}
                             {% if group_count > 0 %}
                                 {% for group in zone['groups'] %}
                                     {% if loop.index0 < 2 %}
-                                    <div class="text-muted">{{ group }}</div>
+                                    <div class="text-muted text-truncate" title="{{ group|e('html_attr') }}">{{ group }}</div>
                                     {% endif %}
                                 {% endfor %}
                                 {% if group_count > 2 %}
@@ -224,11 +224,11 @@
                         <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
                         <td class="text-end text-nowrap">
-                            <div class="gap-2">
+                            <div class="d-inline-flex gap-1">
                                 {% if can_batch_ptr and zone['user_can_edit'] and zone['type'] != 'SLAVE' %}
-                                <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}">
+                                <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}" title="{% trans %}PTR{% endtrans %}" aria-label="{% trans %}PTR{% endtrans %}">
                                     <i class="bi bi-arrow-repeat text-secondary"></i>
-                                    <span class="d-none d-md-inline">{% trans %}PTR{% endtrans %}</span>
+                                    <span class="d-none d-xl-inline">{% trans %}PTR{% endtrans %}</span>
                                 </a>
                                 {% endif %}
                                 <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}">

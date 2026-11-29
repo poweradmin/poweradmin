@@ -37,12 +37,12 @@
                 <table class="table table-striped table-hover table-sm mb-0">
                     <thead class="table-light">
                     <tr>
-                        <th>{% trans %}Username{% endtrans %}</th>
-                        <th>{% trans %}Fullname{% endtrans %}</th>
-                        <th>{% trans %}Email address{% endtrans %}</th>
-                        {% if show_user_access_templates %}<th>{% trans %}Template{% endtrans %}</th>{% endif %}
-                        {% if show_group_access_templates %}<th>{% trans %}Groups{% endtrans %}</th>{% endif %}
-                        <th class="text-center">{% trans %}Auth Type{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Username{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Fullname{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Email address{% endtrans %}</th>
+                        {% if show_user_access_templates %}<th class="text-nowrap">{% trans %}Template{% endtrans %}</th>{% endif %}
+                        {% if show_group_access_templates %}<th class="text-nowrap">{% trans %}Groups{% endtrans %}</th>{% endif %}
+                        <th class="text-center text-nowrap">{% trans %}Auth Type{% endtrans %}</th>
                         {% if mfa_enabled %}
                         <th class="text-center">{% trans %}MFA{% endtrans %}</th>
                         {% endif %}
