@@ -188,6 +188,7 @@ class DnssecAddKeyController extends BaseController
             $bits = '256'; // Default to 256 bits
         }
 
+        $this->setPageTitle(_('DNSSEC'));
         $this->render('dnssec_add_key.html', [
             'zone_id' => $zone_id,
             'domain_name' => $domain_name,

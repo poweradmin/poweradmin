@@ -33,7 +33,9 @@ namespace Poweradmin\Application\Controller;
 
 use Poweradmin\Application\Http\Request;
 use Poweradmin\Application\Service\AuditService;
+use Poweradmin\Application\Service\PdnsVersionService;
 use Poweradmin\BaseController;
+use Poweradmin\Domain\Service\PdnsCapabilities;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -120,6 +122,7 @@ class DeleteSupermasterController extends BaseController
             return;
         }
 
+        $this->setPageTitle(PdnsCapabilities::fromServerInfo(PdnsVersionService::getCachedInfo(true))->supportsAutoprimariesApi() ? _('Delete autoprimary') : _('Delete supermaster'));
         $this->render('delete_supermaster.html', [
             'master_ip' => $master_ip,
             'info' => $info

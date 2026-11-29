@@ -33,7 +33,9 @@ namespace Poweradmin\Application\Controller;
 
 use Poweradmin\Application\Http\Request;
 use Poweradmin\Application\Service\AuditService;
+use Poweradmin\Application\Service\PdnsVersionService;
 use Poweradmin\BaseController;
+use Poweradmin\Domain\Service\PdnsCapabilities;
 use Poweradmin\Domain\Service\SessionKeys;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -135,6 +137,7 @@ class EditSupermasterController extends BaseController
             $account = $info['account'];
         }
 
+        $this->setPageTitle(PdnsCapabilities::fromServerInfo(PdnsVersionService::getCachedInfo(true))->supportsAutoprimariesApi() ? _('Edit autoprimary') : _('Edit supermaster'));
         $this->render('edit_supermaster.html', [
             'users' => $this->createUserRepository()->getUsersWithZoneCounts(),
             'master_ip' => htmlspecialchars($new_master_ip),

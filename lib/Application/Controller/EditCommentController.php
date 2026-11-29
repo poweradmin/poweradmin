@@ -126,6 +126,7 @@ class EditCommentController extends BaseController
 
         $idn_zone_name = DnsIdnService::toIdnAlias($zone_name);
 
+        $this->setPageTitle($perm_edit_comment ? _('Comment') : _('Edit comment'));
         $this->render('edit_comment.html', [
             'zone_id' => $zone_id,
             'comment' => RecordManager::getZoneComment($this->db, (int)$zone_id),

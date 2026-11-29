@@ -185,6 +185,7 @@ class EditRecordController extends BaseController
         $zone_is_read_only = ZoneType::isReadOnly($zone_type);
         $user_can_edit_zone = ZoneAccessPolicy::canEditZone($perm_edit, (bool)$user_is_zone_owner);
 
+        $this->setPageTitle(_('Edit record'));
         $this->render('edit_record.html', [
             'record_id' => $record_id,
             'record' => $record,

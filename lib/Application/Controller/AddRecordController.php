@@ -330,6 +330,7 @@ class AddRecordController extends BaseController
                 || ($canEditSubzoneNs && strtoupper($type) === 'NS')
         ));
 
+        $this->setPageTitle(_('Add record'));
         $this->render('add_record.html', [
             'types' => $offeredTypes,
             'deprecated_types' => RecordType::DEPRECATED_TYPES,
