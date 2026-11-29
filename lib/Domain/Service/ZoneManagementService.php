@@ -25,6 +25,7 @@ namespace Poweradmin\Domain\Service;
 use Exception;
 use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Domain\Model\ZoneTemplate;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -132,6 +133,15 @@ class ZoneManagementService
                 'message' => 'Invalid zone type. Must be one of: ' . implode(', ', $validTypes),
                 'status' => 400
             ];
+        }
+
+        // Front-signing a replicated zone breaks the chain of trust with the primary
+        if ($enableDnssec && ZoneType::isReadOnly($type)) {
+            $this->logger->warning(
+                '[ZoneManagementService] Refusing DNSSEC for Secondary zone {domain}: managed at the primary server',
+                ['domain' => $domain]
+            );
+            return ['success' => false, 'message' => 'DNSSEC for Secondary and Consumer zones is managed at the primary server', 'status' => 400];
         }
 
         // For SLAVE zones, ensure master IP is provided

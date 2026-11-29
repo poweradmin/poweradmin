@@ -39,6 +39,7 @@ use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\UserManager;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Model\ZoneTemplate;
 use Poweradmin\Domain\Service\DnsIdnService;
 use Poweradmin\Domain\Service\DnsRecord;
@@ -143,6 +144,7 @@ class DnssecController extends BaseController
             'domain_name' => $domain_name,
             'idn_zone_name' => $idn_zone_name,
             'domain_type' => $dnsRecord->getDomainType($zone_id),
+            'is_read_only_zone' => ZoneType::isReadOnly($dnsRecord->getDomainType($zone_id)),
             'keys' => $dnssecProvider->getKeys($domain_name),
             'pdnssec_use' => $this->config->get('dnssec', 'enabled', false),
             'record_count' => $dnsRecord->countZoneRecords($zone_id),

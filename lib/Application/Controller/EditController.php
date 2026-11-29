@@ -337,8 +337,10 @@ class EditController extends BaseController
 
             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->getConfig());
 
-            // Check if DNSSEC is enabled on the server
-            if (!$this->isDnssecSwitchedOn() || !$dnssecProvider->isDnssecEnabled()) {
+            if (ZoneType::isReadOnly($this->zoneRepository->getDomainType($zone_id))) {
+                // Front-signing a replicated zone breaks the chain of trust with the primary
+                $this->setMessage('edit', 'error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
+            } elseif (!$this->isDnssecSwitchedOn() || !$dnssecProvider->isDnssecEnabled()) {
                 $this->setMessage('edit', 'error', _('DNSSEC is not enabled on the server.'));
             } elseif ($dnssecProvider->isZoneSecured($zone_name, $this->getConfig())) {
                 // Check if zone is already secured
@@ -499,6 +501,7 @@ class EditController extends BaseController
             'sort_direction' => $sort_direction,
             'pagination' => $this->createAndPresentPagination($total_filtered_count, $iface_rowamount, $zone_id, $paginationService),
             'pdnssec_use' => $isDnsSecEnabled,
+            'is_read_only_zone' => ZoneType::isReadOnly($domain_type),
             'is_secured' => $zone_name !== null && $dnssecProvider->isZoneSecured($zone_name, $this->getConfig()),
             'session_userid' => $this->userContextService->getLoggedInUserId(),
             'dns_ttl' => $defaultTtl,

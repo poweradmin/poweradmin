@@ -28,6 +28,7 @@ use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\BaseController;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Model\UserManager;
 use Poweradmin\Domain\Service\DnsRecord;
 use Poweradmin\Domain\Service\Validator;
@@ -70,6 +71,11 @@ class DnssecKeyImportController extends BaseController
 
         if ($permEdit !== 'all' && !($permEdit === 'own' && $userIsZoneOwner)) {
             $this->showError(_('You do not have permission to manage DNSSEC for this zone.'));
+            return;
+        }
+
+        if (ZoneType::isReadOnly($dnsRecord->getDomainType($zoneIdInt))) {
+            $this->showError(_('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
             return;
         }
 

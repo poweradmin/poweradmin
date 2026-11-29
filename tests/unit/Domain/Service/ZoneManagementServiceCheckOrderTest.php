@@ -86,4 +86,14 @@ class ZoneManagementServiceCheckOrderTest extends SqliteIntegrationTestCase
         $this->assertSame(409, $result['status']);
         $this->assertSame('Domain already exists', $result['message']);
     }
+
+    #[RunInSeparateProcess]
+    public function testSecondaryZoneCreationRefusesEnableDnssec(): void
+    {
+        $result = $this->service()->createZone('new.example', 'SLAVE', self::OTHER_USER, '192.0.2.1', 'none', true, [], self::OTHER_USER);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(400, $result['status']);
+        $this->assertSame('DNSSEC for Secondary and Consumer zones is managed at the primary server', $result['message']);
+    }
 }

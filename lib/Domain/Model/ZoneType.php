@@ -45,4 +45,16 @@ class ZoneType
             self::NATIVE,
         ];
     }
+
+    /**
+     * Whether DNSSEC signing and key changes are refused for this zone type.
+     *
+     * Secondary and Consumer zones are replicated, so their DNSSEC is managed
+     * at the primary server. Unsigning and key deletion stay allowed so
+     * existing front-signed secondaries can be cleaned up.
+     */
+    public static function isReadOnly(string $type): bool
+    {
+        return in_array(strtoupper(trim($type)), [self::SLAVE, 'CONSUMER'], true);
+    }
 }
