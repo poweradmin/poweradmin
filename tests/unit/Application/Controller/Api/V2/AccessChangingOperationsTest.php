@@ -26,6 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Controller\Api\V2\GroupZonesController;
+use Poweradmin\Application\Controller\Api\V2\ZoneMetadataController;
 use Poweradmin\Application\Controller\Api\V2\ZoneOwnersController;
 use Poweradmin\Application\Controller\Api\V2\ZonesChangeRequestsController;
 use Poweradmin\Domain\Model\ApiKeyScope;
@@ -48,6 +49,9 @@ class AccessChangingOperationsTest extends TestCase
             'group zones unassign' => [GroupZonesController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
             'group zones list' => [GroupZonesController::class, 'GET', [ApiKeyScope::OP_VIEW]],
             'change request filing' => [ZonesChangeRequestsController::class, 'POST', [ApiKeyScope::OP_UPDATE]],
+            'metadata replace' => [ZoneMetadataController::class, 'PUT', [ApiKeyScope::OP_UPDATE]],
+            'metadata remove' => [ZoneMetadataController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
+            'metadata read' => [ZoneMetadataController::class, 'GET', [ApiKeyScope::OP_VIEW]],
         ];
     }
 
@@ -69,7 +73,7 @@ class AccessChangingOperationsTest extends TestCase
         foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST'], [ZonesChangeRequestsController::class, 'POST']] as [$class, $method]) {
             $this->assertFalse($this->allows($createOnly, $this->operationsFor($class, $method)), $class);
         }
-        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE']] as [$class, $method]) {
+        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE'], [ZoneMetadataController::class, 'DELETE']] as [$class, $method]) {
             $this->assertFalse($this->allows($deleteOnly, $this->operationsFor($class, $method)), $class);
         }
     }
