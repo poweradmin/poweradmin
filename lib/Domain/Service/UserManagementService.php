@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -36,13 +36,16 @@ class UserManagementService
 {
     private UserRepository $userRepository;
     private PermissionService $permissionService;
+    private ?ApiPermissionService $apiPermissionService;
 
     public function __construct(
         UserRepository $userRepository,
-        PermissionService $permissionService
+        PermissionService $permissionService,
+        ?ApiPermissionService $apiPermissionService = null
     ) {
         $this->userRepository = $userRepository;
         $this->permissionService = $permissionService;
+        $this->apiPermissionService = $apiPermissionService;
     }
 
     /**
@@ -431,9 +434,10 @@ class UserManagementService
      *
      * @param int $userId User ID to delete
      * @param int|null $transferToUserId User ID to transfer zones to (required if user has zones)
+     * @param int|null $actingUserId When given, the transfer needs meta-edit rights on every zone, as the web form requires
      * @return array Result with success status and message
      */
-    public function deleteUser(int $userId, ?int $transferToUserId = null): array
+    public function deleteUser(int $userId, ?int $transferToUserId = null, ?int $actingUserId = null): array
     {
         // Check if user exists
         if (!$this->userExists($userId)) {
@@ -474,6 +478,31 @@ class UserManagementService
                         'success' => false,
                         'message' => 'Transfer target user not found'
                     ];
+                }
+
+                if ($transferToUserId === $userId) {
+                    return [
+                        'success' => false,
+                        'message' => 'Cannot transfer zones to the user being deleted. Specify a different transfer_to_user_id.'
+                    ];
+                }
+
+                // Giving away a zone is a meta edit; a user manager without that right must not gain zones this way.
+                if ($actingUserId !== null) {
+                    $metaEditLevel = $this->permissionService->getZoneMetaEditPermissionLevel($actingUserId);
+                    foreach ($userZones as $zone) {
+                        $mayReassign = $metaEditLevel === 'all'
+                            || ($metaEditLevel === 'own'
+                                && $this->apiPermissionService !== null
+                                && $this->apiPermissionService->userOwnsZone($actingUserId, (int)$zone['domain_id']));
+                        if (!$mayReassign) {
+                            return [
+                                'success' => false,
+                                'message' => 'You do not have permission to reassign zone ' . (int)$zone['domain_id'],
+                                'status' => 403
+                            ];
+                        }
+                    }
                 }
 
                 // Transfer zones to the specified user

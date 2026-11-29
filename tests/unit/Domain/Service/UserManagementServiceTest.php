@@ -29,6 +29,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Model\Pagination;
 use Poweradmin\Domain\Repository\UserRepository;
+use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\PermissionService;
 use Poweradmin\Domain\Service\UserManagementService;
 
@@ -1051,5 +1052,80 @@ class UserManagementServiceTest extends TestCase
 
         $this->assertTrue($result['success']);
         $this->assertEquals('Permission template assigned successfully', $result['message']);
+    }
+
+    // ========== deleteUser zone hand-over tests ==========
+
+    private function deleteScenario(?ApiPermissionService $apiPermissions, string $metaLevel): UserManagementService
+    {
+        $this->userRepository->method('getUserById')->willReturn(['id' => 1]);
+        $this->userRepository->method('isUberuser')->willReturn(false);
+        $this->userRepository->method('getUserZones')->willReturn([['id' => 5, 'domain_id' => 12]]);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->willReturn($metaLevel);
+
+        return new UserManagementService($this->userRepository, $this->permissionService, $apiPermissions);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesTransferWithoutMetaEditRights(): void
+    {
+        $service = $this->deleteScenario(null, 'none');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+        $this->userRepository->expects($this->never())->method('deleteUser');
+
+        $result = $service->deleteUser(1, 2, 9);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(403, $result['status']);
+        $this->assertSame('You do not have permission to reassign zone 12', $result['message']);
+    }
+
+    #[Test]
+    public function testDeleteUserOwnLevelRefusesZoneCallerDoesNotOwn(): void
+    {
+        $api = $this->createMock(ApiPermissionService::class);
+        $api->method('userOwnsZone')->with(9, 12)->willReturn(false);
+        $service = $this->deleteScenario($api, 'own');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+
+        $result = $service->deleteUser(1, 2, 9);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(403, $result['status']);
+    }
+
+    #[Test]
+    public function testDeleteUserOwnLevelAllowsOwnedZone(): void
+    {
+        $api = $this->createMock(ApiPermissionService::class);
+        $api->method('userOwnsZone')->with(9, 12)->willReturn(true);
+        $service = $this->deleteScenario($api, 'own');
+        $this->userRepository->method('transferUserZones')->willReturn(true);
+        $this->userRepository->method('deleteUser')->willReturn(true);
+
+        $this->assertTrue($service->deleteUser(1, 2, 9)['success']);
+    }
+
+    #[Test]
+    public function testDeleteUserAllLevelAllowsTransfer(): void
+    {
+        $service = $this->deleteScenario(null, 'all');
+        $this->userRepository->method('transferUserZones')->willReturn(true);
+        $this->userRepository->method('deleteUser')->willReturn(true);
+
+        $this->assertTrue($service->deleteUser(1, 2, 9)['success']);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesTransferToTheDeletedUser(): void
+    {
+        $service = $this->deleteScenario(null, 'all');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+        $this->userRepository->expects($this->never())->method('deleteUser');
+
+        $result = $service->deleteUser(1, 1, 9);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('Cannot transfer zones to the user being deleted. Specify a different transfer_to_user_id.', $result['message']);
     }
 }
