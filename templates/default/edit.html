@@ -688,6 +688,7 @@
         <span class="badge bg-warning text-dark">{{ pending_change_requests|length }}</span>
     </div>
     <div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light">
             <tr>
@@ -716,6 +717,7 @@
             {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 {% endif %}
