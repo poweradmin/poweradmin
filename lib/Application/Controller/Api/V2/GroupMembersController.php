@@ -28,6 +28,7 @@ use InvalidArgumentException;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Http\ListSort;
 use Poweradmin\Application\Service\User\GroupMembershipService;
+use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Service\Auth\ApiPermissionService;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -58,6 +59,17 @@ class GroupMembersController extends PublicApiController
         $groupRepository = $this->services()->userGroupRepository();
         $this->membershipService = new GroupMembershipService($memberRepository, $groupRepository, $this->services()->lastSuperAdminGuard());
         $this->apiPermissionService = $this->services()->apiPermissionService();
+    }
+
+    // Adding or removing a member changes who may edit the group's zones and which permissions
+    // the user holds, so it needs update rights; removing also needs delete.
+    protected function requiredApiKeyOperations(): array
+    {
+        return match (strtoupper($this->request->getMethod())) {
+            'GET', 'HEAD' => [ApiKeyScope::OP_VIEW],
+            'DELETE' => [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE],
+            default => [ApiKeyScope::OP_UPDATE],
+        };
     }
 
     /**
