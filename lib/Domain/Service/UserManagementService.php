@@ -548,12 +548,14 @@ class UserManagementService
                     if ($actingUserId !== null) {
                         $metaEditLevel = $this->permissionService->getZoneMetaEditPermissionLevel($actingUserId);
                         foreach ($userZones as $zone) {
+                            // API-mode rows carry no domain_id; their canonical id is the row id.
+                            $zoneId = (int)($zone['domain_id'] ?? 0) ?: (int)($zone['id'] ?? 0);
                             $mayReassign = $metaEditLevel === 'all'
-                                || ($metaEditLevel === 'own' && $this->permissionService->userOwnsZone($actingUserId, (int)$zone['domain_id']));
+                                || ($metaEditLevel === 'own' && $this->permissionService->userOwnsZone($actingUserId, $zoneId));
                             if (!$mayReassign) {
                                 return [
                                     'success' => false,
-                                    'message' => 'You do not have permission to reassign zone ' . (int)$zone['domain_id'],
+                                    'message' => 'You do not have permission to reassign zone ' . $zoneId,
                                     'status' => 403
                                 ];
                             }

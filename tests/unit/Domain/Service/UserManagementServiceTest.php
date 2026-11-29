@@ -1269,6 +1269,21 @@ class UserManagementServiceTest extends TestCase
     }
 
     #[Test]
+    public function testDeleteUserChecksTheRowIdOfAnApiModeZoneWithoutDomainId(): void
+    {
+        $this->userRepository->method('getUserById')
+            ->willReturnMap([[1, ['id' => 1]], [2, ['id' => 2]]]);
+        $this->userRepository->method('isUberuser')->willReturn(false);
+        $this->userRepository->method('getUserZones')->with(1)->willReturn([['id' => 5, 'domain_id' => null]]);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('own');
+        $this->permissionService->expects($this->once())->method('userOwnsZone')->with(7, 5)->willReturn(true);
+        $this->userRepository->method('transferUserZones')->with(1, 2)->willReturn(true);
+        $this->userRepository->method('deleteUser')->with(1)->willReturn(true);
+
+        $this->assertTrue($this->service->deleteUser(1, 2, 7)['success']);
+    }
+
+    #[Test]
     public function testDeleteUserSkipsThePerZoneCheckForAnAllLevelActor(): void
     {
         $this->userRepository->method('getUserById')
