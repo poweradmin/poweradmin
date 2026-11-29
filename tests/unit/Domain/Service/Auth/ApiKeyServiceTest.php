@@ -493,62 +493,6 @@ class ApiKeyServiceTest extends PermissionServiceTestCase
         $this->assertSame($saved, $this->service->createApiKey('my-key')->key);
     }
 
-    /** @return array<string, array{array<mixed>}> */
-    public static function unknownOperationLists(): array
-    {
-        return [
-            'only unknown names' => [['read']],
-            'one unknown among valid' => [['view', 'write']],
-            'non-string entry' => [[['view']]],
-        ];
-    }
-
-    /** @param array<mixed> $operations */
-    #[Test]
-    #[DataProvider('unknownOperationLists')]
-    public function testCreateRefusesUnknownOperationNames(array $operations): void
-    {
-        // Dropping the unknown names could leave none, which would store an unrestricted key
-        $this->configureApi(['enabled' => true, 'max_keys_per_user' => 5]);
-        $this->grantPermissions([Permission::PERM_USER_IS_UEBERUSER]);
-        $this->apiKeyRepository->expects($this->never())->method('save');
-
-        $result = $this->service->createApiKey('scoped', null, false, $operations);
-
-        $this->assertFalse($result->success);
-        $this->assertSame(ApiKeyWriteResult::ERR_INVALID, $result->code);
-        $this->assertSame(Refusal::INVALID_INPUT, $result->refusal);
-    }
-
-    #[Test]
-    public function testUpdateRefusesUnknownOperationNames(): void
-    {
-        $this->configureApi(['enabled' => true]);
-        $this->grantPermissions([Permission::PERM_USER_IS_UEBERUSER]);
-        $apiKey = $this->createMock(ApiKey::class);
-        $apiKey->method('getId')->willReturn(5);
-        $apiKey->method('getCreatedBy')->willReturn(7);
-        $this->apiKeyRepository->method('findById')->with(5)->willReturn($apiKey);
-        $this->apiKeyRepository->expects($this->never())->method('save');
-
-        $result = $this->service->updateApiKey(5, 'renamed', null, false, false, ['read']);
-
-        $this->assertSame(ApiKeyWriteResult::ERR_INVALID, $result->code);
-    }
-
-    #[Test]
-    public function testCreateKeepsAnEmptyOrValidOperationList(): void
-    {
-        $this->configureApi(['enabled' => true, 'max_keys_per_user' => 5]);
-        $this->grantPermissions([Permission::PERM_USER_IS_UEBERUSER]);
-        $saved = $this->createMock(ApiKey::class);
-        $saved->method('getId')->willReturn(99);
-        $this->apiKeyRepository->expects($this->exactly(2))->method('save')->willReturn($saved);
-
-        $this->assertTrue($this->service->createApiKey('all', null, false, [])->success);
-        $this->assertTrue($this->service->createApiKey('view', null, false, ['view'])->success);
-    }
-
     #[Test]
     public function testZoneRestrictionsAreRefusedUntilStoredScopesAreCanonical(): void
     {

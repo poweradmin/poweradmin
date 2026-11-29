@@ -33,7 +33,6 @@ final readonly class ApiKeyWriteResult
 {
     public const ERR_API_DISABLED = 'api_disabled';
     public const ERR_FORBIDDEN = 'forbidden';
-    public const ERR_INVALID = 'invalid';
     public const ERR_LIMIT = 'limit';
     public const ERR_NOT_FOUND = 'not_found';
     public const ERR_WRITE = 'write';

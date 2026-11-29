@@ -30,6 +30,7 @@ use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Domain\Port\DnssecProviderInterface;
+use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Service\Validation\Refusal;
 use Poweradmin\Domain\Service\Zone\DnssecKeyOutcome;
 use Poweradmin\Domain\Service\Zone\DnssecKeyService;
@@ -77,6 +78,54 @@ class DnssecKeyServiceTest extends TestCase
 
         $this->assertSame(DnssecKeyOutcome::SERVER_DISABLED, $service->removeKey(self::ZONE_ID, self::ZONE, 1)->outcome);
         $this->assertSame(DnssecKeyOutcome::SERVER_DISABLED, $service->toggleKey(self::ZONE_ID, self::ZONE, 1)->outcome);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function readOnlyTypeProvider(): array
+    {
+        return ['secondary' => ['SLAVE'], 'consumer' => ['CONSUMER']];
+    }
+
+    private function readOnlyService(string $type): DnssecKeyService
+    {
+        $repo = $this->createMock(DomainRepositoryInterface::class);
+        $repo->method('getDomainType')->willReturn($type);
+        $this->dnssec->method('fetchZoneKeys')->willReturn([self::key(1, true)]);
+
+        return new DnssecKeyService($this->dnssec, $this->audit, true, $repo);
+    }
+
+    #[DataProvider('readOnlyTypeProvider')]
+    public function testAddingImportingAndChangingKeysOnAReadOnlyZoneIsRefused(string $type): void
+    {
+        $this->dnssec->expects($this->never())->method('createZoneKey');
+        $this->dnssec->expects($this->never())->method('importZoneKeyFromPrivateKey');
+        $this->dnssec->expects($this->never())->method('activateZoneKey');
+        $this->dnssec->expects($this->never())->method('deactivateZoneKey');
+        $this->audit->expects($this->never())->method($this->anything());
+        $service = $this->readOnlyService($type);
+
+        $results = [
+            $service->addKey(self::ZONE_ID, self::ZONE, 'csk', 'ecdsa256', 256, true, self::caps()),
+            $service->importKey(self::ZONE_ID, self::ZONE, 'csk', self::ISC_KEY, true, self::caps()),
+            $service->toggleKey(self::ZONE_ID, self::ZONE, 1),
+            $service->setKeyActive(self::ZONE_ID, self::ZONE, 1, false),
+        ];
+
+        foreach ($results as $result) {
+            $this->assertSame(DnssecKeyOutcome::READ_ONLY_ZONE, $result->outcome);
+            $this->assertSame(Refusal::CONFLICT, $result->refusal);
+        }
+    }
+
+    #[DataProvider('readOnlyTypeProvider')]
+    public function testRemovingAndListingKeysOnAReadOnlyZoneIsStillAllowed(string $type): void
+    {
+        $this->dnssec->expects($this->once())->method('removeZoneKey')->with(self::ZONE, 1)->willReturn(true);
+        $service = $this->readOnlyService($type);
+
+        $this->assertSame(DnssecKeyOutcome::LISTED, $service->listKeys(self::ZONE)->outcome);
+        $this->assertSame(DnssecKeyOutcome::REMOVED, $service->removeKey(self::ZONE_ID, self::ZONE, 1)->outcome);
     }
 
     private static function key(int $id, bool $active): CryptoKey

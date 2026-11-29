@@ -40,7 +40,7 @@ class DnssecDeleteKeyController extends DnssecKeyController
     {
         $zone_id = $this->requireNumericParam('zone_id', _('Invalid zone ID.'));
         $key_id = $this->requireNumericParam('key_id', _('Invalid key ID.'));
-        [$domain_name] = $this->requireManagedDnssecZone($zone_id);
+        [$domain_name] = $this->requireManagedDnssecZone($zone_id, true);
         $keyService = $this->services()->dnssecKeyService();
 
         if ($this->isPost()) {

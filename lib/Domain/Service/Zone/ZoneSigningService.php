@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Signs and unsigns zones the one way every entry point agrees on: refuse
- * presigned zones and invalid zones, bump the SOA serial so secondaries
+ * presigned, secondary and consumer zones and invalid zones, bump the SOA serial so secondaries
  * notice, verify what PowerDNS reports afterwards, rectify, and audit.
  */
 class ZoneSigningService
@@ -65,6 +65,10 @@ class ZoneSigningService
     {
         if (!$this->dnssecEnabled) {
             return new ZoneSigningResult(ZoneSigningOutcome::SERVER_DISABLED);
+        }
+        // Unsigning stays open so a secondary that was signed here can be cleaned up
+        if ($this->domainRepository !== null && ZoneType::isReadOnly($this->domainRepository->getDomainType($zoneId))) {
+            return new ZoneSigningResult(ZoneSigningOutcome::READ_ONLY_ZONE);
         }
 
         // Ask first: the server-settings and presigned lookups below read a failed request as "off"

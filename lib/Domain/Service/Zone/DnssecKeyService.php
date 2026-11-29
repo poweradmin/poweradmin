@@ -26,15 +26,17 @@ use Poweradmin\Domain\Enum\DnssecKeyType;
 use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\PdnsCapabilities;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Domain\Port\ZoneKeyManagementInterface;
 use Poweradmin\Domain\Port\ZoneSigningInterface;
+use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 
 /**
  * Lists, adds, activates, deactivates and removes the DNSSEC keys of a zone
  * the one way the web key pages and the API agree on: validate a new key
  * against what the server offers, refuse changes when PowerDNS cannot be
- * asked, has DNSSEC off or the zone is presigned, and audit what changed.
+ * asked, has DNSSEC off or the zone is presigned, secondary or consumer (removing a key stays open there), and audit what changed.
  */
 class DnssecKeyService
 {
@@ -44,7 +46,8 @@ class DnssecKeyService
     public function __construct(
         private readonly ZoneKeyManagementInterface&ZoneSigningInterface $dnssec,
         private readonly AuditLoggerInterface $audit,
-        private readonly bool $dnssecEnabled = true
+        private readonly bool $dnssecEnabled = true,
+        private readonly ?DomainRepositoryInterface $domainRepository = null
     ) {
     }
 
@@ -103,6 +106,10 @@ class DnssecKeyService
         bool $active,
         ?PdnsCapabilities $capabilities
     ): DnssecKeyResult {
+        if ($this->isReadOnlyZone($zoneId)) {
+            return new DnssecKeyResult(DnssecKeyOutcome::READ_ONLY_ZONE);
+        }
+
         $invalid = $this->validateNewKey($type, $algorithm, $bits, $capabilities);
         if ($invalid !== null) {
             return $invalid;
@@ -157,6 +164,9 @@ class DnssecKeyService
         bool $active,
         ?PdnsCapabilities $capabilities = null
     ): DnssecKeyResult {
+        if ($this->isReadOnlyZone($zoneId)) {
+            return new DnssecKeyResult(DnssecKeyOutcome::READ_ONLY_ZONE);
+        }
         if (!DnssecKeyType::isValid($type)) {
             return new DnssecKeyResult(DnssecKeyOutcome::INVALID_TYPE);
         }
@@ -228,6 +238,10 @@ class DnssecKeyService
      */
     private function changeKeyState(int $zoneId, string $zoneName, int $keyId, ?bool $active): DnssecKeyResult
     {
+        if ($this->isReadOnlyZone($zoneId)) {
+            return new DnssecKeyResult(DnssecKeyOutcome::READ_ONLY_ZONE);
+        }
+
         $key = $this->writableKey($zoneName, $keyId);
         if ($key instanceof DnssecKeyResult) {
             return $key;
@@ -249,6 +263,14 @@ class DnssecKeyService
         $active ? $key->activate() : $key->deactivate();
 
         return new DnssecKeyResult(DnssecKeyOutcome::UPDATED, $key);
+    }
+
+    /**
+     * A SLAVE or CONSUMER zone takes its DNSSEC setup from the primary.
+     */
+    private function isReadOnlyZone(int $zoneId): bool
+    {
+        return $this->dnssecEnabled && $this->domainRepository !== null && ZoneType::isReadOnly($this->domainRepository->getDomainType($zoneId));
     }
 
     private function writableKey(string $zoneName, int $keyId): CryptoKey|DnssecKeyResult

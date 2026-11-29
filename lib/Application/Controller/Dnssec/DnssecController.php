@@ -28,6 +28,7 @@ use Poweradmin\Application\Service\Zone\ZoneSigningMessages;
 use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Utility\DnsIdnService;
 use Poweradmin\Domain\Service\Zone\ZoneSigningOutcome;
 use Poweradmin\Domain\Utility\DnsHelper;
@@ -109,6 +110,7 @@ class DnssecController extends BaseController
             'algorithm_names' => DnssecAlgorithmName::getSupportedAlgorithmNamesForCapabilities($this->getPdnsCapabilities()),
             'can_manage_dnssec' => $can_manage_dnssec,
             'perm_edit' => $perm_edit,
+            'is_read_only_zone' => ZoneType::isReadOnly($domainRepository->getDomainType($zone_id)),
             'is_presigned' => $dnssecProvider->isZonePresigned($domain_name),
             'signed_serial' => $dnssecProvider->getEditedSerial($domain_name),
             'is_reverse_zone' => DnsHelper::isReverseZoneName($domain_name),

@@ -64,7 +64,7 @@ class ZoneDnssecKeysControllerTest extends TestCase
         $controller = new TestableZoneDnssecKeysController([], $pathParameters);
         $controller->setDomainRepository($this->domainRepository);
         $controller->setApiPermissionService($this->permissionService);
-        $controller->setKeyService(new DnssecKeyService($this->dnssecProvider, $this->audit));
+        $controller->setKeyService(new DnssecKeyService($this->dnssecProvider, $this->audit, true, $this->domainRepository));
         $controller->setApiClient($withApiClient ? $this->apiClient : null);
         if ($body !== null) {
             $controller->setRequestBody($body);
@@ -202,6 +202,48 @@ class ZoneDnssecKeysControllerTest extends TestCase
         $this->dnssecProvider->method('isZonePresigned')->willReturn(true);
 
         $this->assertSame(409, $this->controller(['id' => 1], '{"type":"csk","algorithm":"ecdsa256","bits":256}')->callAddKey()->getStatusCode());
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function readOnlyTypeProvider(): array
+    {
+        return ['secondary' => ['SLAVE'], 'consumer' => ['CONSUMER']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('readOnlyTypeProvider')]
+    public function testSecondaryAndConsumerZonesRefuseKeyChanges(string $type): void
+    {
+        $this->allowManage();
+        $this->domainRepository->method('getDomainType')->willReturn($type);
+        $this->dnssecProvider->method('fetchZoneKeys')->willReturn([new CryptoKey(3, 'zsk', 256, 'ECDSAP256SHA256', true, '256 3 13 AAAA', [])]);
+        foreach (['createZoneKey', 'importZoneKeyFromPrivateKey', 'activateZoneKey', 'deactivateZoneKey'] as $method) {
+            $this->dnssecProvider->expects($this->never())->method($method);
+        }
+        $message = 'DNSSEC for Secondary and Consumer zones is managed at the primary server';
+
+        $responses = [
+            $this->controller(['id' => 1], '{"type":"csk","algorithm":"ecdsa256","bits":256}')->callAddKey(),
+            $this->controller(['id' => 1], json_encode(['type' => 'csk', 'privatekey' => self::ISC_KEY]))->callImportKey(),
+            $this->controller(['id' => 1, 'key_id' => 3], '{"active":false}')->callUpdateKey(),
+        ];
+        foreach ($responses as $response) {
+            [$status, $body] = self::decode($response);
+            $this->assertSame(409, $status);
+            $this->assertSame($message, $body['message']);
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('readOnlyTypeProvider')]
+    public function testSecondaryAndConsumerZonesStillListAndDeleteKeys(string $type): void
+    {
+        $this->allowManage();
+        $this->domainRepository->method('getDomainType')->willReturn($type);
+        $this->dnssecProvider->method('fetchZoneKeys')->willReturn([new CryptoKey(3, 'zsk', 256, 'ECDSAP256SHA256', true, '256 3 13 AAAA', [])]);
+        $this->dnssecProvider->expects($this->once())->method('removeZoneKey')->with('example.com', 3)->willReturn(true);
+
+        $this->assertSame(200, $this->controller()->callListKeys()->getStatusCode());
+        $this->assertSame(200, $this->controller(['id' => 1, 'key_id' => 3])->callGetKey()->getStatusCode());
+        $this->assertSame(200, $this->controller(['id' => 1, 'key_id' => 3])->callDeleteKey()->getStatusCode());
     }
 
     public function testWithoutThePowerDnsApiKeysAreNotImplemented(): void

@@ -49,7 +49,7 @@ class DnssecTemplateRenderTest extends TestCase
         $this->twig->addGlobal('csrf_token', 'token');
     }
 
-    private function render(bool $dnssecEnabled): string
+    private function render(bool $dnssecEnabled, bool $readOnly = false): string
     {
         return $this->twig->render('dnssec.html', [
             'domain_name' => 'example.com',
@@ -67,6 +67,7 @@ class DnssecTemplateRenderTest extends TestCase
             'can_manage_dnssec' => true,
             'perm_edit' => 'all',
             'is_presigned' => false,
+            'is_read_only_zone' => $readOnly,
             'signed_serial' => null,
             'is_reverse_zone' => false,
             'pdns_caps' => new class {
@@ -92,5 +93,27 @@ class DnssecTemplateRenderTest extends TestCase
         $this->assertStringNotContainsString('/dnssec/keys/', $html);
         $this->assertStringNotContainsString('data-bs-target="#unsignZoneModal"', $html);
         $this->assertStringContainsString('/zones/42/dnssec/ds-dnskey', $html);
+    }
+
+    public function testSecondaryAndConsumerZonesOfferOnlyViewExportAndDelete(): void
+    {
+        $html = $this->render(true, true);
+
+        $this->assertStringContainsString('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.', $html);
+        $this->assertStringNotContainsString('/zones/42/dnssec/keys/add', $html);
+        $this->assertStringNotContainsString('/zones/42/dnssec/keys/import', $html);
+        $this->assertStringNotContainsString('/zones/42/dnssec/keys/11/edit', $html);
+        $this->assertStringContainsString('/zones/42/dnssec/keys/11/export', $html);
+        $this->assertStringContainsString('/zones/42/dnssec/keys/11/delete', $html);
+        $this->assertStringContainsString('data-bs-target="#unsignZoneModal"', $html);
+        $this->assertStringContainsString('/zones/42/dnssec/ds-dnskey', $html);
+    }
+
+    public function testPrimaryZonesShowNoReadOnlyNoticeAndKeepTheEditLink(): void
+    {
+        $html = $this->render(true);
+
+        $this->assertStringNotContainsString('This is a Secondary or Consumer zone', $html);
+        $this->assertStringContainsString('/zones/42/dnssec/keys/11/edit', $html);
     }
 }

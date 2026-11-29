@@ -81,7 +81,10 @@ class ZoneDnssecControllerTest extends TestCase
             $validator,
             $soaRecordManager,
             $audit,
-            new NullLogger()
+            new NullLogger(),
+            null,
+            true,
+            $this->domainRepository
         ));
 
         return $controller;
@@ -255,6 +258,47 @@ class ZoneDnssecControllerTest extends TestCase
 
         $this->assertEquals(409, $response->getStatusCode());
         $this->assertStringContainsString('presigned', json_decode($response->getContent(), true)['message']);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function readOnlyTypeProvider(): array
+    {
+        return ['secondary' => ['SLAVE'], 'consumer' => ['CONSUMER']];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('readOnlyTypeProvider')]
+    public function testEnableRejectsSecondaryAndConsumerZones(string $type): void
+    {
+        $this->permissionService->method('canManageDnssec')->willReturn(true);
+        $this->domainRepository->method('getDomainNameById')->willReturn('example.com');
+        $this->domainRepository->method('getDomainType')->willReturn($type);
+        $this->dnssecProvider->method('isDnssecEnabled')->willReturn(true);
+        $this->dnssecProvider->method('fetchZoneSecured')->willReturn(false);
+        $this->dnssecProvider->expects($this->never())->method('secureZone');
+
+        $controller = $this->createController();
+        $controller->setRequestBody(json_encode(['enabled' => true]));
+        $response = $controller->callSetStatus();
+
+        $this->assertEquals(409, $response->getStatusCode());
+        $this->assertSame('DNSSEC for Secondary and Consumer zones is managed at the primary server', json_decode($response->getContent(), true)['message']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('readOnlyTypeProvider')]
+    public function testDisableIsStillAllowedOnSecondaryAndConsumerZones(string $type): void
+    {
+        $this->permissionService->method('canManageDnssec')->willReturn(true);
+        $this->domainRepository->method('getDomainNameById')->willReturn('example.com');
+        $this->domainRepository->method('getDomainType')->willReturn($type);
+        $this->dnssecProvider->method('isDnssecEnabled')->willReturn(true);
+        $this->dnssecProvider->method('fetchZoneSecured')->willReturnOnConsecutiveCalls(true, false, false);
+        $this->dnssecProvider->expects($this->once())->method('unsecureZone')->willReturn(true);
+        $this->apiClient->method('fetchZoneKeys')->willReturn([]);
+
+        $controller = $this->createController();
+        $controller->setRequestBody(json_encode(['enabled' => false]));
+
+        $this->assertEquals(200, $controller->callSetStatus()->getStatusCode());
     }
 
     public function testSetStatusRejectsMissingEnabled(): void

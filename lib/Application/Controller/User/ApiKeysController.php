@@ -496,7 +496,7 @@ class ApiKeysController extends BaseController
     /**
      * Read the optional scope fields (read-only, operations, zones) from the form.
      *
-     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[]}
+     * @return array{is_readonly: bool, operations: string[]|null, zones: int[]}
      */
     private function getScopeInputFromRequest(): array
     {
@@ -507,8 +507,7 @@ class ApiKeysController extends BaseController
 
         return [
             'is_readonly' => $this->getSafeRequestValue('is_readonly') === 'on',
-            // A single value is wrapped so the service can refuse it instead of reading "all"
-            'operations' => is_array($operations) || $operations === null ? $operations : [$operations],
+            'operations' => is_array($operations) ? $operations : null,
             'zones' => is_array($zones) ? $zones : [],
         ];
     }

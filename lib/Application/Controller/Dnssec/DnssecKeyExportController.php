@@ -39,7 +39,7 @@ class DnssecKeyExportController extends DnssecKeyController
         $zoneIdInt = $this->requireNumericParam('zone_id');
         $keyId = $this->requireNumericParam('key_id');
         $zoneId = (string)$zoneIdInt;
-        [$domainName, $dnssecProvider] = $this->requireManagedDnssecZone($zoneIdInt);
+        [$domainName, $dnssecProvider] = $this->requireManagedDnssecZone($zoneIdInt, true);
 
         try {
             $privateKey = $dnssecProvider->exportZonePrivateKey($domainName, (int) $keyId);

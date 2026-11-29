@@ -182,6 +182,26 @@ class ZonesControllerWriteTest extends V2ControllerTestCase
         $this->assertSame('Invalid field types in request body', $this->messageOf($response));
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function readOnlyCreateTypeProvider(): array
+    {
+        return ['secondary' => ['SLAVE'], 'consumer' => ['consumer']];
+    }
+
+    #[DataProvider('readOnlyCreateTypeProvider')]
+    public function testSigningASecondaryOrConsumerZoneOnCreateIs400BeforeAnythingIsCreated(string $type): void
+    {
+        $this->permissions->method('canCreateZone')->willReturn(true);
+        $this->zoneManagement->expects($this->never())->method('createZone');
+
+        $response = $this->invokeHandler('createZone', 'POST', ['name' => 'example.com', 'type' => $type, 'masters' => '192.0.2.1', 'enable_dnssec' => true]);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('DNSSEC for Secondary and Consumer zones is managed at the primary server', $this->messageOf($response));
+    }
+
     public function testAnAccountWithOtherCharactersIs400BeforeAnythingIsCreated(): void
     {
         $this->zoneManagement->expects($this->never())->method('createZone');

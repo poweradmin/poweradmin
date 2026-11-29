@@ -32,6 +32,8 @@ enum ZoneSigningOutcome: string
     case UNSIGNED = 'unsigned';
     case SERVER_DISABLED = 'server_disabled';
     case PRESIGNED = 'presigned';
+    // SLAVE and CONSUMER zones get their DNSSEC from the primary, so they are never signed here
+    case READ_ONLY_ZONE = 'read_only_zone';
     case ALREADY_SIGNED = 'already_signed';
     case NOT_SIGNED = 'not_signed';
     case INVALID_ZONE = 'invalid_zone';

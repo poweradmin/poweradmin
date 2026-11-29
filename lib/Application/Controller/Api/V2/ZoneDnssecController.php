@@ -214,7 +214,7 @@ class ZoneDnssecController extends PublicApiController
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(response: 404, description: 'Zone not found')]
-    #[OA\Response(response: 409, description: 'Zone is presigned; DNSSEC is managed at the primary server')]
+    #[OA\Response(response: 409, description: 'Zone is presigned, or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to update DNSSEC status')]
     #[OA\Response(response: 501, description: 'DNSSEC management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
@@ -269,6 +269,7 @@ class ZoneDnssecController extends PublicApiController
                 ),
                 ZoneSigningOutcome::SERVER_DISABLED => $this->returnApiError('DNSSEC is not enabled on the server', 400),
                 ZoneSigningOutcome::PRESIGNED => $this->returnApiError('DNSSEC for this zone is presigned and managed at the primary server', 409),
+                ZoneSigningOutcome::READ_ONLY_ZONE => $this->returnApiError('DNSSEC for Secondary and Consumer zones is managed at the primary server', 409),
                 ZoneSigningOutcome::INVALID_ZONE => $this->returnApiError($result->detail, 400),
                 default => $this->returnApiError('Failed to update DNSSEC status', 500),
             };

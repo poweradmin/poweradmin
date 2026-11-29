@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Domain\Service\Zone;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Service\Web\AuditService;
@@ -107,18 +108,39 @@ class ZoneSigningServiceTest extends TestCase
         $this->assertSame(ZoneSigningOutcome::VERIFY_FAILED, $this->service()->sign(self::ZONE_ID, self::ZONE)->outcome);
     }
 
-    public function testSigningAndUnsigningAReadOnlyZoneLeaveItsSerialAlone(): void
+    /** @return array<string, array{0: string}> */
+    public static function readOnlyTypeProvider(): array
+    {
+        return ['secondary' => ['SLAVE'], 'consumer' => ['CONSUMER']];
+    }
+
+    private function readOnlyService(string $type): ZoneSigningService
     {
         $repo = $this->createMock(DomainRepositoryInterface::class);
-        $repo->method('getDomainType')->willReturn('SLAVE');
-        $this->soa->expects($this->never())->method('updateSOASerial');
-        $this->dnssec->method('fetchZoneSecured')->willReturnOnConsecutiveCalls(false, true, true, false);
-        $this->dnssec->method('secureZone')->willReturn(true);
-        $this->dnssec->method('unsecureZone')->willReturn(true);
-        $service = new ZoneSigningService($this->dnssec, $this->validator, $this->soa, $this->audit, new NullLogger(), null, true, $repo);
+        $repo->method('getDomainType')->willReturn($type);
 
-        $this->assertSame(ZoneSigningOutcome::SIGNED, $service->sign(self::ZONE_ID, self::ZONE)->outcome);
-        $this->assertSame(ZoneSigningOutcome::UNSIGNED, $service->unsign(self::ZONE_ID, self::ZONE)->outcome);
+        return new ZoneSigningService($this->dnssec, $this->validator, $this->soa, $this->audit, new NullLogger(), null, true, $repo);
+    }
+
+    #[DataProvider('readOnlyTypeProvider')]
+    public function testSigningAReadOnlyZoneIsRefusedBeforeAnythingMoves(string $type): void
+    {
+        $this->dnssec->method('fetchZoneSecured')->willReturn(false);
+        $this->dnssec->expects($this->never())->method('secureZone');
+        $this->soa->expects($this->never())->method('updateSOASerial');
+        $this->audit->expects($this->never())->method('logDnssecSignZone');
+
+        $this->assertSame(ZoneSigningOutcome::READ_ONLY_ZONE, $this->readOnlyService($type)->sign(self::ZONE_ID, self::ZONE)->outcome);
+    }
+
+    #[DataProvider('readOnlyTypeProvider')]
+    public function testUnsigningAReadOnlyZoneIsStillAllowedAndLeavesItsSerialAlone(string $type): void
+    {
+        $this->soa->expects($this->never())->method('updateSOASerial');
+        $this->dnssec->method('fetchZoneSecured')->willReturnOnConsecutiveCalls(true, false);
+        $this->dnssec->expects($this->once())->method('unsecureZone')->willReturn(true);
+
+        $this->assertSame(ZoneSigningOutcome::UNSIGNED, $this->readOnlyService($type)->unsign(self::ZONE_ID, self::ZONE)->outcome);
     }
 
     public function testUnsigningBumpsTheSerialOnlyAfterItTook(): void

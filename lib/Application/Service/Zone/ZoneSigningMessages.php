@@ -40,6 +40,7 @@ class ZoneSigningMessages
             ZoneSigningOutcome::SIGNED => ['success', _('Zone has been signed successfully.')],
             ZoneSigningOutcome::SERVER_DISABLED => ['error', _('DNSSEC is not enabled on the server.')],
             ZoneSigningOutcome::PRESIGNED => ['error', _('This zone is presigned; DNSSEC keys are managed at the primary server.')],
+            ZoneSigningOutcome::READ_ONLY_ZONE => ['error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.')],
             ZoneSigningOutcome::ALREADY_SIGNED => ['info', _('Zone is already signed with DNSSEC.')],
             ZoneSigningOutcome::INVALID_ZONE => ['error', $result->detail],
             ZoneSigningOutcome::VERIFY_FAILED, ZoneSigningOutcome::UNCONFIRMED => ['warning', _('Zone signing requested successfully, but verification failed. Check DNSSEC keys.')],

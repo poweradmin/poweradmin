@@ -45,6 +45,7 @@ enum DnssecKeyOutcome: string
     case UNREACHABLE = 'unreachable';
     case SERVER_DISABLED = 'server_disabled';
     case PRESIGNED = 'presigned';
+    case READ_ONLY_ZONE = 'read_only_zone';
     case NOT_FOUND = 'not_found';
     case FAILED = 'failed';
 
@@ -57,7 +58,7 @@ enum DnssecKeyOutcome: string
             self::LISTED, self::FOUND, self::ADDED, self::UPDATED, self::UNCHANGED, self::REMOVED => null,
             self::INVALID_TYPE, self::INVALID_ALGORITHM, self::INVALID_BITS, self::SERVER_DISABLED,
             self::INVALID_PRIVATE_KEY, self::KEY_ALGORITHM_MISMATCH, self::KEY_REJECTED => Refusal::INVALID_INPUT,
-            self::PRESIGNED => Refusal::CONFLICT,
+            self::PRESIGNED, self::READ_ONLY_ZONE => Refusal::CONFLICT,
             self::NOT_FOUND => Refusal::NOT_FOUND,
             self::FAILED => Refusal::BACKEND_FAILURE,
             self::UNREACHABLE => Refusal::BACKEND_UNREACHABLE,

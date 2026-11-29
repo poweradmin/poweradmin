@@ -571,6 +571,11 @@ class ZonesController extends PublicApiController
                 return $this->returnApiError('You do not have permission to create zones of this type', 403);
             }
 
+            // A Secondary or Consumer zone gets its DNSSEC from the primary, so it is never signed on creation
+            if ($enableDnssec && ZoneType::isReadOnly($type)) {
+                return $this->returnApiError('DNSSEC for Secondary and Consumer zones is managed at the primary server', 400);
+            }
+
             // PowerDNS account names the zone's owner; the supermaster forms hold it to the same two rules
             if ($account !== '' && !SupermasterManager::validateAccount($account)) {
                 return $this->returnApiError('Invalid account: only letters, digits, dots, underscores and hyphens are allowed', 400);

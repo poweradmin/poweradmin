@@ -69,6 +69,8 @@ class DnssecKeyPagesTest extends SeamControllerTestCase
 
     private bool $configEnabled = true;
 
+    private string $domainType = 'MASTER';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -80,6 +82,7 @@ class DnssecKeyPagesTest extends SeamControllerTestCase
         $domains = $this->createMock(DomainRepositoryInterface::class);
         $domains->method('zoneIdExists')->willReturn(true);
         $domains->method('getDomainNameById')->willReturn('example.com');
+        $domains->method('getDomainType')->willReturnCallback(fn(): string => $this->domainType);
 
         $this->dnssec = $this->createMock(DnssecProviderInterface::class);
         $this->dnssec->method('fetchZoneKeys')->willReturnCallback(fn(): ?array => $this->keys);
@@ -91,7 +94,7 @@ class DnssecKeyPagesTest extends SeamControllerTestCase
         $this->factory->method('domainRepository')->willReturn($domains);
         $this->factory->method('dnssecProvider')->willReturn($this->dnssec);
         $this->factory->method('auditService')->willReturn($this->audit);
-        $this->factory->method('dnssecKeyService')->willReturnCallback(fn(): DnssecKeyService => new DnssecKeyService($this->dnssec, $this->audit));
+        $this->factory->method('dnssecKeyService')->willReturnCallback(fn(): DnssecKeyService => new DnssecKeyService($this->dnssec, $this->audit, true, $domains));
     }
 
     /**
@@ -220,6 +223,56 @@ class DnssecKeyPagesTest extends SeamControllerTestCase
         $this->post([]);
 
         $this->assertSame('Invalid or unexpected input given.', $this->haltOf($this->page(DnssecDeleteKeyController::class))->target);
+    }
+
+    // ---------------------------------------------------------------- secondary and consumer zones
+
+    private const READ_ONLY_MESSAGE = 'This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.';
+
+    /** @return array<string, array{0: string, 1: class-string<BaseController>}> */
+    public static function readOnlyChangeProvider(): array
+    {
+        $out = [];
+        foreach (['SLAVE', 'CONSUMER'] as $type) {
+            $out[$type . ' add'] = [$type, DnssecAddKeyController::class];
+            $out[$type . ' import'] = [$type, DnssecKeyImportController::class];
+            $out[$type . ' toggle'] = [$type, DnssecToggleKeyController::class];
+            $out[$type . ' edit'] = [$type, DnssecEditKeyController::class];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param class-string<BaseController> $class
+     */
+    #[DataProvider('readOnlyChangeProvider')]
+    public function testKeyChangesOnASecondaryOrConsumerZoneAreRefusedServerSide(string $type, string $class): void
+    {
+        $this->domainType = $type;
+        foreach (['createZoneKey', 'importZoneKeyFromPrivateKey', 'activateZoneKey', 'deactivateZoneKey'] as $method) {
+            $this->dnssec->expects($this->never())->method($method);
+        }
+        $this->audit->expects($this->never())->method('logDnssecAddKey');
+        $this->audit->expects($this->never())->method('logDnssecToggleKey');
+        $this->serverVersion('5.1.4');
+        $this->post(['key_type' => 'csk', 'algorithm' => 'ecdsa256', 'bits' => '256', 'submit' => '1', 'private_key' => 'x']);
+
+        $halt = $this->haltOf($this->page($class));
+
+        $this->assertSame(RequestHalted::KIND_REDIRECT, $halt->kind);
+        $this->assertSame([['error', self::READ_ONLY_MESSAGE]], $this->messagesFor('dnssec'));
+    }
+
+    public function testDeletingAKeyOnASecondaryZoneIsStillAllowed(): void
+    {
+        $this->domainType = 'SLAVE';
+        $this->dnssec->expects($this->once())->method('removeZoneKey')->with('example.com', self::KEY_ID)->willReturn(true);
+        $this->post([]);
+
+        $this->haltOf($this->page(DnssecDeleteKeyController::class));
+
+        $this->assertSame([['success', 'Zone key has been deleted successfully.']], $this->messagesFor('dnssec'));
     }
 
     // ---------------------------------------------------------------- import

@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\Dnssec;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\DnssecProviderInterface;
 use Poweradmin\Domain\Service\Zone\DnssecKeyOutcome;
 use Poweradmin\Domain\Service\Zone\DnssecKeyResult;
@@ -35,11 +36,12 @@ abstract class DnssecKeyController extends BaseController
     /**
      * Gates a key-management page: the zone must be visible to the user, exist, and grant
      * dnssec_manage; presigned zones are sent back to the DNSSEC page because their keys
-     * live at the primary. Every failure ends the request, so callers only see success.
+     * live at the primary. Secondary and Consumer zones are refused the same way unless the
+     * page only reads or removes keys ($allowReadOnlyZone). Every failure ends the request, so callers only see success.
      *
      * @return array{0: string, 1: DnssecProviderInterface} The zone name and the provider
      */
-    protected function requireManagedDnssecZone(int $zoneId): array
+    protected function requireManagedDnssecZone(int $zoneId, bool $allowReadOnlyZone = false): array
     {
         $this->requireZoneView($zoneId);
 
@@ -54,6 +56,11 @@ abstract class DnssecKeyController extends BaseController
 
         if (!$this->services()->permissionService()->canManageDnssecForZone($this->getCurrentUserId(), $zoneId)) {
             $this->showError(_('You do not have permission to manage DNSSEC for this zone.'));
+        }
+
+        if (!$allowReadOnlyZone && ZoneType::isReadOnly($domainRepository->getDomainType($zoneId))) {
+            $this->setMessage('dnssec', 'error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
+            $this->redirect('/zones/' . $zoneId . '/dnssec');
         }
 
         $domainName = (string)$domainRepository->getDomainNameById($zoneId);
@@ -75,6 +82,10 @@ abstract class DnssecKeyController extends BaseController
     {
         if ($result->outcome === DnssecKeyOutcome::UNREACHABLE || $result->outcome === DnssecKeyOutcome::SERVER_DISABLED) {
             $this->showError(_('DNSSEC functionality is not available. Please check PowerDNS API configuration.'));
+        }
+        if ($result->outcome === DnssecKeyOutcome::READ_ONLY_ZONE) {
+            $this->setMessage('dnssec', 'error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
+            $this->redirect('/zones/' . $zoneId . '/dnssec');
         }
         if ($result->outcome === DnssecKeyOutcome::PRESIGNED) {
             $this->setMessage('dnssec', 'error', _('This zone is presigned; DNSSEC keys are managed at the primary server.'));
