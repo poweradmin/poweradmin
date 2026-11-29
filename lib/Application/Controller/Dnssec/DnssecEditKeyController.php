@@ -59,6 +59,7 @@ class DnssecEditKeyController extends DnssecKeyController
 
         $idn_zone_name = DnsIdnService::toIdnAlias($domain_name);
 
+        $this->setPageTitle(_('DNSSEC'));
         $this->render('dnssec_edit_key.html', [
             'domain_name' => $domain_name,
             'idn_zone_name' => $idn_zone_name,
