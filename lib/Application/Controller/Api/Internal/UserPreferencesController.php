@@ -51,7 +51,8 @@ class UserPreferencesController extends InternalApiController
             exit;
         }
 
-        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        // Same method the CSRF check read, so an override header cannot skip it and still write
+        $method = strtoupper($this->request->getMethod());
 
         switch ($method) {
             case 'GET':
