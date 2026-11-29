@@ -116,6 +116,16 @@ body:has(.sidebar) {
     transition: all 0.15s ease-in-out;
 }
 
+/* Keeps the icon on the first line when a long label wraps */
+.sidebar .nav-link {
+    display: flex;
+    align-items: flex-start;
+}
+
+.sidebar .nav-link > i {
+    flex: none;
+}
+
 .nav-link:hover {
     background-color: rgba(13, 110, 253, 0.1);
     color: var(--primary-blue);
@@ -135,6 +145,8 @@ body:has(.sidebar) {
 .main-content {
     margin-left: var(--sidebar-width);
     min-height: 100vh;
+    min-width: 0;
+    max-width: 100%;
     background-color: #ffffff;
 }
 

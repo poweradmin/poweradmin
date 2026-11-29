@@ -118,6 +118,16 @@ body {
     transition: all 0.15s ease-in-out;
 }
 
+/* Keeps the icon on the first line when a long label wraps */
+.sidebar .nav-link {
+    display: flex;
+    align-items: flex-start;
+}
+
+.sidebar .nav-link > i {
+    flex: none;
+}
+
 .nav-link:hover {
     background-color: var(--bg-dark-hover);
     color: var(--text-light);
@@ -137,6 +147,8 @@ body {
 .main-content {
     margin-left: var(--sidebar-width);
     min-height: 100vh;
+    min-width: 0;
+    max-width: 100%;
     background-color: var(--bg-dark);
 }
 
@@ -486,8 +498,12 @@ table tfoot tr td,
 
 /* Button styles for dark mode */
 .btn-outline-primary {
-    border-color: #0d6efd !important;
-    color: #0d6efd !important;
+    border-color: #6ea8fe !important;
+    color: #6ea8fe !important;
+}
+
+.btn-outline-primary .text-primary {
+    color: inherit !important;
 }
 
 .btn-outline-primary:hover {
@@ -501,8 +517,12 @@ table tfoot tr td,
 }
 
 .btn-outline-secondary {
-    border-color: #6c757d !important;
-    color: #6c757d !important;
+    border-color: #adb5bd !important;
+    color: #adb5bd !important;
+}
+
+.btn-outline-secondary .text-secondary {
+    color: inherit !important;
 }
 
 .btn-outline-secondary:hover {
@@ -516,8 +536,12 @@ table tfoot tr td,
 }
 
 .btn-outline-danger {
-    border-color: #dc3545 !important;
-    color: #dc3545 !important;
+    border-color: #ea868f !important;
+    color: #ea868f !important;
+}
+
+.btn-outline-danger .text-danger {
+    color: inherit !important;
 }
 
 .btn-outline-danger:hover {
@@ -841,9 +865,22 @@ input[type=number]::-webkit-outer-spin-button {
 
 /* Alert variants for dark mode */
 .alert-warning {
-    background-color: #856404 !important;
-    border-color: #b58900 !important;
-    color: #fff3cd !important;
+    background-color: #664d03 !important;
+    border-color: #997404 !important;
+    color: #ffecb5 !important;
+}
+
+/* Beats the .card text colour rules, which otherwise grey out these children */
+.alert-warning strong,
+.alert-warning .alert-heading,
+.alert-warning small,
+.alert-warning li,
+.card .alert-warning strong,
+.card .alert-warning .alert-heading,
+.card .alert-warning small,
+.card .alert-warning li,
+.card .alert-warning p.small {
+    color: inherit !important;
 }
 
 .alert-danger {
