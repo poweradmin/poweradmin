@@ -10940,7 +10940,7 @@ msgstr "Datenbank"
 
 #: templates/modern/index.html:319 templates/modern/header.html:361
 msgid "TTL defaults"
-msgstr "TTL defaults"
+msgstr "TTL-Standardwerte"
 
 #: templates/modern/index.html:366 templates/modern/index.html:570
 msgid "My Profile"
