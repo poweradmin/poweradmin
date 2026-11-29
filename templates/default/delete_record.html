@@ -70,7 +70,7 @@
 
         {% if (record_info['type'] == 'NS' and record_info['name'] == zone_name) or record_info['type'] == 'SOA' %}
         <div class="alert alert-warning bg-warning bg-opacity-10">
-            <h5 class="alert-heading text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
+            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
             <p class="mb-0">{% trans %}You are trying to delete a record that is needed for this zone to work.{% endtrans %}</p>
         </div>
         {% endif %}

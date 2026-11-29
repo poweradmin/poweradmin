@@ -12,7 +12,7 @@
     </div>
     <div class="card-body">
         <div class="alert alert-warning bg-warning bg-opacity-10">
-            <h5 class="alert-heading text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
             <p>{% trans %}You are about to regenerate the API key{% endtrans %}: <strong>"{{ api_key.name }}"</strong></p>
             <p>{% trans %}This action will invalidate the existing key!{% endtrans %}</p>
             <p class="mb-0 fw-bold">{% trans %}If you regenerate this API key, any applications using it will no longer be able to authenticate until updated with the new key.{% endtrans %}</p>

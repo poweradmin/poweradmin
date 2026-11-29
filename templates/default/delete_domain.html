@@ -63,7 +63,7 @@
 
         {% if slave_master_exists %}
         <div class="alert alert-warning bg-warning bg-opacity-10">
-            <h5 class="alert-heading text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
+            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
             <p class="mb-0">{% trans %}You are about to delete a slave zone of which the master nameserver is a supermaster. Deleting the zone now, will result in temporary removal only. Whenever the supermaster sends a notification for this zone, it will be added again!{% endtrans %}</p>
         </div>
         {% endif %}
