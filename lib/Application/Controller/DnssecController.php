@@ -170,6 +170,7 @@ class DnssecController extends BaseController
             'can_manage_dnssec' => $can_manage_dnssec,
             'perm_edit' => $perm_edit,
             'is_presigned' => $dnssecProvider->isZonePresigned($domain_name),
+            'zone_is_read_only' => ZoneType::isReadOnly($domainRepository->getDomainType($zone_id)),
             'signed_serial' => $dnssecProvider->getEditedSerial($domain_name),
             'is_reverse_zone' => DnsHelper::isReverseZoneName($domain_name),
         ]);

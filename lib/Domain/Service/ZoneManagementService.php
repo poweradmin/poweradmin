@@ -28,6 +28,7 @@ use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Application\Service\RepositoryFactory;
 use Poweradmin\Domain\Model\MetadataDefinitions;
 use Poweradmin\Domain\Model\ZoneTemplate;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Utility\DomainUtility;
@@ -191,6 +192,11 @@ class ZoneManagementService
         // For SLAVE zones, ensure master IP is provided
         if ($type === 'SLAVE' && empty($slaveMaster)) {
             return ['success' => false, 'message' => 'Master IP address is required for SLAVE zones', 'status' => 400];
+        }
+
+        // A Secondary or Consumer zone is signed at the primary server, not here
+        if ($enableDnssec && ZoneType::isReadOnly($type)) {
+            return ['success' => false, 'message' => 'DNSSEC for Secondary and Consumer zones is managed at the primary server', 'status' => 400];
         }
 
         // applySerialPolicy() only logs and ignores an unoffered value, which would quietly

@@ -5,6 +5,7 @@ namespace Poweradmin\Tests\Unit\Api\V2;
 use Poweradmin\Application\Controller\Api\V2\ZoneDnssecKeysController;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\ApiPermissionService;
+use Poweradmin\Domain\Service\DnssecProvider;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -50,5 +51,25 @@ class TestableZoneDnssecKeysController extends ZoneDnssecKeysController
     public function callAddKey(): JsonResponse
     {
         return $this->addKey();
+    }
+
+    public function setDnssecProvider(DnssecProvider $provider): void
+    {
+        $this->dnssecProvider = $provider;
+    }
+
+    public function callListKeys(): JsonResponse
+    {
+        return $this->listKeys();
+    }
+
+    public function callUpdateKey(): JsonResponse
+    {
+        return $this->updateKey();
+    }
+
+    public function callDeleteKey(): JsonResponse
+    {
+        return $this->deleteKey();
     }
 }

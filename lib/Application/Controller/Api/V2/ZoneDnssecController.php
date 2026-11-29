@@ -226,7 +226,7 @@ class ZoneDnssecController extends PublicApiController
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(response: 404, description: 'Zone not found')]
-    #[OA\Response(response: 409, description: 'Zone is presigned; DNSSEC is managed at the primary server')]
+    #[OA\Response(response: 409, description: 'Zone is presigned, or enabling DNSSEC on a Secondary or Consumer zone (managed at the primary server; disabling is allowed)')]
     #[OA\Response(response: 500, description: 'Failed to update DNSSEC status')]
     #[OA\Response(response: 501, description: 'DNSSEC management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
@@ -259,6 +259,11 @@ class ZoneDnssecController extends PublicApiController
         $zoneName = $this->zoneRepository->getDomainNameById($zoneId);
         if ($zoneName === null) {
             return $this->returnApiError('Zone not found', 404);
+        }
+
+        // Signing a replicated zone locally (front-signing) clashes with the primary's keys; unsigning stays possible
+        if ($enabled && ZoneType::isReadOnly($this->zoneRepository->getDomainType($zoneId))) {
+            return $this->returnApiError('DNSSEC for Secondary and Consumer zones is managed at the primary server', 409);
         }
 
         try {
@@ -295,7 +300,7 @@ class ZoneDnssecController extends PublicApiController
                 if ($validationError !== null) {
                     return $this->returnApiError($validationError, 400);
                 }
-                $this->bumpSerialUnlessReplicated($zoneId);
+                $this->bumpSoaSerial($zoneId);
                 $result = $this->dnssecProvider->secureZone($zoneName);
             } else {
                 $result = $this->dnssecProvider->unsecureZone($zoneName);

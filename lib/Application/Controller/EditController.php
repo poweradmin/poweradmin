@@ -342,6 +342,8 @@ class EditController extends BaseController
             // Check if DNSSEC is enabled on the server
             if (!$this->config->get('dnssec', 'enabled', false) || !$dnssecProvider->isDnssecEnabled()) {
                 $this->setMessage('edit', 'error', _('DNSSEC is not enabled on the server.'));
+            } elseif (ZoneType::isReadOnly($this->zoneRepository->getDomainType($zone_id))) {
+                $this->setMessage('edit', 'error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
             } elseif ($dnssecProvider->isZonePresigned($zone_name)) {
                 $this->setMessage('edit', 'error', _('This zone is presigned; DNSSEC keys are managed at the primary server.'));
             } elseif ($dnssecProvider->isZoneSecured($zone_name, $this->getConfig())) {
@@ -359,10 +361,7 @@ class EditController extends BaseController
                     $this->logger->warning('DNSSEC pre-flight validation failed for zone: {zone}', ['zone' => $zone_name]);
                 } else {
                     // Validation passed - proceed with signing
-                    // A replicated zone keeps the primary's serial
-                    if (!ZoneType::isReadOnly($this->zoneRepository->getDomainType($zone_id))) {
-                        $this->soaRecordManager->updateSOASerial($zone_id);
-                    }
+                    $this->soaRecordManager->updateSOASerial($zone_id);
 
                     // Try to secure the zone
                     $result = $dnssecProvider->secureZone($zone_name);

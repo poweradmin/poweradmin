@@ -916,7 +916,9 @@
                         <p class="text-muted small mt-2 mb-0" title="{% trans %}Serial as served by PowerDNS, with SOA-EDIT applied{% endtrans %}">{% trans %}Signed serial{% endtrans %}: <code>{{ signed_serial }}</code></p>
                         {% endif %}
                         {% else %}
-                            {% if can_manage_dnssec %}
+                            {% if can_manage_dnssec and zone_is_read_only %}
+                            <p class="text-muted small mb-0">{% trans %}This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.{% endtrans %}</p>
+                            {% elseif can_manage_dnssec %}
                             <form method="post" action="" class="d-inline">
                                 {{ macros.csrf_field() }}
                                 <button class="btn btn-outline-success btn-sm" type="submit" name="sign_zone" data-busy-text="{% trans %}Saving...{% endtrans %}">

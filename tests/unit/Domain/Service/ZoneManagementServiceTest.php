@@ -126,6 +126,22 @@ class ZoneManagementServiceTest extends TestCase
         }
     }
 
+    #[Test]
+    public function testCreateZoneRefusesDnssecOnASecondaryZone(): void
+    {
+        $stmt = $this->createMock(PDOStatement::class);
+        $stmt->method('execute')->willReturn(true);
+        $stmt->method('fetch')->willReturn(false);
+        $stmt->method('fetchColumn')->willReturn(0);
+        $this->db->method('prepare')->willReturn($stmt);
+
+        $result = $this->service->createZone('slave.example.com', 'SLAVE', 1, '192.0.2.1', 'none', true, []);
+
+        $this->assertFalse($result['success']);
+        $this->assertEquals(400, $result['status']);
+        $this->assertSame('DNSSEC for Secondary and Consumer zones is managed at the primary server', $result['message']);
+    }
+
     // ========== updateZone tests ==========
 
     #[Test]

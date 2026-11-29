@@ -41,6 +41,7 @@ use Poweradmin\Domain\Enum\DnssecKeyType;
 use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Zone;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\DnssecKeySpecValidator;
@@ -247,7 +248,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(response: 404, description: 'Zone not found')]
-    #[OA\Response(response: 409, description: 'Zone is presigned; DNSSEC is managed at the primary server')]
+    #[OA\Response(response: 409, description: 'Zone is presigned or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to add DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
@@ -257,6 +258,10 @@ class ZoneDnssecKeysController extends PublicApiController
         $zoneName = $this->resolveZone(true);
         if ($zoneName instanceof JsonResponse) {
             return $zoneName;
+        }
+
+        if (ZoneType::isReadOnly($this->zoneRepository->getDomainType($zoneId))) {
+            return $this->returnApiError('DNSSEC for Secondary and Consumer zones is managed at the primary server', 409);
         }
 
         $data = json_decode($this->request->getContent(), true);
@@ -352,7 +357,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(response: 404, description: 'Zone or key not found')]
-    #[OA\Response(response: 409, description: 'Zone is presigned; DNSSEC is managed at the primary server')]
+    #[OA\Response(response: 409, description: 'Zone is presigned or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to update DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
@@ -362,6 +367,10 @@ class ZoneDnssecKeysController extends PublicApiController
         $zoneName = $this->resolveZone(true);
         if ($zoneName instanceof JsonResponse) {
             return $zoneName;
+        }
+
+        if (ZoneType::isReadOnly($this->zoneRepository->getDomainType($zoneId))) {
+            return $this->returnApiError('DNSSEC for Secondary and Consumer zones is managed at the primary server', 409);
         }
 
         $data = json_decode($this->request->getContent(), true);

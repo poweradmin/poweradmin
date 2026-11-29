@@ -34,6 +34,7 @@ namespace Poweradmin\Application\Controller;
 use Exception;
 use Poweradmin\Application\Http\Request;
 use Poweradmin\BaseController;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Service\DnsIdnService;
@@ -91,6 +92,12 @@ class DnssecAddKeyController extends BaseController
 
         $domain_name = $domainRepository->getDomainNameById($zone_id);
         $dnssecProvider = DnssecProviderFactory::create($this->db, $this->getConfig(), null, $this->logger);
+
+        if (ZoneType::isReadOnly($domainRepository->getDomainType($zone_id))) {
+            $this->setMessage('dnssec', 'error', _('This is a Secondary or Consumer zone; DNSSEC is managed at the primary server.'));
+            $this->redirect('/zones/' . $zone_id . '/dnssec');
+            return;
+        }
 
         if ($dnssecProvider->isZonePresigned($domain_name)) {
             $this->setMessage('dnssec', 'error', _('This zone is presigned; DNSSEC keys are managed at the primary server.'));
