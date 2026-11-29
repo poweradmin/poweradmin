@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@
 namespace Poweradmin\Domain\Service;
 
 use PDO;
+use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Infrastructure\Configuration\ConfigurationInterface;
 use Poweradmin\Infrastructure\Database\PdnsTable;
 use Poweradmin\Infrastructure\Database\TableNameService;
@@ -85,14 +86,47 @@ class ZoneOverlapService
 
         $existing = $this->findExistingZonesByName($ancestors);
 
-        // Closest-first, so the first existing ancestor is the one that shadows.
+        // Closest-first. A view variant ("name..view") serves the same name, so a variant
+        // owned by someone else refuses; unowned variants are ignored and owned ones let the
+        // walk continue. Only an exact-name zone ends the walk.
         foreach ($ancestors as $name) {
-            if (isset($existing[$name])) {
-                return $this->permissionService->userOwnsZone($userId, $existing[$name]) ? null : $name;
+            if (!isset($existing[$name])) {
+                continue;
+            }
+            foreach ($existing[$name]['variants'] as $zoneId) {
+                if (!$this->permissionService->userOwnsZone($userId, $zoneId) && $this->zoneHasOwner($zoneId)) {
+                    return $name;
+                }
+            }
+            if ($existing[$name]['exact'] !== []) {
+                foreach ($existing[$name]['exact'] as $zoneId) {
+                    if (!$this->permissionService->userOwnsZone($userId, $zoneId)) {
+                        return $name;
+                    }
+                }
+                return null;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether a zone has any owner, a user or a group. Keyed by the same zone id as
+     * ApiPermissionService::userOwnsZone().
+     */
+    private function zoneHasOwner(int $zoneId): bool
+    {
+        $zoneIdColumn = CanonicalZoneSql::canonicalIdColumn('zones');
+        $stmt = $this->db->prepare(
+            "SELECT (SELECT COUNT(*) FROM zones WHERE $zoneIdColumn = :zone_id AND zones.owner IS NOT NULL AND zones.owner > 0)"
+            . " + (SELECT COUNT(*) FROM zones_groups WHERE zones_groups.domain_id = :group_zone_id)"
+        );
+        $stmt->bindValue(':zone_id', $zoneId, PDO::PARAM_INT);
+        $stmt->bindValue(':group_zone_id', $zoneId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return (int)$stmt->fetchColumn() > 0;
     }
 
     /**
@@ -101,20 +135,25 @@ class ZoneOverlapService
      */
     private function findConflictingDescendant(string $zoneName, int $userId): ?string
     {
-        $name = $this->normalizeName($zoneName);
+        $name = DnsHelper::zoneApexName($this->normalizeName($zoneName));
         [$table, $nameCol, $idCol] = $this->zoneSource();
 
         // Escape LIKE wildcards with '=' (not backslash, which MySQL mangles in
         // string literals) so an underscore matches literally; escape '=' first.
         $escaped = str_replace(['=', '%', '_'], ['==', '=%', '=_'], $name);
         $pattern = '%.' . $escaped;
+        $variantPattern = '%.' . $escaped . '..%';
 
         $stmt = $this->db->prepare(
-            "SELECT $idCol AS id, $nameCol AS name FROM $table WHERE LOWER($nameCol) LIKE :pattern ESCAPE '=' ORDER BY $nameCol"
+            "SELECT $idCol AS id, $nameCol AS name FROM $table WHERE LOWER($nameCol) LIKE :pattern ESCAPE '='"
+            . " OR LOWER($nameCol) LIKE :variant_pattern ESCAPE '=' ORDER BY $nameCol"
         );
-        $stmt->execute([':pattern' => $pattern]);
+        $stmt->execute([':pattern' => $pattern, ':variant_pattern' => $variantPattern]);
 
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            if (DnsHelper::isViewVariant((string)$row['name']) && !$this->zoneHasOwner((int)$row['id'])) {
+                continue;
+            }
             if (!$this->permissionService->userOwnsZone($userId, (int)$row['id'])) {
                 return $row['name'];
             }
@@ -130,7 +169,7 @@ class ZoneOverlapService
      */
     private function ancestorNames(string $zoneName): array
     {
-        $labels = explode('.', $this->normalizeName($zoneName));
+        $labels = explode('.', DnsHelper::zoneApexName($this->normalizeName($zoneName)));
         $ancestors = [];
 
         for ($i = 1, $count = count($labels); $i < $count; $i++) {
@@ -170,7 +209,7 @@ class ZoneOverlapService
 
     /**
      * @param list<string> $names
-     * @return array<string,int> Existing zone name => domain id, for names that exist.
+     * @return array<string,array{exact:list<int>,variants:list<int>}> Existing zone name => ids of the exact zone and of its view variants.
      */
     private function findExistingZonesByName(array $names): array
     {
@@ -178,15 +217,27 @@ class ZoneOverlapService
         $placeholders = implode(',', array_fill(0, count($names), '?'));
 
         // LOWER(name) so the match is case-insensitive on every backend; the
-        // ancestor names are already lowercased.
-        $stmt = $this->db->prepare("SELECT $idCol AS id, $nameCol AS name FROM $table WHERE LOWER($nameCol) IN ($placeholders)");
-        $stmt->execute($names);
+        // ancestor names are already lowercased. Variants ("name..view") are matched by prefix.
+        $variantClauses = [];
+        $params = $names;
+        foreach ($names as $name) {
+            $variantClauses[] = "LOWER($nameCol) LIKE ? ESCAPE '='";
+            $params[] = str_replace(['=', '%', '_'], ['==', '=%', '=_'], $name) . '..%';
+        }
+        $stmt = $this->db->prepare(
+            "SELECT $idCol AS id, $nameCol AS name FROM $table WHERE LOWER($nameCol) IN ($placeholders) OR "
+            . implode(' OR ', $variantClauses)
+        );
+        $stmt->execute($params);
 
-        // Key by the normalized name so a case-insensitive DB collation returning
-        // a mixed-case row still matches the lowercased ancestor lookup.
+        // Key by the served name (variants fold into their apex) and normalize it so a
+        // case-insensitive DB collation still matches the lowercased ancestor lookup.
         $result = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $result[$this->normalizeName($row['name'])] = (int)$row['id'];
+            $served = $this->normalizeName($row['name']);
+            $apex = DnsHelper::zoneApexName($served);
+            $result[$apex] ??= ['exact' => [], 'variants' => []];
+            $result[$apex][$apex === $served ? 'exact' : 'variants'][] = (int)$row['id'];
         }
 
         return $result;
