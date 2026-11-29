@@ -128,6 +128,11 @@ body {
     flex: none;
 }
 
+.sidebar .nav-link > .badge,
+.sidebar .nav-link > i + i {
+    align-self: center;
+}
+
 .nav-link:hover {
     background-color: var(--bg-dark-hover);
     color: var(--text-light);

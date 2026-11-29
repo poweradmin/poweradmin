@@ -126,6 +126,11 @@ body:has(.sidebar) {
     flex: none;
 }
 
+.sidebar .nav-link > .badge,
+.sidebar .nav-link > i + i {
+    align-self: center;
+}
+
 .nav-link:hover {
     background-color: rgba(13, 110, 253, 0.1);
     color: var(--primary-blue);
