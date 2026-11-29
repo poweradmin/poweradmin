@@ -165,7 +165,7 @@
                         {% endif %}
 
                         {% if show_owner_column %}
-                        <td>
+                        <td class="text-nowrap">
                             {% for item in zone['owners_display'].visible %}
                                 <div>
                                     {% if item.full_name %}
@@ -230,7 +230,7 @@
                         {% if pdnssec_use %}
                         <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div class="gap-2">
                                 {% if can_batch_ptr and zone['user_can_edit'] and not zone_is_read_only(zone['type']) %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}">

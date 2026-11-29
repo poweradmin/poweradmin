@@ -133,11 +133,11 @@
                             {% if user['auth_type'] == 'sql' %}
                                 <span class="badge bg-primary">{% trans %}SQL{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'ldap' %}
-                                <span class="badge bg-info">{% trans %}LDAP{% endtrans %}</span>
+                                <span class="badge text-bg-info">{% trans %}LDAP{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'oidc' %}
                                 <span class="badge bg-success">{% trans %}OIDC{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'saml' %}
-                                <span class="badge bg-warning">{% trans %}SAML{% endtrans %}</span>
+                                <span class="badge text-bg-warning">{% trans %}SAML{% endtrans %}</span>
                             {% else %}
                                 <span class="badge bg-secondary">{{ user['auth_type']|upper }}</span>
                             {% endif %}
@@ -197,11 +197,11 @@
                             {% if user['auth_type'] == 'sql' %}
                                 <span class="badge bg-primary">{% trans %}SQL{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'ldap' %}
-                                <span class="badge bg-info">{% trans %}LDAP{% endtrans %}</span>
+                                <span class="badge text-bg-info">{% trans %}LDAP{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'oidc' %}
                                 <span class="badge bg-success">{% trans %}OIDC{% endtrans %}</span>
                             {% elseif user['auth_type'] == 'saml' %}
-                                <span class="badge bg-warning">{% trans %}SAML{% endtrans %}</span>
+                                <span class="badge text-bg-warning">{% trans %}SAML{% endtrans %}</span>
                             {% else %}
                                 <span class="badge bg-secondary">{{ user['auth_type']|upper }}</span>
                             {% endif %}
