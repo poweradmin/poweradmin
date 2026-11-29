@@ -26,7 +26,7 @@
                 <thead class="table-light">
                 <tr>
                     <th>{% trans %}Template name{% endtrans %}</th>
-                    <th>{% trans %}Description{% endtrans %}</th>
+                    <th style="min-width: 12rem">{% trans %}Description{% endtrans %}</th>
                     <th>{% trans %}Owner{% endtrans %}</th>
                     <th class="text-nowrap">{% trans %}Type{% endtrans %}</th>
                     <th class="text-nowrap">{% trans %}Zones linked{% endtrans %}</th>
@@ -56,8 +56,8 @@
                     <td>
                         {% if template['descr'] %}
                             {% if template['descr']|length > 30 %}
-                                <span>{{ template['descr']|slice(0, 30) }}...</span>
-                                <i class="bi bi-info-circle text-secondary ms-1" 
+                                <span class="text-truncate d-inline-block align-middle" style="max-width: 20rem" title="{{ template['descr']|e('html_attr') }}">{{ template['descr'] }}</span>
+                                <i class="bi bi-info-circle text-secondary ms-1 align-middle" 
                                    data-bs-toggle="tooltip" 
                                    data-bs-placement="top" 
                                    title="{{ template['descr'] }}"></i>

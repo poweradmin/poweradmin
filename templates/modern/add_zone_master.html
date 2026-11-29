@@ -162,7 +162,7 @@
                         <label class="form-check-label" for="group_{{ group.id }}">
                             {{ group.name }}
                             <span class="badge bg-secondary bg-opacity-25 text-secondary ms-1">{{ group_member_counts[group.id]|default(0) }} {% trans %}members{% endtrans %}</span>
-                            {% if group.description %}<small class="text-muted d-block">{{ group.description }}</small>{% endif %}
+                            {% if group.description %}<small class="text-muted d-block text-truncate" title="{{ group.description|e('html_attr') }}">{{ group.description }}</small>{% endif %}
                         </label>
                     </div>
                     {% endfor %}
