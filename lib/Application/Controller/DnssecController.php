@@ -140,6 +140,7 @@ class DnssecController extends BaseController
         $zone_templates = new ZoneTemplate($this->db, $this->getConfig());
         $perm_edit = Permission::getEditPermission($this->db);
 
+        $this->setPageTitle(_('DNSSEC'));
         $this->render('dnssec.html', [
             'domain_name' => $domain_name,
             'idn_zone_name' => $idn_zone_name,
