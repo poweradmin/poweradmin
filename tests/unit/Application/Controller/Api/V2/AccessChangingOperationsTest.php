@@ -25,6 +25,7 @@ namespace Poweradmin\Tests\Unit\Application\Controller\Api\V2;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\PublicApiController;
+use Poweradmin\Application\Controller\Api\V2\GroupMembersController;
 use Poweradmin\Application\Controller\Api\V2\GroupZonesController;
 use Poweradmin\Application\Controller\Api\V2\ZoneDnssecKeysController;
 use Poweradmin\Application\Controller\Api\V2\ZoneMetadataController;
@@ -52,6 +53,9 @@ class AccessChangingOperationsTest extends TestCase
             'dnssec key change' => [ZoneDnssecKeysController::class, 'PATCH', [ApiKeyScope::OP_UPDATE]],
             'dnssec key remove' => [ZoneDnssecKeysController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
             'dnssec key list' => [ZoneDnssecKeysController::class, 'GET', [ApiKeyScope::OP_VIEW]],
+            'group members add' => [GroupMembersController::class, 'POST', [ApiKeyScope::OP_UPDATE]],
+            'group members remove' => [GroupMembersController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
+            'group members list' => [GroupMembersController::class, 'GET', [ApiKeyScope::OP_VIEW]],
             'metadata replace' => [ZoneMetadataController::class, 'PUT', [ApiKeyScope::OP_UPDATE]],
             'metadata remove' => [ZoneMetadataController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
             'metadata read' => [ZoneMetadataController::class, 'GET', [ApiKeyScope::OP_VIEW]],
@@ -73,10 +77,17 @@ class AccessChangingOperationsTest extends TestCase
         $createOnly = new ApiKeyScope(null, [ApiKeyScope::OP_CREATE], false);
         $deleteOnly = new ApiKeyScope(null, [ApiKeyScope::OP_DELETE], false);
 
-        foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST'], [ZoneDnssecKeysController::class, 'POST']] as [$class, $method]) {
+        foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST'], [GroupMembersController::class, 'POST'], [ZoneDnssecKeysController::class, 'POST']] as [$class, $method]) {
             $this->assertFalse($this->allows($createOnly, $this->operationsFor($class, $method)), $class);
         }
-        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE'], [ZoneDnssecKeysController::class, 'DELETE'], [ZoneMetadataController::class, 'DELETE']] as [$class, $method]) {
+        $deletes = [
+            [ZoneOwnersController::class, 'DELETE'],
+            [GroupZonesController::class, 'DELETE'],
+            [GroupMembersController::class, 'DELETE'],
+            [ZoneDnssecKeysController::class, 'DELETE'],
+            [ZoneMetadataController::class, 'DELETE'],
+        ];
+        foreach ($deletes as [$class, $method]) {
             $this->assertFalse($this->allows($deleteOnly, $this->operationsFor($class, $method)), $class);
         }
     }
