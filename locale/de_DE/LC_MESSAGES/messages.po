@@ -14172,7 +14172,7 @@ msgstr "API-Dokumentation"
 
 #: templates/modern/header.html:367
 msgid "TTL defaults"
-msgstr "TTL defaults"
+msgstr "TTL-Standardwerte"
 
 #: templates/default/index.html:626 templates/modern/header.html:402
 msgid "Preferences"
