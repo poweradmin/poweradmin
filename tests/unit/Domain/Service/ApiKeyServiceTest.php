@@ -25,6 +25,7 @@ namespace Poweradmin\Tests\Unit\Domain\Service;
 use DateTime;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -509,6 +510,60 @@ class ApiKeyServiceTest extends TestCase
         $this->apiKeyRepository->expects($this->once())->method('saveZoneIds')->with(99, []);
 
         $this->assertSame($saved, $this->service->createApiKey('my-key'));
+    }
+
+    /** @return array<string, array{array<mixed>}> */
+    public static function unknownOperationLists(): array
+    {
+        return [
+            'only unknown names' => [['read']],
+            'one unknown among valid' => [['view', 'write']],
+            'non-string entry' => [[['view']]],
+        ];
+    }
+
+    /** @param array<mixed> $operations */
+    #[Test]
+    #[DataProvider('unknownOperationLists')]
+    public function testCreateRefusesUnknownOperationNames(array $operations): void
+    {
+        // Dropping the unknown names could leave none, which would store an unrestricted key
+        $this->config->method('get')->willReturnMap([
+            ['api', 'enabled', false, true],
+            ['api', 'max_keys_per_user', 5, 5],
+        ]);
+        $this->grantPermissions(['user_is_ueberuser']);
+        $this->apiKeyRepository->expects($this->never())->method('save');
+        $this->messageService->expects($this->once())->method('addSystemError')
+            ->with('Invalid value for Allowed operations. Allowed values: view, create, update, delete.');
+
+        $this->assertNull($this->service->createApiKey('scoped', null, false, $operations));
+    }
+
+    #[Test]
+    public function testUpdateRefusesUnknownOperationNames(): void
+    {
+        $this->editableKey([]);
+        $this->apiKeyRepository->expects($this->never())->method('save');
+        $this->messageService->expects($this->once())->method('addSystemError');
+
+        $this->assertNull($this->service->updateApiKey(5, 'renamed', null, false, false, ['read']));
+    }
+
+    #[Test]
+    public function testCreateKeepsAnEmptyOrValidOperationList(): void
+    {
+        $this->config->method('get')->willReturnMap([
+            ['api', 'enabled', false, true],
+            ['api', 'max_keys_per_user', 5, 5],
+        ]);
+        $this->grantPermissions(['user_is_ueberuser']);
+        $saved = $this->createMock(ApiKey::class);
+        $saved->method('getId')->willReturn(99);
+        $this->apiKeyRepository->expects($this->exactly(2))->method('save')->willReturn($saved);
+
+        $this->assertSame($saved, $this->service->createApiKey('all', null, false, []));
+        $this->assertSame($saved, $this->service->createApiKey('view', null, false, ['view']));
     }
 
     #[Test]

@@ -209,6 +209,11 @@ class ApiKeyService
             return null;
         }
 
+        if ($this->hasUnknownOperations($allowedOperations)) {
+            $this->messageService->addSystemError(self::unknownOperationsMessage());
+            return null;
+        }
+
         // The cap applies to everyone but super admins; its count and the insert share one
         // transaction holding the owner's row, so parallel requests cannot all pass it.
         $maxKeysPerUser = $this->config->get('api', 'max_keys_per_user', 5);
@@ -309,6 +314,11 @@ class ApiKeyService
             !$this->currentUserHasPermission('api_manage_keys')
         ) {
             $this->messageService->addSystemError(_('You do not have permission to update API keys.'));
+            return null;
+        }
+
+        if ($this->hasUnknownOperations($allowedOperations)) {
+            $this->messageService->addSystemError(self::unknownOperationsMessage());
             return null;
         }
 
@@ -593,6 +603,27 @@ class ApiKeyService
         }
 
         return is_array($row) && (int)($row['active'] ?? 0) === 1;
+    }
+
+    /**
+     * Whether the list names an operation that does not exist: dropping it could leave no
+     * name at all, which stores the key as allowed to do everything.
+     *
+     * @param array<mixed>|null $operations
+     */
+    private function hasUnknownOperations(?array $operations): bool
+    {
+        if ($operations === null) {
+            return false;
+        }
+        $known = array_filter($operations, static fn($op): bool => is_string($op) && in_array($op, ApiKeyScope::OPERATIONS, true));
+
+        return count($known) !== count($operations);
+    }
+
+    private static function unknownOperationsMessage(): string
+    {
+        return sprintf(_('Invalid value for %s. Allowed values: %s.'), _('Allowed operations'), implode(', ', ApiKeyScope::OPERATIONS));
     }
 
     /**
