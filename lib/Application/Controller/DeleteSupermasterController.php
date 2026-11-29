@@ -112,6 +112,8 @@ class DeleteSupermasterController extends BaseController
         $info = $dnsRecord->getSupermasterInfoFromIp($master_ip, $ns_name);
         $master_ip = htmlspecialchars($master_ip);
 
+        $this->setPageTitle($this->getPdnsCapabilities()->supportsAutoprimariesApi() ? _('Delete autoprimary') : _('Delete supermaster'));
+
         $this->render('delete_supermaster.html', [
             'master_ip' => $master_ip,
             'info' => $info

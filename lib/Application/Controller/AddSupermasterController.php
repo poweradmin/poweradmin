@@ -67,6 +67,7 @@ class AddSupermasterController extends BaseController
 
     private function showAddSuperMaster($master_ip, $ns_name, $account): void
     {
+        $this->setPageTitle($this->getPdnsCapabilities()->supportsAutoprimariesApi() ? _('Add autoprimary') : _('Add supermaster'));
         $this->render('add_supermaster.html', [
             'users' => UserManager::showUsers($this->db),
             'master_ip' => htmlspecialchars($master_ip),

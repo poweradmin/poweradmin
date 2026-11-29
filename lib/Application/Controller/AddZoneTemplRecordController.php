@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -146,6 +146,8 @@ class AddZoneTemplRecordController extends BaseController
         $userId = $this->userContext->getLoggedInUserId();
         $linked_zones = $zoneTemplate->getListZoneUseTempl($zone_templ_id, $userId);
         $zones_linked_count = count($linked_zones);
+
+        $this->setPageTitle(_('Add record to zone template'));
 
         $this->render('add_zone_templ_record.html', [
             'templ_name' => $templ_details['name'],

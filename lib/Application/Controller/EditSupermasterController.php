@@ -121,6 +121,8 @@ class EditSupermasterController extends BaseController
             $account = $info['account'];
         }
 
+        $this->setPageTitle($this->getPdnsCapabilities()->supportsAutoprimariesApi() ? _('Edit autoprimary') : _('Edit supermaster'));
+
         $this->render('edit_supermaster.html', [
             'users' => UserManager::showUsers($this->db),
             'master_ip' => htmlspecialchars($new_master_ip),

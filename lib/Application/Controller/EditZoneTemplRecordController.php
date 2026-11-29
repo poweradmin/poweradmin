@@ -103,6 +103,8 @@ class EditZoneTemplRecordController extends BaseController
         $linked_zones = $zoneTemplate->getListZoneUseTempl($zone_templ_id, $userId);
         $zones_linked_count = count($linked_zones);
 
+        $this->setPageTitle(_('Edit record in zone template'));
+
         $this->render('edit_zone_templ_record.html', [
             'record' => $record,
             'zone_templ_id' => $zone_templ_id,

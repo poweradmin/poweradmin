@@ -321,6 +321,8 @@ class AddRecordController extends BaseController
             fn(string $type): bool => !Permission::isRecordTypeRestrictedForClient($type, $permEdit)
         ));
 
+        $this->setPageTitle(_('Add record'));
+
         $this->render('add_record.html', [
             'types' => $offeredTypes,
             'deprecated_types' => RecordType::DEPRECATED_TYPES,

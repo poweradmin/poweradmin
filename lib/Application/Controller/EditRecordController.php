@@ -183,6 +183,8 @@ class EditRecordController extends BaseController
             $recordComment = $this->recordCommentService->findComment($zid, $record['name'], $record['type']);
         }
 
+        $this->setPageTitle(_('Edit record'));
+
         $this->render('edit_record.html', [
             'record_id' => $record_id,
             'record' => $record,
