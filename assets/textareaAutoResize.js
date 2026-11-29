@@ -38,8 +38,10 @@ function updateContentInput(selectId, containerId, contentId) {
         const textarea = document.getElementById(contentId);
         const adjustHeight = () => {
             textarea.style.height = 'auto';
-            textarea.style.height = `${textarea.scrollHeight}px`;
+            textarea.style.height = `${Math.min(textarea.scrollHeight, 320)}px`;
         };
+        // Cap the growth so a huge record scrolls instead of making a page-tall field
+        textarea.style.overflowY = 'auto';
 
         textarea.removeEventListener('input', adjustHeight);
         textarea.addEventListener('input', adjustHeight);

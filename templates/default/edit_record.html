@@ -37,7 +37,7 @@
                         <th>{% trans %}Name{% endtrans %}</th>
                         <th>&nbsp;</th>
                         <th>{% trans %}Type{% endtrans %}</th>
-                        <th>{% trans %}Content{% endtrans %}</th>
+                        <th style="min-width: 18rem">{% trans %}Content{% endtrans %}</th>
                         <th>{% trans %}Priority{% endtrans %}</th>
                         <th>{% trans %}TTL{% endtrans %}</th>
                         {% if iface_record_comments %}
@@ -96,7 +96,7 @@
                                 {% endif %}
                             </select>
                         </td>
-                        <td>
+                        <td style="min-width: 18rem">
                             <div id="contentInputContainer">
                                 <input id="recordContent" class="form-control form-control-sm{% if (field_error ?? '') in ['content', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="content" value="{{ record['content'] }}" required>
                             </div>
