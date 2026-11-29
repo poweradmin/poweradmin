@@ -852,4 +852,42 @@ class PermissionServiceTest extends PermissionServiceTestCase
         }
         $this->assertSame('none', $service->$method($noGrantUser), "$method: unrelated grant only");
     }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function clientRecordTypes(): array
+    {
+        return [
+            'A' => ['A', true],
+            'SOA' => ['SOA', false],
+            'TYPE6 is SOA' => ['TYPE6', false],
+            'type2 is NS' => ['type2', false],
+            'TYPE00002 is NS' => ['TYPE00002', false],
+            'TYPE65402 is LUA' => ['TYPE65402', false],
+            'TYPE1 is A' => ['TYPE1', true],
+        ];
+    }
+
+    #[DataProvider('clientRecordTypes')]
+    public function testOwnAsClientEditorRestrictionCoversNumericAliases(string $type, bool $allowed): void
+    {
+        $this->userRepository->method('hasAdminPermission')->willReturn(false);
+        $this->userRepository->method('getUserPermissions')
+            ->willReturn([Permission::PERM_ZONE_CONTENT_EDIT_OWN_AS_CLIENT]);
+        $this->userRepository->method('userOwnsZone')->willReturn(true);
+
+        $this->assertSame($allowed, $this->service->canEditZoneRecord(7, 70, $type));
+    }
+
+    #[DataProvider('clientRecordTypes')]
+    public function testChangeRequestRestrictionCoversNumericAliases(string $type, bool $allowed): void
+    {
+        $this->userRepository->method('hasAdminPermission')->willReturn(false);
+        $this->userRepository->method('getUserPermissions')
+            ->willReturn([Permission::PERM_ZONE_CONTENT_EDIT_OWN_AS_CLIENT]);
+        $this->userRepository->method('userOwnsZone')->willReturn(true);
+
+        $this->assertSame($allowed, $this->service->canRequestZoneRecord(7, 70, $type));
+    }
 }

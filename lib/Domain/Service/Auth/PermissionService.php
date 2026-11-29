@@ -401,7 +401,7 @@ class PermissionService
             return false;
         }
 
-        if (!in_array(strtoupper($recordType), Permission::RESTRICTED_TYPES_FOR_CLIENT, true)) {
+        if (!in_array(Permission::canonicalRecordType($recordType), Permission::RESTRICTED_TYPES_FOR_CLIENT, true)) {
             return true;
         }
 
@@ -420,7 +420,7 @@ class PermissionService
      */
     public function canRequestZoneRecord(int $userId, int $domainId, string $recordType, ?string $recordName = null, ?string $zoneName = null): bool
     {
-        if (!in_array(strtoupper($recordType), Permission::RESTRICTED_TYPES_FOR_CLIENT, true)) {
+        if (!in_array(Permission::canonicalRecordType($recordType), Permission::RESTRICTED_TYPES_FOR_CLIENT, true)) {
             return true;
         }
         if ($this->hasZoneContentEditPermission($userId, $domainId)) {

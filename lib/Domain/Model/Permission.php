@@ -227,7 +227,7 @@ class Permission
      */
     public static function isSubzoneNsRecord(string $type, ?string $recordName, ?string $zoneName): bool
     {
-        return strtoupper($type) === 'NS'
+        return self::canonicalRecordType($type) === 'NS'
             && $recordName !== null
             && $zoneName !== null
             && !DnsHelper::isZoneApex($recordName, $zoneName);

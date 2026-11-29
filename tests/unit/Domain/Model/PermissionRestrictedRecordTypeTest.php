@@ -71,6 +71,13 @@ class PermissionRestrictedRecordTypeTest extends TestCase
         $this->assertFalse(Permission::isRecordTypeRestrictedForClient($alias, 'own'));
     }
 
+    public function testTheNsAliasKeepsTheSubzoneNsExemption(): void
+    {
+        $this->assertTrue(Permission::isSubzoneNsRecord('TYPE2', 'sub.example.com', 'example.com'));
+        $this->assertFalse(Permission::isSubzoneNsRecord('TYPE2', 'example.com', 'example.com'));
+        $this->assertFalse(Permission::isSubzoneNsRecord('TYPE6', 'sub.example.com', 'example.com'));
+    }
+
     public function testOtherNumericTypesAreNotRestricted(): void
     {
         $this->assertFalse(Permission::isRecordTypeRestrictedForClient('TYPE1', 'own_as_client'));
