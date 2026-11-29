@@ -165,6 +165,10 @@ class ApiKeyService
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_FORBIDDEN, _('You do not have permission to create API keys.'), Refusal::FORBIDDEN);
         }
 
+        if (($refused = $this->refuseUnknownOperations($allowedOperations)) !== null) {
+            return $refused;
+        }
+
         if ($zoneIds !== [] && !$this->apiKeyRepository->zoneScopesReady()) {
             return $this->zoneScopesNotReady();
         }
@@ -242,6 +246,9 @@ class ApiKeyService
         }
         if (!$this->canManageKeys()) {
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_FORBIDDEN, _('You do not have permission to update API keys.'), Refusal::FORBIDDEN);
+        }
+        if (($refused = $this->refuseUnknownOperations($allowedOperations)) !== null) {
+            return $refused;
         }
 
         if ($zoneIds !== null && !$this->apiKeyRepository->zoneScopesReady()) {
@@ -504,6 +511,29 @@ class ApiKeyService
         $key->setCreatorUsername($user ? ($user['username'] ?: '') : '');
         $key->setCreatorFullname($user ? ($user['fullname'] ?: '') : '');
         $key->setCreatorActive(is_array($user) && (int)($user['active'] ?? 0) === 1);
+    }
+
+    /**
+     * Refuse a list naming an operation that does not exist: dropping it could leave no
+     * name at all, which stores the key as allowed to do everything.
+     *
+     * @param array<mixed>|null $operations
+     */
+    private function refuseUnknownOperations(?array $operations): ?ApiKeyWriteResult
+    {
+        if ($operations === null) {
+            return null;
+        }
+        $known = array_filter($operations, static fn($op): bool => is_string($op) && in_array($op, ApiKeyScope::OPERATIONS, true));
+        if (count($known) === count($operations)) {
+            return null;
+        }
+
+        return ApiKeyWriteResult::refused(
+            ApiKeyWriteResult::ERR_INVALID,
+            sprintf(_('Invalid value for %s. Allowed values: %s.'), _('Allowed operations'), implode(', ', ApiKeyScope::OPERATIONS)),
+            Refusal::INVALID_INPUT
+        );
     }
 
     /**
