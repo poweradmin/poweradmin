@@ -229,6 +229,7 @@ class EditGroupController extends BaseController
                     $zoneDetails[] = [
                         'id' => $domainId,
                         'name' => $zoneName,
+                        'type' => $zoneGroup->getType() ?: $domainRepository->getDomainType($domainId),
                     ];
                 }
             }
