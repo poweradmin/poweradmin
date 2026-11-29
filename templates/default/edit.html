@@ -61,8 +61,8 @@
                     </th>
                     <th>{% trans %}Type{% endtrans %}</th>
                     <th>{% trans %}Content{% endtrans %}</th>
-                    <th>{% trans %}Priority{% endtrans %}</th>
-                    <th>{% trans %}TTL{% endtrans %}</th>
+                    <th style="width: 6rem; min-width: 6rem;">{% trans %}Priority{% endtrans %}</th>
+                    <th style="width: 7rem; min-width: 7rem;">{% trans %}TTL{% endtrans %}</th>
                     {% if iface_record_comments %}
                         <th>{% trans %}Comment{% endtrans %}</th>
                     {% endif %}
@@ -122,14 +122,14 @@
                             <i class="bi bi-exclamation-triangle-fill me-1"></i>{% trans %}Warning: CNAME records at the domain root (zone apex) are not recommended and may cause issues. SOA and NS records are required at the domain root and cannot coexist with CNAME.{% endtrans %}
                         </div>
                     </td>
-                    <td class="col-sm-1">
+                    <td>
                         <input id="priorityFieldTop" class="form-control form-control-sm {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}is-invalid{% endif %}" 
                                type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}
                         <div class="invalid-feedback">{% trans %}Invalid priority{% endtrans %}</div>
                         {% endif %}
                     </td>
-                    <td class="col-sm-1">
+                    <td>
                         <input class="form-control form-control-sm ttl-input {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}is-invalid{% endif %}"
                                type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" required>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}
@@ -398,7 +398,7 @@
                                 <i class="bi bi-arrow-{{ sort_direction == 'ASC' ? 'down' : 'up' }}"></i>
                             {% endif %}
                         </th>
-                        <th>
+                        <th style="width: 6rem; min-width: 6rem;">
                             <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/edit?record_sort_by=prio&sort_direction={{ record_sort_by == 'prio' and sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}Priority{% endtrans %}
                             </a>
@@ -406,7 +406,7 @@
                                 <i class="bi bi-arrow-{{ sort_direction == 'ASC' ? 'down' : 'up' }}"></i>
                             {% endif %}
                         </th>
-                        <th>
+                        <th style="width: 7rem; min-width: 7rem;">
                             <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/edit?record_sort_by=ttl&sort_direction={{ record_sort_by == 'ttl' and sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}TTL{% endtrans %}
                             </a>
@@ -461,7 +461,7 @@
             <td class="text-center"><span class="badge {{ record_type_class(r['type']) }}">{{ r['type'] }}</span></td>
             <td>{{ r['content'] }}{% if r['soa_fields'] %}<details class="mt-1"><summary class="text-muted small">{% trans %}Details{% endtrans %}</summary>{{ macros.soa_breakdown(r['soa_fields'], '', r['soa_durations'] ?? {}) }}</details>{% endif %}</td>
             <td>-</td>
-            <td class="col-sm-1">{{ r['ttl'] }}</td>
+            <td>{{ r['ttl'] }}</td>
             {% if iface_record_comments %}
             <td>
                 {{ r['comment'] ?? '-' }}
@@ -498,7 +498,7 @@
                                         id="priority_field_{{ r['id'] }}" name="record[{{ r['id'] }}][prio]"
                                         data-record-type="{{ r['type'] }}"
                                         min="0" max="65535" pattern="[0-9]*" value="{{ r['prio'] }}"></td>
-            <td class="col-sm-1"><input class="form-control form-control-sm" type="text"
+            <td><input class="form-control form-control-sm" type="text"
                                         min="0" max="2147483647" pattern="[0-9]*" name="record[{{ r['id'] }}][ttl]"
                                         value="{{ r['ttl'] }}"></td>
             {% if iface_record_comments %}
@@ -772,8 +772,8 @@
                     </th>
                     <th>{% trans %}Type{% endtrans %}</th>
                     <th>{% trans %}Content{% endtrans %}</th>
-                    <th>{% trans %}Priority{% endtrans %}</th>
-                    <th>{% trans %}TTL{% endtrans %}</th>
+                    <th style="width: 6rem; min-width: 6rem;">{% trans %}Priority{% endtrans %}</th>
+                    <th style="width: 7rem; min-width: 7rem;">{% trans %}TTL{% endtrans %}</th>
                     {% if iface_record_comments %}
                         <th>{% trans %}Comment{% endtrans %}</th>
                     {% endif %}
@@ -833,14 +833,14 @@
                             <i class="bi bi-exclamation-triangle-fill me-1"></i>{% trans %}Warning: CNAME records at the domain root (zone apex) are not recommended and may cause issues. SOA and NS records are required at the domain root and cannot coexist with CNAME.{% endtrans %}
                         </div>
                     </td>
-                    <td class="col-sm-1">
+                    <td>
                         <input id="priorityFieldBottom" class="form-control form-control-sm {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}is-invalid{% endif %}" 
                                type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}
                         <div class="invalid-feedback">{% trans %}Invalid priority{% endtrans %}</div>
                         {% endif %}
                     </td>
-                    <td class="col-sm-1">
+                    <td>
                         <input class="form-control form-control-sm ttl-input {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}is-invalid{% endif %}"
                                type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" required>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}
