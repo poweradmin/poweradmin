@@ -89,7 +89,7 @@
                                 {% endif %}
                             {% endfor %}
                             {% if operation %}
-                                <span class="badge {% if 'failed' in operation %}bg-danger{% elseif 'delete' in operation %}bg-danger{% elseif 'login_success' in operation %}bg-success{% elseif 'add' in operation or 'create' in operation %}bg-success{% elseif 'edit' in operation %}bg-primary{% elseif 'change_password' in operation or 'password_reset' in operation %}bg-warning text-dark{% elseif 'mfa' in operation %}bg-info{% elseif 'logout' in operation %}bg-secondary{% else %}bg-secondary{% endif %} me-1">{{ operation }}</span>
+                                <span class="badge {% if 'failed' in operation %}bg-danger{% elseif 'delete' in operation %}bg-danger{% elseif 'login_success' in operation %}bg-success{% elseif 'add' in operation or 'create' in operation %}bg-success{% elseif 'edit' in operation %}bg-primary{% elseif 'change_password' in operation or 'password_reset' in operation %}bg-warning text-dark{% elseif 'mfa' in operation %}text-bg-info{% elseif 'logout' in operation %}bg-secondary{% else %}bg-secondary{% endif %} me-1">{{ operation }}</span>
                             {% endif %}
                             {% for part in parts %}
                                 {% set kv = part|split(':') %}

@@ -88,7 +88,7 @@
                                 {% endif %}
                             {% endfor %}
                             {% if operation %}
-                                <span class="badge {% if 'delete' in operation %}bg-danger{% elseif 'create' in operation %}bg-success{% elseif 'edit' in operation %}bg-primary{% elseif 'regenerate' in operation %}bg-warning text-dark{% elseif 'toggle' in operation %}bg-info{% else %}bg-secondary{% endif %} me-1">{{ operation }}</span>
+                                <span class="badge {% if 'delete' in operation %}bg-danger{% elseif 'create' in operation %}bg-success{% elseif 'edit' in operation %}bg-primary{% elseif 'regenerate' in operation %}bg-warning text-dark{% elseif 'toggle' in operation %}text-bg-info{% else %}bg-secondary{% endif %} me-1">{{ operation }}</span>
                             {% endif %}
                             {% for part in parts %}
                                 {% set kv = part|split(':') %}

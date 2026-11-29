@@ -41,7 +41,7 @@
             <div class="card-body">
                 {% if key_info[5] %}
                 <div class="alert alert-warning bg-warning bg-opacity-10">
-                    <h5 class="alert-heading text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+                    <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
                     <p>{% trans %}You are about to deactivate a DNSSEC key (ID{% endtrans %}: <strong>{{ key_info[0] }}</strong>)</p>
                     <p>{% trans %}Deactivating an active key will affect the security of your zone and may cause validation failures.{% endtrans %}</p>
                     <p class="mb-0">{% trans %}Are you sure you want to proceed?{% endtrans %}</p>

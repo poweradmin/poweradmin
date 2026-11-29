@@ -158,7 +158,7 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td class="col-sm-1">
+                    <td class="col-sm-1 text-nowrap">
                         <input class="btn btn-primary btn-sm" type="submit" name="commit"
                             value="{% trans %}Add record{% endtrans %}">
                     </td>
@@ -746,7 +746,7 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td class="col-sm-1">
+                    <td class="col-sm-1 text-nowrap">
                         <input class="btn btn-primary btn-sm" type="submit" name="commit" data-testid="add-record-button"
                             value="{% trans %}Add record{% endtrans %}">
                     </td>
@@ -847,7 +847,7 @@
                         {% else %}
                         <p>
                             {% if zone_template_details %}
-                            <span class="badge bg-info">{{ zone_template_details['name'] | lower }}</span>
+                            <span class="badge text-bg-info">{{ zone_template_details['name'] | lower }}</span>
                             {% else %}
                             <span class="badge bg-secondary">none</span>
                             {% endif %}

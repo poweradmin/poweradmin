@@ -151,7 +151,7 @@
                         <td>{{ zone["count_records"] }}</td>
 
                         {% if is_user_owner_allowed %}
-                        <td>
+                        <td class="text-nowrap">
                             {% set owner_count = zone['owners']|length %}
                             {% for key, owner in zone['owners'] %}
                                 {% if loop.index0 < 2 %}
@@ -223,7 +223,7 @@
                         {% if pdnssec_use %}
                         <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div class="gap-2">
                                 {% if can_batch_ptr and zone['user_can_edit'] and zone['type'] != 'SLAVE' %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}">

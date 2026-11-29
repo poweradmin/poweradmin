@@ -30,10 +30,10 @@
                     <tr>
                         <th>{% trans %}Name{% endtrans %}</th>
                         <th>{% trans %}Created by{% endtrans %}</th>
-                        <th>{% trans %}Status{% endtrans %}</th>
-                        <th>{% trans %}Created at{% endtrans %}</th>
-                        <th>{% trans %}Last used{% endtrans %}</th>
-                        <th>{% trans %}Expires at{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Status{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Created at{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Last used{% endtrans %}</th>
+                        <th class="text-nowrap">{% trans %}Expires at{% endtrans %}</th>
                         <th class="text-end">{% trans %}Actions{% endtrans %}</th>
                     </tr>
                 </thead>
@@ -61,9 +61,9 @@
                                 <span class="badge bg-success">{% trans %}Active{% endtrans %}</span>
                             {% endif %}
                         </td>
-                        <td>{{ key.createdAt|date('Y-m-d H:i') }}</td>
-                        <td>{% if key.lastUsedAt %}{{ key.lastUsedAt|date('Y-m-d H:i') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
-                        <td>{% if key.expiresAt %}{{ key.expiresAt|date('Y-m-d H:i') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
+                        <td class="text-nowrap">{{ key.createdAt|date('Y-m-d H:i') }}</td>
+                        <td class="text-nowrap">{% if key.lastUsedAt %}{{ key.lastUsedAt|date('Y-m-d H:i') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
+                        <td class="text-nowrap">{% if key.expiresAt %}{{ key.expiresAt|date('Y-m-d H:i') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
                         <td class="text-end">
                             <div class="d-flex gap-1 justify-content-end">
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ base_url_prefix }}/settings/api-keys/{{ key.id }}/regenerate" title="{% trans %}Regenerate{% endtrans %}">
