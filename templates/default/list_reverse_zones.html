@@ -197,7 +197,7 @@
                         {% endif %}
 
                         {% if show_owner_column %}
-                        <td>
+                        <td class="text-nowrap">
                             {% for item in zone['owners_display'].visible %}
                                 <div>
                                     {% if item.full_name %}
@@ -280,7 +280,7 @@
                         {% if pdnssec_use %}
                         <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div class="gap-2">
                                 <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}">
                                     <i class="bi bi-pencil-square text-primary"></i>

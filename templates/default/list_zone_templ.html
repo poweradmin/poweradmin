@@ -28,9 +28,9 @@
                     <th>{% trans %}Template name{% endtrans %}</th>
                     <th>{% trans %}Description{% endtrans %}</th>
                     <th>{% trans %}Owner{% endtrans %}</th>
-                    <th>{% trans %}Type{% endtrans %}</th>
-                    <th>{% trans %}Zones linked{% endtrans %}</th>
-                    <th>{% trans %}Sync Status{% endtrans %}</th>
+                    <th class="text-nowrap">{% trans %}Type{% endtrans %}</th>
+                    <th class="text-nowrap">{% trans %}Zones linked{% endtrans %}</th>
+                    <th class="text-nowrap">{% trans %}Sync Status{% endtrans %}</th>
                     <th class="text-end">{% trans %}Actions{% endtrans %}</th>
                 </tr>
                 </thead>
@@ -87,7 +87,7 @@
                         <span class="badge bg-warning text-dark">{% trans %}global{% endtrans %}</span>
                         {% endif %}
                     </td>
-                    <td><span class="badge {% if template['has_zones'] %}bg-secondary{% else %}bg-warning{% endif %}">{{ template['zones_linked'] }}</span></td>
+                    <td><span class="badge {% if template['has_zones'] %}bg-secondary{% else %}text-bg-warning{% endif %}">{{ template['zones_linked'] }}</span></td>
                     <td>
                         {% set template_sync = sync_status[template['id']] ?? null %}
                         {% if template_sync and template_sync.total_zones > 0 %}

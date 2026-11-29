@@ -34,21 +34,21 @@ final class BadgeTwigExtension extends AbstractExtension
 {
     private const RECORD_TYPE_CLASSES = [
         'A' => 'bg-primary',
-        'AAAA' => 'bg-info',
+        'AAAA' => 'text-bg-info',
         'CNAME' => 'bg-success',
-        'MX' => 'bg-warning',
+        'MX' => 'text-bg-warning',
         'TXT' => 'bg-secondary',
         'PTR' => 'bg-danger',
         'SOA' => 'bg-dark',
-        'NS' => 'bg-info',
+        'NS' => 'text-bg-info',
     ];
 
     private const ZONE_TYPE_CLASSES = [
         'MASTER' => 'bg-success',
-        'SLAVE' => 'bg-info',
-        'NATIVE' => 'bg-warning',
+        'SLAVE' => 'text-bg-info',
+        'NATIVE' => 'text-bg-warning',
         'PRODUCER' => 'bg-success',
-        'CONSUMER' => 'bg-info',
+        'CONSUMER' => 'text-bg-info',
     ];
 
     public function getFunctions(): array

@@ -54,7 +54,7 @@
                     <td class="text-center">
                         <span class="badge bg-primary">{{ group.zone_count }}{% if show_zone_limit %} / {{ group.zone_limit ?? '∞' }}{% endif %}</span>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         <div class="btn-group btn-group-sm" role="group">
                             {% if is_admin %}
                             <a class="btn btn-sm btn-outline-secondary" href="{{ base_url_prefix }}/groups/{{ group.id }}/members" title="{% trans %}Manage members{% endtrans %}">
