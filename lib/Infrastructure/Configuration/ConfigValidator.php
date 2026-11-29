@@ -104,6 +104,7 @@ final class ConfigValidator
         $this->validatePermissions();
         $this->validateApproval();
         $this->validateRecaptcha();
+        $this->validateRecordTypeLists();
         $this->validateZoneLimitDefaults();
         $this->warnOnNonBooleanToggles();
         $this->warnOnUnknownKeys();
@@ -545,9 +546,27 @@ final class ConfigValidator
             return;
         }
 
+        $version = $recaptcha['version'] ?? 'v3';
+        if (!is_string($version) || !in_array(strtolower(trim($version)), ['v2', 'v3'], true)) {
+            $this->warnings['security.recaptcha.version'] = 'security.recaptcha.version should be v2 or v3; any other value is treated as v3';
+        }
+
         foreach (['secret_key', 'site_key'] as $key) {
             if (trim((string)($recaptcha[$key] ?? '')) === '') {
                 $this->warnings['security.recaptcha.' . $key] = sprintf('security.recaptcha.%s is empty while security.recaptcha.enabled is true, so the login CAPTCHA does not work', $key);
+            }
+        }
+    }
+
+    /**
+     * A record type list that is not a non-empty array is read as "all types allowed".
+     */
+    private function validateRecordTypeLists(): void
+    {
+        foreach (['domain_record_types', 'reverse_record_types'] as $key) {
+            $value = $this->getSetting('dns', $key);
+            if ($value !== null && (!is_array($value) || $value === [])) {
+                $this->warnings['dns.' . $key] = sprintf('dns.%s should be null or a non-empty list of record types; any other value allows all record types', $key);
             }
         }
     }

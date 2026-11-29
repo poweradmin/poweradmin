@@ -41,8 +41,16 @@ class RecaptchaService
         $this->configManager = $configManager;
         $this->enabled = $this->configManager->get('security', 'recaptcha.enabled', false);
         $this->secretKey = $this->configManager->get('security', 'recaptcha.secret_key', '');
-        $this->version = $this->configManager->get('security', 'recaptcha.version', 'v3');
+        $this->version = self::normalizeVersion($this->configManager->get('security', 'recaptcha.version', 'v3'));
         $this->v3Threshold = (float) $this->configManager->get('security', 'recaptcha.v3_threshold', 0.5);
+    }
+
+    /**
+     * The login templates render v3 for anything but v2, so every other value counts as v3 here too.
+     */
+    public static function normalizeVersion(mixed $version): string
+    {
+        return is_string($version) && strtolower(trim($version)) === 'v2' ? 'v2' : 'v3';
     }
 
     public function isEnabled(): bool

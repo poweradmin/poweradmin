@@ -1658,6 +1658,47 @@ class ConfigValidatorTest extends TestCase
         $this->assertArrayNotHasKey('security.recaptcha.secret_key', $off->getWarnings());
     }
 
+    public function testUnknownRecaptchaVersionIsAWarning(): void
+    {
+        $keys = ['enabled' => true, 'site_key' => 'site', 'secret_key' => 'secret'];
+
+        foreach (['v4', '', 3] as $version) {
+            $validator = new ConfigValidator($this->validBase(['security' => ['recaptcha' => $keys + ['version' => $version]]]));
+            $this->assertTrue($validator->validate());
+            $this->assertArrayHasKey('security.recaptcha.version', $validator->getWarnings());
+        }
+
+        foreach (['v2', 'v3', ' V2 '] as $version) {
+            $validator = new ConfigValidator($this->validBase(['security' => ['recaptcha' => $keys + ['version' => $version]]]));
+            $validator->validate();
+            $this->assertArrayNotHasKey('security.recaptcha.version', $validator->getWarnings());
+        }
+    }
+
+    /**
+     * @return array<string, array{mixed, bool}>
+     */
+    public static function recordTypeLists(): array
+    {
+        return [
+            'unset' => [null, false],
+            'list' => [['A', 'MX'], false],
+            'empty list' => [[], true],
+            'string' => ['A,MX', true],
+            'sparse array' => [[0 => 'A', 2 => 'MX'], false],
+        ];
+    }
+
+    #[DataProvider('recordTypeLists')]
+    public function testRecordTypeListsThatAllowEveryTypeAreAWarning(mixed $value, bool $warns): void
+    {
+        foreach (['domain_record_types', 'reverse_record_types'] as $key) {
+            $validator = new ConfigValidator($this->validBase(['dns' => [$key => $value]]));
+            $this->assertTrue($validator->validate());
+            $this->assertSame($warns, array_key_exists('dns.' . $key, $validator->getWarnings()), $key);
+        }
+    }
+
     /**
      * @param array<string, mixed> $extra
      * @return array<string, mixed>
