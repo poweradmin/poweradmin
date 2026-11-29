@@ -33,6 +33,8 @@ use Poweradmin\Domain\Utility\DomainUtility;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Database\CanonicalZoneSql;
+use Poweradmin\Infrastructure\Database\PdnsTable;
+use Poweradmin\Infrastructure\Database\TableNameService;
 use PDO;
 
 /**
@@ -546,13 +548,21 @@ class DnsRecord
             return false;
         }
 
-        // Only the closest existing parent decides: owning it is legitimate sub-delegation,
-        // and a parent nobody owns blocks no one.
+        // Walk up from the closest parent. A view variant ("name..view") serves the same
+        // name, so one owned by someone else refuses; unowned variants are ignored and owned
+        // ones let the walk continue. Only an exact-name zone ends it: owning it is
+        // legitimate sub-delegation, and a parent nobody owns blocks no one.
         $labels = explode('.', strtolower(rtrim($zoneName, '.')));
         for ($i = 1, $count = count($labels); $i < $count; $i++) {
-            $parentId = $this->getDomainIdByName(implode('.', array_slice($labels, $i)));
-            if ($parentId !== null) {
-                return !$permissionService->userOwnsZone($userId, $parentId) && $this->zoneHasOwner($parentId);
+            $parentName = implode('.', array_slice($labels, $i));
+            $serving = $this->getZoneIdsServingName($parentName);
+            foreach ($serving['variants'] as $variantId) {
+                if (!$permissionService->userOwnsZone($userId, $variantId) && $this->zoneHasOwner($variantId, true)) {
+                    return true;
+                }
+            }
+            if ($serving['exact'] !== null) {
+                return !$permissionService->userOwnsZone($userId, $serving['exact']) && $this->zoneHasOwner($serving['exact']);
             }
         }
 
@@ -560,14 +570,50 @@ class DnsRecord
     }
 
     /**
+     * Ids of the zone with this name and of its view variants ("name..view"), which serve the
+     * same name. The exact zone is found the same way as everywhere else.
+     *
+     * @return array{exact: ?int, variants: list<int>}
+     */
+    private function getZoneIdsServingName(string $name): array
+    {
+        $exactId = $this->getDomainIdByName($name);
+
+        if ($this->config->get('dns', 'backend') === 'api') {
+            $table = 'zones';
+            $nameColumn = 'zone_name';
+            $idColumn = CanonicalZoneSql::canonicalIdColumn();
+        } else {
+            $table = (new TableNameService($this->config))->getTable(PdnsTable::DOMAINS);
+            $nameColumn = 'name';
+            $idColumn = 'id';
+        }
+
+        // '=' as the LIKE escape, because MySQL mangles backslashes in string literals
+        $escaped = str_replace(['=', '%', '_'], ['==', '=%', '=_'], $name);
+        $stmt = $this->db->prepare(
+            "SELECT $idColumn AS id FROM $table WHERE LOWER($nameColumn) LIKE :pattern ESCAPE '=' ORDER BY $idColumn"
+        );
+        $stmt->execute([':pattern' => $escaped . '..%']);
+        $variants = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $variants[] = (int)$row['id'];
+        }
+
+        return ['exact' => $exactId, 'variants' => array_values(array_unique($variants))];
+    }
+
+    /**
      * Check whether a zone has any owner, a user or a group. Keyed by the same zone id
      * as ApiPermissionService::userOwnsZone().
      */
-    private function zoneHasOwner(int $zoneId): bool
+    private function zoneHasOwner(int $zoneId, bool $ownerZeroIsNobody = false): bool
     {
         $zoneIdColumn = CanonicalZoneSql::canonicalIdColumn('zones');
+        // Zone sync stores view variants with owner 0; plain parents keep the stricter 4.4 rule.
+        $ownerClause = $ownerZeroIsNobody ? 'zones.owner IS NOT NULL AND zones.owner > 0' : 'zones.owner IS NOT NULL';
         $stmt = $this->db->prepare("
-            SELECT (SELECT COUNT(*) FROM zones WHERE $zoneIdColumn = :zone_id AND zones.owner IS NOT NULL)
+            SELECT (SELECT COUNT(*) FROM zones WHERE $zoneIdColumn = :zone_id AND $ownerClause)
                 + (SELECT COUNT(*) FROM zones_groups WHERE zones_groups.domain_id = :group_zone_id)
         ");
         $stmt->bindValue(':zone_id', $zoneId, PDO::PARAM_INT);
