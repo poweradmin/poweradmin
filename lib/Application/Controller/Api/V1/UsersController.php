@@ -79,8 +79,8 @@ class UsersController extends PublicApiController
 
         $this->userRepository = new DbUserRepository($this->db, $this->config);
         $permissionService = new PermissionService($this->userRepository);
-        $this->userManagementService = new UserManagementService($this->userRepository, $permissionService);
         $this->apiPermissionService = new ApiPermissionService($this->db);
+        $this->userManagementService = new UserManagementService($this->userRepository, $permissionService, $this->apiPermissionService);
     }
 
     /**
@@ -877,7 +877,7 @@ class UsersController extends PublicApiController
             }
 
             // Use the domain service to delete the user
-            $result = $this->userManagementService->deleteUser($targetUserId, $transferToUserId);
+            $result = $this->userManagementService->deleteUser($targetUserId, $transferToUserId, $currentUserId);
 
             if (!$result['success']) {
                 $statusCode = $result['status'] ?? 400;

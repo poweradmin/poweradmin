@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -29,6 +29,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Model\Pagination;
 use Poweradmin\Domain\Repository\UserRepository;
+use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\PermissionService;
 use Poweradmin\Domain\Service\UserManagementService;
 
@@ -1024,6 +1025,125 @@ class UserManagementServiceTest extends TestCase
         $this->assertTrue($result['success']);
         $this->assertStringContainsString('2 zones transferred', $result['message']);
         $this->assertEquals(2, $result['zones_affected']);
+    }
+
+    private function serviceWithOwnership(?ApiPermissionService $ownership): UserManagementService
+    {
+        return new UserManagementService($this->userRepository, $this->permissionService, $ownership);
+    }
+
+    private function givenZoneOwnedByUserOne(): void
+    {
+        $this->userRepository->method('getUserById')
+            ->willReturnMap([[1, ['id' => 1]], [2, ['id' => 2]]]);
+        $this->userRepository->method('isUberuser')->willReturn(false);
+        $this->userRepository->method('getUserZones')->with(1)->willReturn([['id' => 5, 'domain_id' => 12]]);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesATransferToTheUserBeingDeleted(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+        $this->userRepository->expects($this->never())->method('deleteUser');
+
+        $result = $this->service->deleteUser(1, 1);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(400, $result['status']);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesATransferTheActorMayNotMetaEdit(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $ownership = $this->createMock(ApiPermissionService::class);
+        $ownership->method('userOwnsZone')->with(7, 12)->willReturn(false);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('own');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+        $this->userRepository->expects($this->never())->method('deleteUser');
+
+        $result = $this->serviceWithOwnership($ownership)->deleteUser(1, 2, 7);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(403, $result['status']);
+        $this->assertSame('You do not have permission to reassign zone 12', $result['message']);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesAnOwnLevelActorWithoutOwnershipLookup(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('own');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+
+        $this->assertSame(403, $this->service->deleteUser(1, 2, 7)['status']);
+    }
+
+    #[Test]
+    public function testDeleteUserRefusesATransferWhenTheActorHasNoMetaEditRight(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $ownership = $this->createMock(ApiPermissionService::class);
+        $ownership->method('userOwnsZone')->willReturn(true);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('none');
+        $this->userRepository->expects($this->never())->method('transferUserZones');
+
+        $result = $this->serviceWithOwnership($ownership)->deleteUser(1, 2, 7);
+
+        $this->assertSame(403, $result['status']);
+    }
+
+    #[Test]
+    public function testDeleteUserChecksTheRowIdOfAnApiModeZoneWithoutDomainId(): void
+    {
+        $this->userRepository->method('getUserById')
+            ->willReturnMap([[1, ['id' => 1]], [2, ['id' => 2]]]);
+        $this->userRepository->method('isUberuser')->willReturn(false);
+        $this->userRepository->method('getUserZones')->with(1)->willReturn([['id' => 5, 'domain_id' => null]]);
+        $ownership = $this->createMock(ApiPermissionService::class);
+        $ownership->expects($this->once())->method('userOwnsZone')->with(7, 5)->willReturn(true);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('own');
+        $this->userRepository->method('transferUserZones')->with(1, 2)->willReturn(true);
+        $this->userRepository->method('deleteUser')->with(1)->willReturn(true);
+
+        $this->assertTrue($this->serviceWithOwnership($ownership)->deleteUser(1, 2, 7)['success']);
+    }
+
+    #[Test]
+    public function testDeleteUserTransfersWhenTheActorMayMetaEditEveryZone(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $ownership = $this->createMock(ApiPermissionService::class);
+        $ownership->method('userOwnsZone')->with(7, 12)->willReturn(true);
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('own');
+        $this->userRepository->method('transferUserZones')->with(1, 2)->willReturn(true);
+        $this->userRepository->method('deleteUser')->with(1)->willReturn(true);
+
+        $this->assertTrue($this->serviceWithOwnership($ownership)->deleteUser(1, 2, 7)['success']);
+    }
+
+    #[Test]
+    public function testDeleteUserSkipsThePerZoneCheckForAnAllLevelActor(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $ownership = $this->createMock(ApiPermissionService::class);
+        $ownership->expects($this->never())->method('userOwnsZone');
+        $this->permissionService->method('getZoneMetaEditPermissionLevel')->with(7)->willReturn('all');
+        $this->userRepository->method('transferUserZones')->with(1, 2)->willReturn(true);
+        $this->userRepository->method('deleteUser')->with(1)->willReturn(true);
+
+        $this->assertTrue($this->serviceWithOwnership($ownership)->deleteUser(1, 2, 7)['success']);
+    }
+
+    #[Test]
+    public function testDeleteUserWithoutActingUserKeepsTheOldBehaviour(): void
+    {
+        $this->givenZoneOwnedByUserOne();
+        $this->userRepository->method('transferUserZones')->with(1, 2)->willReturn(true);
+        $this->userRepository->method('deleteUser')->with(1)->willReturn(true);
+
+        $this->assertTrue($this->service->deleteUser(1, 2)['success']);
     }
 
     #[Test]
