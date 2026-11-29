@@ -841,6 +841,11 @@ class DbZoneRepository implements ZoneRepositoryInterface
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function zoneHasOwner(int $zoneId): bool
+    {
+        return (new DbZoneAccountOwnerRepository($this->db, $this->backendProvider?->allocatesZoneIdsLocally() ?? false))->hasOwner($zoneId);
+    }
+
     public function lockZoneOwners(int $zoneId): void
     {
         $this->queueOwnershipWriters($zoneId);

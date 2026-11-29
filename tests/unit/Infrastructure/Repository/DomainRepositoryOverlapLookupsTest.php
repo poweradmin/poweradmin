@@ -52,7 +52,10 @@ class DomainRepositoryOverlapLookupsTest extends TestCase
             (16, 'c_d.a.com'),
             (17, 'cxd.a.com'),
             (18, 'other.com'),
-            (19, 'xa.com')");
+            (19, 'xa.com'),
+            (20, 'a.com..internal'),
+            (21, 'x.a.com..internal'),
+            (22, 'xa.com..internal')");
 
         return new SqlDomainRepository($db, new FakeConfiguration());
     }
@@ -68,7 +71,10 @@ class DomainRepositoryOverlapLookupsTest extends TestCase
             (16, NULL, 'c_d.a.com'),
             (17, NULL, 'cxd.a.com'),
             (18, NULL, 'other.com'),
-            (19, NULL, 'xa.com')");
+            (19, NULL, 'xa.com'),
+            (20, NULL, 'a.com..internal'),
+            (21, NULL, 'x.a.com..internal'),
+            (22, NULL, 'xa.com..internal')");
 
         $provider = $this->createMock(DnsBackendProviderInterface::class);
         $provider->method('allocatesZoneIdsLocally')->willReturn(true);
@@ -89,18 +95,36 @@ class DomainRepositoryOverlapLookupsTest extends TestCase
     {
         $repository = $build($this);
 
-        $this->assertSame(['A.CoM' => 14, 'other.com' => 18], $repository->findZoneIdsByNames(['a.com', 'other.com', 'missing.com']));
+        $this->assertSame(['other.com' => 18], $repository->findZoneIdsByNames(['other.com', 'missing.com']));
+        $this->assertSame(['A.CoM' => 14], array_diff_key($repository->findZoneIdsByNames(['a.com']), ['a.com..internal' => 0]));
         $this->assertSame([], $repository->findZoneIdsByNames([]));
     }
 
     #[Test]
     #[DataProvider('repositories')]
-    public function findZonesUnderReturnsOnlyTrueSubdomainsOrderedByName(callable $build): void
+    public function findZoneIdsByNamesAlsoReturnsViewVariants(callable $build): void
+    {
+        $repository = $build($this);
+
+        $found = $repository->findZoneIdsByNames(['a.com']);
+        ksort($found);
+
+        $this->assertSame(['A.CoM' => 14, 'a.com..internal' => 20], $found);
+    }
+
+    #[Test]
+    #[DataProvider('repositories')]
+    public function findZonesUnderReturnsOnlyTrueSubdomainsAndTheirViewVariantsOrderedByName(callable $build): void
     {
         $repository = $build($this);
 
         $this->assertSame(
-            [['id' => 15, 'name' => 'b.a.com'], ['id' => 16, 'name' => 'c_d.a.com'], ['id' => 17, 'name' => 'cxd.a.com']],
+            [
+                ['id' => 15, 'name' => 'b.a.com'],
+                ['id' => 16, 'name' => 'c_d.a.com'],
+                ['id' => 17, 'name' => 'cxd.a.com'],
+                ['id' => 21, 'name' => 'x.a.com..internal'],
+            ],
             $repository->findZonesUnder('a.com')
         );
     }

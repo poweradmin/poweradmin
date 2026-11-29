@@ -44,6 +44,13 @@ interface ZoneOwnershipRepositoryInterface
     public function getOwnerIdsByZoneIds(array $zoneIds): array;
 
     /**
+     * Whether the zone has any owner, a direct one or a group it is shared with.
+     *
+     * @param int $zoneId The zone ID, in the id space userOwnsZone() takes
+     */
+    public function zoneHasOwner(int $zoneId): bool;
+
+    /**
      * Ids of every zone the user owns directly or through a group, in the id
      * space the zone logs and zones_groups use.
      *

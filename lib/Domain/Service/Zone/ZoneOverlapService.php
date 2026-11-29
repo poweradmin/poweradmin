@@ -25,6 +25,7 @@ namespace Poweradmin\Domain\Service\Zone;
 
 use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
+use Poweradmin\Domain\Repository\ZoneOwnershipRepositoryInterface;
 use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Utility\DnsHelper;
 
@@ -38,12 +39,18 @@ class ZoneOverlapService
     private DomainRepositoryInterface $zones;
     private ConfigurationInterface $config;
     private PermissionService $permissionService;
+    private ?ZoneOwnershipRepositoryInterface $ownership;
 
+    /**
+     * @param ZoneOwnershipRepositoryInterface|null $ownership Lets ownerless view variants be ignored; null counts every variant
+     */
     public function __construct(
         DomainRepositoryInterface $zones,
         ConfigurationInterface $config,
-        PermissionService $permissionService
+        PermissionService $permissionService,
+        ?ZoneOwnershipRepositoryInterface $ownership = null
     ) {
+        $this->ownership = $ownership;
         $this->zones = $zones;
         $this->config = $config;
         $this->permissionService = $permissionService;
@@ -65,6 +72,8 @@ class ZoneOverlapService
             return null;
         }
 
+        $zoneName = DnsHelper::zoneApexName($zoneName);
+
         return $this->findConflictingAncestor($zoneName, $userId)
             ?? $this->findConflictingDescendant($zoneName, $userId);
     }
@@ -81,17 +90,34 @@ class ZoneOverlapService
         }
         $ancestors = [...DnsHelper::ancestorNames($zoneName), '.'];
 
-        // Key by the normalized name so a case-insensitive DB collation returning
-        // a mixed-case row still matches the lowercased ancestor lookup.
+        // Key by the normalized apex so a case-insensitive DB collation returning a
+        // mixed-case row, or a view variant ("name..view"), still matches the ancestor
+        // lookup. A name can have several stored zones, one per view.
         $existing = [];
         foreach ($this->zones->findZoneIdsByNames($ancestors) as $name => $id) {
-            $existing[$name === '.' ? '.' : $this->normalizeName((string)$name)] = $id;
+            $apex = $name === '.' ? '.' : $this->normalizeName(DnsHelper::zoneApexName((string)$name));
+            $existing[$apex][] = ['name' => (string)$name, 'id' => $id];
         }
 
-        // Closest-first, so the first existing ancestor is the one that shadows.
+        // Closest-first. An ownerless variant is ignored and an owned-by-another row refuses;
+        // only an exact-name row ends the walk, so variant-only levels continue upward.
         foreach ($ancestors as $name) {
-            if (isset($existing[$name])) {
-                return $this->permissionService->userOwnsZone($userId, $existing[$name]) ? null : $name;
+            if (!isset($existing[$name])) {
+                continue;
+            }
+            $hasBaseZone = false;
+            foreach ($existing[$name] as $row) {
+                $isVariant = DnsHelper::isViewVariant($row['name']);
+                if ($isVariant && $this->ownership !== null && !$this->ownership->zoneHasOwner($row['id'])) {
+                    continue;
+                }
+                if (!$this->permissionService->userOwnsZone($userId, $row['id'])) {
+                    return $name;
+                }
+                $hasBaseZone = $hasBaseZone || !$isVariant;
+            }
+            if ($hasBaseZone) {
+                return null;
             }
         }
 
@@ -104,7 +130,15 @@ class ZoneOverlapService
      */
     private function findConflictingDescendant(string $zoneName, int $userId): ?string
     {
+        $suffix = '.' . $this->normalizeName($zoneName);
         foreach ($this->zones->findZonesUnder($this->normalizeName($zoneName)) as $zone) {
+            // A view name containing dots can end in the suffix without the zone being under it
+            if (!str_ends_with($this->normalizeName(DnsHelper::zoneApexName($zone['name'])), $suffix)) {
+                continue;
+            }
+            if (DnsHelper::isViewVariant($zone['name']) && $this->ownership !== null && !$this->ownership->zoneHasOwner($zone['id'])) {
+                continue;
+            }
             if (!$this->permissionService->userOwnsZone($userId, $zone['id'])) {
                 return $zone['name'];
             }

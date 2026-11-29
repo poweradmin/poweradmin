@@ -148,7 +148,8 @@ interface DomainRepositoryInterface
     public function getBestMatchingZoneIdFromName(string $domain): int;
 
     /**
-     * Zone ids for the given lowercased names, matched case-insensitively.
+     * Zone ids for the given lowercased names, matched case-insensitively. A view
+     * variant ("example.com..internal") is returned for the name its apex spells.
      *
      * @param list<string> $names Lowercased zone names
      * @return array<string,int> Stored zone name => zone id, for the names that exist
@@ -157,6 +158,7 @@ interface DomainRepositoryInterface
 
     /**
      * Zones whose name ends in ".$suffix", matched case-insensitively and ordered by name.
+     * View variants ("a.example.com..internal") are included; the caller filters on the apex.
      *
      * @param string $suffix Lowercased zone name without a trailing dot
      * @return list<array{id:int,name:string}>

@@ -763,6 +763,11 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function zoneHasOwner(int $zoneId): bool
+    {
+        return (new DbZoneAccountOwnerRepository($this->db, $this->backendProvider->allocatesZoneIdsLocally()))->hasOwner($zoneId);
+    }
+
     public function lockZoneOwners(int $zoneId): void
     {
         $this->queueOwnershipWriters();

@@ -239,7 +239,7 @@ class ZoneManagementService
         // Block a zone that would overlap an existing zone owned by another user.
         // Runs before the record checks so a name under a foreign zone never reveals whether records exist.
         if ($actingUserId !== null) {
-            $this->overlapService ??= new ZoneOverlapService($domainRepository, $this->config, $this->permissions);
+            $this->overlapService ??= new ZoneOverlapService($domainRepository, $this->config, $this->permissions, $this->zoneRepository);
             if ($this->overlapService->findConflictingZone($domain, $actingUserId) !== null) {
                 return ['success' => false, 'message' => 'Cannot create this zone because it overlaps an existing zone owned by another user.', 'refusal' => Refusal::CONFLICT, 'code' => self::ERR_OVERLAP];
             }

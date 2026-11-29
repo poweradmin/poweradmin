@@ -591,8 +591,17 @@ final class SqlDomainRepository implements DomainRepositoryInterface
 
         // LOWER(name) so the match is case-insensitive on every backend; the
         // names are already lowercased.
-        $stmt = $this->db->prepare("SELECT id AS id, name AS name FROM $domains_table WHERE LOWER(name) IN ($placeholders)");
-        $stmt->execute($names);
+        // Each name also matches its view variants ("name..view"), escaped like findZonesUnder()
+        $variantPatterns = [];
+        foreach ($names as $name) {
+            if ($name !== '.') {
+                $variantPatterns[] = str_replace(['=', '%', '_'], ['==', '=%', '=_'], $name) . '..%';
+            }
+        }
+        $variantClauses = str_repeat(" OR LOWER(name) LIKE ? ESCAPE '='", count($variantPatterns));
+
+        $stmt = $this->db->prepare("SELECT id AS id, name AS name FROM $domains_table WHERE LOWER(name) IN ($placeholders)$variantClauses");
+        $stmt->execute([...$names, ...$variantPatterns]);
 
         $result = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
@@ -610,11 +619,12 @@ final class SqlDomainRepository implements DomainRepositoryInterface
         // string literals) so an underscore matches literally; escape '=' first.
         $escaped = str_replace(['=', '%', '_'], ['==', '=%', '=_'], $suffix);
         $pattern = '%.' . $escaped;
+        $variantPattern = '%.' . $escaped . '..%';
 
         $stmt = $this->db->prepare(
-            "SELECT id AS id, name AS name FROM $domains_table WHERE LOWER(name) LIKE :pattern ESCAPE '=' ORDER BY name"
+            "SELECT id AS id, name AS name FROM $domains_table WHERE (LOWER(name) LIKE :pattern ESCAPE '=' OR LOWER(name) LIKE :variant ESCAPE '=') ORDER BY name"
         );
-        $stmt->execute([':pattern' => $pattern]);
+        $stmt->execute([':pattern' => $pattern, ':variant' => $variantPattern]);
 
         $result = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {

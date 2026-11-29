@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Domain\Service\Zone;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
+use Poweradmin\Domain\Repository\ZoneOwnershipRepositoryInterface;
 use Poweradmin\Domain\Service\Zone\ZoneOverlapService;
 use TestHelpers\FakeConfiguration;
 use TestHelpers\PermissionServiceTestCase;
@@ -43,11 +44,13 @@ class ZoneOverlapServiceTest extends PermissionServiceTestCase
      * @param array<string,int> $ancestorRows stored name => id for the ancestor lookup
      * @param list<array{id:int,name:string}> $descendantRows zones under the new name, in repository order
      * @param list<int> $ownedZoneIds zone ids the user owns
+     * @param list<int> $ownerlessZoneIds zone ids with no direct or group owner
      */
     private function makeService(
         array $ancestorRows = [],
         array $descendantRows = [],
         array $ownedZoneIds = [],
+        array $ownerlessZoneIds = [],
         bool $isAdmin = false,
         bool $checkEnabled = true
     ): ZoneOverlapService {
@@ -71,7 +74,10 @@ class ZoneOverlapServiceTest extends PermissionServiceTestCase
             return $descendantRows;
         });
 
-        return new ZoneOverlapService($zones, $config, $permission);
+        $ownership = $this->createMock(ZoneOwnershipRepositoryInterface::class);
+        $ownership->method('zoneHasOwner')->willReturnCallback(fn(int $id): bool => !in_array($id, $ownerlessZoneIds, true));
+
+        return new ZoneOverlapService($zones, $config, $permission, $ownership);
     }
 
     public function testBlocksChildZoneUnderParentOwnedByAnother(): void
@@ -174,11 +180,118 @@ class ZoneOverlapServiceTest extends PermissionServiceTestCase
         $this->assertSame('a.com', $service->findConflictingZone('b.a.com', self::USER_ID));
     }
 
+    public function testBlocksChildZoneUnderAViewVariantOwnedByAnother(): void
+    {
+        $service = $this->makeService(ancestorRows: ['corp.example..internal' => 14]);
+
+        $this->assertSame('corp.example', $service->findConflictingZone('host.corp.example', self::USER_ID));
+    }
+
+    public function testAllowsChildZoneWhenEveryViewOfTheParentIsOwned(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['corp.example' => 14, 'corp.example..internal' => 15],
+            ownedZoneIds: [14, 15]
+        );
+
+        $this->assertNull($service->findConflictingZone('host.corp.example', self::USER_ID));
+    }
+
+    public function testBlocksChildZoneWhenOnlyOneViewOfTheParentIsOwned(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['corp.example' => 14, 'corp.example..internal' => 15],
+            ownedZoneIds: [14]
+        );
+
+        $this->assertSame('corp.example', $service->findConflictingZone('host.corp.example', self::USER_ID));
+    }
+
+    public function testBlocksChildZoneWhenOwnedVariantHidesAnotherOwnersBaseZoneAbove(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['dev.corp.example..internal' => 20, 'corp.example' => 14],
+            ownedZoneIds: [20]
+        );
+
+        $this->assertSame('corp.example', $service->findConflictingZone('x.dev.corp.example', self::USER_ID));
+    }
+
+    public function testBlocksChildZoneWhenAnUnownedVariantHidesAnotherOwnersBaseZoneAbove(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['dev.corp.example..internal' => 20, 'corp.example' => 14],
+            ownerlessZoneIds: [20]
+        );
+
+        $this->assertSame('corp.example', $service->findConflictingZone('x.dev.corp.example', self::USER_ID));
+    }
+
+    public function testAllowsChildZoneForBaseOwnerWhenTheVariantOfTheBaseIsUnowned(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['corp.example' => 14, 'corp.example..internal' => 15],
+            ownedZoneIds: [14],
+            ownerlessZoneIds: [15]
+        );
+
+        $this->assertNull($service->findConflictingZone('host.corp.example', self::USER_ID));
+    }
+
+    public function testBlocksChildZoneForBaseOwnerWhenTheVariantOfTheBaseBelongsToAnother(): void
+    {
+        $service = $this->makeService(
+            ancestorRows: ['corp.example' => 14, 'corp.example..internal' => 15],
+            ownedZoneIds: [14]
+        );
+
+        $this->assertSame('corp.example', $service->findConflictingZone('host.corp.example', self::USER_ID));
+    }
+
+    public function testChecksAgainstTheApexWhenTheNewNameIsAViewVariant(): void
+    {
+        $service = $this->makeService(ancestorRows: ['corp.example' => 14]);
+
+        $this->assertSame('corp.example', $service->findConflictingZone('host.corp.example..internal', self::USER_ID));
+    }
+
+    public function testIgnoresAViewNameThatMerelyEndsInTheSuffix(): void
+    {
+        // Stored "x.example..v.a.com" serves x.example, which is not under a.com
+        $service = $this->makeService(descendantRows: [['id' => 15, 'name' => 'x.example..v.a.com']]);
+
+        $this->assertNull($service->findConflictingZone('a.com', self::USER_ID));
+    }
+
     public function testBlocksParentZoneOverChildOwnedByAnother(): void
     {
         $service = $this->makeService(descendantRows: [['id' => 15, 'name' => 'b.a.com']]);
 
         $this->assertSame('b.a.com', $service->findConflictingZone('a.com', self::USER_ID));
+    }
+
+    public function testAllowsParentZoneOverAnUnownedViewVariantChild(): void
+    {
+        $service = $this->makeService(
+            descendantRows: [['id' => 15, 'name' => 'dev.corp.example..internal']],
+            ownerlessZoneIds: [15]
+        );
+
+        $this->assertNull($service->findConflictingZone('corp.example', self::USER_ID));
+    }
+
+    public function testBlocksParentZoneOverAViewVariantChildOwnedByAnother(): void
+    {
+        $service = $this->makeService(descendantRows: [['id' => 15, 'name' => 'dev.corp.example..internal']]);
+
+        $this->assertSame('dev.corp.example..internal', $service->findConflictingZone('corp.example', self::USER_ID));
+    }
+
+    public function testUnownedBaseParentStillBlocksAChild(): void
+    {
+        $service = $this->makeService(ancestorRows: ['corp.example' => 14], ownerlessZoneIds: [14]);
+
+        $this->assertSame('corp.example', $service->findConflictingZone('host.corp.example', self::USER_ID));
     }
 
     public function testAllowsParentZoneOverOwnChild(): void

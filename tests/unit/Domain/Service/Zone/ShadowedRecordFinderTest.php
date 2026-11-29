@@ -45,7 +45,7 @@ class ShadowedRecordFinderTest extends TestCase
         $domains->method('findZonesUnder')->willReturnCallback(function (string $suffix) use ($zones): array {
             $under = [];
             foreach ($zones as $name => $id) {
-                if (str_ends_with((string)$name, '.' . $suffix)) {
+                if (str_ends_with((string)$name, '.' . $suffix) || str_contains((string)$name, '.' . $suffix . '..')) {
                     $under[] = ['id' => $id, 'name' => (string)$name];
                 }
             }
@@ -138,6 +138,15 @@ class ShadowedRecordFinderTest extends TestCase
         ], 'sub.example.com');
 
         $this->assertSame([['name' => 'www.sub.example.com', 'type' => 'A']], $found?->records);
+    }
+
+    public function testAViewVariantUnderTheNewZoneDoesNotHideRecordsAtItsName(): void
+    {
+        $found = $this->find(['example.com' => 1, 'x.sub.example.com..internal' => 3], [
+            ['name' => 'www.x.sub.example.com', 'type' => 'A', 'content' => '192.0.2.1'],
+        ], 'sub.example.com');
+
+        $this->assertSame([['name' => 'www.x.sub.example.com', 'type' => 'A']], $found?->records);
     }
 
     public function testTheParentsDelegationOfADeeperZoneMovesToTheNewZone(): void

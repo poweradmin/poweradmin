@@ -78,10 +78,11 @@ class ShadowedRecordFinder
             fn(array $r): array => [...$r, 'name' => DnsHelper::canonicalZoneName($r['name'])],
             $this->records->getRecordsAtOrUnder($parent['id'], $apex)
         );
-        $deeperZones = array_map(
+        // View variants share their base zone's records, so they are not deeper zones
+        $deeperZones = array_values(array_map(
             fn(array $z): string => DnsHelper::canonicalZoneName($z['name']),
-            $this->zones->findZonesUnder($apex)
-        );
+            array_filter($this->zones->findZonesUnder($apex), fn(array $z): bool => !DnsHelper::isViewVariant($z['name']))
+        ));
         // The parent's delegations of the topmost deeper zones move to the new zone, so they stay reported
         $deeperCuts = array_values(array_filter(
             $deeperZones,
