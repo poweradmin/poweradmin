@@ -31,6 +31,7 @@
 
 namespace Poweradmin\Application\Controller\Api\V2;
 
+use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Service\AuditService;
 use Poweradmin\Domain\Service\ApiPermissionService;
@@ -64,6 +65,17 @@ class ZoneOwnersController extends PublicApiController
     private function auditZoneName(int $zoneId): string
     {
         return $this->createDomainRepository()->getDomainNameById($zoneId) ?? '';
+    }
+
+    // Adding or removing an owner changes who may edit an existing zone,
+    // so it needs update rights; removing also needs delete.
+    protected function requiredApiKeyOperations(): array
+    {
+        return match (strtoupper($this->request->getMethod())) {
+            'GET', 'HEAD' => [ApiKeyScope::OP_VIEW],
+            'DELETE' => [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE],
+            default => [ApiKeyScope::OP_UPDATE],
+        };
     }
 
     /**
