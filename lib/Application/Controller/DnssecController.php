@@ -154,6 +154,7 @@ class DnssecController extends BaseController
         // Kept for 4.4.0 theme forks that still gate the page on perm_edit
         $perm_edit = $permissionService->getEditPermissionLevelForZone($this->db, $this->getCurrentUserId(), $zone_id);
 
+        $this->setPageTitle(_('DNSSEC'));
         $this->render('dnssec.html', [
             'domain_name' => $domain_name,
             'idn_zone_name' => $idn_zone_name,
