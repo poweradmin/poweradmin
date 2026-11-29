@@ -27,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Controller\Api\V2\GroupZonesController;
 use Poweradmin\Application\Controller\Api\V2\ZoneDnssecKeysController;
+use Poweradmin\Application\Controller\Api\V2\ZoneMetadataController;
 use Poweradmin\Application\Controller\Api\V2\ZoneOwnersController;
 use Poweradmin\Domain\Model\ApiKeyScope;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,6 +52,9 @@ class AccessChangingOperationsTest extends TestCase
             'dnssec key change' => [ZoneDnssecKeysController::class, 'PATCH', [ApiKeyScope::OP_UPDATE]],
             'dnssec key remove' => [ZoneDnssecKeysController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
             'dnssec key list' => [ZoneDnssecKeysController::class, 'GET', [ApiKeyScope::OP_VIEW]],
+            'metadata replace' => [ZoneMetadataController::class, 'PUT', [ApiKeyScope::OP_UPDATE]],
+            'metadata remove' => [ZoneMetadataController::class, 'DELETE', [ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE]],
+            'metadata read' => [ZoneMetadataController::class, 'GET', [ApiKeyScope::OP_VIEW]],
         ];
     }
 
@@ -72,7 +76,7 @@ class AccessChangingOperationsTest extends TestCase
         foreach ([[ZoneOwnersController::class, 'POST'], [GroupZonesController::class, 'POST'], [ZoneDnssecKeysController::class, 'POST']] as [$class, $method]) {
             $this->assertFalse($this->allows($createOnly, $this->operationsFor($class, $method)), $class);
         }
-        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE'], [ZoneDnssecKeysController::class, 'DELETE']] as [$class, $method]) {
+        foreach ([[ZoneOwnersController::class, 'DELETE'], [GroupZonesController::class, 'DELETE'], [ZoneDnssecKeysController::class, 'DELETE'], [ZoneMetadataController::class, 'DELETE']] as [$class, $method]) {
             $this->assertFalse($this->allows($deleteOnly, $this->operationsFor($class, $method)), $class);
         }
     }
