@@ -87,6 +87,8 @@ class PdnsStatusController extends BaseController
 
         $serverStatus['error'] ??= null;
 
+        $this->setPageTitle(_('PowerDNS Server Status'));
+
         $this->render('pdns_status.html', [
             'server_status' => $serverStatus,
             'slave_status' => $slaveStatus,

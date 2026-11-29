@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\System;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\Permission;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -136,6 +137,7 @@ class EditSupermasterController extends BaseController
                 $selectableOwners[] = $user;
             }
         }
+        $this->setPageTitle(PdnsCapabilities::fromServerInfo($this->getCachedPdnsServerInfo())->supportsAutoprimariesApi() ? _('Edit autoprimary') : _('Edit supermaster'));
         $this->render('edit_supermaster.html', [
             'users' => $users,
             'selectable_owners' => $selectableOwners,

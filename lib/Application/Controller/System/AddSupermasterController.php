@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\System;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\Permission;
 
 /**
@@ -70,6 +71,7 @@ class AddSupermasterController extends BaseController
     private function showAddSuperMaster($master_ip, $ns_name, $account): void
     {
         $users = $this->services()->userRepository()->getUsersWithZoneCounts();
+        $this->setPageTitle(PdnsCapabilities::fromServerInfo($this->getCachedPdnsServerInfo())->supportsAutoprimariesApi() ? _('Add autoprimary') : _('Add supermaster'));
         $this->render('add_supermaster.html', [
             'users' => $users,
             'selectable_owners' => $this->services()->zoneOwnershipFormResolver()->selectableOwners($users, (int)$this->getCurrentUserId()),

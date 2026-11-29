@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\System;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\Permission;
 
 /**
@@ -41,6 +42,7 @@ class ListSupermastersController extends BaseController
     private function showSuperMasters(): void
     {
         $supermasterManager = $this->services()->supermasterManager();
+        $this->setPageTitle(PdnsCapabilities::fromServerInfo($this->getCachedPdnsServerInfo())->supportsAutoprimariesApi() ? _('Autoprimaries') : _('Supermasters'));
         $this->render('list_supermasters.html', [
             'perm_sm_add' => $this->hasPermission(Permission::PERM_SUPERMASTER_ADD),
             'perm_sm_edit' => $this->hasPermission(Permission::PERM_SUPERMASTER_EDIT),

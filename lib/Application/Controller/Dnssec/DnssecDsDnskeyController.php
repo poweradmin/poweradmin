@@ -69,6 +69,8 @@ class DnssecDsDnskeyController extends BaseController
 
         $idn_zone_name = DnsIdnService::toIdnAlias($domain_name);
 
+        $this->setPageTitle(_('DNSSEC'));
+
         $this->render('dnssec_ds_dnskey.html', [
             'domain_name' => $domain_name,
             'idn_zone_name' => $idn_zone_name,

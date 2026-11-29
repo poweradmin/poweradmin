@@ -141,6 +141,8 @@ class AddZoneTemplRecordController extends BaseController
         $linked_zones = $this->zoneTemplate()->getListZoneUseTempl($zone_templ_id, $userId);
         $zones_linked_count = count($linked_zones);
 
+        $this->setPageTitle(_('Add record to zone template'));
+
         $this->render('add_zone_templ_record.html', [
             'templ_name' => $templ_details['name'],
             'zone_templ_id' => $zone_templ_id,

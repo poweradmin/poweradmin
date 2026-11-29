@@ -218,6 +218,8 @@ class EditRecordController extends BaseController
 
         $soaFields = SoaFieldsPresenter::forRecord($record);
 
+        $this->setPageTitle(_('Edit record'));
+
         $this->render('edit_record.html', [
             'record_id' => $record_id,
             'record' => $record,

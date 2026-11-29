@@ -158,6 +158,8 @@ class DeleteDomainController extends BaseController
 
         $idn_zone_name = DnsIdnService::toIdnAlias($zone_info['name']);
 
+        $this->setPageTitle(_('Delete zone'));
+
         $this->render('delete_domain.html', [
             'zone_id' => $zone_id,
             'zone_info' => $zone_info,
