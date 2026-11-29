@@ -57,4 +57,10 @@ class EditRecordColumnWidthTest extends TestCase
         $this->assertSame(0, preg_match('/<td class="[^"]*\bcol-(?:sm|md|lg)-\d+[^"]*">\s*<input[^>]*(?:priorityField|priority_field_|ttl-input|\[ttl\]|\[prio\])/', $this->source));
         $this->assertSame(0, preg_match('/<td class="[^"]*\bcol-(?:sm|md|lg)-\d+[^"]*">\{\{ r\[\'ttl\'\] \}\}/', $this->source));
     }
+
+    public function testEveryRecordTableScrollsInsteadOfOverflowing(): void
+    {
+        // Fixed Priority and TTL widths raise the tables' minimum width, so narrow screens scroll them
+        $this->assertSame(3, preg_match_all('/<div class="table-responsive">\s*<table class="table table-striped table-hover table-sm add-record-form">/', $this->source));
+    }
 }
