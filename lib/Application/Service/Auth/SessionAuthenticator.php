@@ -358,28 +358,35 @@ final class SessionAuthenticator
     }
 
     /**
-     * Turns the authenticator's decision into the response: a failure flashes its
-     * message on the login page, a completed login leaves for the outcome's path.
-     */
-    /**
      * A password login for an account that signs in through an identity provider answers
      * like a wrong password and keeps no trace of the posted password in the session.
      */
     private function refuseSsoAccountPasswordLogin(?LoginCredentials $credentials): void
     {
         $this->logger->warning('Password login refused for SSO account {username}', ['username' => $this->session->get(SessionKeys::USERLOGIN, 'unknown')]);
-        $this->session->remove(SessionKeys::USERPWD);
-        $this->failLikeWrongPassword($credentials);
+        $this->failLikeWrongPassword($credentials, true);
     }
 
-    private function failLikeWrongPassword(?LoginCredentials $credentials): void
+    /**
+     * @param bool $dropLogin Whether the posted login name leaves the session once the failure is audited
+     */
+    private function failLikeWrongPassword(?LoginCredentials $credentials, bool $dropLogin = false): void
     {
+        $username = $credentials !== null ? $credentials->username : (string)$this->session->get(SessionKeys::USERLOGIN, '');
         $userAuthService = UserAuthenticationService::fromConfig($this->configManager);
         $userAuthService->verifyPassword($credentials !== null ? $credentials->password : '', $userAuthService->dummyVerificationHash());
-        $this->auditService()->logLoginFailed(AuthMethod::SQL, LoginFailureReason::WRONG_PASSWORD);
+        $this->auditService()->logLoginFailedFor($username, AuthMethod::SQL, LoginFailureReason::WRONG_PASSWORD);
+        if ($dropLogin) {
+            $this->session->remove(SessionKeys::USERPWD);
+            $this->session->remove(SessionKeys::USERLOGIN);
+        }
         $this->completeLogin(AuthOutcome::failure(_('Authentication failed!')));
     }
 
+    /**
+     * Turns the authenticator's decision into the response: a failure flashes its
+     * message on the login page, a completed login leaves for the outcome's path.
+     */
     private function completeLogin(AuthOutcome $outcome): void
     {
         if ($outcome->isFailure()) {

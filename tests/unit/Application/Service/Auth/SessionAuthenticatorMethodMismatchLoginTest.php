@@ -46,6 +46,8 @@ final class SessionAuthenticatorMethodMismatchLoginTest extends TestCase
     /** @var array<string, mixed> */
     private array $server;
 
+    private PDO $db;
+
     protected function setUp(): void
     {
         $this->server = $_SERVER;
@@ -94,6 +96,24 @@ final class SessionAuthenticatorMethodMismatchLoginTest extends TestCase
         $this->assertFalse($session->has(SessionKeys::USERPWD));
     }
 
+    #[DataProvider('ssoMethods')]
+    public function testSsoAccountLeavesNoLoginNameBehind(string $method): void
+    {
+        $session = $this->postLogin($method);
+
+        $this->assertFalse($session->has(SessionKeys::USERLOGIN));
+    }
+
+    #[DataProvider('ssoMethods')]
+    public function testSsoAccountRefusalAuditsThePostedLoginName(string $method): void
+    {
+        $this->postLogin($method);
+
+        $events = $this->db->query("SELECT event FROM log_users WHERE event LIKE '%login_failed%'")->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertCount(1, $events);
+        $this->assertStringContainsString('sso', (string)$events[0]);
+    }
+
     /**
      * @return array<string, array{string}>
      */
@@ -106,7 +126,7 @@ final class SessionAuthenticatorMethodMismatchLoginTest extends TestCase
     {
         $session = new ArraySession([SessionKeys::LOGIN_TOKEN => self::LOGIN_TOKEN]);
 
-        $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->db = $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $db->exec((string)file_get_contents(dirname(__DIR__, 5) . '/sql/poweradmin-sqlite-db-structure.sql'));
         $db->prepare("INSERT INTO users (username, password, fullname, email, description, perm_templ, active, use_ldap, auth_method) VALUES ('sso', '', 'Sso', 'sso@example.test', '', 1, 1, 0, :m)")
             ->execute([':m' => $method]);
@@ -115,6 +135,7 @@ final class SessionAuthenticatorMethodMismatchLoginTest extends TestCase
             'database' => ['type' => 'sqlite', 'pdns_db_name' => ''],
             'security' => ['session_key' => 'unit-test-session-key', 'password_cost' => $cost],
             'ldap' => ['enabled' => false],
+            'logging' => ['database_enabled' => true],
         ]);
         $request = new Request([], [
             'authenticate' => '1',
