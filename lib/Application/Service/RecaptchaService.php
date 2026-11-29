@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -38,8 +38,16 @@ class RecaptchaService
         $this->configManager = $configManager;
         $this->enabled = $this->configManager->get('security', 'recaptcha.enabled', false);
         $this->secretKey = $this->configManager->get('security', 'recaptcha.secret_key', '');
-        $this->version = $this->configManager->get('security', 'recaptcha.version', 'v3');
+        $this->version = self::normalizeVersion($this->configManager->get('security', 'recaptcha.version', 'v3'));
         $this->v3Threshold = (float) $this->configManager->get('security', 'recaptcha.v3_threshold', 0.5);
+    }
+
+    /**
+     * The login templates render v3 for anything but 'v2', so verification must do the same.
+     */
+    public static function normalizeVersion(mixed $version): string
+    {
+        return strtolower(trim((string) $version)) === 'v2' ? 'v2' : 'v3';
     }
 
     public function isEnabled(): bool
