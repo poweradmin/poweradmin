@@ -89,6 +89,12 @@ footer a, footer a:hover, footer a:focus {
     border-color: var(--input-border);
 }
 
+/* Optional checkboxes pass :valid after a failed submit; keep neutral labels */
+.was-validated .form-check-input:valid ~ .form-check-label,
+.form-check-input.is-valid ~ .form-check-label {
+    color: inherit;
+}
+
 /* Navigation components */
 .breadcrumb {
     display: flex;
@@ -280,4 +286,35 @@ input[type=number]::-webkit-outer-spin-button {
 #dnsWizardModal textarea::placeholder {
     color: #adb5bd;
     opacity: 1;
+}
+
+/* Technical values must not be bidi-reordered in RTL locales */
+[dir="rtl"] input[name*="master"],
+[dir="rtl"] input[name="content"],
+[dir="rtl"] input[name$="[name]"],
+[dir="rtl"] input[name$="[content]"],
+[dir="rtl"] input[name$="[ttl]"],
+[dir="rtl"] input[name$="[prio]"],
+[dir="rtl"] input[name="ttl"],
+[dir="rtl"] input[name="prio"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input.font-monospace,
+[dir="rtl"] textarea.font-monospace,
+[dir="rtl"] .font-monospace,
+[dir="rtl"] pre,
+[dir="rtl"] code {
+    direction: ltr;
+    text-align: left;
+}
+
+[dir="rtl"] input[type="number"] {
+    direction: ltr;
+    text-align: start;
+}
+
+[dir="rtl"] td.text-truncate,
+[dir="rtl"] .text-truncate,
+[dir="rtl"] td.description {
+    unicode-bidi: plaintext;
 }

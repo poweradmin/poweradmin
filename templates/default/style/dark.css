@@ -485,7 +485,7 @@ code {
 }
 
 .form-check-input.is-valid, .was-validated .form-check-input:valid {
-    border-color: rgba(0, 0, 0, 0.25) !important;
+    border-color: #6c757d !important;
 }
 
 .form-check-input.is-valid:checked, .was-validated .form-check-input:valid:checked {
@@ -495,6 +495,65 @@ code {
 
 .form-select.is-valid, .was-validated .form-select:valid {
     border-color: var(--input-border);
+}
+
+/* Optional checkboxes pass :valid after a failed submit; keep neutral labels */
+.was-validated .form-check-input:valid ~ .form-check-label,
+.form-check-input.is-valid ~ .form-check-label {
+    color: inherit;
+}
+
+/* Disabled/readonly inputs and JS-added .bg-dark-subtle keep Bootstrap's light value; #adb5bd on #343a40 is 5.6:1 */
+.form-control:disabled, .form-control[readonly], .form-control.bg-dark-subtle,
+.form-select:disabled {
+    background-color: var(--bg-dark-hover) !important;
+    color: #adb5bd;
+    border-color: var(--input-border);
+    opacity: 1;
+}
+
+/* Bootstrap's chevron is #343a40, invisible on dark selects */
+.form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23adb5bd' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* Tabs (PowerDNS status page) */
+.nav-tabs {
+    border-bottom-color: var(--border-dark);
+}
+
+.nav-tabs .nav-link {
+    color: var(--text-secondary);
+}
+
+.nav-tabs .nav-link:hover, .nav-tabs .nav-link:focus {
+    border-color: var(--border-dark);
+    color: var(--text-light);
+}
+
+.nav-tabs .nav-link.active, .nav-tabs .nav-item.show .nav-link {
+    background-color: var(--bg-dark-accent);
+    border-color: var(--border-dark) var(--border-dark) var(--bg-dark-accent);
+    color: var(--text-light);
+}
+
+/* Bootstrap's .border is !important; coloured utilities below restore theirs */
+.border {
+    border-color: var(--border-dark) !important;
+}
+
+.border.border-primary { border-color: var(--bs-primary) !important; }
+.border.border-secondary { border-color: var(--bs-secondary) !important; }
+.border.border-success { border-color: var(--bs-success) !important; }
+.border.border-info-subtle { border-color: var(--bs-info-border-subtle) !important; }
+.border.border-secondary-subtle { border-color: var(--bs-secondary-border-subtle) !important; }
+.border.border-warning-subtle { border-color: var(--bs-warning-border-subtle) !important; }
+.border.border-danger { border-color: var(--bs-danger) !important; }
+.border.border-warning { border-color: var(--bs-warning) !important; }
+.border.border-info { border-color: var(--bs-info) !important; }
+
+.modal-content {
+    border-color: var(--border-dark);
 }
 
 /* Ensure feedback text is visible */
@@ -557,7 +616,7 @@ input[type=number]::-webkit-outer-spin-button {
 }
 
 .modal-header .btn-close, .modal-footer .btn-close {
-    background-color: var(--text-secondary);
+    background-color: transparent;
 }
 
 /* Fix close button for dark theme */
@@ -817,4 +876,35 @@ input[type=number]::-webkit-outer-spin-button {
 #dnsWizardModal textarea::placeholder {
     color: #6c757d;
     opacity: 1;
+}
+
+/* Technical values must not be bidi-reordered in RTL locales */
+[dir="rtl"] input[name*="master"],
+[dir="rtl"] input[name="content"],
+[dir="rtl"] input[name$="[name]"],
+[dir="rtl"] input[name$="[content]"],
+[dir="rtl"] input[name$="[ttl]"],
+[dir="rtl"] input[name$="[prio]"],
+[dir="rtl"] input[name="ttl"],
+[dir="rtl"] input[name="prio"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input.font-monospace,
+[dir="rtl"] textarea.font-monospace,
+[dir="rtl"] .font-monospace,
+[dir="rtl"] pre,
+[dir="rtl"] code {
+    direction: ltr;
+    text-align: left;
+}
+
+[dir="rtl"] input[type="number"] {
+    direction: ltr;
+    text-align: start;
+}
+
+[dir="rtl"] td.text-truncate,
+[dir="rtl"] .text-truncate,
+[dir="rtl"] td.description {
+    unicode-bidi: plaintext;
 }
