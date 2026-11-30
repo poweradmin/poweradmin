@@ -157,6 +157,7 @@ class UnlinkZonesTemplController extends BaseController
         $zoneTemplate = $this->services()->zoneTemplateService();
         $zones = $zoneTemplate->getZonesByIds($valid_zone_ids);
 
+        $this->setPageTitle(_('Unlink zones'));
         $this->render('confirm_unlink_zones_templ.html', [
             'zones' => $zones,
             'zone_ids' => $valid_zone_ids,

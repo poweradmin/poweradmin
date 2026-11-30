@@ -321,6 +321,7 @@ class BulkRecordAddController extends BaseController
         // For internationalized domain names
         $idn_zone_name = DnsIdnService::toIdnAlias($zone_name);
 
+        $this->setPageTitle(_('Bulk add records'));
         $this->render('bulk_record_add.html', [
             'zone_id' => $zone_id,
             'zone_name' => $zone_name,

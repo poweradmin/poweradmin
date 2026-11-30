@@ -189,6 +189,7 @@ class DeleteUserController extends BaseController
             $users = self::newOwnerCandidates($this->services()->userRepository()->getUsersWithZoneCounts(), $uid);
         }
 
+        $this->setPageTitle(_('Delete user'));
         $this->render('delete_user.html', [
             'name' => $name,
             // Deleting yourself leaves no one to inherit them, so they go with the account

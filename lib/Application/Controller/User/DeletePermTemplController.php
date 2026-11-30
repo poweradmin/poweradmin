@@ -75,6 +75,7 @@ class DeletePermTemplController extends BaseController
         $id = $this->getSafeRequestValue('id');
         $templ_details = $this->permissionTemplate()->getPermissionTemplateDetails((int)$id);
 
+        $this->setPageTitle(_('Delete Permission Template'));
         $this->render('delete_perm_templ.html', [
             'perm_templ_id' => $id,
             'templ_name' => $templ_details['name'],

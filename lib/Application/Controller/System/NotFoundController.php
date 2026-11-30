@@ -71,6 +71,7 @@ final class NotFoundController extends BaseController
         }
 
         // For regular web requests, show 404 page
+        $this->setPageTitle(_('Page Not Found'));
         $this->render('404.html', [
             'title' => _('Page Not Found')
         ]);
