@@ -51,6 +51,27 @@ class MailService
     }
 
     /**
+     * A copy that reports to the given logger, so a caller such as bin/poweradmin
+     * mail:test can show the transport's errors instead of only the log.
+     */
+    public function withLogger(LoggerInterface $logger): self
+    {
+        $copy = clone $this;
+        $copy->logger = $logger;
+        return $copy;
+    }
+
+    /**
+     * The transport sendMail() uses: smtp, sendmail or logger as configured, php for anything else
+     */
+    public function transport(): string
+    {
+        $configured = $this->config->get('mail', 'transport', 'php');
+
+        return in_array($configured, ['smtp', 'sendmail', 'logger'], true) ? $configured : 'php';
+    }
+
+    /**
      * Send an email using the configured mail transport
      *
      * @param string $to Recipient email address
@@ -79,8 +100,7 @@ class MailService
             return false;
         }
 
-        // Determine which transport to use
-        $transportType = $this->config->get('mail', 'transport', 'php');
+        $transportType = $this->transport();
 
         // check if email is multipart and generate boundary
         if ($plainBody !== '') {
@@ -178,8 +198,13 @@ class MailService
         // add "Return-Path" to Header
         $returnPath = "-f" . $this->config->get('mail', 'return_path', 'poweradmin@example.com');
 
-        // Send the email
-        return mail($to, $subject, $messageBody, $headersStr, $returnPath);
+        error_clear_last();
+        if (mail($to, $subject, $messageBody, $headersStr, $returnPath)) {
+            return true;
+        }
+        $error = error_get_last();
+        $this->logger->error('PHP mail() failed' . ($error !== null ? ': ' . $error['message'] : ''));
+        return false;
     }
 
     /**
@@ -222,6 +247,9 @@ class MailService
 
             // Close sendmail process
             $status = pclose($sendmail);
+            if ($status !== 0) {
+                $this->logger->error("Sendmail exited with status $status");
+            }
 
             return $status === 0;
         } catch (Exception $e) {
@@ -374,7 +402,7 @@ class MailService
             return false;
         }
 
-        $transportType = $this->config->get('mail', 'transport', 'php');
+        $transportType = $this->transport();
 
         // For SMTP transport, verify connection to mail server
         if ($transportType === 'smtp') {
