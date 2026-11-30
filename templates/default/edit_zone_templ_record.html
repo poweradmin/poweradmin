@@ -33,7 +33,7 @@
 
                     <div class="mb-3">
                         <label for="name" class="form-label">{% trans %}Name{% endtrans %}</label>
-                        <input class="form-control form-control-sm" type="text" id="name" name="name" value="{{ record['name'] }}" required>
+                        <input class="form-control form-control-sm" type="text" id="name" name="name" dir="ltr" value="{{ record['name'] }}" required>
                         <div class="invalid-feedback">{% trans %}Provide a name for your record{% endtrans %}</div>
                         <small class="text-muted">{% trans %}Example: [ZONE] for the zone itself, or subdomain.[ZONE] for a subdomain{% endtrans %}</small>
                     </div>

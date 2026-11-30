@@ -203,7 +203,7 @@
 
                     {% if can('user_view_others') or can('user_edit_others') or can('user_add_new') or can('user_is_ueberuser') or (can('user_logs_view') and dblog_use == true) %}
                     <!-- Users Section -->
-                    {% set users_active = current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) %}
+                    {% set users_active = current_page in ['users', 'add_user', 'list_log_users', 'user_delete'] or (current_page == 'edit_user' and request.id != session_userid) %}
                     <li class="nav-item">
                         <div class="nav-section-header {{ users_active ? 'text-primary' : '' }}" role="button" data-bs-target="#navUsers" aria-expanded="{{ users_active ? 'true' : 'false' }}" aria-controls="navUsers">
                             <i class="bi bi-people me-2"></i>{% trans %}Users{% endtrans %}
@@ -212,7 +212,7 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ users_active ? 'show' : '' }}" id="navUsers">
                             {% if can('user_view_others') or can('user_edit_others') or can('user_add_new') or can('user_is_ueberuser') %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'users' ? 'active' : '' }}" href="{{ base_url_prefix }}/users">
+                                <a class="nav-link nav-link-sm {{ current_page in ['users', 'user_delete'] ? 'active' : '' }}" href="{{ base_url_prefix }}/users">
                                     <i class="bi bi-person-gear me-2"></i>{% trans %}List users{% endtrans %}
                                 </a>
                             </li>
@@ -237,7 +237,7 @@
 
                     {% if (can('user_is_ueberuser') or (can('group_logs_view') and dblog_use == true)) and show_group_access_templates %}
                     <!-- Groups Section -->
-                    {% set groups_active = current_page in ['list_groups', 'add_group', 'list_log_groups', 'edit_group'] %}
+                    {% set groups_active = current_page in ['list_groups', 'add_group', 'list_log_groups', 'edit_group', 'manage_group_members', 'manage_group_zones', 'delete_group'] %}
                     <li class="nav-item">
                         <div class="nav-section-header {{ groups_active ? 'text-primary' : '' }}" role="button" data-bs-target="#navGroups" aria-expanded="{{ groups_active ? 'true' : 'false' }}" aria-controls="navGroups">
                             <i class="bi bi-people-fill me-2"></i>{% trans %}Groups{% endtrans %}
@@ -246,7 +246,7 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ groups_active ? 'show' : '' }}" id="navGroups">
                             {% if can('user_is_ueberuser') %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_groups' ? 'active' : '' }}" href="{{ base_url_prefix }}/groups">
+                                <a class="nav-link nav-link-sm {{ current_page in ['list_groups', 'manage_group_members', 'manage_group_zones', 'delete_group'] ? 'active' : '' }}" href="{{ base_url_prefix }}/groups">
                                     <i class="bi bi-collection-fill me-2"></i>{% trans %}List groups{% endtrans %}
                                 </a>
                             </li>

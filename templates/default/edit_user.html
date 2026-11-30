@@ -120,8 +120,8 @@
                     </div>
                     {% endif %}
 
-                    <div class="d-flex justify-content-between">
-                        <div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap gap-2">
                             <button type="submit" class="btn btn-primary btn-sm" name="commit">
                                 <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Update{% endtrans %}
                             </button>
@@ -138,7 +138,7 @@
                             </a>
                             {% endif %}
                         </div>
-                        <small class="text-muted align-self-end">{% trans %}* Required fields{% endtrans %}</small>
+                        <small class="text-muted align-self-center ms-auto">{% trans %}* Required fields{% endtrans %}</small>
                     </div>
                 </form>
             </div>
@@ -289,13 +289,13 @@
                         {% endfor %}
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="select_all_available_groups">{% trans %}Select All{% endtrans %}</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect_all_available_groups">{% trans %}Clear All{% endtrans %}</button>
                         </div>
-                        <div>
-                            <span class="badge bg-secondary me-2" id="selected_groups_count">0 {% trans %}selected{% endtrans %}</span>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge bg-secondary" id="selected_groups_count">0 {% trans %}selected{% endtrans %}</span>
                             <button type="submit" class="btn btn-primary btn-sm" id="addGroupsBtn" disabled>
                                 <i class="bi bi-plus-circle me-1 text-white"></i>{% trans %}Add Selected Groups{% endtrans %}
                             </button>
