@@ -244,4 +244,30 @@ class MailServiceTest extends TestCase
 
         $this->assertSame('smtp://[2001:db8::25]:25', $method->invoke($service));
     }
+
+    public function testTransportNamesTheOneSendMailUses(): void
+    {
+        foreach (['smtp' => 'smtp', 'sendmail' => 'sendmail', 'logger' => 'logger', 'php' => 'php', 'SMTP' => 'php', 'mailgun' => 'php'] as $configured => $used) {
+            $this->assertSame($used, $this->service(['transport' => $configured])->transport(), $configured);
+        }
+        $this->assertSame('php', $this->mailService->transport());
+    }
+
+    public function testWithLoggerLeavesTheOriginalLoggerAlone(): void
+    {
+        $originalWarnings = 0;
+        $originalLogger = $this->createMock(LoggerInterface::class);
+        $originalLogger->method('warning')->willReturnCallback(function () use (&$originalWarnings): void {
+            $originalWarnings++;
+        });
+        $copyLogger = $this->createMock(LoggerInterface::class);
+        $copyLogger->expects($this->atLeastOnce())->method('warning');
+        $original = new MailService(new FakeConfiguration(['mail' => ['enabled' => false]]), $originalLogger);
+
+        $this->assertFalse($original->withLogger($copyLogger)->sendMail('admin@example.com', 'Test', '<p>Test</p>'));
+        $this->assertSame(0, $originalWarnings);
+
+        $this->assertFalse($original->sendMail('admin@example.com', 'Test', '<p>Test</p>'));
+        $this->assertGreaterThan(0, $originalWarnings);
+    }
 }

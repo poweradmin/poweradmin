@@ -25,6 +25,7 @@ namespace Poweradmin\Application\Console;
 use Closure;
 use InvalidArgumentException;
 use Poweradmin\Application\Console\Command\ApiKeyCreateCommand;
+use Poweradmin\Application\Console\Command\MailTestCommand;
 use Poweradmin\Application\Console\Command\ZoneListCommand;
 use Poweradmin\Application\Console\Command\ZoneShowCommand;
 use Poweradmin\Application\Service\ControllerServiceFactory;
@@ -68,6 +69,9 @@ final class CommandRegistry
             ApiKeyCreateCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new ApiKeyCreateCommand(
                 $services->apiKeyService(),
                 $services->auditService()
+            ),
+            MailTestCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new MailTestCommand(
+                $services->mailService()
             ),
         ]);
     }
