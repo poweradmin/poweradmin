@@ -64,7 +64,9 @@
                             <button type="submit" class="btn btn-primary btn-sm">
                                 <i class="bi bi-key me-1 text-white"></i>{% trans %}Create API Key{% endtrans %}
                             </button>
-                            <a href="{{ base_url_prefix }}/settings/api-keys" class="btn btn-outline-secondary btn-sm">{% trans %}Cancel{% endtrans %}</a>
+                            <a href="{{ base_url_prefix }}/settings/api-keys" class="btn btn-secondary btn-sm">
+                                <i class="bi bi-x-circle me-1 text-white"></i>{% trans %}Cancel{% endtrans %}
+                            </a>
                         </div>
                         <small class="text-muted align-self-end">{% trans %}* Required fields{% endtrans %}</small>
                     </div>

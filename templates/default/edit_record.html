@@ -68,10 +68,10 @@
                             <input type="hidden" name="rid" value="{{ record_id }}">
                             <input type="hidden" name="zid" value="{{ zid }}">
                             {% if display_hostname_only %}
-                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" value="{{ record['record_name'] }}">
+                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" value="{{ record['record_name'] }}">
                             .{{ zone_display_name }}
                             {% else %}
-                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" value="{{ record['name'] }}">
+                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" value="{{ record['name'] }}">
                             {% endif %}
                             {% if record_address ?? null %}
                             <div class="form-text" data-testid="record-reverse-address">{{ record_address }}</div>
