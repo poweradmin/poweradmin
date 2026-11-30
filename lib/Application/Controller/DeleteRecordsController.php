@@ -326,6 +326,7 @@ class DeleteRecordsController extends BaseController
 
         $has_ip_records = (bool)array_filter($records, fn($r) => in_array($r['type'] ?? '', ['A', 'AAAA'], true));
 
+        $this->setPageTitle(_('Delete records'));
         $this->render('delete_records.html', [
             'records' => $records,
             'total_records' => count($records),

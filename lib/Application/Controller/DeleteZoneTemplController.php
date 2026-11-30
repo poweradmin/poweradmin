@@ -107,6 +107,7 @@ class DeleteZoneTemplController extends BaseController
         $zone_templ_id = htmlspecialchars($this->getSafeRequestValue('id'));
         $templ_details = ZoneTemplate::getZoneTemplDetails($this->db, (int)$zone_templ_id);
 
+        $this->setPageTitle(_('Delete Zone Template'));
         $this->render('delete_zone_templ.html', [
             'templ_name' => $templ_details['name'],
             'zone_templ_id' => $zone_templ_id,

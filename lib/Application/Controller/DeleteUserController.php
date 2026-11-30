@@ -212,6 +212,7 @@ class DeleteUserController extends BaseController
             $users = self::newOwnerCandidates($this->createUserRepository()->getUsersWithZoneCounts(), (int)$uid);
         }
 
+        $this->setPageTitle(_('Delete user'));
         $this->render('delete_user.html', [
             'name' => $name,
             'uid' => $uid,
