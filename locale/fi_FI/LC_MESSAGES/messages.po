@@ -16469,3 +16469,40 @@ msgstr "Tämä käyttäjänimi vastaa vyöhykkeiden tai automaattisten ensisijai
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "Kenttä %s saa olla enintään %d tavua."
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "Suorituskyky"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "Välimuisti"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "Muut mittarit"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "DNS-porttiin ei voi yhdistää: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "Korvattu toimialuenimellä ilman TLD:tä (esim. example nimestä example.net)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "Korvattu ylimmän tason toimialueella (esim. net nimestä example.net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "Korvattu nykyisellä päivämäärällä ja 2 numerolla (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "Vain tyypeille %types%"
+

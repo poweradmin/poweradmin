@@ -16615,3 +16615,40 @@ msgstr "Toto uživatelské jméno odpovídá účtu zón nebo autoprimárních s
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "Pole %s může mít nejvýše %d bajtů."
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "Výkon"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "Cache"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "Další metriky"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "Nelze se připojit k portu DNS: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "Nahrazeno názvem domény bez TLD (např. example z example.net)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "Nahrazeno doménou nejvyšší úrovně (např. net z example.net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "Nahrazeno aktuálním datem a 2 číslicemi (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "Pouze pro %types%"
+

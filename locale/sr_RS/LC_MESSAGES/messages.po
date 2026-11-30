@@ -16452,3 +16452,40 @@ msgstr "Ово корисничко име одговара налогу зон�
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "Поље %s може имати највише %d бајтова."
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "Перформансе"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "Кеш"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "Остале метрике"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "Није могуће повезивање са DNS портом: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "Замењено именом домена без TLD (нпр. example из example.net)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "Замењено доменом највишег нивоа (нпр. net из example.net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "Замењено тренутним датумом и 2 броја (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "Само за %types%"
+

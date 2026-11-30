@@ -15900,3 +15900,40 @@ msgstr "ชื่อผู้ใช้นี้ตรงกับบัญชี
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "ช่อง %s ต้องมีขนาดไม่เกิน %d ไบต์"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "ประสิทธิภาพ"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "แคช"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "เมตริกอื่นๆ"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "ไม่สามารถเชื่อมต่อกับพอร์ต DNS: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "แทนที่ด้วยชื่อโดเมนโดยไม่มี TLD (เช่น example จาก example.net)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "แทนที่ด้วยโดเมนระดับบนสุด (เช่น net จาก example.net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "ใช้แทนวันที่และหมายเลข 2 ตัวปัจจุบัน (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "เฉพาะ %types%"
+

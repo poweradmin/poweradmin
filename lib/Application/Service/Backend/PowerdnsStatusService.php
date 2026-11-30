@@ -223,7 +223,7 @@ class PowerdnsStatusService
             }
 
             $results[$server]['status'] = 'unreachable';
-            $results[$server]['error'] = "Cannot connect to DNS port: $error";
+            $results[$server]['error'] = sprintf(_('Cannot connect to DNS port: %s'), $error);
         }
 
         return $results;
@@ -339,32 +339,32 @@ class PowerdnsStatusService
     {
         $categories = [
             'performance' => [
-                'title' => 'Performance',
+                'title' => _('Performance'),
                 'metrics' => [],
                 'color' => 'success'
             ],
             'queries' => [
-                'title' => 'Query Statistics',
+                'title' => _('Query Statistics'),
                 'metrics' => [],
                 'color' => 'primary'
             ],
             'cache' => [
-                'title' => 'Cache',
+                'title' => _('Cache'),
                 'metrics' => [],
                 'color' => 'info'
             ],
             'dnssec' => [
-                'title' => 'DNSSEC',
+                'title' => _('DNSSEC'),
                 'metrics' => [],
                 'color' => 'secondary'
             ],
             'errors' => [
-                'title' => 'Errors',
+                'title' => _('Errors'),
                 'metrics' => [],
                 'color' => 'warning'
             ],
             'other' => [
-                'title' => 'Other Metrics',
+                'title' => _('Other Metrics'),
                 'metrics' => [],
                 'color' => 'light'
             ]
