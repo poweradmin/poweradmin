@@ -50,6 +50,10 @@ class UserProvisioningService
     public const AUTH_METHOD_SAML = AuthMethod::SAML->value;
     public const AUTH_METHOD_REMOTE_USER = AuthMethod::REMOTE_USER->value;
 
+    /** users.fullname and users.email are varchar(255). */
+    private const MAX_FULLNAME_LENGTH = 255;
+    private const MAX_EMAIL_LENGTH = 255;
+
     /** Methods with an identity link table; LDAP identity is the username itself. */
     private const LINKABLE_AUTH_METHODS = [self::AUTH_METHOD_OIDC, self::AUTH_METHOD_SAML];
 
@@ -403,6 +407,14 @@ class UserProvisioningService
      */
     private function mayCopyProviderEmail(int $userId, string $email, UserInfoInterface $userInfo, array $authConfig): bool
     {
+        if (!$this->emailFitsColumn($email)) {
+            $this->logger->warning('Not syncing email to user {userId}: the address is longer than {max} characters', [
+                'userId' => $userId,
+                'max' => self::MAX_EMAIL_LENGTH
+            ]);
+            return false;
+        }
+
         if (($authConfig['require_verified_email'] ?? false) && !$this->claimsEmailVerified($userInfo)) {
             $this->logger->warning('Not syncing email {email} to user {userId}: require_verified_email is on and the provider did not confirm it', [
                 'email' => $email,
@@ -533,9 +545,28 @@ class UserProvisioningService
         return $email;
     }
 
+    private function emailFitsColumn(string $email): bool
+    {
+        return mb_strlen($email, 'UTF-8') <= self::MAX_EMAIL_LENGTH;
+    }
+
+    private function limitFullName(string $name): string
+    {
+        return mb_substr($name, 0, self::MAX_FULLNAME_LENGTH, 'UTF-8');
+    }
+
     private function createNewUser(UserInfoInterface $userInfo, string $providerId, string $authMethod = self::AUTH_METHOD_OIDC): ?int
     {
         try {
+            if (!$this->emailFitsColumn((string)$userInfo->getEmail())) {
+                $this->logger->error('Cannot auto-provision {method} user {username}: the email address is longer than {max} characters', [
+                    'method' => strtoupper($authMethod),
+                    'username' => $userInfo->getUsername(),
+                    'max' => self::MAX_EMAIL_LENGTH
+                ]);
+                return null;
+            }
+
             $this->logger->info('Creating new user from {method}: {username}', [
                 'method' => strtoupper($authMethod),
                 'username' => $userInfo->getUsername()
@@ -587,7 +618,7 @@ class UserProvisioningService
             $userData = [
                 'username' => $username,
                 'password' => '',
-                'fullname' => $userInfo->getDisplayName() ?: $userInfo->getFullName(),
+                'fullname' => $this->limitFullName(FullName::plain((string)($userInfo->getDisplayName() ?: $userInfo->getFullName()))),
                 'email' => $email,
                 'description' => 'Created via ' . strtoupper($authMethod) . ' from ' . $providerId,
                 'active' => 1,
@@ -641,7 +672,7 @@ class UserProvisioningService
             // Update user information if configured to sync, skipping unchanged values
             $authConfig = $this->getAuthMethodConfig($authMethod);
             if ($authConfig['sync_user_info'] ?? true) {
-                $displayName = FullName::plain((string)$userInfo->getDisplayName());
+                $displayName = $this->limitFullName(FullName::plain((string)$userInfo->getDisplayName()));
                 if ($displayName !== '' && $displayName !== ($current['fullname'] ?? null)) {
                     $updates['fullname'] = $displayName;
                 }

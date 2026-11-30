@@ -1216,6 +1216,114 @@ class UserProvisioningServiceTest extends TestCase
         $this->assertSame(0, $writes);
     }
 
+    /**
+     * @return array{0: UserProvisioningService, 1: array<string, mixed>, 2: int} service, captured create data, create count
+     */
+    private function createWith(OidcUserInfo $userInfo): array
+    {
+        $config = $this->createMock(\Poweradmin\Infrastructure\Configuration\ConfigurationManager::class);
+        $config->method('getGroup')->willReturn([]);
+        $config->method('get')->willReturnCallback(static fn($group, $key, $default = null) => $key === 'default_permission_template' ? 'Viewer' : $default);
+
+        $created = [];
+        $count = 0;
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->method('templateGrantsUberuser')->willReturn(false);
+        $repository->method('findPermissionTemplateIdByName')->willReturn(5);
+        $repository->method('getUserByUsername')->willReturn(null);
+        $repository->method('emailUsedByOtherUser')->willReturn(false);
+        $repository->method('createProvisionedUser')->willReturnCallback(function (array $data) use (&$created, &$count): int {
+            $created = $data;
+            $count++;
+            return 9;
+        });
+
+        $service = $this->createServiceWithMocks($config, $repository);
+        $result = (new ReflectionClass(UserProvisioningService::class))->getMethod('createNewUser')->invoke($service, $userInfo, 'okta', 'oidc');
+
+        return [$service, $created, $result === null ? 0 : $count];
+    }
+
+    public function testCreateTruncatesALongFullNameWithoutSplittingACharacter(): void
+    {
+        $long = str_repeat("\u{00E9}", 300);
+        [, $created, $count] = $this->createWith(new OidcUserInfo(username: 'jane', email: 'jane@example.com', displayName: $long, subject: 'sub-1'));
+
+        $this->assertSame(1, $count);
+        $this->assertSame(255, mb_strlen($created['fullname'], 'UTF-8'));
+        $this->assertTrue(mb_check_encoding($created['fullname'], 'UTF-8'));
+    }
+
+    public function testCreateRefusesAnEmailLongerThanTheColumn(): void
+    {
+        $email = str_repeat('a', 250) . '@example.com';
+        [, $created, $count] = $this->createWith(new OidcUserInfo(username: 'jane', email: $email, displayName: 'Jane', subject: 'sub-1'));
+
+        $this->assertSame(0, $count);
+        $this->assertSame([], $created);
+    }
+
+    public function testCreateAcceptsAnEmailOfExactlyTheColumnLength(): void
+    {
+        $email = str_repeat('a', 243) . '@example.com';
+        $this->assertSame(255, strlen($email));
+        [, $created, $count] = $this->createWith(new OidcUserInfo(username: 'jane', email: $email, displayName: 'Jane', subject: 'sub-1'));
+
+        $this->assertSame(1, $count);
+        $this->assertSame($email, $created['email']);
+    }
+
+    public function testSyncTruncatesALongFullNameAndStopsRewritingOnceStored(): void
+    {
+        $long = str_repeat('x', 300);
+        $config = $this->createMock(\Poweradmin\Infrastructure\Configuration\ConfigurationManager::class);
+        $config->method('getGroup')->willReturn(['sync_user_info' => true]);
+        $config->method('get')->willReturnCallback(static fn($group, $key, $default = null) => $default);
+
+        $stored = 'Old';
+        $applied = [];
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->method('getProvisioningProfile')->willReturnCallback(function () use (&$stored): array {
+            return ['email' => 'jane@example.com', 'fullname' => $stored, 'auth_method' => 'oidc', 'perm_templ' => 1, 'perm_templ_source' => 'manual'];
+        });
+        $repository->method('templateGrantsUberuser')->willReturn(false);
+        $repository->method('updateProvisionedUser')->willReturnCallback(function (int $id, array $updates) use (&$applied, &$stored): void {
+            $applied[] = $updates;
+            $stored = $updates['fullname'];
+        });
+
+        $service = $this->createServiceWithMocks($config, $repository);
+        $userInfo = new OidcUserInfo(username: 'jane', email: 'jane@example.com', displayName: $long, subject: 'sub-1');
+        $update = (new ReflectionClass(UserProvisioningService::class))->getMethod('updateExistingUser');
+        $update->invoke($service, 7, $userInfo, 'oidc');
+        $update->invoke($service, 7, $userInfo, 'oidc');
+
+        $this->assertCount(1, $applied);
+        $this->assertSame(255, strlen($applied[0]['fullname']));
+    }
+
+    public function testSyncSkipsAnEmailLongerThanTheColumn(): void
+    {
+        $config = $this->createMock(\Poweradmin\Infrastructure\Configuration\ConfigurationManager::class);
+        $config->method('getGroup')->willReturn(['sync_user_info' => true]);
+        $config->method('get')->willReturnCallback(static fn($group, $key, $default = null) => $default);
+
+        $applied = [];
+        $repository = $this->createMock(UserRepositoryInterface::class);
+        $repository->method('getProvisioningProfile')->willReturn(['email' => 'old@example.com', 'fullname' => 'J', 'auth_method' => 'oidc', 'perm_templ' => 1, 'perm_templ_source' => 'manual']);
+        $repository->method('emailUsedByOtherUser')->willReturn(false);
+        $repository->method('templateGrantsUberuser')->willReturn(false);
+        $repository->method('updateProvisionedUser')->willReturnCallback(function (int $id, array $updates) use (&$applied): void {
+            $applied = $updates;
+        });
+
+        $service = $this->createServiceWithMocks($config, $repository);
+        $userInfo = new OidcUserInfo(username: 'jane', email: str_repeat('a', 250) . '@example.com', subject: 'sub-1');
+        (new ReflectionClass(UserProvisioningService::class))->getMethod('updateExistingUser')->invoke($service, 7, $userInfo, 'oidc');
+
+        $this->assertArrayNotHasKey('email', $applied);
+    }
+
     public function testSyncDoesNotMoveAnAccountOntoAnAddressAnotherAccountHolds(): void
     {
         [, $applied] = $this->syncEmail(true, [], ['email_verified' => true]);
