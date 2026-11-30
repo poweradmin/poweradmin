@@ -50,6 +50,10 @@ class UserProvisioningService extends LoggingService
         'templ_perm_edit',
     ];
 
+    /** users.fullname and users.email are varchar(255). */
+    private const MAX_FULLNAME_LENGTH = 255;
+    private const MAX_EMAIL_LENGTH = 255;
+
     // Authentication method constants
     public const AUTH_METHOD_SQL = 'sql';
     public const AUTH_METHOD_LDAP = 'ldap';
@@ -428,9 +432,28 @@ class UserProvisioningService extends LoggingService
         }
     }
 
+    private function emailFitsColumn(string $email): bool
+    {
+        return mb_strlen($email, 'UTF-8') <= self::MAX_EMAIL_LENGTH;
+    }
+
+    private function limitFullName(string $name): string
+    {
+        return mb_substr($name, 0, self::MAX_FULLNAME_LENGTH, 'UTF-8');
+    }
+
     private function createNewUser(UserInfoInterface $userInfo, string $providerId, string $authMethod = self::AUTH_METHOD_OIDC): ?int
     {
         try {
+            if (!$this->emailFitsColumn((string)$userInfo->getEmail())) {
+                $this->logError('Cannot auto-provision {method} user {username}: the email address is longer than {max} characters', [
+                    'method' => strtoupper($authMethod),
+                    'username' => $userInfo->getUsername(),
+                    'max' => self::MAX_EMAIL_LENGTH
+                ]);
+                return null;
+            }
+
             $this->logInfo('Creating new user from {method}: {username}', [
                 'method' => strtoupper($authMethod),
                 'username' => $userInfo->getUsername()
@@ -461,7 +484,7 @@ class UserProvisioningService extends LoggingService
             $userData = [
                 'username' => $username,
                 'password' => '',
-                'fullname' => $userInfo->getDisplayName() ?: $userInfo->getFullName(),
+                'fullname' => $this->limitFullName(UserManager::cleanFullname((string)($userInfo->getDisplayName() ?: $userInfo->getFullName()))),
                 'email' => $email,
                 'description' => 'Created via ' . strtoupper($authMethod) . ' from ' . $providerId,
                 'active' => 1,
@@ -478,7 +501,7 @@ class UserProvisioningService extends LoggingService
             $success = $stmt->execute([
                 $username,
                 '', // No password for external auth users
-                UserManager::cleanFullname((string)($userInfo->getDisplayName() ?: $userInfo->getFullName())),
+                $this->limitFullName(UserManager::cleanFullname((string)($userInfo->getDisplayName() ?: $userInfo->getFullName()))),
                 $email,
                 'Created via ' . strtoupper($authMethod) . ' from ' . $providerId,
                 1, // Active
@@ -550,11 +573,16 @@ class UserProvisioningService extends LoggingService
             if ($authConfig['sync_user_info'] ?? true) {
                 if (!empty($userInfo->getDisplayName())) {
                     $updateFields[] = 'fullname = ?';
-                    $updateValues[] = UserManager::cleanFullname((string)$userInfo->getDisplayName());
+                    $updateValues[] = $this->limitFullName(UserManager::cleanFullname((string)$userInfo->getDisplayName()));
                 }
 
                 if (!empty($userInfo->getEmail())) {
-                    if ($this->emailHeldByAnotherUser($userInfo->getEmail(), $userId)) {
+                    if (!$this->emailFitsColumn($userInfo->getEmail())) {
+                        $this->logWarning('Not syncing email to user {userId}: the address is longer than {max} characters', [
+                            'userId' => $userId,
+                            'max' => self::MAX_EMAIL_LENGTH
+                        ]);
+                    } elseif ($this->emailHeldByAnotherUser($userInfo->getEmail(), $userId)) {
                         $this->logWarning('Skipping email sync for user {userId}: another account already holds the address', ['userId' => $userId]);
                     } else {
                         $updateFields[] = 'email = ?';

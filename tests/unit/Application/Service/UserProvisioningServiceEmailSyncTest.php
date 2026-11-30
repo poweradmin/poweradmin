@@ -67,4 +67,20 @@ class UserProvisioningServiceEmailSyncTest extends TestCase
         $this->assertSame(2, $this->service->provisionUser($userInfo, 'okta'));
         $this->assertSame('jane.new@example.org', $this->email(2));
     }
+
+    public function testSyncTruncatesALongFullName(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'jane', email: 'jane@example.org', displayName: str_repeat('x', 300), providerId: 'okta', subject: 'sub-jane', rawData: []);
+
+        $this->assertSame(2, $this->service->provisionUser($userInfo, 'okta'));
+        $this->assertSame(255, strlen((string)$this->db->query("SELECT fullname FROM users WHERE id = 2")->fetchColumn()));
+    }
+
+    public function testSyncSkipsAnEmailLongerThanTheColumn(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'jane', email: str_repeat('a', 250) . '@example.com', providerId: 'okta', subject: 'sub-jane', rawData: []);
+
+        $this->assertSame(2, $this->service->provisionUser($userInfo, 'okta'));
+        $this->assertSame('jane@example.org', $this->email(2));
+    }
 }

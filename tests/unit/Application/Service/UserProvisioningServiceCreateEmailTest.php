@@ -73,4 +73,36 @@ class UserProvisioningServiceCreateEmailTest extends TestCase
         $this->assertNotNull($id);
         $this->assertSame('new@example.org', $this->email($id));
     }
+
+    public function testNewAccountTruncatesALongFullNameWithoutSplittingACharacter(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'newbie', email: 'new@example.org', displayName: str_repeat("\u{00E9}", 300), providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $id = $this->service->provisionUser($userInfo, 'okta');
+
+        $this->assertNotNull($id);
+        $name = (string)$this->db->query("SELECT fullname FROM users WHERE id = " . (int)$id)->fetchColumn();
+        $this->assertSame(255, mb_strlen($name, 'UTF-8'));
+        $this->assertTrue(mb_check_encoding($name, 'UTF-8'));
+    }
+
+    public function testNewAccountIsRefusedForAnEmailLongerThanTheColumn(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'newbie', email: str_repeat('a', 250) . '@example.com', providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $this->assertNull($this->service->provisionUser($userInfo, 'okta'));
+        $this->assertSame(0, (int)$this->db->query("SELECT COUNT(*) FROM users WHERE username = 'newbie'")->fetchColumn());
+    }
+
+    public function testNewAccountAcceptsAnEmailOfExactlyTheColumnLength(): void
+    {
+        $email = str_repeat('a', 243) . '@example.com';
+        $this->assertSame(255, strlen($email));
+        $userInfo = new OidcUserInfo(username: 'newbie', email: $email, providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $id = $this->service->provisionUser($userInfo, 'okta');
+
+        $this->assertNotNull($id);
+        $this->assertSame($email, $this->email($id));
+    }
 }
