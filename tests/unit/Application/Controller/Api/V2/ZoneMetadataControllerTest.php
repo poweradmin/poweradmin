@@ -85,6 +85,27 @@ class ZoneMetadataControllerTest extends TestCase
         $this->assertSame(404, $response->getStatusCode());
     }
 
+    public function testAZoneTheCallerCannotViewAnswersLikeAMissingOne(): void
+    {
+        $service = $this->createMock(ZoneMetadataService::class);
+        $service->expects($this->never())->method('replaceKind');
+
+        $response = $this->call($service, 'updateMetadataKind', 'ALLOW-AXFR-FROM', ['values' => ['192.0.2.10']], mayViewZone: false, mayEdit: false);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', json_decode((string)$response->getContent(), true)['message']);
+    }
+
+    public function testAViewableZoneWithoutEditRightsStays403(): void
+    {
+        $service = $this->createMock(ZoneMetadataService::class);
+        $service->expects($this->never())->method('replaceKind');
+
+        $response = $this->call($service, 'updateMetadataKind', 'ALLOW-AXFR-FROM', ['values' => ['192.0.2.10']], mayViewZone: true, mayEdit: false);
+
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
     public function testAMissingValuesFieldIs400BeforeTheServiceIsAsked(): void
     {
         $service = $this->createMock(ZoneMetadataService::class);
@@ -161,11 +182,12 @@ class ZoneMetadataControllerTest extends TestCase
     /**
      * @param array<string, mixed>|null $body
      */
-    private function call(ZoneMetadataService $service, string $method, string $kind = '', ?array $body = null, ?string $zoneName = 'example.com'): JsonResponse
+    private function call(ZoneMetadataService $service, string $method, string $kind = '', ?array $body = null, ?string $zoneName = 'example.com', bool $mayViewZone = true, bool $mayEdit = true): JsonResponse
     {
         $permissions = $this->createMock(ApiPermissionService::class);
-        $permissions->method('canViewZoneMetadata')->willReturn(true);
-        $permissions->method('canEditZoneMeta')->willReturn(true);
+        $permissions->method('canViewZoneMetadata')->willReturn($mayEdit);
+        $permissions->method('canEditZoneMeta')->willReturn($mayEdit);
+        $permissions->method('canViewZone')->willReturn($mayViewZone);
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
         $domainRepository->method('getDomainNameById')->willReturn($zoneName);
 

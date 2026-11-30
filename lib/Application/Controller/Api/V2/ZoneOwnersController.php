@@ -166,7 +166,7 @@ class ZoneOwnersController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     private function listOwners(): JsonResponse
     {
         $zoneId = (int)$this->pathParameters['id'];
@@ -180,7 +180,7 @@ class ZoneOwnersController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canViewZoneOwnership($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to view zone owners', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to view zone owners');
         }
 
         try {
@@ -261,7 +261,7 @@ class ZoneOwnersController extends PublicApiController
     #[OA\Response(response: 200, description: 'Batch processed but no owners were added (all skipped, not found or over their zone limit)')]
     #[OA\Response(response: 400, description: 'Invalid input')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 409, description: 'User is already an owner of this zone or has reached their zone limit (single mode only), or the zone ID is shared with another zone')]
     #[OA\Response(response: 500, description: 'Failed to add owner due to a server error')]
     private function addOwner(): JsonResponse
@@ -277,7 +277,7 @@ class ZoneOwnersController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canEditZoneMeta($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to edit zone ownership', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to edit zone ownership');
         }
 
         $ownershipMode = $this->services()->zoneOwnershipModeService();
@@ -495,7 +495,7 @@ class ZoneOwnersController extends PublicApiController
         )
     )]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone or owner not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, not visible to the caller, or owner not found')]
     private function removeOwner(): JsonResponse
     {
         $zoneId = (int)$this->pathParameters['id'];
@@ -509,7 +509,7 @@ class ZoneOwnersController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canEditZoneMeta($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to edit zone ownership', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to edit zone ownership');
         }
 
         try {

@@ -92,15 +92,15 @@ class ZonesRRSetsControllerReadDeleteTest extends V2ControllerTestCase
         $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
-    public function testListingWithoutViewPermissionIs403AfterTheZoneWasFound(): void
+    public function testListingWithoutViewPermissionAnswersLikeAMissingZone(): void
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canViewZone')->willReturn(false);
 
         $response = $this->invokeHandler('listRRSets');
 
-        $this->assertSame(403, $response->getStatusCode());
-        $this->assertSame('You do not have permission to view this zone', $this->messageOf($response));
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
     public function testRecordsAreGroupedByNameAndTypeAndSerializeAsAJsonArray(): void

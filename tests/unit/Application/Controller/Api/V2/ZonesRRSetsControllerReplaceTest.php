@@ -118,6 +118,7 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canEditZoneContent')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(true);
 
         $response = $this->replace(['name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
 
@@ -125,11 +126,24 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         $this->assertSame('You do not have permission to edit this zone', $this->messageOf($response));
     }
 
+    public function testAZoneTheCallerCannotViewAnswersLikeAMissingOne(): void
+    {
+        $this->permissions = $this->createMock(ApiPermissionService::class);
+        $this->permissions->method('canEditZoneContent')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(false);
+
+        $response = $this->replace(['name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
+    }
+
     public function testASecondaryZoneIsRefusedAsReadOnlyRatherThanUnpermitted(): void
     {
         $this->zoneRow = ['id' => self::ZONE_ID, 'name' => self::ZONE_NAME, 'type' => 'SLAVE'];
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canEditZoneContent')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(true);
 
         $response = $this->replace(['name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
 

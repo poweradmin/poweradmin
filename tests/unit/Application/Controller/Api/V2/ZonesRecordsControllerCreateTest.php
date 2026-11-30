@@ -119,11 +119,24 @@ class ZonesRecordsControllerCreateTest extends V2ControllerTestCase
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canEditZoneContent')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(true);
 
         $response = $this->create($this->validBody());
 
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame('You do not have permission to edit this zone', $this->messageOf($response));
+    }
+
+    public function testAZoneTheCallerCannotViewAnswersLikeAMissingOne(): void
+    {
+        $this->permissions = $this->createMock(ApiPermissionService::class);
+        $this->permissions->method('canEditZoneContent')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(false);
+
+        $response = $this->create($this->validBody());
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
     public function testARequestModeCallerIsPointedAtChangeRequests(): void

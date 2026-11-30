@@ -137,7 +137,7 @@ class ZoneDnssecController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 501, description: 'DNSSEC management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
     protected function getStatus(): JsonResponse
@@ -154,7 +154,7 @@ class ZoneDnssecController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canViewZone($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to view this zone', 403);
+            return $this->returnApiError('Zone not found', 404);
         }
 
         if ($this->apiClient === null) {
@@ -213,7 +213,7 @@ class ZoneDnssecController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid input')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 409, description: 'Zone is presigned, or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to update DNSSEC status')]
     #[OA\Response(response: 501, description: 'DNSSEC management requires the PowerDNS API')]
@@ -232,7 +232,7 @@ class ZoneDnssecController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canManageDnssec($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to manage DNSSEC for this zone', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to manage DNSSEC for this zone');
         }
 
         if ($this->apiClient === null) {

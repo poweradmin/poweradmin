@@ -190,6 +190,7 @@ class ZoneDnssecKeysControllerTest extends TestCase
     public function testAddingNeedsTheDnssecManagePermission(): void
     {
         $this->permissionService->method('canManageDnssec')->willReturn(false);
+        $this->permissionService->method('canViewZone')->willReturn(true);
         $this->dnssecProvider->expects($this->never())->method('createZoneKey');
 
         $this->assertSame(403, $this->controller(['id' => 1], '{"type":"csk","algorithm":"ecdsa256","bits":256}')->callAddKey()->getStatusCode());
@@ -460,9 +461,9 @@ class ZoneDnssecKeysControllerTest extends TestCase
         $this->dnssecProvider->expects($this->never())->method('importZoneKeyFromPrivateKey');
         $this->dnssecProvider->expects($this->never())->method('createZoneKey');
 
-        $this->assertSame(403, $this->controller(['id' => 1, 'action' => 'import'], self::importBody())->callImportKey()->getStatusCode());
+        $this->assertSame(404, $this->controller(['id' => 1, 'action' => 'import'], self::importBody())->callImportKey()->getStatusCode());
         $addBody = (string)json_encode(['type' => 'zsk', 'algorithm' => 'ecdsa256', 'bits' => 256]);
-        $this->assertSame(403, $this->controller(['id' => 1], $addBody)->callAddKey()->getStatusCode());
+        $this->assertSame(404, $this->controller(['id' => 1], $addBody)->callAddKey()->getStatusCode());
     }
 
     public function testARejectedKeyIsA400WithoutTheKeyText(): void

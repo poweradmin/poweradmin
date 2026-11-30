@@ -150,7 +150,7 @@ class ZoneDnssecControllerTest extends TestCase
 
         $response = $this->createController()->callGetStatus();
 
-        $this->assertEquals(403, $response->getStatusCode());
+        $this->assertEquals(404, $response->getStatusCode());
     }
 
     public function testGetStatusReturns501WhenApiNotConfigured(): void
@@ -329,6 +329,7 @@ class ZoneDnssecControllerTest extends TestCase
     {
         $this->domainRepository->method('getDomainNameById')->willReturn('example.com');
         $this->permissionService->method('canManageDnssec')->willReturn(false);
+        $this->permissionService->method('canViewZone')->willReturn(true);
 
         $controller = $this->createController();
         $controller->setRequestBody(json_encode(['enabled' => true]));

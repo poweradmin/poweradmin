@@ -69,6 +69,7 @@ class ZoneDnssecRectifyControllerTest extends TestCase
         $domains->method('getDomainNameById')->willReturn('example.com');
         $permissions = $this->createMock(ApiPermissionService::class);
         $permissions->method('canManageDnssec')->willReturn(false);
+        $permissions->method('canViewZone')->willReturn(true);
         $provider = $this->createMock(DnssecProviderInterface::class);
         $provider->expects($this->never())->method('rectifyZone');
 

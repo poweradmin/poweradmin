@@ -271,11 +271,25 @@ class ZonesControllerWriteTest extends V2ControllerTestCase
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canEditZoneMeta')->willReturn(false);
         $this->permissions->method('hasZoneContentEditPermission')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(true);
 
         $response = $this->invokeHandler('updateZone', 'PUT', ['description' => 'x']);
 
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame('You do not have permission to edit this zone', $this->messageOf($response));
+    }
+
+    public function testACallerWhoCannotViewTheZoneGetsTheMissingZoneAnswerOnUpdate(): void
+    {
+        $this->permissions = $this->createMock(ApiPermissionService::class);
+        $this->permissions->method('canEditZoneMeta')->willReturn(false);
+        $this->permissions->method('hasZoneContentEditPermission')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(false);
+
+        $response = $this->invokeHandler('updateZone', 'PUT', ['description' => 'x']);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
     public function testAnUnknownZoneTypeIs400(): void
@@ -836,11 +850,24 @@ class ZonesControllerWriteTest extends V2ControllerTestCase
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canDeleteZone')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(true);
 
         $response = $this->invokeHandler('deleteZone', 'DELETE', null);
 
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame('You do not have permission to delete this zone', $this->messageOf($response));
+    }
+
+    public function testDeletingAZoneTheCallerCannotViewAnswersLikeAMissingOne(): void
+    {
+        $this->permissions = $this->createMock(ApiPermissionService::class);
+        $this->permissions->method('canDeleteZone')->willReturn(false);
+        $this->permissions->method('canViewZone')->willReturn(false);
+
+        $response = $this->invokeHandler('deleteZone', 'DELETE', null);
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
     public function testADeleteNeedingApprovalIsPointedAtChangeRequests(): void

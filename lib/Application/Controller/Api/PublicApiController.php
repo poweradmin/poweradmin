@@ -291,6 +291,20 @@ abstract class PublicApiController extends AbstractApiController
     }
 
     /**
+     * The refusal for a zone-level permission failure on a zone that exists. A caller who
+     * cannot view the zone gets the same 404 as for a missing zone; one who can view it
+     * gets the 403 with the given message.
+     */
+    protected function zoneAccessDenied(ApiPermissionService $permissions, int $userId, int $zoneId, string $message): JsonResponse
+    {
+        if (!$permissions->canViewZone($userId, $zoneId)) {
+            return $this->returnApiError('Zone not found', 404);
+        }
+
+        return $this->returnApiError($message, 403);
+    }
+
+    /**
      * The 403 a direct write gets when the caller's changes to the zone are
      * routed through change requests, or null when the write may proceed.
      */

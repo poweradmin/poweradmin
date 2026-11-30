@@ -229,7 +229,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Check if user has permission to view this zone
             if (!$this->apiPermissionService->canViewZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to view this zone', 403);
+                return $this->returnApiError('Zone not found', 404);
             }
 
             $sort = ListSort::fromQuery($this->request->query->get('sort'), self::RECORD_SORT_FIELDS);
@@ -342,7 +342,7 @@ class ZonesRecordsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Record not found'
+        description: 'Zone not visible to the caller, or record not found'
     )]
     private function getRecord(): JsonResponse
     {
@@ -363,7 +363,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Check if user has permission to view this zone
             if (!$this->apiPermissionService->canViewZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to view this zone', 403);
+                return $this->returnApiError('Zone not found', 404);
             }
 
             // Get specific record
@@ -465,7 +465,7 @@ class ZonesRecordsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Zone not found',
+        description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -506,7 +506,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Check if user has permission to edit this zone
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zone['type'] ?? null)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zone['type'] ?? null), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zone['type'] ?? null));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {
@@ -716,7 +716,7 @@ class ZonesRecordsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Record not found',
+        description: 'Zone not visible to the caller, or record not found',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -759,7 +759,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Check if user has permission to edit this zone
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zone['type'] ?? null)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zone['type'] ?? null), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zone['type'] ?? null));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {
@@ -914,7 +914,7 @@ class ZonesRecordsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Record not found',
+        description: 'Zone not visible to the caller, or record not found',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -946,7 +946,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Check if user has permission to edit this zone
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zone['type'] ?? null)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zone['type'] ?? null), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zone['type'] ?? null));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {

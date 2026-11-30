@@ -130,7 +130,7 @@ class ZoneMetadataController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     private function listMetadata(): JsonResponse
     {
         $zoneId = (int)$this->pathParameters['id'];
@@ -145,7 +145,7 @@ class ZoneMetadataController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canViewZoneMetadata($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to view zone metadata', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to view zone metadata');
         }
 
         try {
@@ -207,7 +207,7 @@ class ZoneMetadataController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone or metadata kind not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, not visible to the caller, or metadata kind not found')]
     private function getMetadataKind(): JsonResponse
     {
         $zoneId = (int)$this->pathParameters['id'];
@@ -223,7 +223,7 @@ class ZoneMetadataController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canViewZoneMetadata($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to view zone metadata', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to view zone metadata');
         }
 
         try {
@@ -300,7 +300,7 @@ class ZoneMetadataController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid input')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden or read-only metadata kind')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 422, description: 'Value outside the kind vocabulary, missing companion kind, or custom kind without the X- prefix')]
     private function updateMetadataKind(): JsonResponse
     {
@@ -317,7 +317,7 @@ class ZoneMetadataController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canEditZoneMeta($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to edit zone metadata', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to edit zone metadata');
         }
 
         try {
@@ -381,7 +381,7 @@ class ZoneMetadataController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid metadata kind')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden or read-only metadata kind')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 422, description: 'Another kind still depends on this one')]
     private function deleteMetadataKind(): JsonResponse
     {
@@ -398,7 +398,7 @@ class ZoneMetadataController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canEditZoneMeta($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to edit zone metadata', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to edit zone metadata');
         }
 
         try {

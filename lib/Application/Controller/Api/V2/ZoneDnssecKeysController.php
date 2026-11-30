@@ -150,7 +150,7 @@ class ZoneDnssecKeysController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
     protected function listKeys(): JsonResponse
@@ -197,7 +197,7 @@ class ZoneDnssecKeysController extends PublicApiController
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone or key not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, not visible to the caller, or key not found')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
     #[OA\Response(response: 502, description: 'The request to PowerDNS failed')]
     protected function getKey(): JsonResponse
@@ -256,7 +256,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid input or DNSSEC not enabled on the server')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 409, description: 'Zone is presigned, or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to add DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
@@ -340,7 +340,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid input or DNSSEC not enabled on the server')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone or key not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, not visible to the caller, or key not found')]
     #[OA\Response(response: 409, description: 'Zone is presigned, or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to update DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
@@ -400,7 +400,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 400, description: 'DNSSEC not enabled on the server')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone or key not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, not visible to the caller, or key not found')]
     #[OA\Response(response: 409, description: 'Zone is presigned; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to delete DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
@@ -477,7 +477,7 @@ class ZoneDnssecKeysController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid input, a private key PowerDNS rejected, a key algorithm not offered for new keys, or DNSSEC not enabled on the server')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 409, description: 'Zone is presigned, or is a Secondary or Consumer zone; DNSSEC is managed at the primary server')]
     #[OA\Response(response: 500, description: 'Failed to import DNSSEC key')]
     #[OA\Response(response: 501, description: 'DNSSEC key management requires the PowerDNS API')]
@@ -553,9 +553,11 @@ class ZoneDnssecKeysController extends PublicApiController
         $allowed = $this->apiPermissionService->canViewZone($this->authenticatedUserId, $zoneId)
             && (!$modify || $this->apiPermissionService->canManageDnssec($this->authenticatedUserId, $zoneId));
         if (!$allowed) {
-            return $this->returnApiError(
-                $modify ? 'You do not have permission to manage DNSSEC for this zone' : 'You do not have permission to view this zone',
-                403
+            return $this->zoneAccessDenied(
+                $this->apiPermissionService,
+                $this->authenticatedUserId,
+                $zoneId,
+                $modify ? 'You do not have permission to manage DNSSEC for this zone' : 'You do not have permission to view this zone'
             );
         }
 

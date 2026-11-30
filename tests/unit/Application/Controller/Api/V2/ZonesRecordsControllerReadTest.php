@@ -80,23 +80,23 @@ class ZonesRecordsControllerReadTest extends V2ControllerTestCase
         $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
-    public function testListingWithoutViewPermissionIs403(): void
+    public function testListingWithoutViewPermissionAnswersLikeAMissingZone(): void
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canViewZone')->willReturn(false);
 
         $response = $this->invokeHandler('listRecords');
 
-        $this->assertSame(403, $response->getStatusCode());
-        $this->assertSame('You do not have permission to view this zone', $this->messageOf($response));
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
-    public function testAMissingPermissionIs403EvenWithAnInvalidSort(): void
+    public function testAMissingPermissionAnswersNotFoundEvenWithAnInvalidSort(): void
     {
         $this->permissions = $this->createMock(ApiPermissionService::class);
         $this->permissions->method('canViewZone')->willReturn(false);
 
-        $this->assertSame(403, $this->invokeHandler('listRecords', [], ['sort' => 'owner'])->getStatusCode());
+        $this->assertSame(404, $this->invokeHandler('listRecords', [], ['sort' => 'owner'])->getStatusCode());
     }
 
     public function testTheTypeQueryFilterReachesTheRepository(): void

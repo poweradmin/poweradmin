@@ -259,7 +259,7 @@ class ZonesRecordsBulkController extends PublicApiController
             // Check if user has permission to edit records in this zone
             $zoneType = $zone['type'] ?? null;
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zoneType)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zoneType), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zoneType));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {

@@ -258,7 +258,7 @@ class ZonesRRSetsController extends PublicApiController
 
             // Check if user has permission to view this zone
             if (!$this->apiPermissionService->canViewZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to view this zone', 403);
+                return $this->returnApiError('Zone not found', 404);
             }
 
             $sort = ListSort::fromQuery($this->request->query->get('sort'), self::RRSET_SORT_FIELDS);
@@ -375,7 +375,7 @@ class ZonesRRSetsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'RRSet not found'
+        description: 'Zone not visible to the caller, or RRSet not found'
     )]
     private function getRRSet(): JsonResponse
     {
@@ -397,7 +397,7 @@ class ZonesRRSetsController extends PublicApiController
 
             // Check if user has permission to view this zone
             if (!$this->apiPermissionService->canViewZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to view this zone', 403);
+                return $this->returnApiError('Zone not found', 404);
             }
 
             // Get zone name for FQDN construction
@@ -544,7 +544,7 @@ class ZonesRRSetsController extends PublicApiController
 
             // Check if user has permission to edit this zone
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zone['type'] ?? null)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zone['type'] ?? null), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zone['type'] ?? null));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {
@@ -727,7 +727,7 @@ class ZonesRRSetsController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'RRSet not found'
+        description: 'Zone not visible to the caller, or RRSet not found'
     )]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
     private function deleteRRSet(): JsonResponse
@@ -754,7 +754,7 @@ class ZonesRRSetsController extends PublicApiController
 
             // Check if user has permission to edit this zone
             if (!$this->apiPermissionService->canEditZoneContent($userId, $zoneId, $zone['type'] ?? null)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zone['type'] ?? null), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zone['type'] ?? null));
             }
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {

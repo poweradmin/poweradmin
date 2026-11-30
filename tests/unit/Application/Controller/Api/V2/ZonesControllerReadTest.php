@@ -330,7 +330,7 @@ class ZonesControllerReadTest extends V2ControllerTestCase
         $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
-    public function testAZoneTheCallerMayNotViewIs403(): void
+    public function testAZoneTheCallerMayNotViewAnswersLikeAMissingOne(): void
     {
         $this->zones->method('getZoneById')->willReturn(['id' => self::ZONE_ID, 'name' => 'example.com', 'type' => 'MASTER']);
         $this->permissions = $this->createMock(ApiPermissionService::class);
@@ -338,8 +338,8 @@ class ZonesControllerReadTest extends V2ControllerTestCase
 
         $response = $this->getZone();
 
-        $this->assertSame(403, $response->getStatusCode());
-        $this->assertSame('You do not have permission to view this zone', $this->messageOf($response));
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 
     public function testEmptyZoneAttributesAreReportedAsNull(): void

@@ -164,7 +164,7 @@ class ZonesChangeRequestsController extends PublicApiController
             new OA\Response(response: 400, description: 'Invalid body, unsupported action mix, or a row the validator refused'),
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Zone or record not found, or change approval is not enabled'),
+            new OA\Response(response: 404, description: 'Zone not found or not visible to the caller, record not found, or change approval is not enabled'),
             new OA\Response(response: 409, description: 'A record with this hostname, type, and content already exists'),
             new OA\Response(response: 413, description: 'The request is too large to store'),
         ]
@@ -191,6 +191,15 @@ class ZonesChangeRequestsController extends PublicApiController
             $zoneName = (string)$zone['name'];
             $zoneType = $zone['type'] ?? null;
 
+            // Answer a zone the caller has no right on before any body validation can tell it apart
+            if (
+                !$this->apiPermissionService->canViewZone($userId, $zoneId)
+                && !$this->apiPermissionService->canRequestZoneDelete($userId, $zoneId)
+                && $this->apiPermissionService->getChangeApprovalMode($userId, $zoneId) === ChangeApprovalPolicy::MODE_NONE
+            ) {
+                return $this->returnApiError('Zone not found', 404);
+            }
+
             $input = $this->getValidatedJsonBody();
             if ($input === null) {
                 return $this->returnApiError('Invalid JSON in request body', 400);
@@ -214,17 +223,17 @@ class ZonesChangeRequestsController extends PublicApiController
                     return $this->returnApiError(self::ONE_ACTION_ONLY, 400);
                 }
                 if (!$this->apiPermissionService->canRequestZoneDelete($userId, $zoneId)) {
-                    return $this->returnApiError('You do not have permission to request deletion of this zone', 403);
+                    return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, 'You do not have permission to request deletion of this zone');
                 }
 
                 return $this->filed([$this->changeRequests->fileZoneDelete($zoneId, $userId, $username, $comment)], []);
             }
 
             if (ZoneType::isReadOnly($zoneType)) {
-                return $this->returnApiError($this->zoneEditDeniedMessage($zoneType), 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, $this->zoneEditDeniedMessage($zoneType));
             }
             if ($this->apiPermissionService->getChangeApprovalMode($userId, $zoneId) === ChangeApprovalPolicy::MODE_NONE) {
-                return $this->returnApiError('You do not have permission to request changes to this zone', 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, 'You do not have permission to request changes to this zone');
             }
 
             // Every action is checked before the first one is filed

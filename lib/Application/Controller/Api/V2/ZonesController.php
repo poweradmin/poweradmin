@@ -287,7 +287,7 @@ class ZonesController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Zone not found'
+        description: 'Zone not found, or not visible to the caller'
     )]
     private function getZone(): JsonResponse
     {
@@ -308,7 +308,7 @@ class ZonesController extends PublicApiController
 
             // Check if user has permission to view this zone
             if (!$this->apiPermissionService->canViewZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to view this zone', 403);
+                return $this->returnApiError('Zone not found', 404);
             }
 
             // The description lives in the zones table, the rest in domains
@@ -770,7 +770,7 @@ class ZonesController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Zone not found',
+        description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -804,7 +804,7 @@ class ZonesController extends PublicApiController
             $mayEditMeta = $this->apiPermissionService->canEditZoneMeta($userId, $zoneId);
             $mayEditContent = $this->apiPermissionService->hasZoneContentEditPermission($userId, $zoneId);
             if (!$mayEditMeta && !$mayEditContent) {
-                return $this->returnApiError('You do not have permission to edit this zone', 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, 'You do not have permission to edit this zone');
             }
 
             $input = $this->getValidatedJsonBody();
@@ -973,7 +973,7 @@ class ZonesController extends PublicApiController
     )]
     #[OA\Response(
         response: 404,
-        description: 'Zone not found',
+        description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -1004,7 +1004,7 @@ class ZonesController extends PublicApiController
 
             // Check if user has permission to delete this zone
             if (!$this->apiPermissionService->canDeleteZone($userId, $zoneId)) {
-                return $this->returnApiError('You do not have permission to delete this zone', 403);
+                return $this->zoneAccessDenied($this->apiPermissionService, $userId, $zoneId, 'You do not have permission to delete this zone');
             }
 
             if ($this->apiPermissionService->zoneDeleteRequiresApproval($userId, $zoneId)) {

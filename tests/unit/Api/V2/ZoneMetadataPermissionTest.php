@@ -143,6 +143,7 @@ class ZoneMetadataPermissionTest extends TestCase
     {
         $permissionService = $this->createMock(ApiPermissionService::class);
         $permissionService->method('canEditZoneMeta')->willReturn($meta);
+        $permissionService->method('canViewZone')->willReturn(true);
         $permissionService->method('hasZoneContentEditPermission')->willReturn($content);
         $permissionService->method('canCreateZone')->willReturn(true);
 

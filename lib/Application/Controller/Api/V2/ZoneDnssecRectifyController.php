@@ -102,7 +102,7 @@ class ZoneDnssecRectifyController extends PublicApiController
     #[OA\Response(response: 400, description: 'DNSSEC is not enabled on the server')]
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden')]
-    #[OA\Response(response: 404, description: 'Zone not found')]
+    #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
     #[OA\Response(response: 409, description: 'Zone is not DNSSEC signed, is presigned or is a secondary zone')]
     #[OA\Response(response: 500, description: 'Failed to rectify zone')]
     #[OA\Response(response: 501, description: 'Rectifying requires the PowerDNS API')]
@@ -121,7 +121,7 @@ class ZoneDnssecRectifyController extends PublicApiController
         }
 
         if (!$this->apiPermissionService->canManageDnssec($this->authenticatedUserId, $zoneId)) {
-            return $this->returnApiError('You do not have permission to manage DNSSEC for this zone', 403);
+            return $this->zoneAccessDenied($this->apiPermissionService, $this->authenticatedUserId, $zoneId, 'You do not have permission to manage DNSSEC for this zone');
         }
 
         if (!$this->getConfig()->get('dnssec', 'enabled', false)) {
