@@ -46,7 +46,7 @@
             <div class="col-md-6">
                 <div class="card h-100 mb-4">
                     <div class="card-header">
-                        <h5 class="mb-0">{% trans %}Server Information{% endtrans %}</h5>
+                        <h6 class="mb-0 fw-semibold">{% trans %}Server Information{% endtrans %}</h6>
                     </div>
                     <div class="card-body">
                         {% if server_status.running %}
@@ -96,7 +96,7 @@
             <div class="col-md-6">
                 <div class="card h-100 mb-4">
                     <div class="card-header">
-                        <h5 class="mb-0">{% trans %}Slave Servers{% endtrans %} (Supermasters)</h5>
+                        <h6 class="mb-0 fw-semibold">{% trans %}Slave Servers{% endtrans %} (Supermasters)</h6>
                     </div>
                     <div class="card-body">
                         <p class="small text-muted mb-3">{% trans %}Showing connectivity status for DNS servers listed in the supermasters table.{% endtrans %}</p>
@@ -148,7 +148,7 @@
             <div class="col-12">
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h5 class="mb-0">{% trans %}Server Statistics{% endtrans %}</h5>
+                        <h6 class="mb-0 fw-semibold">{% trans %}Server Statistics{% endtrans %}</h6>
                     </div>
                     <div class="card-body">
                         <!-- Server Health Dashboard -->
@@ -158,7 +158,7 @@
                                 <div class="card h-100 shadow-sm {% if server_status.running %}border-success{% else %}border-danger{% endif %}">
                                     <div class="card-header bg-transparent">
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <h5 class="mb-0">{% trans %}Server Health{% endtrans %}</h5>
+                                            <h6 class="mb-0 fw-semibold">{% trans %}Server Health{% endtrans %}</h6>
                                             {% if server_status.running %}
                                             <span class="badge bg-success rounded-pill">{% trans %}Online{% endtrans %}</span>
                                             {% else %}
@@ -211,7 +211,7 @@
                             <div class="col-md-8">
                                 <div class="card h-100 shadow-sm">
                                     <div class="card-header bg-transparent">
-                                        <h5 class="mb-0">{% trans %}Query Statistics{% endtrans %}</h5>
+                                        <h6 class="mb-0 fw-semibold">{% trans %}Query Statistics{% endtrans %}</h6>
                                     </div>
                                     <div class="card-body">
                                         <div class="row">

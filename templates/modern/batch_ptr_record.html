@@ -45,7 +45,7 @@
 
                     <div class="mb-3">
                         <label for="network_prefix" class="form-label">{% trans %}Network Prefix{% endtrans %}</label>
-                        <div class="input-group">
+                        <div class="input-group has-validation">
                             <input type="text" id="network_prefix" name="network_prefix" value="{{ network_prefix }}" class="form-control form-control-sm" required>
                             {% if reverse_zones %}
                             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -63,8 +63,8 @@
                                 {% endfor %}
                             </ul>
                             {% endif %}
+                            <div class="invalid-feedback">{% trans %}Please provide a network prefix{% endtrans %}</div>
                         </div>
-                        <div class="invalid-feedback">{% trans %}Please provide a network prefix{% endtrans %}</div>
                         <small class="form-text text-muted ipv4-help">{% trans %}e.g., "192.168.1.0/24" or "10.0.0.0/20"{% endtrans %}</small>
                         <small class="form-text text-muted ipv6-help">{% trans %}e.g., "2001:db8:1:1"{% endtrans %}</small>
                     </div>
@@ -79,15 +79,12 @@
                         <label for="domain" class="form-label">{% trans %}Domain{% endtrans %}</label>
                         <input type="text" id="domain" name="domain" value="{{ domain }}" class="form-control form-control-sm" required>
                         <div class="invalid-feedback">{% trans %}Required{% endtrans %}</div>
+                        <small class="form-text text-muted">{% trans %}Using default TTL value from configuration{% endtrans %}</small>
                     </div>
 
                     <div class="mb-3 ipv6-count">
                         <label for="ipv6_count" class="form-label">{% trans %}IPv6 Count{% endtrans %}</label>
                         <input type="number" id="ipv6_count" name="ipv6_count" value="{{ ipv6_count }}" min="1" max="1000" class="form-control form-control-sm" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <span class="text-muted small">{% trans %}Using default TTL value from configuration{% endtrans %}</span>
                     </div>
 
                     {% if iface_record_comments %}

@@ -123,7 +123,7 @@
                         </th>
                         {% endif %}
                         {% if is_group_owner_allowed %}
-                        <th style="min-width: 10rem; max-width: 16rem">
+                        <th style="min-width: 7rem; max-width: 16rem">
                             {% if is_group_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=group&zone_sort_by_direction={{ zone_sort_by == 'group' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Group{% endtrans %}
@@ -152,7 +152,7 @@
                         {% if pdnssec_use %}
                         <th class="text-center">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
-                        <th class="text-end">{% trans %}Actions{% endtrans %}</th>
+                        <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
                     </tr>
                     </thead>
                     {% endif %}
@@ -181,7 +181,7 @@
                         <td>{{ zone["count_records"] }}</td>
 
                         {% if is_user_owner_allowed %}
-                        <td class="text-nowrap">
+                        <td>
                             {% set owner_count = zone['owners']|length %}
                             {% for key, owner in zone['owners'] %}
                                 {% if loop.index0 < 2 %}
@@ -271,7 +271,7 @@
                         {% if pdnssec_use %}
                         <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
-                        <td class="text-end text-nowrap">
+                        <td class="text-end text-nowrap" style="position: sticky; inset-inline-end: 0">
                             <div class="d-inline-flex gap-1">
                                 <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}">
                                     <i class="bi bi-pencil-square text-primary"></i>

@@ -39,7 +39,7 @@
             <div class="row g-2 mb-2">
                 {% if not zone_id_filter %}
                 <div class="col-md-3">
-                    <input name="name" type="text" class="form-control form-control-sm"
+                    <input name="name" type="text" dir="ltr" class="form-control form-control-sm"
                            placeholder="{% trans %}Domain name{% endtrans %}"
                            {% if name %}value="{{ name }}"{% endif %}>
                 </div>
