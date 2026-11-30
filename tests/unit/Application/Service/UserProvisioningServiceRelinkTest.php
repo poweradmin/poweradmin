@@ -221,4 +221,61 @@ class UserProvisioningServiceRelinkTest extends TestCase
 
         $this->assertSame('john@example.org', $this->db->query("SELECT email FROM users WHERE id = 1")->fetchColumn());
     }
+
+    private function fullname(int $id): string
+    {
+        return (string)$this->db->query("SELECT fullname FROM users WHERE id = " . $id)->fetchColumn();
+    }
+
+    public function testCreateTruncatesALongFullNameWithoutSplittingACharacter(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'newbie', email: 'free@example.org', displayName: str_repeat("\u{00E9}", 300), providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $id = $this->createService(false)->provisionUser($userInfo, 'okta');
+
+        $this->assertNotNull($id);
+        $this->assertSame(255, mb_strlen($this->fullname($id), 'UTF-8'));
+        $this->assertTrue(mb_check_encoding($this->fullname($id), 'UTF-8'));
+    }
+
+    public function testCreateRefusesAnEmailLongerThanTheColumn(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'newbie', email: str_repeat('a', 250) . '@example.com', providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $this->assertNull($this->createService(false)->provisionUser($userInfo, 'okta'));
+        $this->assertSame(0, (int)$this->db->query("SELECT COUNT(*) FROM users WHERE username = 'newbie'")->fetchColumn());
+    }
+
+    public function testCreateAcceptsAnEmailOfExactlyTheColumnLength(): void
+    {
+        $email = str_repeat('a', 243) . '@example.com';
+        $this->assertSame(255, strlen($email));
+        $userInfo = new OidcUserInfo(username: 'newbie', email: $email, providerId: 'okta', subject: 'sub-new', rawData: []);
+
+        $id = $this->createService(false)->provisionUser($userInfo, 'okta');
+
+        $this->assertNotNull($id);
+        $this->assertSame($email, $this->db->query("SELECT email FROM users WHERE id = " . (int)$id)->fetchColumn());
+    }
+
+    public function testSyncTruncatesALongFullNameAndStopsRewritingOnceStored(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'john', email: 'john@example.org', displayName: str_repeat('x', 300), providerId: 'okta', subject: 'sub-owner', rawData: []);
+        $service = $this->syncService(false);
+
+        $service->syncExistingUser(1, $userInfo);
+        $this->assertSame(255, strlen($this->fullname(1)));
+
+        $service->syncExistingUser(1, $userInfo);
+        $this->assertSame(255, strlen($this->fullname(1)));
+    }
+
+    public function testSyncSkipsAnEmailLongerThanTheColumn(): void
+    {
+        $userInfo = new OidcUserInfo(username: 'john', email: str_repeat('a', 250) . '@example.com', providerId: 'okta', subject: 'sub-owner', rawData: []);
+
+        $this->syncService(false)->syncExistingUser(1, $userInfo);
+
+        $this->assertSame('john@example.org', $this->db->query("SELECT email FROM users WHERE id = 1")->fetchColumn());
+    }
 }
