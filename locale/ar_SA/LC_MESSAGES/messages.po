@@ -16372,3 +16372,40 @@ msgstr "اسم المستخدم هذا يطابق حساب مناطق أو مص�
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "يجب ألا يتجاوز الحقل %s %d بايت."
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "الأداء"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "الذاكرة المؤقتة"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "مقاييس أخرى"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "تعذر الاتصال بمنفذ DNS: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "يُستبدل باسم النطاق دون TLD (مثل example من example.net)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "يستبدل بالنطاق الأعلى (مثل net من example.net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "يُستبدل بالتاريخ الحالي ورقمين (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "فقط لـ %types%"
+

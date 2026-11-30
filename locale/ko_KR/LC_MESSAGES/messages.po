@@ -16414,3 +16414,40 @@ msgstr "이 사용자 이름은 아직 소유자가 없는 영역 또는 자동 
 #, php-format
 msgid "The %s field must be at most %d bytes."
 msgstr "%s 필드는 최대 %d바이트까지 가능합니다."
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:342
+msgid "Performance"
+msgstr "성능"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:352
+msgid "Cache"
+msgstr "캐시"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:367
+msgid "Other Metrics"
+msgstr "기타 지표"
+
+#: lib/Application/Service/Backend/PowerdnsStatusService.php:226
+#, php-format
+msgid "Cannot connect to DNS port: %s"
+msgstr "DNS 포트에 연결할 수 없습니다: %s"
+
+#: templates/default/add_zone_templ_record.html:112 templates/default/edit_zone_templ.html:221
+#: templates/default/edit_zone_templ_record.html:128
+msgid "Substituted with domain name without TLD (e.g., example from example.net)"
+msgstr "TLD를 제외한 도메인 이름으로 대체됨 (예: example.net에서 example)"
+
+#: templates/default/add_zone_templ_record.html:116 templates/default/edit_zone_templ.html:225
+#: templates/default/edit_zone_templ_record.html:132
+msgid "Substituted with top-level domain (e.g., net from example.net)"
+msgstr "최상위 도메인으로 대체됨 (예: example.net에서 net)"
+
+#: templates/default/add_zone_templ_record.html:120 templates/default/edit_zone_templ.html:229
+#: templates/default/edit_zone_templ_record.html:136
+msgid "Substituted with current date and 2 numbers (YYYYMMDD + 00)"
+msgstr "현재 날짜와 2자리 숫자로 대체됨 (YYYYMMDD + 00)"
+
+#: templates/default/add_zone_templ_record.html:55 templates/default/edit_zone_templ_record.html:68
+msgid "Only for %types%"
+msgstr "%types% 전용"
+
