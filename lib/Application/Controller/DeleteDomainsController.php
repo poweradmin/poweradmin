@@ -199,6 +199,7 @@ class DeleteDomainsController extends BaseController
             }
         }
 
+        $this->setPageTitle(_('Delete zones'));
         $this->render('delete_domains.html', [
             'perm_delete' => Permission::getDeletePermission($this->db),
             'zones' => $zones,

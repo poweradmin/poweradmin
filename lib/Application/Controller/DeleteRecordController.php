@@ -282,6 +282,7 @@ class DeleteRecordController extends BaseController
             }
         }
 
+        $this->setPageTitle(_('Delete Record'));
         $this->render('delete_record.html', [
             'record_id' => $record_id,
             'zone_id' => $zid,

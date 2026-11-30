@@ -86,6 +86,7 @@ class DeleteZoneTemplRecordController extends BaseController
             $this->showError(_('Invalid or unexpected input given.'));
         }
 
+        $this->setPageTitle(_('Delete Template Record'));
         $this->render('delete_zone_templ_record.html', [
             'record_id' => $record_id,
             'zone_templ_id' => $zone_templ_id,

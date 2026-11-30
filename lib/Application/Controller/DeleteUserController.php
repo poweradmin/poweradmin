@@ -199,6 +199,7 @@ class DeleteUserController extends BaseController
             }
         }
 
+        $this->setPageTitle(_('Delete user'));
         $this->render('delete_user.html', [
             'deletable_zone_ids' => $deletableZoneIds,
             'name' => $name,

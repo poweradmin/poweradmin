@@ -297,6 +297,7 @@ class DeleteRecordsController extends BaseController
             return;
         }
 
+        $this->setPageTitle(_('Delete records'));
         $this->render('delete_records.html', [
             'records' => $records,
             'total_records' => count($records),
