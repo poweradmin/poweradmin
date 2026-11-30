@@ -269,6 +269,49 @@ class ApiKeyServiceTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function testAuthenticateSkipsLastUsedWriteWhenRecentlyRecorded(): void
+    {
+        $apiKey = $this->validKeyOwnedBy(42);
+        $apiKey->method('getLastUsedAt')->willReturn(new \DateTime('-10 seconds'));
+        $this->mockOwnerRow(['active' => 1]);
+        $this->apiKeyRepository->expects($this->never())->method('updateLastUsed');
+
+        $this->assertTrue($this->service->authenticate('pwa_valid_key'));
+    }
+
+    #[Test]
+    public function testAuthenticateWritesLastUsedWhenStoredTimeIsOlderThanAMinute(): void
+    {
+        $apiKey = $this->validKeyOwnedBy(42);
+        $apiKey->method('getLastUsedAt')->willReturn(new \DateTime('-120 seconds'));
+        $this->mockOwnerRow(['active' => 1]);
+        $this->apiKeyRepository->expects($this->once())->method('updateLastUsed')->with(1);
+
+        $this->assertTrue($this->service->authenticate('pwa_valid_key'));
+    }
+
+    #[Test]
+    public function testAuthenticateSucceedsWhenTheLastUsedWriteFails(): void
+    {
+        $this->validKeyOwnedBy(42);
+        $this->mockOwnerRow(['active' => 1]);
+        $this->apiKeyRepository->method('updateLastUsed')->willThrowException(new \PDOException('write failed'));
+
+        $this->assertTrue($this->service->authenticate('pwa_valid_key'));
+    }
+
+    #[Test]
+    public function testGetUserIdFromApiKeySkipsLastUsedWriteWhenRecentlyRecorded(): void
+    {
+        $apiKey = $this->validKeyOwnedBy(42);
+        $apiKey->method('getLastUsedAt')->willReturn(new \DateTime('-5 seconds'));
+        $this->mockOwnerRow(['active' => 1]);
+        $this->apiKeyRepository->expects($this->never())->method('updateLastUsed');
+
+        $this->assertSame(42, $this->service->getUserIdFromApiKey('pwa_valid_key'));
+    }
+
+    #[Test]
     public function testAuthenticateReturnsFalseWhenOwnerIsDeactivated(): void
     {
         $this->validKeyOwnedBy(42);

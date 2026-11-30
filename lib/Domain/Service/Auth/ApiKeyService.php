@@ -43,6 +43,8 @@ use Poweradmin\Domain\Service\Validation\Refusal;
  */
 class ApiKeyService
 {
+    private const LAST_USED_WRITE_INTERVAL = 60;
+
     private ApiKeyRepositoryInterface $apiKeyRepository;
     private UserLookupInterface $users;
     private ConfigurationInterface $config;
@@ -369,9 +371,30 @@ class ApiKeyService
             return false;
         }
 
-        $this->apiKeyRepository->updateLastUsed($apiKey->getId());
+        $this->touchLastUsed($apiKey);
 
         return true;
+    }
+
+    /**
+     * Record key usage, skipping the write when the stored time is under a minute old.
+     */
+    private function touchLastUsed(ApiKey $apiKey): void
+    {
+        $lastUsed = $apiKey->getLastUsedAt();
+        if ($lastUsed !== null) {
+            $age = time() - $lastUsed->getTimestamp();
+            if ($age >= 0 && $age < self::LAST_USED_WRITE_INTERVAL) {
+                return;
+            }
+        }
+
+        // Best effort: a failed bookkeeping write must not fail the request
+        try {
+            $this->apiKeyRepository->updateLastUsed($apiKey->getId());
+        } catch (\Throwable $e) {
+            $this->logger->warning('Failed to record API key last-used time: {error}', ['error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -389,7 +412,7 @@ class ApiKeyService
                 return 0;
             }
 
-            $this->apiKeyRepository->updateLastUsed($apiKey->getId());
+            $this->touchLastUsed($apiKey);
             return $apiKey->getCreatedBy() ?? 0;
         } catch (Exception $e) {
             $this->logger->error('Failed to get user ID from API key: {error}', ['error' => $e->getMessage()]);

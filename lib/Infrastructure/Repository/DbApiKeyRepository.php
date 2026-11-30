@@ -300,8 +300,9 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
      */
     public function updateLastUsed(int $id): bool
     {
-        $db_type = $this->config->get('database', 'type');
-        $stmt = $this->db->prepare("UPDATE api_keys SET last_used_at = " . DbCompat::now($db_type) . " WHERE id = :id");
+        // PHP's clock, as save() and the reads use, so the last-used throttle compares like with like
+        $stmt = $this->db->prepare("UPDATE api_keys SET last_used_at = :now WHERE id = :id");
+        $stmt->bindValue(':now', date('Y-m-d H:i:s'));
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
 
         return $stmt->execute() && $stmt->rowCount() > 0;
