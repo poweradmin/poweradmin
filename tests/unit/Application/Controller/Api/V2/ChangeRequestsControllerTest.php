@@ -139,10 +139,11 @@ class ChangeRequestsControllerTest extends TestCase
         $this->assertSame('Forbidden: this API key is not permitted to perform this operation', $this->body($response)['message']);
     }
 
-    public function testApprovingWithoutTheReviewPermissionIs403(): void
+    public function testApprovingWithoutTheReviewPermissionIs403ForAViewer(): void
     {
         $this->requests->method('find')->with(12)->willReturn($this->request(12, self::OWNED_ZONE));
         $this->permissions->method('canReviewChangeRequests')->with(self::USER_ID, self::OWNED_ZONE)->willReturn(false);
+        $this->permissions->method('getChangeApprovalMode')->willReturn('required');
         $this->service->expects($this->never())->method('approve');
 
         $response = $this->call('approveChangeRequest', id: 12);
@@ -198,9 +199,64 @@ class ChangeRequestsControllerTest extends TestCase
     public function testOnlyTheRequesterMayCancel(): void
     {
         $this->requests->method('find')->willReturn($this->request(12, self::OWNED_ZONE, requesterId: 9));
+        $this->permissions->method('canReviewChangeRequests')->willReturn(false);
+        $this->permissions->method('getChangeApprovalMode')->willReturn('required');
         $this->service->expects($this->never())->method('cancel');
 
         $response = $this->call('cancelChangeRequest', id: 12);
+
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invisibleRequestEndpoints(): array
+    {
+        return [
+            'get' => ['getChangeRequest'],
+            'approve' => ['approveChangeRequest'],
+            'reject' => ['rejectChangeRequest'],
+            'cancel' => ['cancelChangeRequest'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invisibleRequestEndpoints')]
+    public function testARequestTheCallerCannotViewAnswersLikeAMissingOne(string $endpoint): void
+    {
+        $this->requests->method('find')->willReturnMap([[12, $this->request(12, self::OWNED_ZONE, requesterId: 9)], [13, null]]);
+        $this->permissions->method('canReviewChangeRequests')->willReturn(false);
+        $this->permissions->method('getChangeApprovalMode')->willReturn('none');
+        $this->service->expects($this->never())->method('approve');
+        $this->service->expects($this->never())->method('reject');
+        $this->service->expects($this->never())->method('cancel');
+
+        $hidden = $this->call($endpoint, id: 12);
+        $missing = $this->call($endpoint, id: 13);
+
+        $this->assertSame(404, $hidden->getStatusCode());
+        $this->assertSame($this->body($missing), $this->body($hidden));
+        $this->assertSame('Change request not found', $this->body($hidden)['message']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invisibleRequestEndpoints')]
+    public function testAHiddenRequestOutsideTheKeysZoneScopeStillAnswers404(string $endpoint): void
+    {
+        $this->requests->method('find')->willReturn($this->request(12, self::OWNED_ZONE + 1, requesterId: 9));
+        $this->permissions->method('canReviewChangeRequests')->willReturn(false);
+        $this->permissions->method('getChangeApprovalMode')->willReturn('none');
+
+        $response = $this->call($endpoint, id: 12, scope: new ApiKeyScope([self::OWNED_ZONE], null, false));
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Change request not found', $this->body($response)['message']);
+    }
+
+    public function testAViewableRequestOutsideTheKeysZoneScopeKeeps403(): void
+    {
+        $this->requests->method('find')->willReturn($this->request(12, self::OWNED_ZONE + 1));
+
+        $response = $this->call('getChangeRequest', id: 12, scope: new ApiKeyScope([self::OWNED_ZONE], null, false));
 
         $this->assertSame(403, $response->getStatusCode());
     }

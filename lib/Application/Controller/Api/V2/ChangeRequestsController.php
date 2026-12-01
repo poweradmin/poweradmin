@@ -97,6 +97,8 @@ use Poweradmin\Application\Http\RefusalStatus;
 )]
 class ChangeRequestsController extends PublicApiController
 {
+    private const NOT_FOUND = 'Change request not found';
+
     private const STATUSES = [
         ZoneChangeRequest::STATUS_PENDING,
         ZoneChangeRequest::STATUS_APPROVED,
@@ -261,8 +263,8 @@ class ChangeRequestsController extends PublicApiController
                 )
             ),
             new OA\Response(response: 401, description: 'Unauthorized'),
-            new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Change request not found or change approval is not enabled'),
+            new OA\Response(response: 403, description: 'The API key is not permitted this operation or zone'),
+            new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
         ]
     )]
     private function getChangeRequest(): JsonResponse
@@ -277,15 +279,10 @@ class ChangeRequestsController extends PublicApiController
             }
 
             $userId = $this->getAuthenticatedUserId();
-            $isRequester = $request->requesterId === $userId;
-            $canReview = $this->apiPermissionService->canReviewChangeRequests($userId, $request->zoneId);
-            if (
-                !$isRequester
-                && !$canReview
-                && $this->apiPermissionService->getChangeApprovalMode($userId, $request->zoneId) === ChangeApprovalPolicy::MODE_NONE
-            ) {
-                return $this->returnApiError('You do not have permission to view this change request', 403);
+            if (!$this->canViewRequest($request, $userId)) {
+                return $this->returnApiError(self::NOT_FOUND, 404);
             }
+            $canReview = $this->apiPermissionService->canReviewChangeRequests($userId, $request->zoneId);
             // The snapshot is the whole zone, so requesting rights alone do not open it
             $canSeeSnapshot = $canReview || $this->apiPermissionService->canViewZone($userId, $request->zoneId);
 
@@ -321,7 +318,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 200, description: 'Applied', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Change request not found or change approval is not enabled'),
+            new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
             new OA\Response(response: 409, description: 'Already decided'),
             new OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason'),
         ]
@@ -349,7 +346,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 200, description: 'Rejected', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Change request not found or change approval is not enabled'),
+            new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
             new OA\Response(response: 409, description: 'Already decided'),
         ]
     )]
@@ -371,7 +368,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 200, description: 'Cancelled', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Not the requester'),
-            new OA\Response(response: 404, description: 'Change request not found or change approval is not enabled'),
+            new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
             new OA\Response(response: 409, description: 'Already decided'),
         ]
     )]
@@ -388,6 +385,10 @@ class ChangeRequestsController extends PublicApiController
 
             $userId = $this->getAuthenticatedUserId();
             if ($request->requesterId !== $userId) {
+                if (!$this->canViewRequest($request, $userId)) {
+                    return $this->returnApiError(self::NOT_FOUND, 404);
+                }
+
                 return $this->returnApiError('Only the requester can cancel this request', 403);
             }
 
@@ -413,6 +414,10 @@ class ChangeRequestsController extends PublicApiController
 
             $userId = $this->getAuthenticatedUserId();
             if (!$this->apiPermissionService->canReviewChangeRequests($userId, $request->zoneId)) {
+                if (!$this->canViewRequest($request, $userId)) {
+                    return $this->returnApiError(self::NOT_FOUND, 404);
+                }
+
                 return $this->returnApiError('You do not have permission to review change requests for this zone', 403);
             }
             // Approving performs the filed writes, so the key needs their operations too
@@ -435,6 +440,18 @@ class ChangeRequestsController extends PublicApiController
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ChangeRequestsController::' . $decision, 'Failed to ' . $decision . ' change request');
         }
+    }
+
+    /**
+     * Whether the caller may see the request at all: the requester, a reviewer of its
+     * zone, or anyone whose changes to the zone go through approval. Everyone else gets
+     * the same 404 as for a missing request.
+     */
+    private function canViewRequest(ZoneChangeRequest $request, int $userId): bool
+    {
+        return $request->requesterId === $userId
+            || $this->apiPermissionService->canReviewChangeRequests($userId, $request->zoneId)
+            || $this->apiPermissionService->getChangeApprovalMode($userId, $request->zoneId) !== ChangeApprovalPolicy::MODE_NONE;
     }
 
     private function scopeCoversActions(ZoneChangeRequest $request): bool
@@ -483,7 +500,12 @@ class ChangeRequestsController extends PublicApiController
         }
         $request = $this->requests->find($id);
         if ($request === null) {
-            return $this->returnApiError('Change request not found', 404);
+            return $this->returnApiError(self::NOT_FOUND, 404);
+        }
+
+        // Visibility first, so a request in a zone outside the key's scope does not answer 403 where a missing one answers 404
+        if (!$this->canViewRequest($request, $this->getAuthenticatedUserId())) {
+            return $this->returnApiError(self::NOT_FOUND, 404);
         }
 
         return $this->enforceApiKeyZoneScope($request->zoneId) ?? $request;
