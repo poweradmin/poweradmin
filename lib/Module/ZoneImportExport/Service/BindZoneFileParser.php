@@ -77,6 +77,10 @@ final class BindZoneFileParser
 
             $disabledLine = $this->markerCommentLine($line, BindZoneFileGenerator::DISABLED_MARKER);
             $line = $this->stripComment($disabledLine ?? $line);
+            // A marker line skips joinMultilineRecords(), so one-line grouping is stripped here
+            if ($disabledLine !== null && $this->hasParenOutsideQuotes($line, '(') && $this->hasParenOutsideQuotes($line, ')')) {
+                $line = $this->stripParensOutsideQuotes($line);
+            }
             $trimmed = trim($line);
 
             // A disabled marker always holds a record line, so a blank or directive one fails as a malformed record

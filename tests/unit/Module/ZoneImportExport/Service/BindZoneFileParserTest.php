@@ -299,6 +299,16 @@ ZONE;
         );
     }
 
+    public function testParenthesesOnADisabledRecordLineAreStripped(): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.org.\n; poweradmin-disabled: @ IN SOA ns1 hostmaster ( 2026113001 7200 3600 1209600 3600 )\n");
+
+        $records = $parsed->getRecords();
+        $this->assertCount(1, $records);
+        $this->assertTrue($records[0]->disabled);
+        $this->assertSame('ns1.example.org hostmaster.example.org 2026113001 7200 3600 1209600 3600', $records[0]->content);
+    }
+
     public function testResolveKeptOriginKeepsNamesThatAreNotAnAt(): void
     {
         $this->assertSame('mail.example.com', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.example.com', 'example.org'));
