@@ -1543,10 +1543,6 @@ msgstr "Захтев за промену"
 msgid "There is no change request with this ID."
 msgstr "Не постоји захтев за промену са овим ИД-ом."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Немате дозволу да видите овај захтев за промену."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Овај захтев за промену нема снимак зоне."
@@ -5454,10 +5450,6 @@ msgstr ""
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "Све јединице NodeID вредност је необична, може указивати на грешку."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID предност записа мора бити број."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10948,18 +10940,6 @@ msgstr "Чувар места"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Замењено тренутним именом зоне"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Замењено именом домена без TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Замењено доменом највишег нивоа"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Замењено тренутним датумом и 2 броја"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

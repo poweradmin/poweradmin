@@ -1532,10 +1532,6 @@ msgstr "Izmaiņu pieprasījums"
 msgid "There is no change request with this ID."
 msgstr "Nav izmaiņu pieprasījuma ar šo ID."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Jums nav atļaujas skatīt šo izmaiņu pieprasījumu."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Šim izmaiņu pieprasījumam nav zonas momentuzņēmuma."
@@ -5429,10 +5425,6 @@ msgstr ""
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "Visu vieninieku NodeID vērtība ir neparasta un var norādīt uz kļūdu."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID ieraksta preference jābūt skaitlim."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10922,18 +10914,6 @@ msgstr "Vietturis"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Aizstāts ar pašreizējo zonas nosaukumu"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Aizstāts ar domēna vārdu bez TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Aizstāts ar augstākā līmeņa domēnu"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Aizstāts ar pašreizējo datumu un 2 skaitļiem"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

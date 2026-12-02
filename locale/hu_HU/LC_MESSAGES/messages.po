@@ -1538,10 +1538,6 @@ msgstr "Módosítási kérelem"
 msgid "There is no change request with this ID."
 msgstr "Nincs módosítási kérelem ezzel az azonosítóval."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Nincs jogosultsága ennek a módosítási kérelemnek a megtekintésére."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Ehhez a módosítási kérelemhez nem tartozik zónapillanatkép."
@@ -5607,10 +5603,6 @@ msgstr "0 NodeID érték szokatlan, konfigurációs hibát jelezhet."
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "Csupa 1 NodeID érték szokatlan, konfigurációs hibát jelezhet."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "A NID rekord preferenciájának számnak kell lennie."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11289,18 +11281,6 @@ msgstr "Helykitöltő"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "A jelenlegi zónanévvel helyettesítve"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Tartománynévvel helyettesítve TLD nélkül"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Legfelső szintű tartománnyal helyettesítve"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "A jelenlegi dátummal és 2 számmal helyettesítve"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

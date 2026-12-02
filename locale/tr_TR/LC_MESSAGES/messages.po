@@ -1526,10 +1526,6 @@ msgstr "Değişiklik isteği"
 msgid "There is no change request with this ID."
 msgstr "Bu ID'ye sahip bir değişiklik isteği yok."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Bu değişiklik isteğini görme izniniz bulunmamaktadır."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Bu değişiklik isteğinin zon anlık görüntüsü yok."
@@ -5521,10 +5517,6 @@ msgid ""
 msgstr ""
 "Tamamı birlerden oluşan NodeID değeri olağandışı ve yapılandırma hatası "
 "gösterebilir."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID kayıt önceliği bir sayı olmalıdır."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11149,18 +11141,6 @@ msgstr "Yer Tutucu"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Mevcut zon adıyla değiştirilir"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "TLD olmadan domain adıyla değiştirilir"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Üst seviye domain ile değiştirilir"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Mevcut tarih ve 2 sayıyla değiştirilir"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

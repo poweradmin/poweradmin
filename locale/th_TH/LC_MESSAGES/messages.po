@@ -1470,10 +1470,6 @@ msgstr "คำขอเปลี่ยนแปลง"
 msgid "There is no change request with this ID."
 msgstr "ไม่มีคำขอเปลี่ยนแปลงที่มีรหัสนี้"
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "คุณไม่มีสิทธิ์ดูคำขอเปลี่ยนแปลงนี้"
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "คำขอเปลี่ยนแปลงนี้ไม่มีสแนปช็อตของโซน"
@@ -5198,10 +5194,6 @@ msgstr "ค่าโหนดศูนย์ผิดปกติ และอ�
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "ค่า NodeID ที่เป็นเลขหนึ่งทั้งหมดถือว่าผิดปกติ และอาจบ่งชี้ถึงข้อผิดพลาดในการตั้งค่า"
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "ค่า preference ของบันทึก NID ต้องเป็นตัวเลข"
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10536,18 +10528,6 @@ msgstr "ตัวแสดงตำแหน่ง"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "แทนที่ด้วยชื่อโซนปัจจุบัน"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "แทนที่ด้วยชื่อโดเมนโดยไม่มี TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "แทนที่ด้วยโดเมนระดับบนสุด"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "ใช้แทนวันที่และหมายเลข 2 ตัวปัจจุบัน"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

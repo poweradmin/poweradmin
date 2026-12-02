@@ -1465,10 +1465,6 @@ msgstr ""
 msgid "There is no change request with this ID."
 msgstr ""
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr ""
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr ""
@@ -4895,10 +4891,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:262
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
-msgstr ""
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
 msgstr ""
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303

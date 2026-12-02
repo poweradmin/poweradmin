@@ -1542,10 +1542,6 @@ msgstr "Keitimo užklausa"
 msgid "There is no change request with this ID."
 msgstr "Keitimo užklausos su šiuo ID nėra."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Neturite leidimo matyti šios keitimo užklausos."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Ši keitimo užklausa neturi zonos momentinės kopijos."
@@ -5552,10 +5548,6 @@ msgid ""
 msgstr ""
 "NodeID reikšmė su visais vienetais neįprasta ir gali reikšti konfigūracijos "
 "klaidą."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID įrašo pirmenybė turi būti skaičius."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11189,18 +11181,6 @@ msgstr "Vietos žymeklis"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Pakeičiamas dabartinio zonos vardu"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Pakeičiamas domeno vardu be TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Pakeičiamas aukščiausiojo lygio domenu"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Pakeičiamas dabartine data ir 2 skaičiais"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

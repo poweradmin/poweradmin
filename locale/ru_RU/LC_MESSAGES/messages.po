@@ -1552,10 +1552,6 @@ msgstr "Запрос на изменение"
 msgid "There is no change request with this ID."
 msgstr "Запроса на изменение с таким ID не существует."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "У вас нет разрешения просматривать этот запрос на изменение."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "У этого запроса на изменение нет снимка зоны."
@@ -5602,10 +5598,6 @@ msgid ""
 msgstr ""
 "Значение NodeID со всеми единицами необычно и может указывать на ошибку "
 "конфигурации."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Приоритет записи NID должен быть числом."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11277,18 +11269,6 @@ msgstr "Заполнитель"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Заменяется текущим именем зоны"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Заменяется именем домена без TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Заменяется доменом верхнего уровня"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Заменяется текущей датой и 2 цифрами"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

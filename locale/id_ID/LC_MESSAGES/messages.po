@@ -1535,10 +1535,6 @@ msgstr "Permintaan perubahan"
 msgid "There is no change request with this ID."
 msgstr "Tidak ada permintaan perubahan dengan ID ini."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Anda tidak memiliki izin untuk melihat permintaan perubahan ini."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Permintaan perubahan ini tidak memiliki snapshot zona."
@@ -5579,10 +5575,6 @@ msgid ""
 msgstr ""
 "Nilai NodeID semua-satu tidak umum dan mungkin menunjukkan kesalahan "
 "konfigurasi."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Preferensi rekaman NID harus berupa angka."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11245,18 +11237,6 @@ msgstr "Placeholder"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Digantikan dengan nama zona saat ini"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Digantikan dengan nama domain tanpa TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Digantikan dengan top-level domain"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Digantikan dengan tanggal saat ini dan 2 angka"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

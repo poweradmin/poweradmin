@@ -1493,10 +1493,6 @@ msgstr "בקשת שינוי"
 msgid "There is no change request with this ID."
 msgstr "אין בקשת שינוי עם מזהה זה."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "אין לך רשות לצפות בבקשת שינוי זו."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "לבקשת שינוי זו אין תצלום של האזור."
@@ -5323,10 +5319,6 @@ msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr ""
 "ערך NodeID המורכב כולו מאחדות הוא יוצא דופן ועשוי להצביע על טעות בתצורה."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "העדפה לרישום NID חייבת להיות מספר."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10761,18 +10753,6 @@ msgstr "מציין מקום"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "מוחלף בשם האזור הנוכחי"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "מוחלף בשם הדומיין ללא TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "מוחלף בדומיין ברמה העליונה"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "מוחלף בתאריך הנוכחי ו-2 מספרים"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

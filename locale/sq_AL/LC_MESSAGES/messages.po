@@ -1555,10 +1555,6 @@ msgstr "Kërkesë për ndryshim"
 msgid "There is no change request with this ID."
 msgstr "Nuk ka kërkesë për ndryshim me këtë ID."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Nuk keni leje për të shikuar këtë kërkesë për ndryshim."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Kjo kërkesë për ndryshim nuk ka snapshot të zonës."
@@ -5674,10 +5670,6 @@ msgid ""
 msgstr ""
 "Një vlerë NodeID e përbërë vetëm nga njësha është e pazakontë dhe mund të "
 "tregojë një gabim konfigurimi."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Preferenca e regjistrimit NID duhet të jetë një numër."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11396,18 +11388,6 @@ msgstr "Vendmbajtës"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Zëvendësuar me emrin aktual të zonës"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Zëvendësuar me emrin e domenit pa TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Zëvendësuar me domenin e nivelit të lartë"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Zëvendësuar me datën aktuale dhe 2 numra"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

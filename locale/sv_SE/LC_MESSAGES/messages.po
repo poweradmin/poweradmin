@@ -1528,10 +1528,6 @@ msgstr "Ändringsbegäran"
 msgid "There is no change request with this ID."
 msgstr "Det finns ingen ändringsbegäran med detta ID."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Du har inte behörighet att visa denna ändringsbegäran."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Denna ändringsbegäran har ingen zonsnapshot."
@@ -5502,10 +5498,6 @@ msgid ""
 msgstr ""
 "Ett NodeID-värde med bara ettor är ovanligt och kan indikera ett "
 "konfigurationsfel."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID-postens preferens måste vara ett nummer."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11104,18 +11096,6 @@ msgstr "Platshållare"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Ersätts med aktuellt zonnamn"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Ersätts med domännamnet utan TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Ersätts med toppdomänen"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Ersätts med aktuellt datum och 2 siffror"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

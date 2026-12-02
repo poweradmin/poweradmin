@@ -1509,10 +1509,6 @@ msgstr "درخواست تغییر"
 msgid "There is no change request with this ID."
 msgstr "درخواست تغییری با این شناسه وجود ندارد."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "شما اجازه مشاهده این درخواست تغییر را ندارید."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "این درخواست تغییر تصویر لحظه‌ای از منطقه ندارد."
@@ -5447,10 +5443,6 @@ msgid ""
 msgstr ""
 "مقدار NodeID با تمام بیت های یک، غیر معمول است و ممکن است یک خطای پیکربندی "
 "را نشان دهد."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "ترجیح رکورد NID باید یک شماره باشد."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11022,18 +11014,6 @@ msgstr "جای‌نگه‌دار"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "جایگزین با نام منطقه فعلی"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "جایگزین با نام دامنه بدون TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "جایگزین با دامنه سطح بالا"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "جایگزین شده با تاریخ فعلی و 2 عدد"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

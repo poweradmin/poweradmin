@@ -1568,10 +1568,6 @@ msgstr "Zahteva za spremembo"
 msgid "There is no change request with this ID."
 msgstr "Zahteve za spremembo s tem ID-jem ni."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Nimate dovoljenja za ogled te zahteve za spremembo."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Ta zahteva za spremembo nima posnetka cone."
@@ -5572,10 +5568,6 @@ msgid ""
 msgstr ""
 "Vrednost NodeID s samimi enicami je nenavadna in lahko kaže na napako v "
 "nastavitvah."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Prednost zapisa NID mora biti številka."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11180,18 +11172,6 @@ msgstr "Ograda"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Nadomeščen z imenom trenutne cone"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Nadomeščen z imenom domene brez TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Nadomeščen z vrhnjo domeno"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Nadomeščen s trenutnim datumom in 2 številkama"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

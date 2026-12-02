@@ -1565,10 +1565,6 @@ msgstr "Αίτημα αλλαγής"
 msgid "There is no change request with this ID."
 msgstr "Δεν υπάρχει αίτημα αλλαγής με αυτό το αναγνωριστικό."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Δεν έχετε άδεια να δείτε αυτό το αίτημα αλλαγής."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Αυτό το αίτημα αλλαγής δεν έχει στιγμιότυπο της ζώνης."
@@ -5746,10 +5742,6 @@ msgid ""
 msgstr ""
 "Μια τιμή NodeID με όλα τα bit σε 1 είναι ασυνήθιστη και μπορεί να "
 "υποδεικνύει σφάλμα ρύθμισης."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Η προτίμηση της εγγραφής NID πρέπει να είναι αριθμός."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11554,18 +11546,6 @@ msgstr "Σύμβολο κράτησης θέσης"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Υποκατάσταση με την τρέχουσα ονομασία ζώνης"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Αντικαταστάθηκε με όνομα τομέα χωρίς TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Υποκατάσταση με top-level domain"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Αντικαταστάθηκε με την τρέχουσα ημερομηνία και 2 αριθμούς"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

@@ -1475,10 +1475,6 @@ msgstr "变更请求"
 msgid "There is no change request with this ID."
 msgstr "不存在此 ID 的变更请求。"
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "您没有权限查看此变更请求。"
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "此变更请求没有区域快照。"
@@ -5087,10 +5083,6 @@ msgstr "零 NodeID 值异常，可能表示配置错误。"
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "全为 1 的 NodeID 值异常，可能表示配置错误。"
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID 记录优先级必须是数字。"
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10237,18 +10229,6 @@ msgstr "占位符"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "替换为当前区域名称"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "替换为不含 TLD 的域名"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "替换为顶级域"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "替换为当前日期和 2 个数字"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

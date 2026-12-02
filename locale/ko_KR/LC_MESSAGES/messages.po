@@ -1505,10 +1505,6 @@ msgstr "변경 요청"
 msgid "There is no change request with this ID."
 msgstr "이 ID의 변경 요청이 없습니다."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "이 변경 요청을 볼 권한이 없습니다."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "이 변경 요청에는 존 스냅샷이 없습니다."
@@ -5446,10 +5442,6 @@ msgstr "0 NodeID 값은 비정상적이며 구성 오류를 나타낼 수 있습
 msgid ""
 "An all-ones NodeID value is unusual and may indicate a configuration error."
 msgstr "모두 1인 NodeID 값은 비정상적이며 구성 오류를 나타낼 수 있습니다."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID 레코드 우선순위는 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -10968,18 +10960,6 @@ msgstr "자리 표시자"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "현재 존 이름으로 대체됨"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "TLD를 제외한 도메인 이름으로 대체됨"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "최상위 도메인으로 대체됨"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "현재 날짜와 2자리 숫자로 대체됨"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

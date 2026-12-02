@@ -1548,10 +1548,6 @@ msgstr "Žádost o změnu"
 msgid "There is no change request with this ID."
 msgstr "Žádná žádost o změnu s tímto ID neexistuje."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Nemáte oprávnění zobrazit tuto žádost o změnu."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Tato žádost o změnu neobsahuje snímek zóny."
@@ -5505,10 +5501,6 @@ msgid ""
 msgstr ""
 "Hodnota NodeID ze samých jedniček je neobvyklá a může znamenat chybu "
 "konfigurace."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "Priorita NID záznamu musí být číslo."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11102,18 +11094,6 @@ msgstr "Zástupný znak"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Nahrazeno aktuálním názvem zóny"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Nahrazeno názvem domény bez TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Nahrazeno doménou nejvyšší úrovně"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Nahrazeno aktuálním datem a 2 číslicemi"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

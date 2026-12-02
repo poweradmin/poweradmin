@@ -1534,10 +1534,6 @@ msgstr "Endringsforespørsel"
 msgid "There is no change request with this ID."
 msgstr "Det finnes ingen endringsforespørsel med denne ID-en."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Du har ikke tillatelse til å se denne endringsforespørselen."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Denne endringsforespørselen har ikke noe øyeblikksbilde av sonen."
@@ -5480,10 +5476,6 @@ msgid ""
 msgstr ""
 "En NodeID-verdi med bare enere er uvanlig og kan indikere en "
 "konfigurasjonsfeil."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "NID-postens preferanse må være et tall."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11065,18 +11057,6 @@ msgstr "Variabel"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Erstattes med gjeldende sonenavn"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Erstattes med domenenavn uten TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Erstattes med toppnivådomene"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Erstattes med gjeldende dato og 2 tall"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"

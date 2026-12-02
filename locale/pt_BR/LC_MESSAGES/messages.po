@@ -1554,10 +1554,6 @@ msgstr "Solicitação de alteração"
 msgid "There is no change request with this ID."
 msgstr "Não existe solicitação de alteração com este ID."
 
-#: lib/Application/Controller/Zone/ChangeRequestController.php:61
-msgid "You do not have permission to view this change request."
-msgstr "Você não tem permissão para ver esta solicitação de alteração."
-
 #: lib/Application/Controller/Zone/ChangeRequestController.php:89
 msgid "This change request has no zone snapshot."
 msgstr "Esta solicitação de alteração não tem snapshot da zona."
@@ -5618,10 +5614,6 @@ msgid ""
 msgstr ""
 "Um valor NodeID de todos uns é incomum e pode indicar um erro de "
 "configuração."
-
-#: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:296
-msgid "NID record preference must be a number."
-msgstr "A preferência do registro NID deve ser um número."
 
 #: lib/Domain/Service/DnsValidation/NIDRecordValidator.php:303
 msgid "NID record preference must be between 0 and 65535."
@@ -11317,18 +11309,6 @@ msgstr "Marcador de Posição"
 #: templates/default/edit_zone_templ_record.html:124
 msgid "Substituted with current zone name"
 msgstr "Substituído com o nome da zona actual"
-
-#: templates/default/edit_zone_templ_record.html:128
-msgid "Substituted with domain name without TLD"
-msgstr "Substituído com o nome do domínio sem TLD"
-
-#: templates/default/edit_zone_templ_record.html:132
-msgid "Substituted with top-level domain"
-msgstr "Substituído com o domínio de topo"
-
-#: templates/default/edit_zone_templ_record.html:136
-msgid "Substituted with current date and 2 numbers"
-msgstr "Substituído com a data actual e 2 números"
 
 #: templates/default/edit_zone_templ_record.html:140
 msgid "Substituted with current UNIX timestamp"
