@@ -16381,3 +16381,15 @@ msgstr "वर्तमान तिथि और 2 संख्याओं स
 msgid "Only for %types%"
 msgstr "केवल %types% के लिए"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "%auth_type% प्रमाणीकरण के माध्यम से बाहरी रूप से प्रबंधित"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "पासवर्ड %auth_type% प्रमाणीकरण के माध्यम से बाहरी रूप से प्रबंधित है"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "%count% रिकॉर्ड जोड़ने में विफल रहे। कृपया रिकॉर्ड प्रारूप जांचें।"
+

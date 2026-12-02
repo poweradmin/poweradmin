@@ -16711,3 +16711,15 @@ msgstr "Mevcut tarih ve 2 sayıyla değiştirilir (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "Yalnızca %types% için"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "%auth_type% kimlik doğrulaması ile harici olarak yönetilir"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Parola, %auth_type% kimlik doğrulaması ile harici olarak yönetilir"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "%count% kayıt eklenemedi. Lütfen kayıt biçimini kontrol edin."
+

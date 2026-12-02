@@ -16654,3 +16654,15 @@ msgstr "現在の日付と2桁の数字に置換されます (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "%types% のみ"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "%auth_type% 認証により外部で管理されています"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "パスワードは %auth_type% 認証により外部で管理されています"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "%count%件のレコードの追加に失敗しました。レコードの形式を確認してください。"
+

@@ -16188,3 +16188,15 @@ msgstr "מוחלף בתאריך הנוכחי ו-2 מספרים (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "רק עבור %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "מנוהל חיצונית באמצעות אימות %auth_type%"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "הסיסמה מנוהלת חיצונית באמצעות אימות %auth_type%"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "הוספת %count% רשומות נכשלה. אנא בדוק את תבנית הרשומה."
+

@@ -16319,3 +16319,15 @@ msgstr "Zamijenjeno trenutnim datumom i 2 broja (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "Samo za %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Upravlja se izvana putem %auth_type% autentifikacije"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Lozinkom se upravlja izvana putem %auth_type% autentifikacije"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "Dodavanje %count% zapisa nije uspjelo. Provjerite format zapisa."
+

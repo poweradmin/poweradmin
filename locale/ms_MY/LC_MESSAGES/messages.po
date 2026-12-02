@@ -16796,3 +16796,15 @@ msgstr "Diganti dengan tarikh semasa dan 2 nombor (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "Hanya untuk %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Diurus secara luaran melalui pengesahan %auth_type%"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Kata laluan diurus secara luaran melalui pengesahan %auth_type%"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "%count% rekod gagal ditambah. Sila semak format rekod."
+

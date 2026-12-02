@@ -16909,3 +16909,15 @@ msgstr "Заместен с текущата дата и 2 номера (YYYYMMD
 msgid "Only for %types%"
 msgstr "Само за %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Управлява се външно чрез удостоверяване %auth_type%"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Паролата се управлява външно чрез удостоверяване %auth_type%"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "Неуспешно добавяне на %count% запис(а). Моля, проверете формата на записа."
+

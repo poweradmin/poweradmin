@@ -16995,3 +16995,15 @@ msgstr "Sustituido con la fecha actual y 2 números (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "Solo para %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Administrado externamente mediante autenticación %auth_type%"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Contraseña administrada externamente mediante autenticación %auth_type%"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "No se pudieron agregar %count% registro(s). Compruebe el formato del registro."
+

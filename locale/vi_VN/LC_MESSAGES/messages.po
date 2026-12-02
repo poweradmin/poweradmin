@@ -16582,3 +16582,15 @@ msgstr "Được thay bằng ngày hiện tại và 2 chữ số (YYYYMMDD + 00)
 msgid "Only for %types%"
 msgstr "Chỉ dành cho %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Được quản lý bên ngoài qua xác thực %auth_type%"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Mật khẩu được quản lý bên ngoài qua xác thực %auth_type%"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "Thêm %count% bản ghi thất bại. Vui lòng kiểm tra định dạng bản ghi."
+

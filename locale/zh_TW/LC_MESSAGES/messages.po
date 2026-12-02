@@ -15589,3 +15589,15 @@ msgstr "替換為目前日期和 2 個數字 (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "僅適用於 %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "透過 %auth_type% 驗證在外部管理"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "密碼透過 %auth_type% 驗證在外部管理"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "新增 %count% 條記錄失敗。請檢查記錄格式。"
+

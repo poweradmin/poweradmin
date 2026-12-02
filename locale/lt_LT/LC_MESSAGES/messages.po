@@ -16732,3 +16732,15 @@ msgstr "Pakeičiamas dabartine data ir 2 skaičiais (YYYYMMDD + 00)"
 msgid "Only for %types%"
 msgstr "Tik %types%"
 
+#: templates/default/edit_user.html:38 templates/default/edit_user.html:49
+msgid "Managed externally via %auth_type% authentication"
+msgstr "Valdoma išoriškai per %auth_type% autentifikavimą"
+
+#: templates/default/edit_user.html:69
+msgid "Password managed externally via %auth_type% authentication"
+msgstr "Slaptažodis valdomas išoriškai per %auth_type% autentifikavimą"
+
+#: templates/default/edit.html:42 templates/default/edit.html:756
+msgid "Failed to add %count% record(s). Please check the record format."
+msgstr "Nepavyko pridėti %count% įrašo(-ų). Patikrinkite įrašo formatą."
+
