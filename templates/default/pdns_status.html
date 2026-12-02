@@ -184,7 +184,7 @@
                                             <div>
                                                 <div class="small text-muted">{% trans %}Latency{% endtrans %}</div>
                                                 <div class="fw-bold">
-                                                    {% set latency_raw = server_status.metrics['latency'] ?? '0' %}{{ latency_raw is iterable ? '0' : latency_raw }}&micro;s
+                                                    {% set latency_raw = server_status.metrics['latency'] ?? server_status.metrics['latency-ewma'] ?? '0' %}{{ latency_raw is iterable ? '0' : latency_raw }}&micro;s
                                                 </div>
                                             </div>
                                         </div>

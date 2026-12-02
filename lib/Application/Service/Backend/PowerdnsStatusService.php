@@ -324,6 +324,39 @@ class PowerdnsStatusService
         return $metricInfo;
     }
 
+    /**
+     * PowerDNS 5.2 renamed each latency average to "<name>-ewma" and reuses the bare name for a
+     * histogram, reported as "<name>_0_1" ... "<name>_count". Returns those bare names.
+     *
+     * @return array<string, true>
+     */
+    private static function histogramStems(array $metrics): array
+    {
+        $stems = [];
+        foreach (array_keys($metrics) as $name) {
+            if (is_string($name) && str_ends_with($name, '-ewma')) {
+                $stems[substr($name, 0, -5)] = true;
+            }
+        }
+
+        return $stems;
+    }
+
+    /**
+     * @param array<string, true> $stems
+     */
+    private static function isHistogramBucket(string $name, array $stems): bool
+    {
+        // The suffixes PowerDNS writes, including its "5_10" without a leading underscore
+        foreach (['_0_1', '_1_5', '5_10', '_10_50', '_50_100', '_100_1000', '_above_1000', '_sum', '_count'] as $suffix) {
+            if (str_ends_with($name, $suffix) && isset($stems[substr($name, 0, -strlen($suffix))])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function statisticName(string $prometheusName): string
     {
         return str_replace('_', '-', (string)preg_replace('/^pdns_auth_/', '', $prometheusName));
@@ -370,8 +403,13 @@ class PowerdnsStatusService
             ]
         ];
 
+        $histogramStems = self::histogramStems($metrics);
+
         // Categorization rules based on metric name prefixes
         foreach ($metrics as $name => $value) {
+            if (self::isHistogramBucket((string)$name, $histogramStems)) {
+                continue;
+            }
             // Skip array values or convert them to string representation
             if (is_array($value)) {
                 // For now, skip array values as they're causing issues

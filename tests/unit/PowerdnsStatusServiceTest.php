@@ -228,6 +228,31 @@ class PowerdnsStatusServiceTest extends TestCase
         $this->assertSame(['udp-queries' => '42', 'by-qtype' => [['name' => 'A', 'value' => '3']]], $status['metrics']);
     }
 
+    public function testPowerDns52LatencyHistogramBucketsStayOutOfTheCategories(): void
+    {
+        $service = new PowerdnsStatusService(self::apiConfig(), new ArraySession());
+        $client = $this->createMock(PowerdnsApiClient::class);
+        $client->method('getServerInfo')->willReturn(['id' => 'localhost', 'daemon_type' => 'authoritative', 'version' => '5.2.0']);
+        $client->method('getMetrics')->willReturn([
+            ['name' => 'latency-ewma', 'value' => '120'],
+            ['name' => 'latency_0_1', 'value' => '7'],
+            ['name' => 'latency5_10', 'value' => '3'],
+            ['name' => 'latency_above_1000', 'value' => '1'],
+            ['name' => 'latency_sum', 'value' => '900'],
+            ['name' => 'latency_count', 'value' => '11'],
+            ['name' => 'packetcache-hit', 'value' => '5'],
+            ['name' => 'backend-latency_count', 'value' => '4'],
+        ]);
+        (new ReflectionClass(PowerdnsStatusService::class))->getProperty('apiClient')->setValue($service, $client);
+
+        $status = $service->getServerStatus();
+
+        // backend-latency_count has no "-ewma" sibling, so it is not taken for a histogram bucket
+        $this->assertSame(['latency-ewma' => 120, 'backend-latency_count' => 4], $status['metric_categories']['performance']['metrics']);
+        $this->assertSame(['packetcache-hit' => 5], $status['metric_categories']['cache']['metrics']);
+        $this->assertCount(8, $status['metrics'], 'the raw metrics, also served by the API, keep every entry');
+    }
+
     public function testServerStatusSkipsThePrometheusEndpoint(): void
     {
         $service = new class (self::apiConfig(), new ArraySession()) extends PowerdnsStatusService {

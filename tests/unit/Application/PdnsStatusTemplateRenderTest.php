@@ -67,6 +67,14 @@ class PdnsStatusTemplateRenderTest extends TestCase
         $this->assertStringContainsString('120', $html);
     }
 
+    #[DataProvider('themeProvider')]
+    public function testLatencyCardReadsTheRenamedPowerDns52Average(string $theme): void
+    {
+        $html = $this->render($theme, ['latency-ewma' => '345', 'latency_count' => '11']);
+
+        $this->assertMatchesRegularExpression('/>\s*345&micro;s/', $html);
+    }
+
     private function render(string $theme, array $metrics): string
     {
         $twig = new Environment(new FilesystemLoader([dirname(__DIR__, 3) . '/templates/' . $theme, dirname(__DIR__, 3) . '/templates/default']), ['strict_variables' => true]);
