@@ -53,7 +53,8 @@
                 </div>
                 {% endif %}
 
-                {% if meta_edit and user_owner_allowed %}
+                {% set selectable_owners = users|filter(u => perm_view_others or u['id'] == session_userid) %}
+                {% if meta_edit and user_owner_allowed and selectable_owners is not empty %}
                 <hr class="my-3">
                 <h6 class="text-muted mb-3">{% trans %}Add User Owner{% endtrans %}</h6>
                 <div class="mb-2">

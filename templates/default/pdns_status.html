@@ -73,7 +73,7 @@
                                 {% if server_status.uptime is defined %}
                                 <tr>
                                     <th scope="row">{% trans %}Uptime{% endtrans %}</th>
-                                    <td>{{ server_status.uptime }}</td>
+                                    <td><span class="ltr-value">{{ server_status.uptime }}</span></td>
                                 </tr>
                                 {% endif %}
                             </tbody>
@@ -107,7 +107,7 @@
                             <tbody>
                                 {% for ip, info in slave_status %}
                                 <tr>
-                                    <td>{{ ip }}</td>
+                                    <td><span class="ltr-value">{{ ip }}</span></td>
                                     <td>
                                         {% if info.status == 'ok' %}
                                         <span class="badge bg-success">{% trans %}OK{% endtrans %}</span>
@@ -117,7 +117,7 @@
                                         <span class="badge bg-secondary">{% trans %}Not checked{% endtrans %}</span>
                                         {% endif %}
                                     </td>
-                                    <td>{{ info.lastChecked }}</td>
+                                    <td><span class="ltr-value">{{ info.lastChecked }}</span></td>
                                 </tr>
                                 {% if info.error is defined %}
                                 <tr>
@@ -169,9 +169,9 @@
                                                 <div class="small text-muted">{% trans %}Uptime{% endtrans %}</div>
                                                 <div class="fw-bold">
                                                     {% if server_status.formatted_uptime is defined %}
-                                                    {{ server_status.formatted_uptime }}
+                                                    <span class="ltr-value">{{ server_status.formatted_uptime }}</span>
                                                     {% elseif server_status.uptime is defined %}
-                                                    {{ server_status.uptime }}
+                                                    <span class="ltr-value">{{ server_status.uptime }}</span>
                                                     {% else %}
                                                     {% trans %}Unknown{% endtrans %}
                                                     {% endif %}
@@ -357,6 +357,7 @@
                                                                                 {% endif %}
                                                                             </div>
                                                                             <h4 class="mb-0">
+                                                                                <span class="ltr-value">
                                                                                 {% if metric_name == 'uptime' and server_status.formatted_uptime is defined %}
                                                                                     {{ server_status.formatted_uptime }}
                                                                                 {% else %}
@@ -380,6 +381,7 @@
                                                                                 {% elseif metric_name ends with 'bytes' or metric_name ends with '_bytes' %}
                                                                                     {% trans %}Bytes{% endtrans %}
                                                                                 {% endif %}
+                                                                            </span>
                                                                             </h4>
                                                                         </div>
                                                                     </div>
@@ -404,6 +406,7 @@
                                                                         <tr>
                                                                             <td class="fw-medium">{{ metric_name }}</td>
                                                                             <td>
+                                                                                <span class="ltr-value">
                                                                                 {% if metric_name == 'uptime' and server_status.formatted_uptime is defined %}
                                                                                     {{ server_status.formatted_uptime }}
                                                                                 {% else %}
@@ -427,6 +430,7 @@
                                                                                 {% elseif metric_name ends with 'bytes' or metric_name ends with '_bytes' %}
                                                                                     {% trans %}Bytes{% endtrans %}
                                                                                 {% endif %}
+                                                                            </span>
                                                                             </td>
                                                                             <td class="text-muted small">
                                                                                 {% if server_status.metric_info is defined and server_status.metric_info[metric_name] is defined %}
