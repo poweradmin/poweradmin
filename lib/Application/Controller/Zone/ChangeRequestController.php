@@ -56,9 +56,10 @@ class ChangeRequestController extends BaseController
         $userId = (int)$this->getCurrentUserId();
         $canReview = $this->changeApproval()->canReviewZone($this->getCurrentUserId(), $request->zoneId);
         $isRequester = $request->requesterId === $userId;
-        // The edit page lists pending requests to everyone who may change the zone, so reading one follows the same rule
+        // The edit page lists pending requests to everyone who may change the zone, so reading one follows the same rule.
+        // A hidden request reads as a missing one, so its ID does not confirm that it exists.
         if (!$canReview && !$isRequester && $this->changeApprovalModeForZone($request->zoneId) === ChangeApprovalPolicy::MODE_NONE) {
-            $this->showError(_('You do not have permission to view this change request.'));
+            $this->showError(_('There is no change request with this ID.'));
             return;
         }
 

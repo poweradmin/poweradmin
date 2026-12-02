@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Application\Controller\Zone;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Poweradmin\Application\Controller\RequestHalted;
 use Poweradmin\Application\Controller\Zone\ChangeRequestController;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
@@ -78,7 +79,51 @@ class ChangeRequestControllerTest extends ChangeRequestControllerTestCase
         $controller = $this->makeController(true);
 
         $this->expectException(RequestHalted::class);
-        $this->expectExceptionMessage('You do not have permission to view this change request.');
+        $this->expectExceptionMessage('There is no change request with this ID.');
+        $controller->run();
+    }
+
+    public function testMissingRequestShowsTheNotFoundMessage(): void
+    {
+        $this->storeRequest(null);
+        $controller = $this->makeController(true);
+
+        $this->expectException(RequestHalted::class);
+        $this->expectExceptionMessage('There is no change request with this ID.');
+        $controller->run();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function decisionActions(): array
+    {
+        return ['approve' => ['approve'], 'reject' => ['reject'], 'cancel' => ['cancel']];
+    }
+
+    #[DataProvider('decisionActions')]
+    public function testStrangerActingOnAHiddenRequestSeesItAsMissing(string $action): void
+    {
+        $this->storeRequest($this->pendingRequest(requesterId: 99));
+        $this->reviewer(false);
+        $service = $this->createMock(ZoneChangeRequestService::class);
+        $service->expects($this->never())->method($action);
+        $this->factory->method('zoneChangeRequestService')->willReturn($service);
+        $this->post(['action' => $action]);
+        $controller = $this->makeController(true);
+
+        $this->expectException(RequestHalted::class);
+        $this->expectExceptionMessage('There is no change request with this ID.');
+        $controller->run();
+    }
+
+    public function testStrangerAskingForTheSnapshotOfAHiddenRequestSeesItAsMissing(): void
+    {
+        $this->storeRequest($this->pendingRequest(requesterId: 99, snapshot: 'zone file'));
+        $this->reviewer(false);
+        $this->query(['snapshot' => '1']);
+        $controller = $this->makeController(true);
+
+        $this->expectException(RequestHalted::class);
+        $this->expectExceptionMessage('There is no change request with this ID.');
         $controller->run();
     }
 
