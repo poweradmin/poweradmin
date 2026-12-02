@@ -350,7 +350,7 @@ tfoot.table-light {
 }
 
 .table > thead > tr > th {
-    color: var(--text-muted);
+    color: var(--text-light);
     background-color: var(--bg-dark-secondary);
     padding-left: 1rem !important;
     padding-right: 1rem !important;
@@ -364,7 +364,7 @@ tfoot.table-light {
 }
 
 .table > thead > tr > th a {
-    color: var(--text-muted);
+    color: var(--text-secondary);
     background-color: transparent;
     border: none;
 }
@@ -1218,6 +1218,8 @@ body.layout-wide .container {
 [dir="rtl"] input[name$="[content]"],
 [dir="rtl"] input[name$="[ttl]"],
 [dir="rtl"] input[name$="[prio]"],
+[dir="rtl"] input[name$="[username]"],
+[dir="rtl"] input[name$="[email]"],
 [dir="rtl"] input[name="ttl"],
 [dir="rtl"] input[name="prio"],
 [dir="rtl"] input[type="email"],
@@ -1240,4 +1242,16 @@ body.layout-wide .container {
 [dir="rtl"] .text-truncate,
 [dir="rtl"] td.description {
     unicode-bidi: plaintext;
+}
+
+/* Natural-language names stay RTL-capable but follow their first strong character */
+[dir="rtl"] input[name$="[fullname]"],
+[dir="rtl"] select.form-select {
+    unicode-bidi: plaintext;
+}
+
+/* Isolate Latin technical values (dates, IPs, zone names) inside RTL text */
+[dir="rtl"] .ltr-value {
+    direction: ltr;
+    unicode-bidi: isolate;
 }
