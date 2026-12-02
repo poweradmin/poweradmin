@@ -244,6 +244,16 @@ ZONE;
         }
     }
 
+    public function testParenthesesOnOneLineAreStripped(): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.org.\n@ IN SOA ns1 hostmaster ( 2026113001 7200 3600 1209600 3600 ) ; serial\n\tIN TXT ( \"a (b)\" ) ; x (y)\nwww IN TXT foo(bar)\n");
+
+        $this->assertSame(
+            [['example.org', 'ns1.example.org hostmaster.example.org 2026113001 7200 3600 1209600 3600'], ['example.org', '"a (b)"'], ['www.example.org', '"foo" "bar"']],
+            array_map(fn($r) => [$r->name, $r->content], $parsed->getRecords())
+        );
+    }
+
     public function testResolveKeptOriginKeepsNamesThatAreNotAnAt(): void
     {
         $this->assertSame('mail.example.com', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.example.com', 'example.org'));

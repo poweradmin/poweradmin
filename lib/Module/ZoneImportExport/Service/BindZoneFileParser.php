@@ -246,9 +246,14 @@ final class BindZoneFileParser
                     $buffer = '';
                 }
             } else {
-                if ($this->hasParenOutsideQuotes($stripped, '(') && !$this->hasParenOutsideQuotes($stripped, ')')) {
+                $opens = $this->hasParenOutsideQuotes($stripped, '(');
+                $closes = $this->hasParenOutsideQuotes($stripped, ')');
+                if ($opens && !$closes) {
                     $inParens = true;
                     $buffer = $stripped;
+                } elseif ($opens) {
+                    // Grouping on one line: "@ SOA ns1 hostmaster ( 1 7200 3600 1209600 3600 )"
+                    $result[] = $this->stripParensOutsideQuotes($stripped);
                 } else {
                     $result[] = $line;
                 }
@@ -617,7 +622,8 @@ final class BindZoneFileParser
                 $inQuote = !$inQuote;
                 $result .= $char;
             } elseif (($char === '(' || $char === ')') && !$inQuote) {
-                // Skip multiline syntax parens
+                // A grouping paren separates tokens, so foo(bar) does not fuse into foobar
+                $result .= ' ';
             } else {
                 $result .= $char;
             }
