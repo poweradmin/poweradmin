@@ -53,7 +53,7 @@
                         </button>
                     </div>
                     <div class="bg-light p-3 rounded">
-                        <pre class="mb-0" id="dnskey-block" style="white-space: pre-wrap; word-break: break-all">{% for record in dnskey_records %}<span class="copy-line-row">{{ record }}<button type="button" class="btn btn-sm btn-link p-0 ms-2 copy-line" data-record="{{ record }}" title="{% trans %}Copy this record{% endtrans %}"><i class="bi bi-clipboard"></i></button></span>
+                        <pre class="mb-0" id="dnskey-block" dir="ltr" style="white-space: pre-wrap; word-break: break-all">{% for record in dnskey_records %}<span class="copy-line-row">{{ record }}<button type="button" class="btn btn-sm btn-link p-0 copy-line" style="margin-left: .5rem" data-record="{{ record }}" title="{% trans %}Copy this record{% endtrans %}"><i class="bi bi-clipboard"></i></button></span>
 {% endfor %}</pre>
                     </div>
                 </div>
@@ -68,7 +68,7 @@
                         </button>
                     </div>
                     <div class="bg-light p-3 rounded">
-                        <pre class="mb-0" id="ds-block" style="white-space: pre-wrap; word-break: break-all">{% for record in ds_records %}<span class="copy-line-row">{{ record }}<button type="button" class="btn btn-sm btn-link p-0 ms-2 copy-line" data-record="{{ record }}" title="{% trans %}Copy this record{% endtrans %}"><i class="bi bi-clipboard"></i></button></span>
+                        <pre class="mb-0" id="ds-block" dir="ltr" style="white-space: pre-wrap; word-break: break-all">{% for record in ds_records %}<span class="copy-line-row">{{ record }}<button type="button" class="btn btn-sm btn-link p-0 copy-line" style="margin-left: .5rem" data-record="{{ record }}" title="{% trans %}Copy this record{% endtrans %}"><i class="bi bi-clipboard"></i></button></span>
 {% endfor %}</pre>
                     </div>
                     <p class="text-muted mt-2 small">

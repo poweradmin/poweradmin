@@ -115,7 +115,7 @@
                             {{ zone_sort_by == 'count_records' ? (zone_sort_direction == 'ASC' ? '<i class="bi bi-arrow-down"></i>' : '<i class="bi bi-arrow-up"></i>') : '' }}
                         </th>
                         {% if is_user_owner_allowed %}
-                        <th>
+                        <th style="min-width: 14rem">
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=owner&zone_sort_by_direction={{ zone_sort_by == 'owner' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Owner{% endtrans %}
                             </a>
@@ -150,7 +150,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <th class="text-center">{% trans %}DNSSEC{% endtrans %}</th>
+                        <th class="text-center text-nowrap" style="min-width: 3.5rem">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
                         <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
                     </tr>
@@ -181,13 +181,13 @@
                         <td>{{ zone["count_records"] }}</td>
 
                         {% if is_user_owner_allowed %}
-                        <td>
+                        <td style="min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere">
                             {% set owner_count = zone['owners']|length %}
                             {% for key, owner in zone['owners'] %}
                                 {% if loop.index0 < 2 %}
                                 <div>
                                     {% if zone['full_names'][key] %}
-                                        {{ zone['full_names'][key] }} <small class="text-muted">({{ owner }})</small>
+                                        <span style="white-space: nowrap">{{ zone['full_names'][key] }}</span> <small class="text-muted">({{ owner }})</small>
                                     {% else %}
                                         {{ owner }}
                                     {% endif %}
@@ -269,7 +269,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
+                        <td class="text-center text-nowrap"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
                         <td class="text-end text-nowrap" style="position: sticky; inset-inline-end: 0">
                             <div class="d-inline-flex gap-1">

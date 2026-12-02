@@ -37,23 +37,25 @@
                     <th>{% trans %}Description{% endtrans %}</th>
                     <th class="text-center">{% trans %}Members{% endtrans %}</th>
                     <th class="text-center">{% trans %}Zones{% endtrans %}</th>
+                    {% if is_admin %}
                     <th class="text-end">{% trans %}Actions{% endtrans %}</th>
+                    {% endif %}
                 </tr>
                 </thead>
                 <tbody>
                 {% for group in groups %}
                 <tr class="group-row" data-name="{{ group.name|lower }}" data-description="{{ group.description|default('')|lower }}">
                     <td>{{ group.name }}</td>
-                    <td class="text-truncate" style="max-width: 300px;" title="{{ group.description|default('') }}">{{ group.description|default('-') }}</td>
+                    <td class="text-truncate" style="max-width: 30rem;" title="{{ group.description|default('') }}">{{ group.description|default('-') }}</td>
                     <td class="text-center">
                         <span class="badge bg-success">{{ group.member_count }}</span>
                     </td>
                     <td class="text-center">
                         <span class="badge bg-primary">{{ group.zone_count }}</span>
                     </td>
+                    {% if is_admin %}
                     <td class="text-end text-nowrap">
                         <div class="btn-group btn-group-sm" role="group">
-                            {% if is_admin %}
                             <a class="btn btn-sm btn-outline-secondary" href="{{ base_url_prefix }}/groups/{{ group.id }}/members" title="{% trans %}Manage members{% endtrans %}">
                                 <i class="bi bi-people text-secondary"></i> <span class="d-none d-lg-inline">{% trans %}Members{% endtrans %}</span>
                             </a>
@@ -66,9 +68,9 @@
                             <a class="btn btn-sm btn-outline-danger" href="{{ base_url_prefix }}/groups/{{ group.id }}/delete" title="{% trans %}Delete group{% endtrans %}">
                                 <i class="bi bi-trash text-danger"></i>
                             </a>
-                            {% endif %}
                         </div>
                     </td>
+                    {% endif %}
                 </tr>
                 {% endfor %}
                 </tbody>
