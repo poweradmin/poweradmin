@@ -109,11 +109,11 @@
                             </tr>
                             <tr>
                                 <th>{% trans %}Created at{% endtrans %}</th>
-                                <td>{{ api_key.createdAt|date('Y-m-d H:i:s') }}</td>
+                                <td><span class="ltr-value">{{ api_key.createdAt|date('Y-m-d H:i:s') }}</span></td>
                             </tr>
                             <tr>
                                 <th>{% trans %}Last used{% endtrans %}</th>
-                                <td>{% if api_key.lastUsedAt %}{{ api_key.lastUsedAt|date('Y-m-d H:i:s') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
+                                <td>{% if api_key.lastUsedAt %}<span class="ltr-value">{{ api_key.lastUsedAt|date('Y-m-d H:i:s') }}</span>{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
                             </tr>
                             <tr>
                                 <th>{% trans %}Status{% endtrans %}</th>

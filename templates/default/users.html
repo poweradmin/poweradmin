@@ -69,8 +69,8 @@
                         <th class="text-nowrap">{% trans %}Username{% endtrans %}</th>
                         <th class="text-nowrap">{% trans %}Fullname{% endtrans %}</th>
                         <th class="text-nowrap">{% trans %}Email address{% endtrans %}</th>
-                        {% if show_user_access_templates %}<th class="text-nowrap">{% trans %}Template{% endtrans %}</th>{% endif %}
-                        {% if show_group_access_templates %}<th class="text-nowrap">{% trans %}Groups{% endtrans %}</th>{% endif %}
+                        {% if show_user_access_templates %}<th class="text-nowrap" style="min-width: 9rem">{% trans %}Template{% endtrans %}</th>{% endif %}
+                        {% if show_group_access_templates %}<th class="text-nowrap" style="min-width: 10rem">{% trans %}Groups{% endtrans %}</th>{% endif %}
                         <th class="text-center text-nowrap">{% trans %}Auth Type{% endtrans %}</th>
                         {% if show_zone_limit %}<th class="text-center text-nowrap">{% trans %}Zones{% endtrans %}</th>{% endif %}
                         {% if mfa_enabled %}
@@ -100,7 +100,7 @@
                         {% if show_user_access_templates %}
                         <td>
                             {% if user['can_change_template'] %}
-                            <select class="form-select form-select-sm" name="user[{{ user['uid'] }}][templ_id]">
+                            <select class="form-select form-select-sm" style="min-width: 9rem" name="user[{{ user['uid'] }}][templ_id]">
                                 {% for template in perm_templates %}
                                 {% if template['id'] == user['tpl_id'] %}
                                 {% set selected = 'selected' %}
@@ -123,7 +123,7 @@
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
                                 {% for group in user['groups'] %}
-                                <div>{{ group }}</div>
+                                <div class="text-nowrap">{{ group }}</div>
                                 {% endfor %}
                             {% else %}
                             -
@@ -192,7 +192,7 @@
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
                                 {% for group in user['groups'] %}
-                                <div>{{ group }}</div>
+                                <div class="text-nowrap">{{ group }}</div>
                                 {% endfor %}
                             {% else %}
                             -

@@ -27,7 +27,7 @@
 
         <form method="GET" action="{{ base_url_prefix }}/zones/changes">
             <div class="row g-2 mb-2">
-                <div class="col-md-2">
+                <div class="col-md">
                     <select name="action" class="form-select form-select-sm">
                         <option value="">{% trans %}All actions{% endtrans %}</option>
                         {% for a in actions %}
@@ -35,7 +35,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md">
                     <select name="user" class="form-select form-select-sm">
                         <option value="">{% trans %}All users{% endtrans %}</option>
                         {% for u in users %}
@@ -43,19 +43,19 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md">
                     <input name="zone_id" type="number" min="1" class="form-control form-control-sm" placeholder="{% trans %}Zone ID{% endtrans %}" {% if zone_id_filter %}value="{{ zone_id_filter }}"{% endif %}>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md">
                     <input name="date_from" type="date" class="form-control form-control-sm" {% if date_from %}value="{{ date_from|slice(0, 10) }}"{% endif %} title="{% trans %}From{% endtrans %}">
                 </div>
-                <div class="col-md-2">
+                <div class="col-md">
                     <input name="date_to" type="date" class="form-control form-control-sm" {% if date_to %}value="{{ date_to|slice(0, 10) }}"{% endif %} title="{% trans %}To{% endtrans %}">
                 </div>
-                <div class="col-md-2">
+                <div class="col-md">
                     <input name="comment" type="text" class="form-control form-control-sm" maxlength="200" placeholder="{% trans %}Reason{% endtrans %}" {% if comment_filter %}value="{{ comment_filter }}"{% endif %} title="{% trans %}Search the reason given for the change{% endtrans %}">
                 </div>
-                <div class="col-md-2 d-flex gap-1">
+                <div class="col-md-auto d-flex gap-1">
                     <button type="submit" class="btn btn-primary btn-sm" title="{% trans %}Search{% endtrans %}">
                         <i class="bi bi-search text-white"></i>
                     </button>

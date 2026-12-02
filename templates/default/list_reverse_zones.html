@@ -116,7 +116,7 @@
                         </th>
                         {% endif %}
                         {% if show_owner_column %}
-                        <th>
+                        <th style="min-width: 14rem">
                             {% if is_owner_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=owner&zone_sort_by_direction={{ zone_sort_by == 'owner' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Owner{% endtrans %}
@@ -159,7 +159,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <th class="text-center">{% trans %}DNSSEC{% endtrans %}</th>
+                        <th class="text-center text-nowrap" style="min-width: 3.5rem">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
                         <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
                     </tr>
@@ -197,11 +197,11 @@
                         {% endif %}
 
                         {% if show_owner_column %}
-                        <td>
+                        <td style="min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere">
                             {% for item in zone['owners_display'].visible %}
                                 <div>
                                     {% if item.full_name %}
-                                        {{ item.full_name }} <small class="text-muted">({{ item.name }})</small>
+                                        <span style="white-space: nowrap">{{ item.full_name }}</span> <small class="text-muted">({{ item.name }})</small>
                                     {% else %}
                                         {{ item.name }}
                                     {% endif %}
@@ -278,7 +278,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <td class="text-center"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
+                        <td class="text-center text-nowrap"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
                         <td class="text-end text-nowrap" style="position: sticky; inset-inline-end: 0">
                             <div class="d-inline-flex gap-1">

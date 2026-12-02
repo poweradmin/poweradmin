@@ -35,7 +35,7 @@
                 <tbody>
                 {% for server in supermasters %}
                     <tr class="supermaster-row" data-ip="{{ server['master_ip']|lower }}" data-ns="{{ server['ns_name']|lower }}" data-account="{{ server['account']|lower }}">
-                        <td>{{ server['master_ip'] }}</td>
+                        <td><span class="ltr-value">{{ server['master_ip'] }}</span></td>
                         <td>{{ server['ns_name'] }}</td>
                         <td>
                             {% if server['fullname'] %}
