@@ -127,8 +127,7 @@ final class ApiRecordRepository implements RecordRepositoryInterface
 
     public function hasSimilarRecords(int $domain_id, string $name, string $type, int|string $record_id): bool
     {
-        $records = $this->backendProvider->getRecordsByZoneId($domain_id, $type);
-        foreach ($records as $r) {
+        foreach ($this->backendProvider->getRecordsByName($domain_id, $name, $type) as $r) {
             if (strcasecmp($r['name'], $name) === 0 && ($r['id'] ?? 0) != $record_id) {
                 return true;
             }
@@ -143,8 +142,7 @@ final class ApiRecordRepository implements RecordRepositoryInterface
 
     public function hasPtrRecord(int $domain_id, string $name): bool
     {
-        $records = $this->backendProvider->getRecordsByZoneId($domain_id, 'PTR');
-        foreach ($records as $r) {
+        foreach ($this->backendProvider->getRecordsByName($domain_id, $name, 'PTR') as $r) {
             if (strcasecmp($r['name'], $name) === 0) {
                 return true;
             }

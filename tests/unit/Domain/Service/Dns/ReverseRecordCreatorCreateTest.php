@@ -72,8 +72,9 @@ class ReverseRecordCreatorCreateTest extends TestCase
     {
         $backend = $this->createMock(RecordReadBackendInterface::class);
         $backend->method('recordExists')->willReturn(false);
-        $backend->method('getRecordsByZoneId')
-            ->with(42, 'PTR')
+        $backend->expects($this->never())->method('getRecordsByZoneId');
+        $backend->method('getRecordsByName')
+            ->with(42, '10.2.0.192.in-addr.arpa', 'PTR')
             ->willReturn([
                 ['id' => 5, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'other.example.com'],
                 ['id' => 6, 'name' => '11.2.0.192.in-addr.arpa', 'content' => 'unrelated.example.com'],
