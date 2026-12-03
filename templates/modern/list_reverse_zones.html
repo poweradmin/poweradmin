@@ -87,12 +87,15 @@
                     {% if zones|length == 0 %}
                     <tr><td>{% trans %}There are no reverse zones to show in this listing.{% endtrans %}</td></tr>
                     {% else %}
+                    {% set has_signed_serial = iface_zonelist_signed_serial and (zones|filter(z => z['signed_serial'] is not empty)|length > 0) %}
                     <thead class="table-light">
                     <tr>
+                        {% if perm_delete == "all" or perm_delete == "own" %}
                         <th>
                             <input type="checkbox" class="form-check-input" id="select_zones" onClick="toggleZoneCheckboxes()"/>
                         </th>
-                        <th>
+                        {% endif %}
+                        <th style="min-width: 8.5rem">
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=name&zone_sort_by_direction={{ zone_sort_by == 'name' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Name{% endtrans %}
                             </a>
@@ -116,7 +119,7 @@
                         </th>
                         {% endif %}
                         {% if show_owner_column %}
-                        <th style="min-width: 14rem">
+                        <th style="min-width: 9rem">
                             {% if is_owner_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=owner&zone_sort_by_direction={{ zone_sort_by == 'owner' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Owner{% endtrans %}
@@ -128,7 +131,7 @@
                         </th>
                         {% endif %}
                         {% if show_group_column %}
-                        <th style="min-width: 7rem; max-width: 16rem">
+                        <th style="min-width: 7rem; max-width: 10rem">
                             {% if is_group_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=group&zone_sort_by_direction={{ zone_sort_by == 'group' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Group{% endtrans %}
@@ -150,7 +153,7 @@
                         <th>{% trans %}Serial{% endtrans %}</th>
                         {% endif %}
 
-                        {% if iface_zonelist_signed_serial %}
+                        {% if has_signed_serial %}
                         <th title="{% trans %}Serial as served by PowerDNS, with SOA-EDIT applied{% endtrans %}">{% trans %}Signed serial{% endtrans %}</th>
                         {% endif %}
 
@@ -159,7 +162,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <th class="text-center text-nowrap" style="min-width: 3.5rem">{% trans %}DNSSEC{% endtrans %}</th>
+                        <th class="text-center text-nowrap" style="min-width: 4.5rem">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
                         <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
                     </tr>
@@ -172,12 +175,14 @@
                     {% set user_can_delete_zone = zone['user_can_delete'] %}
 
                     <tr>
+                        {% if perm_delete == "all" or perm_delete == "own" %}
                         <td>
                             {% if count_zones_delete > 0 and user_can_delete_zone %}
                             <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}">
                             {% endif %}
                         </td>
-                        <td><span data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ zone['comment'] }}">
+                        {% endif %}
+                        <td style="min-width: 8.5rem"><span data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ zone['comment'] }}">
                             {{ zone["utf8_name"] }}
                             </span>
                             {% if zone["is_disabled"]|default(false) %}
@@ -194,7 +199,7 @@
                         {% endif %}
 
                         {% if show_owner_column %}
-                        <td style="min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere">
+                        <td style="min-width: 9rem; max-width: 24rem; overflow-wrap: anywhere">
                             {% for item in zone['owners_display'].visible %}
                                 <div>
                                     {% if item.full_name %}
@@ -212,7 +217,7 @@
                         </td>
                         {% endif %}
                         {% if show_group_column %}
-                        <td style="max-width: 16rem">
+                        <td style="max-width: 10rem">
                             {% for group in zone['groups_display'].visible %}
                                 <div class="text-muted text-truncate" title="{{ group|e('html_attr') }}">{{ group }}</div>
                             {% endfor %}
@@ -260,7 +265,7 @@
                         </td>
                         {% endif %}
 
-                        {% if iface_zonelist_signed_serial %}
+                        {% if has_signed_serial %}
                         <td>{{ zone["signed_serial"] }}</td>
                         {% endif %}
 

@@ -29,8 +29,8 @@
                     <th>{% trans %}Description{% endtrans %}</th>
                     <th>{% trans %}Owner{% endtrans %}</th>
                     <th>{% trans %}Type{% endtrans %}</th>
-                    <th>{% trans %}Zones linked{% endtrans %}</th>
-                    <th>{% trans %}Sync Status{% endtrans %}</th>
+                    <th style="min-width: 7rem">{% trans %}Zones linked{% endtrans %}</th>
+                    <th style="min-width: 7rem">{% trans %}Sync Status{% endtrans %}</th>
                     <th class="text-end">{% trans %}Actions{% endtrans %}</th>
                 </tr>
                 </thead>
@@ -53,11 +53,11 @@
                             {% endif %}
                         {% endif %}
                     </td>
-                    <td>
+                    <td style="max-width: 40vw">
                         {% if template['descr'] %}
                             {% if template['descr']|length > 30 %}
                                 <div class="d-flex align-items-center">
-                                    <span class="text-truncate" style="min-width: 0; max-width: 20rem" title="{{ template['descr']|e('html_attr') }}">{{ template['descr'] }}</span>
+                                    <span class="text-truncate" style="min-width: 0; flex: 1 1 auto" title="{{ template['descr']|e('html_attr') }}">{{ template['descr'] }}</span>
                                     <i class="bi bi-info-circle text-secondary ms-1 flex-shrink-0"
                                        data-bs-toggle="tooltip"
                                        data-bs-placement="top"

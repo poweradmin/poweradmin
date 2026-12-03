@@ -121,7 +121,7 @@
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
                                 {% for group in user['groups'] %}
-                                <div class="text-nowrap">{{ group }}</div>
+                                <div>{{ group }}</div>
                                 {% endfor %}
                             {% else %}
                             -
@@ -185,7 +185,7 @@
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
                                 {% for group in user['groups'] %}
-                                <div class="text-nowrap">{{ group }}</div>
+                                <div>{{ group }}</div>
                                 {% endfor %}
                             {% else %}
                             -
