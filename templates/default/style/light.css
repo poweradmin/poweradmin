@@ -332,6 +332,20 @@ input[type=number]::-webkit-outer-spin-button {
 /* Full browser width preference: releases every fixed-width container in the page shell */
 body.layout-wide .container {
     max-width: none;
+    padding-inline: clamp(1rem, 3vw, 3rem);
+}
+
+body.layout-wide .container .container {
+    padding-inline: 0;
+}
+
+/* Single-line controls stay readable in wide mode; tables and input groups keep filling their cells */
+body.layout-wide .card-body :is(.form-control, .form-select):not(textarea) {
+    max-width: 40rem;
+}
+
+body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-select) {
+    max-width: none;
 }
 
 /* Technical values must not be bidi-reordered in RTL locales */
