@@ -428,7 +428,7 @@ class ZoneFileImportController extends BaseController
         // One spelling per name, as the record write stores it, so lookups and the RRset grouping agree with it
         $nameNormalizer = new HostnameValidator(HostnamePolicy::fromConfig($this->getConfig()));
         foreach ($records as $record) {
-            $record->name = strtolower($nameNormalizer->normalizeRecordName((string)$record->name, (string)$zoneName));
+            $record->name = strtolower($nameNormalizer->normalizeRecordName(BindZoneFileParser::resolveKeptName((string)$record->name, (string)$zoneName), (string)$zoneName));
             $record->content = BindZoneFileParser::resolveKeptOrigin((string)$record->type, (string)$record->content, (string)$zoneName);
         }
 
