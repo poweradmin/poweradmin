@@ -440,7 +440,7 @@ class ZoneFileImportController extends BaseController
         // One spelling per name, as the record write stores it, so the replace lookup finds the stored RRset
         $nameNormalizer = new HostnameValidator($this->config);
         foreach ($records as $record) {
-            $record->name = strtolower($nameNormalizer->normalizeRecordName((string)$record->name, (string)$zoneName));
+            $record->name = strtolower($nameNormalizer->normalizeRecordName(BindZoneFileParser::resolveKeptName((string)$record->name, (string)$zoneName), (string)$zoneName));
             $record->content = BindZoneFileParser::resolveKeptOrigin((string)$record->type, (string)$record->content, (string)$zoneName);
         }
 
