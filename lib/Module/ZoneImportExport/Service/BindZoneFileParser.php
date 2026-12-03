@@ -23,6 +23,7 @@
 namespace Poweradmin\Module\ZoneImportExport\Service;
 
 use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Domain\Service\DnsIdnService;
 
 /**
  * BIND zone file parser.
@@ -32,6 +33,9 @@ use Poweradmin\Domain\Utility\DnsHelper;
  */
 class BindZoneFileParser
 {
+    /** Marks a relative name kept because the file had no $ORIGIN; resolveKeptName() qualifies it. */
+    public const KEPT_RELATIVE = '.@';
+
     private const KNOWN_TYPES = [
         'A', 'AAAA', 'AFSDB', 'ALIAS', 'APL', 'CAA', 'CDNSKEY', 'CDS', 'CERT',
         'CNAME', 'CSYNC', 'DHCID', 'DLV', 'DNAME', 'DNSKEY', 'DS', 'EUI48',
@@ -133,7 +137,7 @@ class BindZoneFileParser
     {
         $names = array_unique(array_map(fn($r) => $r->name, $records));
         // Only consider names with at least 2 labels (contain a dot) that the file qualified
-        $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.') && !str_ends_with($n, '.@')));
+        $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.') && !str_ends_with($n, self::KEPT_RELATIVE)));
 
         if (empty($names)) {
             return null;
@@ -525,7 +529,7 @@ class BindZoneFileParser
      */
     public static function resolveKeptName(string $name, string $zoneName): string
     {
-        if ($name !== '@' && !str_ends_with($name, '.@')) {
+        if ($name !== '@' && !str_ends_with($name, self::KEPT_RELATIVE)) {
             return $name;
         }
 
@@ -535,8 +539,16 @@ class BindZoneFileParser
             return $origin === '' ? '.' : $origin;
         }
 
-        $relative = substr($name, 0, -2);
-        return $origin === '' ? $relative : $relative . '.' . $origin;
+        $relative = substr($name, 0, -strlen(self::KEPT_RELATIVE));
+        // A full name written without the trailing dot already names the zone
+        // Compared as punycode: record content keeps UTF-8 names while the zone name is stored encoded
+        $ascii = strtolower(DnsIdnService::toPunycode($relative));
+        $apex = strtolower($origin);
+        if ($origin === '' || $ascii === $apex || str_ends_with($ascii, '.' . $apex)) {
+            return $relative;
+        }
+
+        return $relative . '.' . $origin;
     }
 
     /**
@@ -563,7 +575,7 @@ class BindZoneFileParser
             return $name . '.' . $origin;
         }
 
-        return $name . '.@';
+        return $name . self::KEPT_RELATIVE;
     }
 
     /**

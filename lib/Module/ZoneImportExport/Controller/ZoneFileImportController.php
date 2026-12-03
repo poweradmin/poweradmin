@@ -30,6 +30,7 @@ use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\DnsIdnService;
+use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\UserContextService;
 use Poweradmin\Domain\Service\ZoneOwnershipModeService;
@@ -209,13 +210,20 @@ class ZoneFileImportController extends BaseController
             'presigned_zone_id' => $presignedZoneId,
         ];
 
-        // Build preview data
+        // Build preview data; names the file left relative show as they will be stored
+        $previewZone = $importMode === 'existing' && $existingZoneId > 0 ? (string)$this->createZoneRepository()->getDomainNameById($existingZoneId) : '';
         $previewRecords = [];
         foreach ($filteredRecords as $record) {
+            $name = (string)$record->name;
+            $content = (string)$record->content;
+            if ($previewZone !== '') {
+                $name = $name === '' ? DnsHelper::zoneApexName($previewZone) : BindZoneFileParser::resolveKeptName($name, $previewZone);
+                $content = BindZoneFileParser::resolveKeptOrigin((string)$record->type, $content, $previewZone);
+            }
             $previewRecords[] = [
-                'name' => $record->name,
+                'name' => $name,
                 'type' => $record->type,
-                'content' => $record->content,
+                'content' => $content,
                 'ttl' => $record->ttl,
                 'priority' => $record->priority,
             ];
