@@ -58,6 +58,7 @@
         </div>
         {% endif %}
 
+        {% set can_bulk_delete_zones = perm_delete == "all" or perm_delete == "own" %}
         <form method="post" action="{{ base_url_prefix }}/zones/delete" id="delete-zones-form">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             <div class="table-responsive">
@@ -67,10 +68,12 @@
                     {% else %}
                     <thead class="table-light">
                     <tr>
+                        {% if can_bulk_delete_zones %}
                         <th>
                             <input type="checkbox" class="form-check-input" id="select_zones" onClick="toggleZoneCheckboxes()"/>
                         </th>
-                        <th>
+                        {% endif %}
+                        <th style="min-width: 8.5rem">
                             <a href="{{ base_url_prefix }}/zones/forward?zone_sort_by=name&zone_sort_by_direction={{ zone_sort_by == 'name' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}Name{% endtrans %}
                             </a>
@@ -88,7 +91,7 @@
                             {{ zone_sort_by == 'count_records' ? (zone_sort_direction == 'ASC' ? '<i class="bi bi-arrow-down"></i>' : '<i class="bi bi-arrow-up"></i>') : '' }}
                         </th>
                         {% if is_user_owner_allowed %}
-                        <th style="min-width: 14rem">
+                        <th style="min-width: 9rem">
                             <a href="{{ base_url_prefix }}/zones/forward?zone_sort_by=owner&zone_sort_by_direction={{ zone_sort_by == 'owner' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}Owner{% endtrans %}
                             </a>
@@ -96,7 +99,7 @@
                         </th>
                         {% endif %}
                         {% if is_group_owner_allowed %}
-                        <th style="min-width: 7rem; max-width: 16rem">
+                        <th style="min-width: 7rem; max-width: 10rem">
                             {% if is_group_sort_supported %}
                             <a href="{{ base_url_prefix }}/zones/forward?zone_sort_by=group&zone_sort_by_direction={{ zone_sort_by == 'group' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}">
                                 {% trans %}Group{% endtrans %}
@@ -120,7 +123,7 @@
                         {% endif %}
 
                         {% if pdnssec_use %}
-                        <th class="text-center text-nowrap" style="min-width: 3.5rem">{% trans %}DNSSEC{% endtrans %}</th>
+                        <th class="text-center text-nowrap" style="min-width: 4.5rem">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
                         <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
                     </tr>
@@ -133,12 +136,14 @@
                     {% set user_can_delete_zone = zone['user_can_delete']|default(perm_delete == "all" or (perm_delete == "own" and session_userlogin in zone['users'])) %}
 
                     <tr>
+                        {% if can_bulk_delete_zones %}
                         <td>
                             {% if count_zones_delete > 0 and user_can_delete_zone %}
                             <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}">
                             {% endif %}
                         </td>
-                        <td><span data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ zone['comment'] }}">
+                        {% endif %}
+                        <td style="min-width: 8.5rem"><span data-bs-toggle="tooltip" data-bs-placement="bottom" title="{{ zone['comment'] }}">
                             {{ zone["utf8_name"] }}
                             </span>
                             {% if zone["is_disabled"]|default(false) %}
@@ -151,7 +156,7 @@
                         <td>{{ zone["count_records"] }}</td>
 
                         {% if is_user_owner_allowed %}
-                        <td style="min-width: 14rem; max-width: 24rem; overflow-wrap: anywhere">
+                        <td style="min-width: 9rem; max-width: 24rem; overflow-wrap: anywhere">
                             {% set owner_count = zone['owners']|length %}
                             {% for key, owner in zone['owners'] %}
                                 {% if loop.index0 < 2 %}
@@ -178,7 +183,7 @@
                         </td>
                         {% endif %}
                         {% if is_group_owner_allowed %}
-                        <td style="max-width: 16rem">
+                        <td style="max-width: 10rem">
                             {% set group_count = zone['groups'] is defined ? zone['groups']|length : 0 %}
                             {% if group_count > 0 %}
                                 {% for group in zone['groups'] %}
@@ -228,7 +233,7 @@
                                 {% if can_batch_ptr and zone['user_can_edit'] and zone['type'] != 'SLAVE' %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}" title="{% trans %}PTR{% endtrans %}" aria-label="{% trans %}PTR{% endtrans %}">
                                     <i class="bi bi-arrow-repeat text-secondary"></i>
-                                    <span class="d-none d-xl-inline">{% trans %}PTR{% endtrans %}</span>
+                                    <span class="d-none d-xxl-inline">{% trans %}PTR{% endtrans %}</span>
                                 </a>
                                 {% endif %}
                                 <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}">
