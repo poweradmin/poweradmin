@@ -103,17 +103,17 @@
                             <td rowspan="2" class="small">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td rowspan="2"><span class="badge bg-primary">{{ row.action }}</span></td>
                             <td rowspan="2" class="small">{{ row.username }}{{ macros.change_reason(row.changeset_comment) }}</td>
-                            <td rowspan="2" class="small">{% if before.zone_name %}{{ before.zone_name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
-                            <td class="small {% if 'name' in changed %}fw-bold{% endif %}">{{ before.name }}</td>
+                            <td rowspan="2" class="small text-nowrap">{% if before.zone_name %}{{ before.zone_name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
+                            <td class="small text-nowrap {% if 'name' in changed %}fw-bold{% endif %}">{{ before.name }}</td>
                             <td class="small {% if 'type' in changed %}fw-bold{% endif %}">{{ before.type }}</td>
-                            <td class="small {% if 'content' in changed %}fw-bold{% endif %}"><code>{{ before.content }}</code></td>
+                            <td class="small text-break {% if 'content' in changed %}fw-bold{% endif %}"><code>{{ before.content }}</code></td>
                             <td class="small {% if 'ttl' in changed %}fw-bold{% endif %}">{{ before.ttl }}</td>
                             <td class="small {% if 'prio' in changed %}fw-bold{% endif %}">{{ before.prio }}</td>
                         </tr>
                         <tr class="table-success">
-                            <td class="small {% if 'name' in changed %}fw-bold{% endif %}">{{ after.name }}</td>
+                            <td class="small text-nowrap {% if 'name' in changed %}fw-bold{% endif %}">{{ after.name }}</td>
                             <td class="small {% if 'type' in changed %}fw-bold{% endif %}">{{ after.type }}</td>
-                            <td class="small {% if 'content' in changed %}fw-bold{% endif %}"><code>{{ after.content }}</code></td>
+                            <td class="small text-break {% if 'content' in changed %}fw-bold{% endif %}"><code>{{ after.content }}</code></td>
                             <td class="small {% if 'ttl' in changed %}fw-bold{% endif %}">{{ after.ttl }}</td>
                             <td class="small {% if 'prio' in changed %}fw-bold{% endif %}">{{ after.prio }}</td>
                         </tr>
@@ -122,7 +122,7 @@
                             <td class="small">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td><span class="badge bg-warning text-dark">{{ row.action }}</span></td>
                             <td class="small">{{ row.username }}{{ macros.change_reason(row.changeset_comment) }}</td>
-                            <td class="small">{% if before.name %}{{ before.name }}{% elseif after.name %}{{ after.name }}{% else %}{{ row.zone_id }}{% endif %}</td>
+                            <td class="small text-nowrap">{% if before.name %}{{ before.name }}{% elseif after.name %}{{ after.name }}{% else %}{{ row.zone_id }}{% endif %}</td>
                             <td colspan="5" class="small font-monospace">
                                 <span class="text-danger">{% trans %}before{% endtrans %}:</span> {{ row.before_state }}<br>
                                 <span class="text-success">{% trans %}after{% endtrans %}:</span> {{ row.after_state }}
@@ -135,7 +135,7 @@
                             <td class="small">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td><span class="badge {% if 'create' in row.action %}bg-success{% elseif 'delete' in row.action %}bg-danger{% else %}bg-secondary{% endif %}">{{ row.action }}</span></td>
                             <td class="small">{{ row.username }}{{ macros.change_reason(row.changeset_comment) }}</td>
-                            <td class="small">{% if snap.zone_name ?? null %}{{ snap.zone_name }}{% elseif snap.name ?? null %}{{ snap.name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
+                            <td class="small text-nowrap">{% if snap.zone_name ?? null %}{{ snap.zone_name }}{% elseif snap.name ?? null %}{{ snap.name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
                             {% if row.action starts with 'zone_' %}
                                 <td colspan="5" class="small">
                                     {% if snap.type %}<span class="badge bg-light text-dark me-1">{{ snap.type }}</span>{% endif %}
@@ -144,9 +144,9 @@
                                     {% if snap.record_count is defined %}<span class="ms-2 text-muted">({{ snap.record_count }} {% trans %}records{% endtrans %})</span>{% endif %}
                                 </td>
                             {% else %}
-                                <td class="small">{{ snap.name }}</td>
+                                <td class="small text-nowrap">{{ snap.name }}</td>
                                 <td class="small">{{ snap.type }}</td>
-                                <td class="small"><code>{{ snap.content }}</code></td>
+                                <td class="small text-break"><code>{{ snap.content }}</code></td>
                                 <td class="small">{{ snap.ttl }}</td>
                                 <td class="small">{{ snap.prio }}</td>
                             {% endif %}

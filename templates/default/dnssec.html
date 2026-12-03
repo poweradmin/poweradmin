@@ -84,6 +84,7 @@
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-striped table-hover table-sm mb-0">
+                {% set show_key_actions = can_change_keys or can_manage_keys %}
                 <thead class="table-light">
                     <tr>
                         <th>{% trans %}ID{% endtrans %}</th>
@@ -92,13 +93,13 @@
                         <th>{% trans %}Algorithm{% endtrans %}</th>
                         <th>{% trans %}Bits{% endtrans %}</th>
                         <th>{% trans %}Active{% endtrans %}</th>
-                        <th class="text-end">{% trans %}Actions{% endtrans %}</th>
+                        {% if show_key_actions %}<th class="text-end">{% trans %}Actions{% endtrans %}</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
                     {% if keys is empty %}
                     <tr>
-                        <td colspan="7" class="text-center py-3">{% trans %}No DNSSEC keys found for this zone{% endtrans %}</td>
+                        <td colspan="{{ show_key_actions ? 7 : 6 }}" class="text-center py-3">{% trans %}No DNSSEC keys found for this zone{% endtrans %}</td>
                     </tr>
                     {% else %}
                     {% for item in keys %}
@@ -124,6 +125,7 @@
                             <span class="badge bg-warning text-dark">{{ active|trans }}</span>
                             {% endif %}
                         </td>
+                        {% if show_key_actions %}
                         <td class="text-end">
                             <div class="gap-2">
                                 {% if can_change_keys %}
@@ -141,6 +143,7 @@
                                 {% endif %}
                             </div>
                         </td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                     {% endif %}

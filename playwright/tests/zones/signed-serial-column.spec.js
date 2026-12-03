@@ -29,17 +29,19 @@ test.describe('Signed Serial Display (Issue #1378)', () => {
   });
 
   // The zone list row of one zone: its lock state and signed-serial cell
-  async function listRowState(page, zoneName) {
+  // The column only renders when a zone on the page has a signed serial, so an unsigned
+  // zone's page may lack it: pass columnOptional for that lookup
+  async function listRowState(page, zoneName, columnOptional = false) {
     const found = await openZoneListPageFor(page, zoneName);
     expect(found, `${zoneName} must be listed`).toBe(true);
     const signedIdx = await getColumnIndex(page, 'Signed serial');
-    if (signedIdx === -1) {
+    if (signedIdx === -1 && !columnOptional) {
       return null;
     }
     return page.evaluate(({ idx, name }) => {
       const row = Array.from(document.querySelectorAll('tbody tr')).find(r => r.innerText.includes(name));
       return {
-        signedSerial: row.querySelectorAll('td')[idx]?.innerText.trim() ?? '',
+        signedSerial: idx === -1 ? '' : (row.querySelectorAll('td')[idx]?.innerText.trim() ?? ''),
         secured: !!row.querySelector('i.bi-lock-fill'),
       };
     }, { idx: signedIdx, name: zoneName });
@@ -53,7 +55,7 @@ test.describe('Signed Serial Display (Issue #1378)', () => {
     expect(signed.secured, 'the file zone was signed in beforeAll').toBe(true);
     expect(signed.signedSerial, 'a signed zone must show a numeric signed serial').toMatch(/^\d+$/);
 
-    const unsigned = await listRowState(page, tempZone.name);
+    const unsigned = await listRowState(page, tempZone.name, true);
     expect(unsigned.secured, 'a fresh zone is not signed').toBe(false);
     expect(unsigned.signedSerial, 'an unsigned zone must not show a signed serial').toBe('');
   });
