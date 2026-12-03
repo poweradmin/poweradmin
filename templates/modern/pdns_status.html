@@ -96,12 +96,12 @@
                     </div>
                     <div class="card-body">
                         <p class="small text-muted mb-3">{{ autoprimaries_label('connectivity_help') }}</p>
-                        <table class="table table-hover">
+                        <div class="table-responsive"><table class="table table-hover">
                             <thead>
                                 <tr>
                                     <th scope="col">{% trans %}Server IP{% endtrans %}</th>
                                     <th scope="col">{% trans %}Status{% endtrans %}</th>
-                                    <th scope="col">{% trans %}Last Checked{% endtrans %}</th>
+                                    <th scope="col" class="text-nowrap">{% trans %}Last Checked{% endtrans %}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -117,7 +117,7 @@
                                         <span class="badge bg-secondary">{% trans %}Not checked{% endtrans %}</span>
                                         {% endif %}
                                     </td>
-                                    <td><span class="ltr-value">{{ info.lastChecked }}</span></td>
+                                    <td class="text-nowrap"><span class="ltr-value">{{ info.lastChecked }}</span></td>
                                 </tr>
                                 {% if info.error is defined %}
                                 <tr>
@@ -130,7 +130,7 @@
                                 {% endif %}
                                 {% endfor %}
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
