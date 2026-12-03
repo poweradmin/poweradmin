@@ -244,6 +244,51 @@ ZONE;
         }
     }
 
+    public function testRelativeNamesWithoutOriginStayRecognisable(): void
+    {
+        $content = <<<ZONE
+\$TTL 3600
+@       IN  NS  ns1
+        IN  NS  ns2.example.net.
+        IN  MX  10 mail
+www     IN  CNAME web
+_sip._tcp IN SRV 10 5 5060 sip
+ZONE;
+
+        $parsed = $this->parser->parse($content);
+
+        $this->assertNull($parsed->getOrigin());
+        $this->assertSame(
+            [['', 'ns1.@'], ['', 'ns2.example.net'], ['', 'mail.@'], ['www.@', 'web.@'], ['_sip._tcp.@', '5 5060 sip.@']],
+            array_map(fn($r) => [$r->name, $r->content], $parsed->getRecords())
+        );
+    }
+
+    public function testResolveKeptOriginQualifiesRelativeNames(): void
+    {
+        $cases = [
+            ['MX', 'mail.@', 'mail.example.org'],
+            ['NS', 'ns1.@', 'ns1.example.org'],
+            ['CNAME', 'web.sub.@', 'web.sub.example.org'],
+            ['SRV', '5 5060 sip.@', '5 5060 sip.example.org'],
+            ['SOA', 'ns1.@ hostmaster.@ 1 2 3 4 5', 'ns1.example.org hostmaster.example.org 1 2 3 4 5'],
+            ['NAPTR', '10 10 "s" "SIP+D2U" "" _sip._udp.@', '10 10 "s" "SIP+D2U" "" _sip._udp.example.org'],
+            ['TXT', '"mail.@"', '"mail.@"'],
+        ];
+        foreach ($cases as [$type, $content, $expected]) {
+            $this->assertSame($expected, BindZoneFileParser::resolveKeptOrigin($type, $content, 'example.org'), $type);
+        }
+        $this->assertSame('mail.example.com', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.@', 'example.com..internal'));
+    }
+
+    public function testResolveKeptNameQualifiesOnlyKeptNames(): void
+    {
+        $this->assertSame('www.example.org', BindZoneFileParser::resolveKeptName('www.@', 'example.org'));
+        $this->assertSame('example.org', BindZoneFileParser::resolveKeptName('@', 'example.org'));
+        $this->assertSame('www.example.net', BindZoneFileParser::resolveKeptName('www.example.net', 'example.org'));
+        $this->assertSame('a@b.example.org', BindZoneFileParser::resolveKeptName('a@b.example.org', 'example.org'));
+    }
+
     public function testParenthesesOnOneLineAreStripped(): void
     {
         $parsed = $this->parser->parse("\$ORIGIN example.org.\n@ IN SOA ns1 hostmaster ( 2026113001 7200 3600 1209600 3600 ) ; serial\n\tIN TXT ( \"a (b)\" ) ; x (y)\nwww IN TXT foo(bar)\n");
@@ -686,6 +731,17 @@ ZONE;
         ];
 
         $this->assertNull($this->parser->inferOrigin($records));
+    }
+
+    public function testInferOriginSkipsNamesTheFileNeverQualified(): void
+    {
+        $content = <<<ZONE
+\$TTL 3600
+mail      IN  A    192.0.2.2
+_sip._tcp IN  SRV  10 5 5060 sip
+ZONE;
+
+        $this->assertNull($this->parser->parse($content)->getOrigin());
     }
 
     public function testIsTtlValueCompoundForms(): void

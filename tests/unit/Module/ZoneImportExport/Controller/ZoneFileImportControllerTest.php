@@ -760,6 +760,30 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
         $this->assertSame(0, $this->renderedParams()['fail_count']);
     }
 
+    public function testRelativeNamesFromAFileWithoutAnOriginAreQualifiedWithTheZoneName(): void
+    {
+        $this->zoneName = 'example.org';
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$TTL 3600\n@ IN NS ns1\n IN NS ns2.example.net.\n IN MX 10 mail\nwww IN CNAME web\n_sip._tcp IN SRV 10 5 5060 sip\n");
+        $this->makeController()->run();
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'add_all']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $this->assertSame(
+            [
+                ['example.org', 'NS', 'ns1.example.org'],
+                ['example.org', 'NS', 'ns2.example.net'],
+                ['example.org', 'MX', 'mail.example.org'],
+                ['www.example.org', 'CNAME', 'web.example.org'],
+                ['_sip._tcp.example.org', 'SRV', '5 5060 sip.example.org'],
+            ],
+            array_map(fn(array $w): array => [$w[1], $w[2], $w[3]], $this->writes)
+        );
+        $this->assertSame(0, $this->renderedParams()['fail_count']);
+    }
+
     public function testConfirmAsNewZoneCreatesTheZoneFromTheSubmittedNameTypeAndGroups(): void
     {
         $resolver = $this->createMock(ZoneCreateOwnershipResolver::class);
