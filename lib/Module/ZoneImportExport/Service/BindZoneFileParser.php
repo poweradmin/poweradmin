@@ -136,8 +136,8 @@ class BindZoneFileParser
     public function inferOrigin(array $records): ?string
     {
         $names = array_unique(array_map(fn($r) => $r->name, $records));
-        // Only consider names with at least 2 labels (contain a dot)
-        $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.')));
+        // Only consider names with at least 2 labels (contain a dot) that the file qualified
+        $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.') && !str_ends_with($n, '.@')));
 
         if (empty($names)) {
             return null;
@@ -497,8 +497,8 @@ class BindZoneFileParser
     }
 
     /**
-     * Resolve an "@" kept in the name fields of record content (the file had no $ORIGIN)
-     * to the zone name. Free-text types are returned unchanged.
+     * Resolve the names kept relative in the name fields of record content (the file had no
+     * $ORIGIN) against the zone name. Free-text types are returned unchanged.
      */
     public static function resolveKeptOrigin(string $type, string $content, string $zoneName): string
     {
@@ -513,19 +513,34 @@ class BindZoneFileParser
             return $content;
         }
 
-        // A view variant (example.com..internal) holds its records under its apex, as owners do
-        $origin = DnsHelper::zoneApexName($zoneName);
-        if ($origin === '') {
-            $origin = '.';
-        }
         $tokens = explode(' ', $content);
         foreach ($positions as $i) {
-            if (($tokens[$i] ?? null) === '@') {
-                $tokens[$i] = $origin;
+            if (isset($tokens[$i])) {
+                $tokens[$i] = self::resolveKeptName($tokens[$i], $zoneName);
             }
         }
 
         return implode(' ', $tokens);
+    }
+
+    /**
+     * Qualify a name kept relative because the file had no $ORIGIN: "@" becomes the zone
+     * name and "mail.@" becomes "mail.<zone>". Any other name is returned unchanged.
+     */
+    public static function resolveKeptName(string $name, string $zoneName): string
+    {
+        if ($name !== '@' && !str_ends_with($name, '.@')) {
+            return $name;
+        }
+
+        // A view variant (example.com..internal) holds its records under its apex, as owners do
+        $origin = DnsHelper::zoneApexName($zoneName);
+        if ($name === '@') {
+            return $origin === '' ? '.' : $origin;
+        }
+
+        $relative = substr($name, 0, -2);
+        return $origin === '' ? $relative : $relative . '.' . $origin;
     }
 
     /**
@@ -537,7 +552,7 @@ class BindZoneFileParser
             return $origin ?? '';
         }
 
-        // @ means the origin; without one it stays for resolveKeptOrigin() at import
+        // @ means the origin; without one it stays for resolveKeptName() at import
         if ($name === '@') {
             return $origin ?? $name;
         }
@@ -547,12 +562,12 @@ class BindZoneFileParser
             return rtrim($name, '.');
         }
 
-        // Relative name — append origin
+        // Relative name - append origin; without one it is marked for resolveKeptName() at import
         if ($origin !== null) {
             return $name . '.' . $origin;
         }
 
-        return $name;
+        return $name . '.@';
     }
 
     /**
