@@ -383,13 +383,14 @@ class ZoneTemplateApplier
     }
 
     /**
-     * A template name without [ZONE] is relative to the zone, like a form entry.
+     * A template name without [ZONE] is relative to the zone, like a form entry. The write is
+     * unvalidated, so trailing dots of legacy template rows are trimmed instead of refused.
      *
      * @param array<string, mixed> $record
      */
     private function resolveName(array $record, string $domain): string
     {
-        return strtolower(DnsHelper::restoreZoneSuffix($this->placeholders->parseTemplateValue((string) $record['name'], $domain), $domain));
+        return strtolower(DnsHelper::restoreZoneSuffix(rtrim($this->placeholders->parseTemplateValue((string) $record['name'], $domain), '.'), $domain));
     }
 
     /**

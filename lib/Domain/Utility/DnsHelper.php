@@ -260,8 +260,8 @@ class DnsHelper
      */
     public static function restoreZoneSuffix(string $hostname, string $zoneName): string
     {
-        // Remove trailing dot if present (FQDN notation)
-        $hostname = rtrim($hostname, '.');
+        // Strip one trailing dot (FQDN marker) only; repeated dots must reach validation and fail
+        $hostname = str_ends_with($hostname, '.') ? substr($hostname, 0, -1) : $hostname;
         $zoneName = self::zoneApexName($zoneName);
 
         // Handle zone apex

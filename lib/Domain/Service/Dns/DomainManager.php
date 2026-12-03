@@ -461,8 +461,9 @@ final class DomainManager implements DomainManagerInterface
                 continue;
             }
 
-            // A template name without [ZONE] is relative to the zone, like a form entry
-            $name = strtolower(DnsHelper::restoreZoneSuffix($this->placeholders->parseTemplateValue($r["name"], $domain), $domain));
+            // A template name without [ZONE] is relative to the zone, like a form entry; this write
+            // is unvalidated, so trailing dots of legacy template rows are trimmed instead of refused
+            $name = strtolower(DnsHelper::restoreZoneSuffix(rtrim($this->placeholders->parseTemplateValue($r["name"], $domain), '.'), $domain));
             $recordType = $r["type"];
             // A template saved before the admin narrowed the type lists must not write past them
             $apexAnchor = $recordType === RecordType::SOA || ($recordType === RecordType::NS && DnsHelper::isZoneApex($name, $domain));

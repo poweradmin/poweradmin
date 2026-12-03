@@ -117,4 +117,12 @@ class DnsHelperZoneSuffixTest extends TestCase
         $result = DnsHelper::restoreZoneSuffix('1.0.0.0.0.0.0.0', $reverseZone);
         $this->assertEquals('1.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', $result);
     }
+
+    public function testRestoreZoneSuffixStripsOnlyOneTrailingDot(): void
+    {
+        $this->assertSame('www.example.com', DnsHelper::restoreZoneSuffix('www.', 'example.com'));
+        $this->assertSame('www.example.com', DnsHelper::restoreZoneSuffix('www.example.com.', 'example.com'));
+        $this->assertSame('example.com', DnsHelper::restoreZoneSuffix('.', 'example.com'));
+        $this->assertSame('www..example.com', DnsHelper::restoreZoneSuffix('www..', 'example.com'));
+    }
 }

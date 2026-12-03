@@ -76,13 +76,14 @@ class AAAARecordValidator implements DnsRecordValidatorInterface
             return $ipv6Result; // Return the detailed error messages from the validator
         }
 
-        // Check for IPv6 addresses that shouldn't be used in DNS
-        if ($content === '::' || $content === '::1') {
+        // Check the canonical form so spellings like 0:0:0:0:0:0:0:1 are caught too
+        $canonical = (string) $ipv6Result->getData();
+        if ($canonical === '::' || $canonical === '::1') {
             return ValidationResult::failure(_('Unspecified (::) or loopback (::1) IPv6 addresses should not be used in AAAA records.'));
         }
 
         // Check for site-local deprecated addresses (fec0::/10)
-        if (preg_match('/^fe[c-f][0-9a-f]:/i', $content)) {
+        if (preg_match('/^fe[c-f][0-9a-f]:/i', $canonical)) {
             return ValidationResult::failure(_('Site-local IPv6 addresses (fec0::/10) are deprecated and should not be used.'));
         }
 
