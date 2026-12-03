@@ -36,6 +36,12 @@ class HttpClient
     /** Largest PowerDNS answer read into memory; a real zone list or RRset stays far below it. */
     public const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
 
+    /** Detail set on an ApiErrorException when the request ran into the timeout */
+    public const DETAIL_TIMED_OUT = 'timed_out';
+
+    /** Detail set on an ApiErrorException when the answer exceeded the size cap */
+    public const DETAIL_TOO_LARGE = 'too_large';
+
     private string $apiUrl;
     private string $apiKey;
     private int $timeout;
@@ -56,6 +62,15 @@ class HttpClient
         $this->displayErrors = $displayErrors;
     }
 
+    /**
+     * Whether a failed request was cut short by the timeout or the size cap, which is
+     * what a zone too large for the API looks like.
+     */
+    public static function isTimeoutOrOversize(ApiErrorException $e): bool
+    {
+        return $e->getDetail(self::DETAIL_TIMED_OUT) === true || $e->getDetail(self::DETAIL_TOO_LARGE) === true;
+    }
+
     public function makeRequest(string $method, string $endpoint, array $data = []): array
     {
         $url = $this->apiUrl . $endpoint;
@@ -74,9 +89,8 @@ class HttpClient
             $options['http']['content'] = json_encode($data);
         }
 
-        // Retry once on transient failures (5xx, timeout, connection refused) for
-        // idempotent GET requests. Non-GET methods are not retried to avoid
-        // accidentally duplicating side effects.
+        // GETs retry once on 5xx or a refused connection, never on a timeout: PowerDNS keeps
+        // building the abandoned answer. Other methods never retry, to avoid duplicate writes.
         $maxAttempts = strtoupper($method) === 'GET' ? 2 : 1;
         for ($attempt = 1;; $attempt++) {
             try {
@@ -103,8 +117,11 @@ class HttpClient
             return true;
         }
         if ($code === 0) {
+            if ($e->getDetail(self::DETAIL_TIMED_OUT) === true) {
+                return false;
+            }
             $marker = strtolower((string) $e->getDetail('error', $e->getMessage()));
-            foreach (['timed out', 'timeout', 'connection refused', 'could not resolve', 'network is unreachable', 'unreachable'] as $needle) {
+            foreach (['connection refused', 'could not resolve', 'network is unreachable', 'unreachable'] as $needle) {
                 if (strpos($marker, $needle) !== false) {
                     return true;
                 }
@@ -115,6 +132,7 @@ class HttpClient
 
     private function performSingleRequest(string $url, string $method, array $options): array
     {
+        $started = microtime(true);
         try {
             $context = stream_context_create(ProxyContext::applyTo($options, $url));
             // fopen + wrapper_data instead of file_get_contents + $http_response_header, which PHP 8.5 deprecates
@@ -136,7 +154,7 @@ class HttpClient
 
             if (is_string($response) && strlen($response) > $this->maxResponseBytes) {
                 $errorMessage = 'The PowerDNS API response is larger than the supported size';
-                $errorDetails = ['url' => $url, 'method' => $method, 'error' => 'Response too large'];
+                $errorDetails = ['url' => $url, 'method' => $method, 'error' => 'Response too large', self::DETAIL_TOO_LARGE => true];
                 $this->logApiError($errorMessage, $errorDetails);
                 throw new ApiErrorException($errorMessage, 0, null, $errorDetails);
             }
@@ -148,12 +166,18 @@ class HttpClient
 
             if ($response === false) {
                 $error = error_get_last();
+                // PowerDNS sends no header until the body is built, so a timeout there
+                // surfaces as a failed open that took the whole timeout
+                $timedOut = $readTimedOut || ($stream === false && microtime(true) - $started >= $this->timeout * 0.9);
                 $errorDetails = [
                     'url' => $url,
                     'method' => $method,
-                    'error' => $readTimedOut ? 'Read timed out' : ($error['message'] ?? 'Unknown error'),
-                    'code' => $readTimedOut ? 0 : ($error['type'] ?? 0)
+                    'error' => $timedOut ? 'Read timed out' : ($error['message'] ?? 'Unknown error'),
+                    'code' => $timedOut ? 0 : ($error['type'] ?? 0)
                 ];
+                if ($timedOut) {
+                    $errorDetails[self::DETAIL_TIMED_OUT] = true;
+                }
 
                 // Detect common misconfigurations and provide helpful error messages
                 $errorMessage = $this->getHelpfulErrorMessage($errorDetails['error'], $url, $this->displayErrors);

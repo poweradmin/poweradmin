@@ -163,15 +163,14 @@ class HttpClientTest extends TestCase
     }
 
     /**
-     * Code-0 exceptions with connection/timeout markers in details should be
-     * transient (covers stream_context failures before a response is received).
+     * Code-0 exceptions with connection markers in details should be transient
+     * (covers stream_context failures before a response is received).
      */
     public function testIsTransientClassifiesNetworkFailuresAsRetryable(): void
     {
         $method = $this->getPrivateMethod('isTransient');
 
         $markers = [
-            'operation timed out',
             'Connection refused',
             'could not resolve host',
             'Network is unreachable',
@@ -187,6 +186,31 @@ class HttpClientTest extends TestCase
         // Unknown code-0 errors should NOT retry - could be anything.
         $ex = new \Poweradmin\Domain\Error\ApiErrorException('wrapped', 0, null, ['error' => 'some unrelated error']);
         $this->assertFalse($method->invoke($this->httpClient, $ex));
+    }
+
+    /**
+     * PowerDNS keeps building an abandoned answer, so a retry after a timeout
+     * doubles its memory (#1812).
+     */
+    public function testIsTransientDoesNotRetryTimeouts(): void
+    {
+        $method = $this->getPrivateMethod('isTransient');
+
+        $flagged = new ApiErrorException('slow', 0, null, ['error' => 'Read timed out', HttpClient::DETAIL_TIMED_OUT => true]);
+        $this->assertFalse($method->invoke($this->httpClient, $flagged));
+
+        foreach (['operation timed out', 'Read timed out', 'Connection timed out'] as $err) {
+            $ex = new ApiErrorException('wrapped', 0, null, ['error' => $err]);
+            $this->assertFalse($method->invoke($this->httpClient, $ex), "\"$err\" must not be retried");
+        }
+    }
+
+    public function testIsTimeoutOrOversizeSeparatesTheTwoCapsFromOtherFailures(): void
+    {
+        $this->assertTrue(HttpClient::isTimeoutOrOversize(new ApiErrorException('x', 0, null, [HttpClient::DETAIL_TIMED_OUT => true])));
+        $this->assertTrue(HttpClient::isTimeoutOrOversize(new ApiErrorException('x', 0, null, [HttpClient::DETAIL_TOO_LARGE => true])));
+        $this->assertFalse(HttpClient::isTimeoutOrOversize(new ApiErrorException('x', 0, null, ['error' => 'Connection refused'])));
+        $this->assertFalse(HttpClient::isTimeoutOrOversize(new ApiErrorException('x', 500)));
     }
 
     public function testDisplayErrorsFlagDecidesHowMuchOfTheFailureIsReported(): void
