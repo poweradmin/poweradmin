@@ -1,5 +1,5 @@
 {% if msg %}
-<div data-testid="session-error" class="alert alert-{{ type }} bg-{{ type }} bg-opacity-10 py-2 border border-{{ type }} small alert-dismissible fade show" role="alert">
+<div data-testid="session-error" class="alert alert-{{ type }} bg-{{ type }} bg-opacity-10 py-2 border border-{{ type }} alert-dismissible fade show" role="alert">
     <i class="bi bi-{% if type == 'danger' %}exclamation-triangle{% elseif type == 'warning' %}exclamation-circle{% elseif type == 'success' %}check-circle{% else %}info-circle{% endif %}-fill me-2 text-{{ type }}"></i>
     <span class="text-{{ type }}">{{ msg }}</span>
     <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -40,7 +40,7 @@
                 {% endif %}
             {% endif %}
             <div class="d-grid">
-                <button type="submit" data-testid="login-button" name="authenticate" class="btn btn-secondary">{% trans %}Log in{% endtrans %}</button>
+                <button type="submit" data-testid="login-button" name="authenticate" class="btn btn-primary">{% trans %}Log in{% endtrans %}</button>
             </div>
             {% if (oidc_enabled and oidc_providers) or (saml_enabled and saml_providers) %}
             <div class="mt-3">

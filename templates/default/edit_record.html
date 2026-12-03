@@ -37,18 +37,18 @@
         <form class="needs-validation" method="post" action="{{ base_url_prefix }}/zones/{{ zid }}/records/{{ record_id }}/edit" novalidate>
             <input type="hidden" name="_token" value="{{ csrf_token }}">
 
-            <div class="table-responsive">
+            <div class="table-responsive position-relative">
                 <table class="table table-striped table-hover table-sm">
                     <thead class="table-light">
                     <tr>
-                        <th>{% trans %}Name{% endtrans %}</th>
+                        <th style="min-width: 9rem">{% trans %}Name{% endtrans %}</th>
                         <th>&nbsp;</th>
-                        <th>{% trans %}Type{% endtrans %}</th>
+                        <th style="min-width: 6rem">{% trans %}Type{% endtrans %}</th>
                         <th style="min-width: 18rem">{% trans %}Content{% endtrans %}</th>
-                        <th>{% trans %}Priority{% endtrans %}</th>
-                        <th>{% trans %}TTL{% endtrans %}</th>
+                        <th style="min-width: 5rem">{% trans %}Priority{% endtrans %}</th>
+                        <th style="min-width: 5rem">{% trans %}TTL{% endtrans %}</th>
                         {% if iface_record_comments %}
-                            <th>{% trans %}Comment{% endtrans %}</th>
+                            <th style="min-width: 8rem">{% trans %}Comment{% endtrans %}</th>
                         {% endif %}
                         <th>{% trans %}Disabled{% endtrans %}</th>
                     </tr>
