@@ -282,7 +282,7 @@
         <div class="mb-3">
             <form id="record-filter-form" method="get" action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit">
                 
-                <div class="d-flex align-items-center py-2 px-3 {% if search_term or record_type_filter or content_filter %}border-primary{% endif %} border rounded">
+                <div class="d-flex flex-wrap align-items-center gap-2 py-2 px-3 {% if search_term or record_type_filter or content_filter %}border-primary{% endif %} border rounded">
                     <div class="me-2">
                         <i class="bi bi-funnel{% if search_term or record_type_filter or content_filter %}-fill text-primary{% endif %} me-1"></i>
                         <strong>{% trans %}Filter:{% endtrans %}</strong>
@@ -311,7 +311,7 @@
                     </div>
                     
                     <!-- Filter buttons -->
-                    <div class="ms-auto">
+                    <div class="ms-auto flex-shrink-0 text-nowrap">
                         <button type="submit" class="btn btn-primary btn-sm me-1">
                             <i class="bi bi-funnel-fill me-1 text-white"></i>{% trans %}Apply{% endtrans %}
                         </button>
