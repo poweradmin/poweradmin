@@ -28,6 +28,7 @@ use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
+use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Utility\DnsIdnService;
 use Poweradmin\Domain\Utility\RecordIdHelper;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
@@ -235,18 +236,35 @@ class ZoneFileImportController extends BaseController
             'presigned_zone_id' => $presignedZoneId,
         ]);
 
-        // Build preview data
+        // Build preview data; names the file left relative show as they will be stored
+        $previewZone = $importMode === 'existing' && $existingZoneId > 0 ? (string)$domainRepository->getDomainNameById($existingZoneId) : '';
         $previewRecords = [];
+        $keptRelative = false;
         foreach ($filteredRecords as $record) {
+            $name = (string)$record->name;
+            $content = (string)$record->content;
+            if ($previewZone !== '') {
+                $name = $name === '' ? DnsHelper::zoneApexName($previewZone) : BindZoneFileParser::resolveKeptName($name, $previewZone);
+                $content = BindZoneFileParser::resolveKeptOrigin((string)$record->type, $content, $previewZone);
+            } elseif (
+                $name === '@' || str_ends_with($name, BindZoneFileParser::KEPT_RELATIVE)
+                || BindZoneFileParser::resolveKeptOrigin((string)$record->type, $content, 'x') !== $content
+            ) {
+                $keptRelative = true;
+            }
             $previewRecords[] = [
-                'name' => $record->name,
+                'name' => $name,
                 'type' => $record->type,
-                'content' => $record->content,
+                'content' => $content,
                 'ttl' => $record->ttl,
                 'priority' => $record->priority,
                 'comment' => $record->comment,
                 'disabled' => $record->disabled,
             ];
+        }
+
+        if ($keptRelative) {
+            $warnings[] = _('Names ending in @ are completed with the zone name when the zone is created.');
         }
 
         $previewVars = [

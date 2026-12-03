@@ -781,7 +781,51 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
             ],
             array_map(fn(array $w): array => [$w[1], $w[2], $w[3]], $this->writes)
         );
+        $this->assertSame(5, $this->renderedParams()['success_count']);
         $this->assertSame(0, $this->renderedParams()['fail_count']);
+    }
+
+    public function testFullNamesWithoutTheTrailingDotAreNotQualifiedTwiceAndThePreviewShowsStoredNames(): void
+    {
+        $this->zoneName = 'example.org';
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$TTL 3600
+example.org IN MX 10 mail.example.org
+www.example.org IN CNAME web
+");
+        $this->makeController()->run();
+
+        $preview = $this->renderedParams()['records'];
+        $this->assertSame([['example.org', 'mail.example.org'], ['www.example.org', 'web.example.org']], array_map(fn(array $r): array => [$r['name'], $r['content']], $preview));
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'add_all']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $this->assertSame(
+            [['example.org', 'MX', 'mail.example.org'], ['www.example.org', 'CNAME', 'web.example.org']],
+            array_map(fn(array $w): array => [$w[1], $w[2], $w[3]], $this->writes)
+        );
+        $this->assertSame(2, $this->renderedParams()['success_count']);
+    }
+
+    public function testThePreviewShowsTheApexForAnOwnerTheFileLeftAsAt(): void
+    {
+        $this->zoneName = 'example.org';
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$TTL 3600\n@ IN MX 10 mail\n");
+        $this->makeController()->run();
+
+        $this->assertSame([['example.org', 'mail.example.org']], array_map(fn(array $r): array => [$r['name'], $r['content']], $this->renderedParams()['records']));
+    }
+
+    public function testANewZonePreviewWarnsWhenOnlyRecordContentWasLeftRelative(): void
+    {
+        $this->post(['import_mode' => 'new']);
+        $this->upload("\$TTL 3600\n@ IN NS ns1\n");
+        $this->makeController()->run();
+
+        $this->assertContains('Names ending in @ are completed with the zone name when the zone is created.', $this->renderedParams()['warnings']);
     }
 
     public function testConfirmAsNewZoneCreatesTheZoneFromTheSubmittedNameTypeAndGroups(): void

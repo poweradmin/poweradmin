@@ -289,6 +289,15 @@ ZONE;
         $this->assertSame('a@b.example.org', BindZoneFileParser::resolveKeptName('a@b.example.org', 'example.org'));
     }
 
+    public function testResolveKeptNameLeavesAFullNameWrittenWithoutTheTrailingDot(): void
+    {
+        $this->assertSame('www.example.org', BindZoneFileParser::resolveKeptName('www.example.org.@', 'example.org'));
+        $this->assertSame('Example.ORG', BindZoneFileParser::resolveKeptName('Example.ORG.@', 'example.org'));
+        $this->assertSame('mail.example.org', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.example.org.@', 'example.org'));
+        $this->assertSame('www.myexample.org.example.org', BindZoneFileParser::resolveKeptName('www.myexample.org.@', 'example.org'));
+        $this->assertSame('mail.bücher.de', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.bücher.de.@', 'xn--bcher-kva.de'));
+    }
+
     public function testParenthesesOnOneLineAreStripped(): void
     {
         $parsed = $this->parser->parse("\$ORIGIN example.org.\n@ IN SOA ns1 hostmaster ( 2026113001 7200 3600 1209600 3600 ) ; serial\n\tIN TXT ( \"a (b)\" ) ; x (y)\nwww IN TXT foo(bar)\n");
