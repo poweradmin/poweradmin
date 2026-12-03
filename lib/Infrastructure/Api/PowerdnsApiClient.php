@@ -28,6 +28,7 @@ use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Domain\Service\Zone\DnssecKeyOutcome;
 use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -82,23 +83,31 @@ class PowerdnsApiClient
 
     private ApiStatusRecorderInterface $apiStatus;
 
+    private ?LargeZoneRegistry $largeZones;
+
+    private bool $bypassLargeZoneMarker = false;
+
     /**
      * @param ApiStatusRecorderInterface $apiStatus Holds the outage banner state, in the request's own session
      * @param string|null $serverVersion Skips the capability probe when the caller
      *        already knows the PowerDNS version
+     * @param LargeZoneRegistry|null $largeZones Session-scoped memory of zones too large to read in
+     *        full; without one (CLI) every full read is attempted
      */
     public function __construct(
         HttpClient $httpClient,
         string $serverName,
         ApiStatusRecorderInterface $apiStatus,
         ?LoggerInterface $logger = null,
-        ?string $serverVersion = null
+        ?string $serverVersion = null,
+        ?LargeZoneRegistry $largeZones = null
     ) {
         $this->httpClient = $httpClient;
         $this->serverName = $serverName;
         $this->apiStatus = $apiStatus;
         $this->logger = $logger ?? new NullLogger();
         $this->serverVersion = $serverVersion;
+        $this->largeZones = $largeZones;
     }
 
     /**
@@ -904,7 +913,14 @@ class PowerdnsApiClient
         // yields disabled records. Narrowing there would hide them from callers,
         // and an RRset rebuilt from that answer would drop them.
         if (!$this->rrsetFilterKeepsDisabledRecords()) {
-            return $this->getZone($zoneName);
+            // A write needs this read, and a timeout marker would block every save on a normal
+            // zone for its whole lifetime, so the fallback is never refused
+            $this->bypassLargeZoneMarker = true;
+            try {
+                return $this->getZone($zoneName);
+            } finally {
+                $this->bypassLargeZoneMarker = false;
+            }
         }
 
         $filters = ['rrset_name' => $rrsetName];
@@ -1051,15 +1067,23 @@ class PowerdnsApiClient
             return self::narrowHeldZone($this->lastZone['data'], $includeRrsets, $filters);
         }
 
+        $params = $includeRrsets ? [] : ['rrsets' => 'false'];
+        $params += $filters;
+
         try {
-            $params = $includeRrsets ? [] : ['rrsets' => 'false'];
-            $params += $filters;
             $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
             $endpoint = $this->buildZoneEndpoint($zoneName, $query === '' ? '' : '?' . $query);
             // A narrowed body cannot stand in for any other read, but a save
             // asks for the same RRset repeatedly
             if (array_key_exists($endpoint, $this->narrowedZoneCache)) {
                 return $this->narrowedZoneCache[$endpoint];
+            }
+
+            // Asking again for a body that already timed out only makes PowerDNS build it twice
+            if ($params === [] && !$this->bypassLargeZoneMarker && $this->isZoneTooLarge($zoneName)) {
+                // Recorded like a failed read, so callers do not take the empty result for an empty zone
+                $this->apiStatus->recordError('This zone is too large to load through the PowerDNS API', ['endpoint' => 'zone', 'zone' => $zoneName]);
+                return null;
             }
 
             $response = $this->request('GET', $endpoint);
@@ -1080,6 +1104,9 @@ class PowerdnsApiClient
             return null;
         } catch (ApiErrorException $e) {
             $this->logger->error('Failed to get zone {zone}: {error}', ['zone' => $zoneName, 'error' => $e->getMessage()]);
+            if ($params === [] && HttpClient::isTimeoutOrOversize($e)) {
+                $this->rememberLargeZone($zoneName);
+            }
             // Record real transport/server failures so callers can tell an outage
             // apart from a genuinely empty zone. A 404 just means the zone is gone.
             $httpCode = $e->getDetail('http_code', $e->getCode());
@@ -1092,6 +1119,55 @@ class PowerdnsApiClient
             }
             return null;
         }
+    }
+
+    /**
+     * Whether a full read of this zone was refused earlier in the session and the zone
+     * has not changed since. A changed serial or timeout setting lifts the refusal.
+     */
+    public function isZoneTooLarge(string $zoneName): bool
+    {
+        if ($this->largeZones === null || !$this->largeZones->knows($zoneName)) {
+            return false;
+        }
+
+        $state = $this->largeZoneState($zoneName);
+        // An unreadable serial says nothing about the zone, so the marker stays as it is
+        if ($state === null) {
+            return false;
+        }
+        if ($this->largeZones->matches($zoneName, $state)) {
+            return true;
+        }
+
+        $this->largeZones->forget($zoneName);
+
+        return false;
+    }
+
+    private function rememberLargeZone(string $zoneName): void
+    {
+        if ($this->largeZones === null) {
+            return;
+        }
+
+        $state = $this->largeZoneState($zoneName);
+        if ($state !== null) {
+            $this->largeZones->remember($zoneName, $state);
+        }
+    }
+
+    /**
+     * The zone's serial (a 2 ms read without records) plus the request timeout, so
+     * raising pdns_api.timeout gives the zone another try.
+     */
+    private function largeZoneState(string $zoneName): ?string
+    {
+        $serial = $this->getZone($zoneName, false)['serial'] ?? null;
+
+        return is_int($serial) || (is_string($serial) && $serial !== '')
+            ? $serial . '/' . $this->httpClient->getTimeout()
+            : null;
     }
 
     /**

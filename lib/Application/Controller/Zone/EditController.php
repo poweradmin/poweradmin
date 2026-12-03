@@ -282,6 +282,9 @@ class EditController extends BaseController
             $contentFilter
         );
         $total_filtered_count = $recordResult['total'];
+        if ($recordResult['records'] === [] && $this->services()->dnsBackendProvider()->isZoneTooLarge($zone_id)) {
+            $this->addSystemMessage('error', _('This zone is too large to load through the PowerDNS API, so its records cannot be listed.'));
+        }
 
         $isDnsSecEnabled = $this->config->get('dnssec', 'enabled', false);
         $dnssecProvider = $this->services()->dnssecProvider();

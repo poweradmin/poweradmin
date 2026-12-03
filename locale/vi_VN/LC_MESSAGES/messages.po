@@ -16597,3 +16597,12 @@ msgstr "Thêm %count% bản ghi thất bại. Vui lòng kiểm tra định dạn
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Các tên kết thúc bằng @ sẽ được bổ sung tên vùng khi vùng được tạo."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Vùng này quá lớn để tải qua PowerDNS API, nên không thể liệt kê các bản ghi của nó."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

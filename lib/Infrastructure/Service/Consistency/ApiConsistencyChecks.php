@@ -48,6 +48,9 @@ use Psr\Log\NullLogger;
 final class ApiConsistencyChecks extends AbstractConsistencyChecks
 {
     private bool $recordReadFailed = false;
+
+    /** @var array<string, true> Zones the run skipped because PowerDNS cannot deliver their body */
+    private array $tooLargeToCheck = [];
     private ?TransactionInterface $transactionPort = null;
     /** @var array<int, string>|null */
     private ?array $zoneAccounts = null;
@@ -234,6 +237,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
         }
 
         $this->recordReadFailed = false;
+        $this->tooLargeToCheck = [];
         $results = [
             'zones_have_owners' => $this->ownerReport($zones),
             'zones_have_canonical_ids' => $this->checkZonesHaveCanonicalIds(),
@@ -363,7 +367,14 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
 
     public function fixDuplicateSOA(int $zoneId): bool
     {
+        if ($this->backend->isZoneTooLarge($zoneId)) {
+            return false;
+        }
         $records = $this->backend->getRecordsByZoneId($zoneId, 'SOA');
+        // A read that failed returns nothing, which must not pass as "no duplicates"
+        if ($records === [] && $this->apiStatus->getLastError() !== null) {
+            return false;
+        }
         if (count($records) <= 1) {
             return true;
         }
@@ -483,13 +494,13 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
             if ($zoneId <= 0) {
                 continue;
             }
-            $soaCount = count($this->soaRecords($zoneId));
+            $soaCount = count($this->soaRecords($zoneId, (string)($zone['name'] ?? '')) ?? []);
             if ($soaCount > 1) {
                 $duplicateSOA[] = ['zone_id' => $zoneId, 'zone_name' => rtrim($zone['name'] ?? '', '.'), 'soa_count' => $soaCount];
             }
         }
 
-        return ConsistencyReport::build($duplicateSOA, _('No duplicate SOA records found'), 'error', _('%d zones have duplicate SOA records'));
+        return $this->withSkipped(ConsistencyReport::build($duplicateSOA, _('No duplicate SOA records found'), 'error', _('%d zones have duplicate SOA records')));
     }
 
     /** @param list<array<string, mixed>> $zones */
@@ -502,27 +513,62 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
             if (($kind !== 'MASTER' && $kind !== 'NATIVE') || $zoneId <= 0) {
                 continue;
             }
-            if ($this->soaRecords($zoneId) === []) {
+            if ($this->soaRecords($zoneId, (string)($zone['name'] ?? '')) === []) {
                 $zonesWithoutSOA[] = ['id' => $zoneId, 'name' => rtrim($zone['name'] ?? '', '.'), 'type' => $kind];
             }
         }
 
-        return ConsistencyReport::build($zonesWithoutSOA, _('All zones have SOA records'), 'error', _('%d zones found without SOA records'));
+        return $this->withSkipped(ConsistencyReport::build($zonesWithoutSOA, _('All zones have SOA records'), 'error', _('%d zones found without SOA records')));
     }
 
     /**
      * The provider swallows a failed per-zone read into an empty list, but records
      * the failure and clears it on success; an error right after the call means this
      * read failed and the empty result must not be trusted as "no records".
+     * A zone PowerDNS cannot deliver (marked before, or timing out now) is skipped and listed.
+     *
+     * @return array|null Null when the zone was skipped
      */
-    private function soaRecords(int $zoneId): array
+    private function soaRecords(int $zoneId, string $zoneName): ?array
     {
+        if ($this->backend->isZoneTooLarge($zoneId)) {
+            $this->tooLargeToCheck[rtrim($zoneName, '.')] = true;
+            return null;
+        }
+
+        // A zone answered from a held body leaves an older error in place, so records found
+        // outweigh an error that did not change; an empty result with any error is distrusted
+        $before = $this->apiStatus->getLastError();
         $records = $this->backend->getRecordsByZoneId($zoneId, 'SOA');
-        if ($this->apiStatus->getLastError() !== null) {
+        $after = $this->apiStatus->getLastError();
+        if ($after !== null && ($after !== $before || $records === [])) {
+            // The read itself may have marked the zone, so ask again
+            if ($this->markedTooLarge($zoneId)) {
+                $this->tooLargeToCheck[rtrim($zoneName, '.')] = true;
+                return null;
+            }
             $this->recordReadFailed = true;
         }
 
         return $records;
+    }
+
+    private function markedTooLarge(int $zoneId): bool
+    {
+        return $this->backend->isZoneTooLarge($zoneId);
+    }
+
+    /**
+     * @param array{status: string, message: string, data: array} $report
+     * @return array{status: string, message: string, data: array}
+     */
+    private function withSkipped(array $report): array
+    {
+        if ($this->tooLargeToCheck !== []) {
+            $report['message'] .= ' - ' . sprintf(_('Skipped, too large to check: %s'), implode(', ', array_keys($this->tooLargeToCheck)));
+        }
+
+        return $report;
     }
 
     /**

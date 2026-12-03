@@ -16501,3 +16501,12 @@ msgstr "%count% tietueen lisäys epäonnistui. Tarkista tietueen muoto."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "@-merkkiin päättyviin nimiin lisätään alueen nimi, kun alue luodaan."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Tämä vyöhyke on liian suuri ladattavaksi PowerDNS API:n kautta, joten sen tietueita ei voi listata."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

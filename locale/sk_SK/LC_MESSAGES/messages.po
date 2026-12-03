@@ -16615,3 +16615,12 @@ msgstr "Nepodarilo sa pridať %count% záznamov. Skontrolujte formát záznamu."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Názvy končiace na @ sa pri vytvorení zóny doplnia o názov zóny."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Táto zóna je príliš veľká na načítanie cez PowerDNS API, preto nie je možné zobraziť jej záznamy."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

@@ -32,6 +32,7 @@ use PDO;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Service\SqlDnsBackendProvider;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
+use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -79,7 +80,7 @@ final class DnsBackendProviderFactory
             $serverNameFromConfig = $config->get('pdns_api', 'server_name');
             $serverName = $serverNameFromConfig ?: 'localhost';
             $apiStatus = new ApiStatusService($session);
-            $apiClient = new PowerdnsApiClient($httpClient, $serverName, $apiStatus, $logger);
+            $apiClient = new PowerdnsApiClient($httpClient, $serverName, $apiStatus, $logger, null, new LargeZoneRegistry($session));
 
             return new ApiDnsBackendProvider($apiClient, $db, $config, $apiStatus, $logger);
         }
@@ -126,7 +127,7 @@ final class DnsBackendProviderFactory
         );
         $serverName = $config->get('pdns_api', 'server_name') ?: 'localhost';
 
-        return new PowerdnsApiClient($httpClient, $serverName, new ApiStatusService($session), $logger);
+        return new PowerdnsApiClient($httpClient, $serverName, new ApiStatusService($session), $logger, null, new LargeZoneRegistry($session));
     }
 
     /**

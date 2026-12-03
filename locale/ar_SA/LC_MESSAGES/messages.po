@@ -16404,3 +16404,12 @@ msgstr "فشلت إضافة %count% سجل (سجلات). يرجى التحقق �
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "تُكمَل الأسماء المنتهية بـ @ باسم المنطقة عند إنشاء المنطقة."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "هذه المنطقة كبيرة جدًا بحيث لا يمكن تحميلها عبر PowerDNS API، لذا لا يمكن عرض سجلاتها."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

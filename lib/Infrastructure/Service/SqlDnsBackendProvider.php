@@ -733,6 +733,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return [];
     }
 
+    public function isZoneTooLarge(int $domainId): bool
+    {
+        return false;
+    }
+
     public function countZoneRecords(int $domainId): int
     {
         $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);

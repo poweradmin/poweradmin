@@ -1042,6 +1042,13 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $this->client->getAllZoneStats($withDnssec);
     }
 
+    public function isZoneTooLarge(int $domainId): bool
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+
+        return $zoneName !== null && $this->client->isZoneTooLarge(self::ensureTrailingDot($zoneName));
+    }
+
     public function countZoneRecords(int $domainId): int
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);

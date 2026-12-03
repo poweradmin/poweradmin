@@ -16849,3 +16849,12 @@ msgstr "Nie udało się dodać %count% rekordów. Sprawdź format rekordu."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Nazwy kończące się na @ są uzupełniane nazwą strefy podczas jej tworzenia."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Ta strefa jest zbyt duża, aby załadować ją przez PowerDNS API, więc jej rekordów nie można wyświetlić."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

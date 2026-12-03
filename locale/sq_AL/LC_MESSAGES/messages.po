@@ -17020,3 +17020,12 @@ msgstr "Shtimi i %count% regjistrim(eve) dështoi. Ju lutemi kontrolloni formati
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Emrat që mbarojnë me @ plotësohen me emrin e zonës kur krijohet zona."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Kjo zonë është shumë e madhe për t'u ngarkuar përmes PowerDNS API, prandaj regjistrimet e saj nuk mund të listohen."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

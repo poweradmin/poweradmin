@@ -16706,3 +16706,12 @@ msgstr "Kunne ikke tilføje %count% record (r). Kontroller recordformatet."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Navne, der slutter med @, udfyldes med zonenavnet, når zonen oprettes."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Denne zone er for stor til at blive indlæst via PowerDNS API, så dens records kan ikke vises."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

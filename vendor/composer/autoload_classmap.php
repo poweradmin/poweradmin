@@ -1822,6 +1822,7 @@ return array(
     'Poweradmin\\Infrastructure\\Session\\AuthFlowSessionKeys' => $baseDir . '/lib/Infrastructure/Session/AuthFlowSessionKeys.php',
     'Poweradmin\\Infrastructure\\Session\\FlashMessage' => $baseDir . '/lib/Infrastructure/Session/FlashMessage.php',
     'Poweradmin\\Infrastructure\\Session\\FormStateService' => $baseDir . '/lib/Infrastructure/Session/FormStateService.php',
+    'Poweradmin\\Infrastructure\\Session\\LargeZoneRegistry' => $baseDir . '/lib/Infrastructure/Session/LargeZoneRegistry.php',
     'Poweradmin\\Infrastructure\\Session\\MfaSessionManager' => $baseDir . '/lib/Infrastructure/Session/MfaSessionManager.php',
     'Poweradmin\\Infrastructure\\Session\\PhpSession' => $baseDir . '/lib/Infrastructure/Session/PhpSession.php',
     'Poweradmin\\Infrastructure\\Session\\SessionActor' => $baseDir . '/lib/Infrastructure/Session/SessionActor.php',

@@ -16378,3 +16378,12 @@ msgstr "%count% kirje lisamine ebaõnnestus. Kontrollige kirje vormingut."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "@-ga lõppevad nimed täiendatakse tsooni loomisel tsooni nimega."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "See tsoon on liiga suur, et seda PowerDNS API kaudu laadida, seega ei saa selle kirjeid loetleda."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

@@ -127,6 +127,12 @@ interface ZoneReadBackendInterface
     public function countZoneRecords(int $domainId): int;
 
     /**
+     * Whether this session's full read of the zone failed for size or time and the zone
+     * has not changed since, so loading its records is refused (API backend only).
+     */
+    public function isZoneTooLarge(int $domainId): bool;
+
+    /**
      * Get bulk zone stats (DNSSEC state, SOA serials) keyed by zone name.
      *
      * SQL backends may return an empty array when this data is not needed;

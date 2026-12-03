@@ -16726,3 +16726,12 @@ msgstr "%count% kayıt eklenemedi. Lütfen kayıt biçimini kontrol edin."
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "@ ile biten adlar, bölge oluşturulurken bölge adıyla tamamlanır."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Bu bölge PowerDNS API üzerinden yüklenemeyecek kadar büyük, bu nedenle kayıtları listelenemiyor."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

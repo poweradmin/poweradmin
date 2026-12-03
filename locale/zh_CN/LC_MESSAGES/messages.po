@@ -15585,3 +15585,12 @@ msgstr "添加 %count% 条记录失败。请检查记录格式。"
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "以 @ 结尾的名称会在创建区域时补全为区域名称。"
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "此区域过大，无法通过 PowerDNS API 加载，因此无法列出其记录。"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

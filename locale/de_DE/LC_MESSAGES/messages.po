@@ -17071,3 +17071,12 @@ msgstr "%count% Eintrag/Einträge konnten nicht hinzugefügt werden. Bitte über
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "Namen, die auf @ enden, werden beim Anlegen der Zone um den Zonennamen ergänzt."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Diese Zone ist zu groß, um über die PowerDNS API geladen zu werden, daher können ihre Einträge nicht aufgelistet werden."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

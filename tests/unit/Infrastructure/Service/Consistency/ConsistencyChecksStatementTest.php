@@ -274,6 +274,115 @@ class ConsistencyChecksStatementTest extends TestCase
         $this->assertNull($service->runAllChecks());
     }
 
+    private function healthyDbStubs(): void
+    {
+        $ownerStmt = $this->createMock(PDOStatement::class);
+        $ownerStmt->method('execute')->willReturn(true);
+        $ownerStmt->method('fetch')->willReturn(['owner_count' => 1, 'group_count' => 0]);
+        $this->db->method('prepare')->willReturn($ownerStmt);
+        $emptyStmt = $this->createMock(PDOStatement::class);
+        $emptyStmt->method('fetch')->willReturn(false);
+        $this->db->method('query')->willReturn($emptyStmt);
+    }
+
+    #[Test]
+    public function aZoneAlreadyMarkedTooLargeIsSkippedAndListedWhileOthersAreChecked(): void
+    {
+        $backend = $this->apiBackend([
+            ['id' => 5, 'name' => 'huge.example.com.', 'type' => 'NATIVE'],
+            ['id' => 6, 'name' => 'normal.example.com.', 'type' => 'NATIVE'],
+        ]);
+        $this->healthyDbStubs();
+        $backend->method('isZoneTooLarge')->willReturnCallback(static fn(int $id): bool => $id === 5);
+        $backend->expects($this->exactly(2))->method('getRecordsByZoneId')->with(6, 'SOA')->willReturn([
+            ['id' => 'a', 'type' => 'SOA'],
+            ['id' => 'b', 'type' => 'SOA'],
+        ]);
+
+        $results = $this->apiChecks($backend)->runAllChecks();
+
+        $this->assertIsArray($results);
+        $this->assertStringContainsString('Skipped, too large to check: huge.example.com', $results['zones_without_soa']['message']);
+        $this->assertStringContainsString('Skipped, too large to check: huge.example.com', $results['duplicate_soa_records']['message']);
+        $this->assertSame([], $results['zones_without_soa']['data']);
+        $this->assertSame([6], array_column($results['duplicate_soa_records']['data'], 'zone_id'), 'a stray or duplicate SOA is found again in a normal zone');
+    }
+
+    #[Test]
+    public function aZoneThatTimesOutDuringTheRunIsSkippedInsteadOfFailingTheRun(): void
+    {
+        $backend = $this->apiBackend([['id' => 5, 'name' => 'slow.example.com.', 'type' => 'NATIVE']]);
+        $this->healthyDbStubs();
+        $marked = false;
+        $backend->method('isZoneTooLarge')->willReturnCallback(function () use (&$marked): bool {
+            return $marked;
+        });
+        $backend->method('getRecordsByZoneId')->willReturnCallback(function () use (&$marked): array {
+            $marked = true;
+            (new ApiStatusService($this->session))->recordError('PowerDNS API request timed out', ['endpoint' => 'zone']);
+            return [];
+        });
+
+        $results = $this->apiChecks($backend)->runAllChecks();
+
+        $this->assertIsArray($results);
+        $this->assertStringContainsString('slow.example.com', $results['zones_without_soa']['message']);
+        $this->assertSame([], $results['zones_without_soa']['data'], 'no "without SOA" finding for a zone that was not read');
+    }
+
+    #[Test]
+    public function aSkippedZonesLeftoverErrorDoesNotFailTheNextNormalZone(): void
+    {
+        $backend = $this->apiBackend([
+            ['id' => 6, 'name' => 'normal.example.com.', 'type' => 'NATIVE'],
+            ['id' => 5, 'name' => 'slow.example.com.', 'type' => 'NATIVE'],
+        ]);
+        $this->healthyDbStubs();
+        $state = new class {
+            public bool $marked = false;
+        };
+        $backend->method('isZoneTooLarge')->willReturnCallback(function (int $id) use ($state): bool {
+            return $id === 5 && $state->marked;
+        });
+        // The normal zone is answered from a held body, so its read never clears an old error
+        $backend->method('getRecordsByZoneId')->willReturnCallback(function (int $id) use ($state): array {
+            if ($id === 5) {
+                $state->marked = true;
+                (new ApiStatusService($this->session))->recordError('PowerDNS API request timed out', ['endpoint' => 'zone']);
+                return [];
+            }
+            return [['id' => 'enc', 'type' => 'SOA']];
+        });
+
+        $results = $this->apiChecks($backend)->runAllChecks();
+
+        $this->assertIsArray($results);
+        $this->assertSame([], $results['zones_without_soa']['data']);
+        $this->assertStringContainsString('slow.example.com', $results['zones_without_soa']['message']);
+    }
+
+    #[Test]
+    public function fixDuplicateSoaRefusesATooLargeZoneWithoutReadingIt(): void
+    {
+        $backend = $this->apiBackend([]);
+        $backend->method('isZoneTooLarge')->willReturn(true);
+        $backend->expects($this->never())->method('getRecordsByZoneId');
+
+        $this->assertFalse($this->apiChecks($backend)->fixDuplicateSOA(5));
+    }
+
+    #[Test]
+    public function fixDuplicateSoaDoesNotReportSuccessWhenItsOwnReadFailed(): void
+    {
+        $backend = $this->apiBackend([]);
+        $backend->method('getRecordsByZoneId')->willReturnCallback(function (): array {
+            (new ApiStatusService($this->session))->recordError('PowerDNS API request timed out', ['endpoint' => 'zone']);
+            return [];
+        });
+
+        $this->assertFalse($this->apiChecks($backend)->fixDuplicateSOA(5));
+    }
+
     #[Test]
     public function runAllChecksReturnsResultsWhenApiHealthy(): void
     {

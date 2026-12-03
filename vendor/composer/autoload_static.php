@@ -2246,6 +2246,7 @@ class ComposerStaticInit0ad1039ae44b47b344e495959a2ee847
         'Poweradmin\\Infrastructure\\Session\\AuthFlowSessionKeys' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/AuthFlowSessionKeys.php',
         'Poweradmin\\Infrastructure\\Session\\FlashMessage' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/FlashMessage.php',
         'Poweradmin\\Infrastructure\\Session\\FormStateService' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/FormStateService.php',
+        'Poweradmin\\Infrastructure\\Session\\LargeZoneRegistry' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/LargeZoneRegistry.php',
         'Poweradmin\\Infrastructure\\Session\\MfaSessionManager' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/MfaSessionManager.php',
         'Poweradmin\\Infrastructure\\Session\\PhpSession' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/PhpSession.php',
         'Poweradmin\\Infrastructure\\Session\\SessionActor' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/SessionActor.php',

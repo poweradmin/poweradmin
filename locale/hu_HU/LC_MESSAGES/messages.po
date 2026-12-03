@@ -16876,3 +16876,12 @@ msgstr "%count% rekord hozzáadása sikertelen. Ellenőrizze a rekord formátum�
 #: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "A @ karakterre végződő nevek a zóna létrehozásakor kiegészülnek a zóna nevével."
+
+#: lib/Application/Controller/Zone/EditController.php:286
+msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
+msgstr "Ez a zóna túl nagy ahhoz, hogy a PowerDNS API-n keresztül betölthető legyen, ezért a rekordjai nem listázhatók."
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
+#, php-format, auto-english-fallback
+msgid "Skipped, too large to check: %s"
+msgstr "Skipped, too large to check: %s"

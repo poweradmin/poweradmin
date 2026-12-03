@@ -62,6 +62,11 @@ class HttpClient
         $this->displayErrors = $displayErrors;
     }
 
+    public function getTimeout(): int
+    {
+        return $this->timeout;
+    }
+
     /**
      * Whether a failed request was cut short by the timeout or the size cap, which is
      * what a zone too large for the API looks like.
