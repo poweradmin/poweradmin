@@ -645,3 +645,16 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
     direction: ltr;
     unicode-bidi: isolate;
 }
+
+/* Wide layout: dashboard tiles fill the row instead of keeping a fixed column count */
+@media (min-width: 768px) {
+    body.layout-wide .dashboard-tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    }
+
+    body.layout-wide .dashboard-tiles > * {
+        width: auto;
+        max-width: none;
+    }
+}

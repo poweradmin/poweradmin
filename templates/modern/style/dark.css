@@ -1263,3 +1263,24 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
     direction: ltr;
     unicode-bidi: isolate;
 }
+
+/* Bootstrap's blue focus shadow vanishes on dark backgrounds; #6ea8fe is 4.8:1 or more on them */
+a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visible,
+.dropdown-item:focus-visible, .page-link:focus-visible, .form-check-input:focus-visible,
+.list-group-item-action:focus-visible, summary:focus-visible, .btn-close:focus-visible {
+    outline: 2px solid #6ea8fe;
+    outline-offset: 2px;
+}
+
+/* Wide layout: dashboard tiles fill the row instead of keeping a fixed column count */
+@media (min-width: 768px) {
+    body.layout-wide .dashboard-tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    }
+
+    body.layout-wide .dashboard-tiles > * {
+        width: auto;
+        max-width: none;
+    }
+}
