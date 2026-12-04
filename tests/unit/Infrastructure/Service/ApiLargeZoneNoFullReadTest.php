@@ -190,4 +190,23 @@ class ApiLargeZoneNoFullReadTest extends TestCase
         $this->assertFalse($provider->zoneHasRecords(1));
         $this->assertContains('GET ' . self::ZONE_PATH . '?rrset_name=rpz.example.&rrset_type=SOA', $this->requests);
     }
+
+    public function testHeldRecordsNeverTriggerARead(): void
+    {
+        $provider = $this->provider('5.1.7');
+
+        $this->assertSame([], $provider->getHeldZoneRecords(1, 'rpz.example'));
+        $this->assertSame([], $this->requests);
+
+        $this->serveFullZone = true;
+        $provider->getZoneRecords(1, 'rpz.example');
+
+        $this->assertCount(3, $provider->getHeldZoneRecords(1, 'rpz.example'));
+    }
+
+    public function testTheDnssecFlagIsReadWithoutTheRecords(): void
+    {
+        $this->assertFalse($this->provider('5.1.7')->getApiClient()->isZoneSecured(new \Poweradmin\Domain\Model\Zone('rpz.example.')));
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
 }

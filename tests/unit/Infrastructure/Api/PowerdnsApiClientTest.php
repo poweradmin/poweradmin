@@ -117,7 +117,7 @@ class PowerdnsApiClientTest extends TestCase
     public function testFetchZoneSecuredReturnsTheSignedState(bool $signed): void
     {
         $this->mockHttpClient->expects($this->once())->method('makeRequest')
-            ->with('GET', '/api/v1/servers/localhost/zones/example.com')
+            ->with('GET', '/api/v1/servers/localhost/zones/example.com?rrsets=false')
             ->willReturn(['responseCode' => 200, 'data' => ['dnssec' => $signed]]);
 
         $this->assertSame($signed, $this->apiClient->fetchZoneSecured(new Zone('example.com')));
@@ -402,7 +402,7 @@ class PowerdnsApiClientTest extends TestCase
         $this->mockHttpClient
             ->expects($this->once())
             ->method('makeRequest')
-            ->with('GET', '/api/v1/servers/localhost/zones/128=2F25.0.168.192.in-addr.arpa.')
+            ->with('GET', '/api/v1/servers/localhost/zones/128=2F25.0.168.192.in-addr.arpa.?rrsets=false')
             ->willReturn(['responseCode' => 200, 'data' => ['dnssec' => true]]);
 
         $result = $this->apiClient->isZoneSecured($zone);

@@ -690,19 +690,10 @@ class PowerdnsApiClient
      */
     public function fetchZoneSecured(Zone $zone): ?bool
     {
-        try {
-            $endpoint = $this->buildZoneEndpoint($zone->getName());
-            $response = $this->request('GET', $endpoint);
+        // The flag needs no records, and a whole zone body can be gigabytes (#1812)
+        $data = $this->getZone($zone->getName(), false);
 
-            if ($response && $response['responseCode'] === 200 && is_array($response['data']) && array_key_exists('dnssec', $response['data'])) {
-                return (bool)$response['data']['dnssec'];
-            }
-
-            return null;
-        } catch (ApiErrorException $e) {
-            $this->logger->error('DNSSEC check failed for zone {zone}: {error}', ['zone' => $zone->getName(), 'error' => $e->getMessage()]);
-            return null;
-        }
+        return is_array($data) && array_key_exists('dnssec', $data) ? (bool)$data['dnssec'] : null;
     }
 
     /**
@@ -1129,7 +1120,7 @@ class PowerdnsApiClient
 
             $response = $this->request('GET', $endpoint);
 
-            if ($response && $response['responseCode'] === 200) {
+            if ($response && $response['responseCode'] === 200 && is_array($response['data'])) {
                 // Mirror getZones(): a successful read clears any stale API error
                 // so the outage banner doesn't linger after the API recovers.
                 $this->apiStatus->clearError();
