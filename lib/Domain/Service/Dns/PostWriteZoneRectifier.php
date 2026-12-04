@@ -24,13 +24,15 @@ namespace Poweradmin\Domain\Service\Dns;
 
 use Closure;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Domain\Enum\DnsBackendKind;
 use Poweradmin\Domain\Port\ZoneRectifierInterface;
+use Poweradmin\Domain\Port\ZoneSigningInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * Rectifies a zone after records were written, so the NSEC/NSEC3 ordering data
- * of a signed zone follows nodes being added or removed.
+ * Rectifies a signed zone after records were written, so the NSEC/NSEC3 ordering data
+ * follows nodes being added or removed.
  */
 final class PostWriteZoneRectifier
 {
@@ -54,6 +56,12 @@ final class PostWriteZoneRectifier
         $this->clock = $clock ?? static fn(): float => hrtime(true) / 1e9;
     }
 
+    /** The SQL backend keeps its rectify: PowerDNS also repairs empty non-terminals and keys added later through it. */
+    private function apiBackend(): bool
+    {
+        return DnsBackendKind::fromConfig($this->config)->isApi();
+    }
+
     /**
      * The write is already committed, so a failure here is logged, not raised. After one
      * slow failure the rest of the request skips rectify, so a bulk write cannot stall per zone;
@@ -71,6 +79,12 @@ final class PostWriteZoneRectifier
         $started = ($this->clock)();
         try {
             $this->rectifier ??= ($this->rectifierFactory)();
+            // An unsigned zone has nothing to repair and rectify walks the whole zone. PowerDNS rectifies its
+            // API writes while api-rectify is on (default yes, ws-auth.cc 5.1.7:837,2892); with it off, an
+            // unsigned zone is rectified when a key goes live (DnssecKeyService). Unknown state still rectifies.
+            if ($this->apiBackend() && $this->rectifier instanceof ZoneSigningInterface && $this->rectifier->fetchZoneSecured($zoneName) === false) {
+                return;
+            }
             if ($this->rectifier->rectifyZone($zoneName)) {
                 return;
             }

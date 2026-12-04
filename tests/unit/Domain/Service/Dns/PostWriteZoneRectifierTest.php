@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Domain\Service\Dns;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Port\DnssecProviderInterface;
 use Poweradmin\Domain\Port\ZoneRectifierInterface;
 use Poweradmin\Domain\Service\Dns\PostWriteZoneRectifier;
 use Psr\Log\LoggerInterface;
@@ -69,6 +70,41 @@ class PostWriteZoneRectifierTest extends TestCase
         $rectifier->rectify('b.example');
 
         $this->assertSame(1, $builds);
+    }
+
+    /** @return array<string, array{0: bool|null, 1: int}> */
+    public static function signedStateProvider(): array
+    {
+        return ['signed' => [true, 1], 'unsigned' => [false, 0], 'unknown state still rectifies' => [null, 1]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('signedStateProvider')]
+    public function testOnlyASignedOrUnknownZoneIsRectified(?bool $signed, int $rectifies): void
+    {
+        $provider = $this->createMock(DnssecProviderInterface::class);
+        $provider->method('fetchZoneSecured')->with('big.example')->willReturn($signed);
+        $provider->expects($this->exactly($rectifies))->method('rectifyZone')->willReturn(true);
+        $rectifier = new PostWriteZoneRectifier(
+            new FakeConfiguration(['dnssec' => ['enabled' => true], 'dns' => ['backend' => 'api']]),
+            static fn(): ZoneRectifierInterface => $provider,
+            new NullLogger()
+        );
+
+        $rectifier->rectify('big.example');
+    }
+
+    public function testTheSqlBackendRectifiesEvenAnUnsignedZone(): void
+    {
+        $provider = $this->createMock(DnssecProviderInterface::class);
+        $provider->method('fetchZoneSecured')->willReturn(false);
+        $provider->expects($this->once())->method('rectifyZone')->willReturn(true);
+        $rectifier = new PostWriteZoneRectifier(
+            new FakeConfiguration(['dnssec' => ['enabled' => true], 'dns' => ['backend' => 'sql']]),
+            static fn(): ZoneRectifierInterface => $provider,
+            new NullLogger()
+        );
+
+        $rectifier->rectify('big.example');
     }
 
     public function testARefusedRectifyIsLoggedNotRaised(): void

@@ -29,6 +29,7 @@ use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Domain\Port\ZoneKeyManagementInterface;
+use Poweradmin\Domain\Port\ZoneRectifierInterface;
 use Poweradmin\Domain\Port\ZoneSigningInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 
@@ -47,7 +48,8 @@ class DnssecKeyService
         private readonly ZoneKeyManagementInterface&ZoneSigningInterface $dnssec,
         private readonly AuditLoggerInterface $audit,
         private readonly bool $dnssecEnabled = true,
-        private readonly ?DomainRepositoryInterface $domainRepository = null
+        private readonly ?DomainRepositoryInterface $domainRepository = null,
+        private readonly bool $rectifyWhenKeyGoesLive = false
     ) {
     }
 
@@ -126,6 +128,7 @@ class DnssecKeyService
         }
 
         $this->audit->logDnssecAddKey($zoneId, $zoneName, $type, (string)$bits, $algorithm);
+        $active && $this->rectifyKeyGoneLive($zoneName);
 
         return new DnssecKeyResult(DnssecKeyOutcome::ADDED, $created);
     }
@@ -200,6 +203,7 @@ class DnssecKeyService
             (string)$created->getSize(),
             DnssecAlgorithmName::fromAlgorithmId($created->getAlgorithmId()) ?? (string)$created->getAlgorithmId()
         );
+        $active && $this->rectifyKeyGoneLive($zoneName);
 
         return new DnssecKeyResult(DnssecKeyOutcome::ADDED, $created);
     }
@@ -260,9 +264,21 @@ class DnssecKeyService
         }
 
         $this->audit->logDnssecToggleKey($zoneId, $zoneName, $keyId, $active ? 'activate' : 'deactivate');
+        $active && $this->rectifyKeyGoneLive($zoneName);
         $active ? $key->activate() : $key->deactivate();
 
         return new DnssecKeyResult(DnssecKeyOutcome::UPDATED, $key);
+    }
+
+    /**
+     * PowerDNS does not rectify on a cryptokey change, and with the post-write rectify skipped for
+     * unsigned zones, records written before the key existed may lack ordername and auth data.
+     */
+    private function rectifyKeyGoneLive(string $zoneName): void
+    {
+        if ($this->rectifyWhenKeyGoesLive && $this->dnssec instanceof ZoneRectifierInterface) {
+            $this->dnssec->rectifyZone($zoneName);
+        }
     }
 
     /**

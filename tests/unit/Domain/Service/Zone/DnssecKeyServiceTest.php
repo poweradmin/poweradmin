@@ -228,6 +228,36 @@ class DnssecKeyServiceTest extends TestCase
         $this->assertSame(DnssecKeyOutcome::INVALID_BITS, $result->outcome);
     }
 
+    /** @return array<string, array{0: bool, 1: bool, 2: int}> */
+    public static function rectifyOnLiveKeyProvider(): array
+    {
+        return [
+            'api mode, active key' => [true, true, 1],
+            'api mode, inactive key' => [true, false, 0],
+            'sql mode, active key' => [false, true, 0],
+        ];
+    }
+
+    #[DataProvider('rectifyOnLiveKeyProvider')]
+    public function testAddingAKeyRectifiesOnlyWhenItGoesLiveInApiMode(bool $apiMode, bool $active, int $rectifies): void
+    {
+        $this->dnssec->method('createZoneKey')->willReturn(new CryptoKey(9, 'csk', 256, 'ECDSAP256SHA256', $active, '257 3 13 AAAA', []));
+        $this->dnssec->method('fetchZoneKeys')->willReturn([]);
+        $this->dnssec->expects($this->exactly($rectifies))->method('rectifyZone')->with(self::ZONE)->willReturn(true);
+        $service = new DnssecKeyService($this->dnssec, $this->audit, true, null, $apiMode);
+
+        $service->addKey(self::ZONE_ID, self::ZONE, 'csk', 'ecdsa256', 256, $active, self::caps());
+    }
+
+    public function testActivatingAKeyRectifiesInApiMode(): void
+    {
+        $this->dnssec->method('fetchZoneKeys')->willReturn([self::key(1, false)]);
+        $this->dnssec->method('activateZoneKey')->willReturn(true);
+        $this->dnssec->expects($this->once())->method('rectifyZone')->with(self::ZONE)->willReturn(true);
+
+        (new DnssecKeyService($this->dnssec, $this->audit, true, null, true))->setKeyActive(self::ZONE_ID, self::ZONE, 1, true);
+    }
+
     public function testAddCreatesTheKeyAndAuditsIt(): void
     {
         $created = new CryptoKey(9, 'csk', 256, 'ECDSAP256SHA256', true, '257 3 13 AAAA', ['1 13 2 AB']);

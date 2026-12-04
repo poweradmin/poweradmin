@@ -168,7 +168,7 @@ final class ZoneServices
 
     public function dnssecKeyService(): DnssecKeyService
     {
-        return new DnssecKeyService($this->services->dnssecProvider(), $this->services->auditService(), $this->dnssecEnabled(), $this->services->domainRepository());
+        return new DnssecKeyService($this->services->dnssecProvider(), $this->services->auditService(), $this->dnssecEnabled(), $this->services->domainRepository(), $this->dnssecEnabled() && DnsBackendProviderFactory::isApiBackend($this->config));
     }
 
     private function dnssecEnabled(): bool
