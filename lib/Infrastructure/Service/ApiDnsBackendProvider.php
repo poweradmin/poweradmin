@@ -1049,14 +1049,62 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $zoneName !== null && $this->client->isZoneTooLarge(self::ensureTrailingDot($zoneName));
     }
 
-    public function countZoneRecords(int $domainId): int
+    public function countZoneRecords(int $domainId): ?int
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName === null) {
             return 0;
         }
-        $records = $this->getZoneRecords($domainId, $zoneName);
-        return count($records);
+
+        // Never download the zone to count it: use a body this request already holds,
+        // else PowerDNS 5.2's count, else report the count as unknown
+        $apiName = self::ensureTrailingDot($zoneName);
+        $held = $this->client->getHeldZone($apiName);
+        if ($held !== null) {
+            return self::countHeldRecords($held);
+        }
+        if ($this->client->isZoneTooLarge($apiName)) {
+            return null;
+        }
+
+        return $this->client->getZoneRecordCount($apiName);
+    }
+
+    /**
+     * Records in a zone body, counted the way flattenRrsets() would yield them but without
+     * building the rows.
+     */
+    private static function countHeldRecords(array $zoneData): int
+    {
+        $count = 0;
+        foreach ($zoneData['rrsets'] ?? [] as $rrset) {
+            if (($rrset['type'] ?? '') !== '') {
+                $count += count($rrset['records'] ?? []);
+            }
+        }
+
+        return $count;
+    }
+
+    public function zoneHasRecords(int $domainId): bool
+    {
+        $count = $this->countZoneRecords($domainId);
+        if ($count !== null) {
+            return $count > 0;
+        }
+
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return false;
+        }
+        // A zone PowerDNS cannot deliver is not an empty one, and a zone that holds
+        // records always has its SOA at the apex
+        $apiName = self::ensureTrailingDot($zoneName);
+        if ($this->client->isZoneTooLarge($apiName)) {
+            return true;
+        }
+
+        return $this->getRecordsByName($domainId, DnsHelper::zoneApexName($zoneName), 'SOA') !== [];
     }
 
     public function recordExists(int $domainId, string $name, string $type, string $content): bool

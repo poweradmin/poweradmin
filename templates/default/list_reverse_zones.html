@@ -198,7 +198,7 @@
                         </td>
                         <td><span class="badge {{ zone_type_class(zone['type']) }}">{{ zone_type_label(zone['type']) }}</span>{% if zone_is_read_only(zone['type']) %} <span class="badge bg-secondary-subtle text-secondary-emphasis" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Records for this zone are replicated from its primary and cannot be edited here.{% endtrans %}">{% trans %}Read-only{% endtrans %}</span>{% endif %}</td>
                         {% if iface_zonelist_record_count %}
-                        <td>{{ zone["count_records"] }}</td>
+                        <td>{{ zone["count_records"] is null ? '-' : zone["count_records"] }}</td>
                         {% endif %}
 
                         {% if show_owner_column %}

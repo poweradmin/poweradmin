@@ -202,7 +202,7 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         );
     }
 
-    public function logZoneDelete(array $zoneData, int $recordCount): void
+    public function logZoneDelete(array $zoneData, ?int $recordCount): void
     {
         $snapshot = $this->encodeZoneSnapshot($zoneData);
         $snapshot = $this->mergeRecordCount($snapshot, $recordCount);
@@ -401,8 +401,12 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         return $grouped;
     }
 
-    private function mergeRecordCount(?string $snapshotJson, int $recordCount): ?string
+    private function mergeRecordCount(?string $snapshotJson, ?int $recordCount): ?string
     {
+        // An unknown count is left out rather than logged as zero
+        if ($recordCount === null) {
+            return $snapshotJson;
+        }
         if ($snapshotJson === null) {
             return $this->jsonEncode(['record_count' => $recordCount]);
         }

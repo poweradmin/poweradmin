@@ -425,7 +425,8 @@ class DnsDataService
                 $sortDirection,
                 $includeComments
             );
-            $total = $recordRepository->countZoneRecords($zoneId);
+            // The API backend counts only from a body it already holds, which a page of records implies
+            $total = $recordRepository->countZoneRecords($zoneId) ?? count($records);
         }
 
         return ['records' => $records, 'total' => $total];

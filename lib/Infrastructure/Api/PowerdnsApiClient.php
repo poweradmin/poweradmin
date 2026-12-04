@@ -46,6 +46,9 @@ class PowerdnsApiClient
     /** Filtered zone reads only return disabled records from this version on */
     private const RRSET_FILTER_MIN_VERSION = '5.0.0';
 
+    /** Zone reads answer record_count (without sending any RRsets) from this version on */
+    private const RECORD_COUNT_MIN_VERSION = '5.2.0';
+
     /** The zone list reports each zone's catalog from this version on; 4.7 and 4.8 leave it empty */
     private const ZONE_LIST_CATALOG_MIN_VERSION = '4.9.0';
 
@@ -70,6 +73,9 @@ class PowerdnsApiClient
 
     /** @var array<string, string> Catalog per zone from single zone reads, for servers whose zone list leaves it empty */
     private array $zoneCatalogCache = [];
+
+    /** @var bool|null Whether this server answers record_count on a zone read; probed once per request */
+    private ?bool $recordCountSupported = null;
 
     /** @var bool|null Whether this server's zone list leaves catalog empty; probed once per request */
     private ?bool $zoneListOmitsCatalog = null;
@@ -979,6 +985,41 @@ class PowerdnsApiClient
         return $this->zoneCatalogCache[$zoneName] ??= self::canonicalZoneName(
             (string)($this->getZone($zoneName, false)['catalog'] ?? '')
         );
+    }
+
+    /**
+     * The complete zone body this request already fetched, if it is the named zone.
+     * Callers that can use it get the records for free.
+     */
+    public function getHeldZone(string $zoneName): ?array
+    {
+        return ($this->lastZone['name'] ?? null) === $zoneName ? $this->lastZone['data'] : null;
+    }
+
+    /**
+     * Number of records in a zone, read without the zone body. Only PowerDNS 5.2 and
+     * later can answer; earlier servers would have to send every record, so null.
+     */
+    public function getZoneRecordCount(string $zoneName): ?int
+    {
+        if (!$this->serverCountsRecords()) {
+            return null;
+        }
+
+        $count = $this->getZone($zoneName, false, ['record_count' => 'true'])['record_count'] ?? null;
+
+        return is_int($count) || is_float($count) ? (int)$count : null;
+    }
+
+    private function serverCountsRecords(): bool
+    {
+        if ($this->recordCountSupported === null) {
+            $version = $this->serverVersion ?? (string)($this->getServerInfo()['version'] ?? '');
+            $this->recordCountSupported = $version !== ''
+                && version_compare($version, self::RECORD_COUNT_MIN_VERSION, '>=');
+        }
+
+        return $this->recordCountSupported;
     }
 
     /**

@@ -50,8 +50,9 @@ interface RecordChangeWriterInterface
 
     /**
      * @param array<string, mixed> $zoneData
+     * @param int|null $recordCount Null when the API backend could not count without downloading the zone
      */
-    public function logZoneDelete(array $zoneData, int $recordCount): void;
+    public function logZoneDelete(array $zoneData, ?int $recordCount): void;
 
     /**
      * @param array<string, mixed> $beforeZone

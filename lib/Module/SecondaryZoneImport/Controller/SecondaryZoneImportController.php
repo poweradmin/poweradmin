@@ -80,8 +80,10 @@ class SecondaryZoneImportController extends BaseController
             return;
         }
 
-        $records = $this->moduleServices()->dnsBackendProvider()->countZoneRecords($zoneId);
-        echo json_encode(['ready' => $records > 0, 'records' => $records]);
+        $backend = $this->moduleServices()->dnsBackendProvider();
+        // Null when the API backend cannot count without downloading the zone
+        $records = $backend->countZoneRecords($zoneId);
+        echo json_encode(['ready' => $records === null ? $backend->zoneHasRecords($zoneId) : $records > 0, 'records' => $records]);
     }
 
     /**
@@ -190,7 +192,7 @@ class SecondaryZoneImportController extends BaseController
 
         // Refuse to convert before the transfer has populated the zone: an empty
         // conversion would discard the secondary and stop PowerDNS retrying AXFR.
-        if ($this->moduleServices()->dnsBackendProvider()->countZoneRecords($zoneId) === 0) {
+        if (!$this->moduleServices()->dnsBackendProvider()->zoneHasRecords($zoneId)) {
             $this->showError(_('This zone has no transferred records yet. Wait for the transfer to complete before converting it to a primary zone.'));
             return;
         }

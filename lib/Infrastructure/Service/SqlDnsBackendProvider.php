@@ -738,6 +738,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return false;
     }
 
+    public function zoneHasRecords(int $domainId): bool
+    {
+        return $this->countZoneRecords($domainId) > 0;
+    }
+
     public function countZoneRecords(int $domainId): int
     {
         $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);

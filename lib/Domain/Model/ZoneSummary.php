@@ -43,6 +43,7 @@ use Poweradmin\Domain\Utility\DnsIdnService;
 final readonly class ZoneSummary implements ArrayAccess, JsonSerializable
 {
     /**
+     * @param int|null $recordCount Null when the API backend cannot count without downloading the zone
      * @param list<string> $owners Usernames of every owner, primary owner first
      * @param list<string> $fullNames Full name per owner, empty when the user has none
      * @param ZoneSoaHealth|null $soaHealth Null when the listing does not carry health
@@ -58,7 +59,7 @@ final readonly class ZoneSummary implements ArrayAccess, JsonSerializable
         public string $name,
         public string $utf8Name,
         public string $type,
-        public int $recordCount,
+        public ?int $recordCount,
         public string $comment,
         public bool $secured,
         public array $owners,
@@ -90,7 +91,7 @@ final readonly class ZoneSummary implements ArrayAccess, JsonSerializable
             $name,
             (string)($row['utf8_name'] ?? DnsIdnService::toUtf8($name)),
             (string)($row['type'] ?? 'NATIVE'),
-            (int)($row['count_records'] ?? 0),
+            array_key_exists('count_records', $row) && $row['count_records'] === null ? null : (int)($row['count_records'] ?? 0),
             (string)($row['comment'] ?? ''),
             (bool)($row['secured'] ?? false),
             array_values(array_map(fn($owner) => (string)$owner, $row['owners'] ?? [])),

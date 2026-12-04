@@ -197,9 +197,10 @@ interface RecordListingInterface
      *
      * @param int $zone_id Zone ID
      *
-     * @return int Record count
+     * @return int|null Record count, or null when the API backend cannot tell without
+     *         downloading the whole zone
      */
-    public function countZoneRecords(int $zone_id): int;
+    public function countZoneRecords(int $zone_id): ?int;
 
     /**
      * Get the ID of a newly created record

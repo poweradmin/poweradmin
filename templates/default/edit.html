@@ -342,7 +342,7 @@
         </div>
 
         <!-- Records info section -->
-        {% if filtered_record_count != record_count %}
+        {% if record_count is not null and filtered_record_count != record_count %}
         <div class="mb-3">
             <span class="small text-muted">
                 <i class="bi bi-info-circle me-1"></i>

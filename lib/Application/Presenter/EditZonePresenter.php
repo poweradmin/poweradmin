@@ -61,7 +61,7 @@ final class EditZonePresenter
         private readonly array $zoneTemplates,
         private readonly int $zoneTemplateId,
         private readonly array $zoneTemplateDetails,
-        private readonly int $recordCount,
+        private readonly ?int $recordCount,
         private readonly int $filteredRecordCount,
         private readonly array $records,
         private readonly array $rejectedRecords,

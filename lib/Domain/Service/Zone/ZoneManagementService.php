@@ -439,8 +439,8 @@ class ZoneManagementService
         $recordCountBefore = 0;
         try {
             $zoneSnapshot = $this->zoneRepository->getZoneById($zoneId);
-            if ($zoneSnapshot !== null && isset($zoneSnapshot['record_count'])) {
-                $recordCountBefore = (int) $zoneSnapshot['record_count'];
+            if ($zoneSnapshot !== null && array_key_exists('record_count', $zoneSnapshot)) {
+                $recordCountBefore = $zoneSnapshot['record_count'] === null ? null : (int) $zoneSnapshot['record_count'];
             }
         } catch (Throwable $e) {
             $this->logger->warning('Failed to snapshot zone before delete: {error}', ['error' => $e->getMessage()]);

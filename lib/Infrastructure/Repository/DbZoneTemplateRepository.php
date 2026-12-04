@@ -1067,16 +1067,17 @@ class DbZoneTemplateRepository implements ZoneTemplateRepositoryInterface
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $zoneId = (int)$row['domain_id'];
             $zoneData = $this->backendProvider->getZoneById($zoneId);
+            $count = $this->backendProvider->countZoneRecords($zoneId);
             $result[] = [
                 'id' => $zoneId,
                 'name' => $zoneData['name'] ?? '',
                 'type' => $zoneData['type'] ?? '',
-                'count_records' => $this->backendProvider->countZoneRecords($zoneId),
+                'count_records' => $count,
                 'owner' => $row['owner'],
                 'comment' => $row['comment'],
                 'owner_name' => $row['owner_name'],
                 'owner_fullname' => $row['owner_fullname'],
-            ];
+            ] + ($count === null ? ['count_unknown' => true] : []);
         }
 
         usort($result, fn($a, $b) => strcasecmp($a['name'], $b['name']));

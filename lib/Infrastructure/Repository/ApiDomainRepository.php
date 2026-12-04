@@ -202,14 +202,12 @@ final class ApiDomainRepository implements DomainRepositoryInterface
             $utf8Name = DnsIdnService::toUtf8($name);
             $zoneId = (int)($zone['id'] ?? 0);
 
-            // Both of these read the same zone body, so counting first lets the
-            // health check reuse it instead of fetching the zone twice. Bounded
-            // by page size, and skipped for callers that render neither
-            // (DeleteUser, log iteration, etc).
-            $countRecords = $includeRecordCount ? $this->backendProvider->countZoneRecords($zoneId) : 0;
+            // Health first: below PowerDNS 5.0 it downloads the zone, which the count then reuses.
+            // The count is null when it would need a download; skipped when nothing renders it.
             $soaHealth = $includeHealth
                 ? $this->backendProvider->getZoneSoaHealth($name, $zone['type'] ?? 'NATIVE')
                 : null;
+            $countRecords = $includeRecordCount ? $this->backendProvider->countZoneRecords($zoneId) : 0;
 
             $result[$name] = [
                 'id' => $zoneId,

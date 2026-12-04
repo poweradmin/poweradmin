@@ -203,7 +203,7 @@
                         </td>
                         <td>{{ zone['name'] }}{% if zone['punycode_name']|default('') != '' and zone['punycode_name'] != zone['name'] %} <small class="text-muted">({{ zone['punycode_name'] }})</small>{% endif %}</td>
                         <td><span class="badge {{ zone_type_class(zone['type']) }}">{{ zone_type_label(zone['type']) }}</span></td>
-                        <td><span class="badge bg-secondary">{{ zone['count_records'] }}</span></td>
+                        <td><span class="badge bg-secondary">{{ zone['count_unknown'] is defined and zone['count_unknown'] ? '-' : zone['count_records'] }}</span></td>
                         {% if show_zone_owners %}
                         <td class="narrow-min-w-9">
                             {% if zone['owner_fullnames'] is defined %}

@@ -219,14 +219,12 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
                 $apiName = $name . '.';
                 $stats = $zoneStats[$apiName] ?? [];
                 $kind = $row['type'] ?? 'NATIVE';
-                // Both of these read the same zone body, so counting first lets
-                // the health check reuse it instead of fetching the zone twice.
-                // Bounded by page size, and skipped for callers that render
-                // neither (e.g. PTR batch dropdown).
-                $countRecords = $includeRecordCount ? $this->backendProvider->countZoneRecords((int)$row['canonical_id']) : 0;
+                // Health first: below PowerDNS 5.0 it downloads the zone, which the count then reuses.
+                // The count is null when it would need a download; skipped when nothing renders it.
                 $soaHealth = $includeHealth
                     ? $this->backendProvider->getZoneSoaHealth($name, $kind)
                     : null;
+                $countRecords = $includeRecordCount ? $this->backendProvider->countZoneRecords((int)$row['canonical_id']) : 0;
 
                 $zones[$name] = [
                     'id' => (int)$row['canonical_id'],
@@ -493,7 +491,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
                     'name' => $name,
                     'utf8_name' => DnsIdnService::toUtf8($name),
                     'type' => $row['type'],
-                    // One API call per zone - safe because the query above is paged
+                    // Null when counting would mean downloading the zone; the query above is paged
                     'count_records' => $this->backendProvider->countZoneRecords((int)$row['canonical_id']),
                     'comment' => $row['comment'] ?? '',
                     'secured' => $stats['dnssec'] ?? false,

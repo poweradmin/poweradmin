@@ -47,7 +47,7 @@ final class ApiRecordRepository implements RecordRepositoryInterface
         return $this->backendProvider->getZoneIdFromRecordId($rid);
     }
 
-    public function countZoneRecords(int $zone_id): int
+    public function countZoneRecords(int $zone_id): ?int
     {
         return $this->backendProvider->countZoneRecords($zone_id);
     }

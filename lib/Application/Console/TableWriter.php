@@ -63,7 +63,7 @@ final class TableWriter
 
     /**
      * @param list<string> $columns
-     * @param iterable<list<int|string|bool>> $rows One value per column, in column order
+     * @param iterable<list<int|string|bool|null>> $rows One value per column, in column order
      */
     public function write(array $columns, iterable $rows): void
     {
@@ -80,7 +80,7 @@ final class TableWriter
 
     /**
      * @param list<string> $columns
-     * @param iterable<list<int|string|bool>> $rows
+     * @param iterable<list<int|string|bool|null>> $rows
      */
     private function writeJson(array $columns, iterable $rows): void
     {
@@ -93,8 +93,8 @@ final class TableWriter
         fwrite($this->stdout, json_encode($objects, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
     }
 
-    private static function tsvCell(int|string|bool $value): string
+    private static function tsvCell(int|string|bool|null $value): string
     {
-        return is_bool($value) ? ($value ? '1' : '0') : (string) $value;
+        return $value === null ? '' : (is_bool($value) ? ($value ? '1' : '0') : (string) $value);
     }
 }

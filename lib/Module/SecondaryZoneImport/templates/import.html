@@ -78,7 +78,7 @@
             .then(function (d) {
                 if (d.ready) {
                     el.className = 'small text-success mt-2';
-                    el.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + d.records + ' ' + readySuffix;
+                    el.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + (d.records === null ? '' : d.records + ' ') + readySuffix;
                 } else if (++tries < maxTries) {
                     setTimeout(poll, 3000);
                 } else {

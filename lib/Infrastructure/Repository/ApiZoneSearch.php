@@ -149,13 +149,16 @@ final class ApiZoneSearch extends ApiSearchBase implements ZoneSearchInterface
                 'name' => DnsIdnService::toUtf8($zone['name'] ?? ''),
                 'punycode_name' => DnsIdnService::isIdn($zone['name'] ?? '') ? $zone['name'] : '',
                 'type' => $zone['type'] ?? '',
-                'count_records' => $zone['count_records'] ?? 0,
+                'count_records' => array_key_exists('count_records', $zone) ? $zone['count_records'] : 0,
                 'user_id' => $zone['owner_ids'][0] ?? 0,
                 'fullname' => $this->formatOwnerFullnames($zone),
                 'owner_fullnames' => $zone['full_names'] ?? [],
                 'owner_usernames' => $zone['owners'] ?? [],
             ];
 
+            if ($zone['count_unknown'] ?? false) {
+                $formatted['count_unknown'] = true;
+            }
             if ($includeComments) {
                 $formatted['comment'] = $zone['comment'] ?? '';
             }
@@ -229,8 +232,8 @@ final class ApiZoneSearch extends ApiSearchBase implements ZoneSearchInterface
     }
 
     /**
-     * Fill in record counts, one API call per zone: PowerDNS's zone list carries
-     * no record count, so only ever pass the zones on the current page.
+     * Fill in record counts: PowerDNS's zone list carries none, so only ever pass the
+     * zones on the current page. A count the API cannot give cheaply stays null.
      */
     private function enrichWithRecordCounts(array $zones): array
     {
@@ -244,7 +247,9 @@ final class ApiZoneSearch extends ApiSearchBase implements ZoneSearchInterface
         }
 
         foreach ($zones as &$zone) {
-            $zone['count_records'] = $recordCounts[$zone['id'] ?? 0] ?? 0;
+            $id = $zone['id'] ?? 0;
+            $zone['count_records'] = array_key_exists($id, $recordCounts) ? $recordCounts[$id] : 0;
+            $zone['count_unknown'] = array_key_exists($id, $recordCounts) && $recordCounts[$id] === null;
         }
         unset($zone);
 

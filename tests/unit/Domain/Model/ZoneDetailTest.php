@@ -56,6 +56,18 @@ class ZoneDetailTest extends TestCase
         $this->assertSame('alice', $zone->primaryOwner());
     }
 
+    public function testAnUnknownRecordCountStaysNull(): void
+    {
+        $zone = ZoneDetail::fromRow(
+            ['id' => 1, 'name' => 'huge.example', 'type' => 'NATIVE', 'master' => '', 'account' => '',
+                'owner' => 0, 'comment' => '', 'record_count' => null, 'secured' => 0],
+            []
+        );
+
+        $this->assertNull($zone->recordCount);
+        $this->assertNull($zone->toArray()['record_count']);
+    }
+
     public function testToArrayReproducesTheLegacyKeysInOrder(): void
     {
         $zone = ZoneDetail::fromRow(

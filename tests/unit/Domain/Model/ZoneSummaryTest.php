@@ -72,6 +72,16 @@ class ZoneSummaryTest extends TestCase
         $this->assertNull($zone->canonicalId);
     }
 
+    public function testAnUnknownRecordCountStaysNullInsteadOfBecomingZero(): void
+    {
+        $unknown = ZoneSummary::fromRow(['id' => 2, 'name' => 'huge.example', 'type' => 'NATIVE', 'count_records' => null]);
+        $notAsked = ZoneSummary::fromRow(['id' => 3, 'name' => 'plain.example', 'type' => 'NATIVE']);
+
+        $this->assertNull($unknown->recordCount);
+        $this->assertNull($unknown->toArray()['count_records']);
+        $this->assertSame(0, $notAsked->recordCount);
+    }
+
     public function testToArrayEmitsOnlyTheColumnsTheListingCarried(): void
     {
         $bare = ZoneSummary::fromRow(['id' => 2, 'name' => 'plain.example', 'type' => 'NATIVE', 'count_records' => 1, 'secured' => 0]);

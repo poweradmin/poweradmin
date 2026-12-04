@@ -122,9 +122,15 @@ interface ZoneReadBackendInterface
      * Count non-ENT records in a zone.
      *
      * @param int $domainId Domain ID
-     * @return int Record count
+     * @return int|null Record count, or null when the API backend cannot tell without
+     *         downloading the whole zone
      */
-    public function countZoneRecords(int $domainId): int;
+    public function countZoneRecords(int $domainId): ?int;
+
+    /**
+     * Whether the zone holds any record, answered without downloading a large zone.
+     */
+    public function zoneHasRecords(int $domainId): bool;
 
     /**
      * Whether this session's full read of the zone failed for size or time and the zone
