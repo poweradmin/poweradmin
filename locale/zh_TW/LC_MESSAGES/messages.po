@@ -15601,3 +15601,6 @@ msgstr "密碼透過 %auth_type% 驗證在外部管理"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "新增 %count% 條記錄失敗。請檢查記錄格式。"
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "以 @ 結尾的名稱會在建立區域時補上區域名稱。"

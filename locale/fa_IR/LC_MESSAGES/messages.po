@@ -16555,3 +16555,6 @@ msgstr "گذرواژه به‌صورت خارجی از طریق احراز هو�
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "افزودن %count% رکورد ناموفق بود. لطفاً قالب رکورد را بررسی کنید."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "نام‌هایی که به @ ختم می‌شوند هنگام ایجاد منطقه با نام منطقه تکمیل می‌شوند."

@@ -16593,3 +16593,6 @@ msgstr "Lozinkom se upravlja izvana putem %auth_type% autentifikacije"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Dodavanje %count% zapisa nije uspjelo. Provjerite format zapisa."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Nazivi koji završavaju s @ dopunjuju se nazivom zone pri stvaranju zone."

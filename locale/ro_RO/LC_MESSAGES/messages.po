@@ -17183,3 +17183,6 @@ msgstr "Parola este gestionată extern prin autentificare %auth_type%"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Adăugarea a %count% înregistrări a eșuat. Verificați formatul înregistrării."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Numele care se termină cu @ sunt completate cu numele zonei la crearea acesteia."

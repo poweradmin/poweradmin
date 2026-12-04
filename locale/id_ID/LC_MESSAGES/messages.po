@@ -16832,3 +16832,6 @@ msgstr "Kata sandi dikelola secara eksternal melalui autentikasi %auth_type%"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count% rekaman gagal ditambahkan. Periksa format rekaman."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Nama yang diakhiri @ akan dilengkapi dengan nama zona saat zona dibuat."

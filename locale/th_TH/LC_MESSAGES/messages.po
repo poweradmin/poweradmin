@@ -15929,3 +15929,6 @@ msgstr "รหัสผ่านถูกจัดการจากภายน
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "เพิ่ม %count% เรกคอร์ดล้มเหลว โปรดตรวจสอบรูปแบบเรกคอร์ด"
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "ชื่อที่ลงท้ายด้วย @ จะถูกเติมด้วยชื่อโซนเมื่อสร้างโซน"

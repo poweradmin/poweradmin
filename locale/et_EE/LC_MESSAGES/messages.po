@@ -16375,3 +16375,6 @@ msgstr "Parooli hallatakse väliselt %auth_type% autentimise kaudu"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count% kirje lisamine ebaõnnestus. Kontrollige kirje vormingut."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "@-ga lõppevad nimed täiendatakse tsooni loomisel tsooni nimega."

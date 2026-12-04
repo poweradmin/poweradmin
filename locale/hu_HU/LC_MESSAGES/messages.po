@@ -16873,3 +16873,6 @@ msgstr "A jelszót külsőleg kezeli a(z) %auth_type% hitelesítés"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count% rekord hozzáadása sikertelen. Ellenőrizze a rekord formátumát."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "A @ karakterre végződő nevek a zóna létrehozásakor kiegészülnek a zóna nevével."

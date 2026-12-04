@@ -16666,3 +16666,6 @@ msgstr "パスワードは %auth_type% 認証により外部で管理されて�
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count%件のレコードの追加に失敗しました。レコードの形式を確認してください。"
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "@ で終わる名前は、ゾーン作成時にゾーン名で補完されます。"

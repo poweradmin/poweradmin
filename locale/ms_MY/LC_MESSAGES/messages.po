@@ -16808,3 +16808,6 @@ msgstr "Kata laluan diurus secara luaran melalui pengesahan %auth_type%"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count% rekod gagal ditambah. Sila semak format rekod."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Nama yang berakhir dengan @ dilengkapkan dengan nama zon apabila zon dicipta."

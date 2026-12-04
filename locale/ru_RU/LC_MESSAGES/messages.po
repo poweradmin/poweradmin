@@ -16853,3 +16853,6 @@ msgstr "Пароль управляется извне через аутенти
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Не удалось добавить %count% запись(ей). Проверьте формат записи."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Имена, оканчивающиеся на @, дополняются именем зоны при её создании."

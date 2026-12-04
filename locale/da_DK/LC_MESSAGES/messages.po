@@ -16703,3 +16703,6 @@ msgstr "Adgangskode administreres eksternt via %auth_type%-godkendelse"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Kunne ikke tilføje %count% record (r). Kontroller recordformatet."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Navne, der slutter med @, udfyldes med zonenavnet, når zonen oprettes."

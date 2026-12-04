@@ -17017,3 +17017,6 @@ msgstr "Fjalëkalimi menaxhohet nga jashtë përmes vërtetimit %auth_type%"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Shtimi i %count% regjistrim(eve) dështoi. Ju lutemi kontrolloni formatin e regjistrimit."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Emrat që mbarojnë me @ plotësohen me emrin e zonës kur krijohet zona."

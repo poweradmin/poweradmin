@@ -16744,3 +16744,6 @@ msgstr "Slaptažodis valdomas išoriškai per %auth_type% autentifikavimą"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Nepavyko pridėti %count% įrašo(-ų). Patikrinkite įrašo formatą."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Vardai, besibaigiantys @, kuriant zoną papildomi zonos pavadinimu."

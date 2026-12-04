@@ -16393,3 +16393,6 @@ msgstr "पासवर्ड %auth_type% प्रमाणीकरण के 
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count% रिकॉर्ड जोड़ने में विफल रहे। कृपया रिकॉर्ड प्रारूप जांचें।"
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "@ पर समाप्त होने वाले नामों में ज़ोन बनाते समय ज़ोन का नाम जोड़ दिया जाता है।"

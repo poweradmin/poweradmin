@@ -16575,3 +16575,6 @@ msgstr "Password managed externally via %auth_type% authentication"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Failed to add %count% record(s). Please check the record format."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Names ending in @ are completed with the zone name when the zone is created."

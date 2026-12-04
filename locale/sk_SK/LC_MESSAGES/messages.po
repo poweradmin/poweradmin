@@ -16612,3 +16612,6 @@ msgstr "Heslo je spravované externe cez overenie %auth_type%"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Nepodarilo sa pridať %count% záznamov. Skontrolujte formát záznamu."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Názvy končiace na @ sa pri vytvorení zóny doplnia o názov zóny."

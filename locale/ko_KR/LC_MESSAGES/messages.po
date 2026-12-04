@@ -16443,3 +16443,6 @@ msgstr "비밀번호는 %auth_type% 인증을 통해 외부에서 관리됩니�
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "%count%개의 레코드 추가에 실패했습니다. 레코드 형식을 확인하세요."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "@로 끝나는 이름은 존을 만들 때 존 이름으로 완성됩니다."

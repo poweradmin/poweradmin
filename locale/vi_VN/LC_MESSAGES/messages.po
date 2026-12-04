@@ -16594,3 +16594,6 @@ msgstr "Mật khẩu được quản lý bên ngoài qua xác thực %auth_type%
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Thêm %count% bản ghi thất bại. Vui lòng kiểm tra định dạng bản ghi."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Các tên kết thúc bằng @ sẽ được bổ sung tên vùng khi vùng được tạo."

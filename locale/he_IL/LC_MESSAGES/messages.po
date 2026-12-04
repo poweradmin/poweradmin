@@ -16200,3 +16200,6 @@ msgstr "הסיסמה מנוהלת חיצונית באמצעות אימות %auth
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "הוספת %count% רשומות נכשלה. אנא בדוק את תבנית הרשומה."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "שמות המסתיימים ב-@ יושלמו בשם האזור בעת יצירת האזור."

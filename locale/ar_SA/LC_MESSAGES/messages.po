@@ -16401,3 +16401,6 @@ msgstr "كلمة المرور تتم إدارتها خارجيًا عبر مصا
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "فشلت إضافة %count% سجل (سجلات). يرجى التحقق من تنسيق السجل."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "تُكمَل الأسماء المنتهية بـ @ باسم المنطقة عند إنشاء المنطقة."

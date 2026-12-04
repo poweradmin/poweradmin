@@ -16436,3 +16436,6 @@ msgstr "Paroli pārvalda ārēji, izmantojot %auth_type% autentifikāciju"
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Neizdevās pievienot %count% ierakstus. Lūdzu, pārbaudiet ieraksta formātu."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Nosaukumi, kas beidzas ar @, zonas izveides laikā tiek papildināti ar zonas nosaukumu."

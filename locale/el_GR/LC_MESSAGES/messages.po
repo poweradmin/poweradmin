@@ -17246,3 +17246,6 @@ msgstr "Ο κωδικός πρόσβασης διαχειρίζεται εξωτ
 msgid "Failed to add %count% record(s). Please check the record format."
 msgstr "Απέτυχε η προσθήκη %count% εγγραφής(-ών). Ελέγξτε τη μορφή της εγγραφής."
 
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:267
+msgid "Names ending in @ are completed with the zone name when the zone is created."
+msgstr "Τα ονόματα που τελειώνουν σε @ συμπληρώνονται με το όνομα της ζώνης κατά τη δημιουργία της."
