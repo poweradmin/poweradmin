@@ -6,7 +6,7 @@
 </nav>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <strong><i class="bi bi-people me-2"></i>{% trans %}User Management{% endtrans %} <span class="badge bg-secondary ms-2">{{ total_users }}</span></strong>
         {% if perm_add_new %}
         <a href="{{ base_url_prefix }}/users/add" class="btn btn-primary btn-sm">
@@ -15,7 +15,7 @@
         {% endif %}
     </div>
     <div class="card-body p-0">
-        <div class="d-flex justify-content-between align-items-center px-3 pt-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 pt-3">
             <div>
                 {% if pagination %}
                 {{ pagination | raw }}

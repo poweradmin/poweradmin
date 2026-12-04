@@ -548,8 +548,8 @@
     {% endif %}
 
 {% if (perm_edit != "none" and not iface_edit_save_changes_top) or (dblog_use and (perm_is_godlike or perm_view_zone_own or perm_view_zone_other)) %}
-<div class="card-footer py-3 d-flex justify-content-between align-items-center">
-    <div>
+<div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         {% if perm_edit != "none" and not iface_edit_save_changes_top %}
         <button class="btn btn-primary btn-sm" type="submit" name="commit">
             <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Save changes{% endtrans %}
@@ -559,7 +559,7 @@
         </button>
         {% endif %}
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         {% if (perm_edit == "all" or (perm_edit == "own" or perm_edit == "own_as_client") and user_is_zone_owner == "1") and domain_type != "SLAVE" %}
         <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/records/bulk" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-file-earmark-text me-1 text-primary"></i>{% trans %}Bulk add{% endtrans %}
@@ -776,7 +776,7 @@
             <div class="card-body">
                 <div class="row">
                     <!-- Zone Type -->
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}Type{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -803,7 +803,7 @@
 
                     <!-- Slave Master IP (only for SLAVE type) -->
                     {% if domain_type == "SLAVE" %}
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}IP address of master NS{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -822,7 +822,7 @@
                     {% endif %}
 
                     <!-- Template -->
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}Template{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -857,7 +857,7 @@
 
                     <!-- DNSSEC -->
                     {% if pdnssec_use %}
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}DNSSEC{% endtrans %}</h6>
                         {% if is_secured %}
                         <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec" class="btn btn-outline-primary btn-sm">
