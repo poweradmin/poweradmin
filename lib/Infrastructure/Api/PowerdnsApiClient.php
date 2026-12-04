@@ -29,6 +29,7 @@ use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Domain\Service\Zone\DnssecKeyOutcome;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
+use Poweradmin\Infrastructure\Session\ZoneRecordCountCache;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -93,12 +94,15 @@ class PowerdnsApiClient
 
     private bool $bypassLargeZoneMarker = false;
 
+    private ?ZoneRecordCountCache $countCache;
+
     /**
      * @param ApiStatusRecorderInterface $apiStatus Holds the outage banner state, in the request's own session
      * @param string|null $serverVersion Skips the capability probe when the caller
      *        already knows the PowerDNS version
      * @param LargeZoneRegistry|null $largeZones Session-scoped memory of zones too large to read in
      *        full; without one (CLI) every full read is attempted
+     * @param ZoneRecordCountCache|null $countCache Session-scoped record counts of zones read in full
      */
     public function __construct(
         HttpClient $httpClient,
@@ -106,7 +110,8 @@ class PowerdnsApiClient
         ApiStatusRecorderInterface $apiStatus,
         ?LoggerInterface $logger = null,
         ?string $serverVersion = null,
-        ?LargeZoneRegistry $largeZones = null
+        ?LargeZoneRegistry $largeZones = null,
+        ?ZoneRecordCountCache $countCache = null
     ) {
         $this->httpClient = $httpClient;
         $this->serverName = $serverName;
@@ -114,6 +119,7 @@ class PowerdnsApiClient
         $this->logger = $logger ?? new NullLogger();
         $this->serverVersion = $serverVersion;
         $this->largeZones = $largeZones;
+        $this->countCache = $countCache;
     }
 
     /**
@@ -128,9 +134,23 @@ class PowerdnsApiClient
             $this->narrowedZoneCache = [];
             $this->searchCache = [];
             $this->zoneCatalogCache = [];
+            $this->forgetCountsAfterWrite($endpoint);
         }
 
         return $this->httpClient->makeRequest($method, $endpoint, $data);
+    }
+
+    /**
+     * A write to a zone makes its remembered record count suspect, and the serial may not move
+     * (SOA-EDIT-API none), so the count is dropped instead of waiting for it to.
+     */
+    private function forgetCountsAfterWrite(string $endpoint): void
+    {
+        if ($this->countCache === null || preg_match('#/zones/([^/?]+)#', $endpoint, $match) !== 1) {
+            return;
+        }
+        $id = rtrim($match[1], '.');
+        $this->countCache->forgetWhere(static fn(string $name): bool => rtrim(DnsHelper::powerdnsZoneId($name), '.') === $id);
     }
 
     /**
@@ -1002,6 +1022,41 @@ class PowerdnsApiClient
         return is_int($count) || is_float($count) ? (int)$count : null;
     }
 
+    /**
+     * Records in a zone body, as the flattened record list would count them.
+     */
+    public static function countRecordsIn(array $zoneData): int
+    {
+        $count = 0;
+        foreach ($zoneData['rrsets'] ?? [] as $rrset) {
+            if (($rrset['type'] ?? '') !== '') {
+                $count += count($rrset['records'] ?? []);
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * The count remembered from an earlier full read of this zone, while the serial in the zone
+     * list this request already holds still matches. Never asks PowerDNS for anything.
+     */
+    public function getCachedRecordCount(string $zoneName): ?int
+    {
+        if ($this->countCache === null) {
+            return null;
+        }
+        foreach ($this->zoneListCache as $response) {
+            foreach ($response['data'] ?? [] as $zoneData) {
+                if (($zoneData['name'] ?? null) === $zoneName && isset($zoneData['serial'])) {
+                    return $this->countCache->get($zoneName, (int)$zoneData['serial']);
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function serverCountsRecords(): bool
     {
         if ($this->recordCountSupported === null) {
@@ -1127,6 +1182,9 @@ class PowerdnsApiClient
                 // Only a complete body may stand in for a different, narrower read
                 if ($params === []) {
                     $this->lastZone = ['name' => $zoneName, 'data' => $response['data']];
+                    if (isset($response['data']['serial'])) {
+                        $this->countCache?->remember($zoneName, (int)$response['data']['serial'], self::countRecordsIn($response['data']));
+                    }
                 } else {
                     $this->narrowedZoneCache = self::rememberCapped($this->narrowedZoneCache, $endpoint, $response['data']);
                 }

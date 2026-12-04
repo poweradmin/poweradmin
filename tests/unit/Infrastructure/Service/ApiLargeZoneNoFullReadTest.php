@@ -34,6 +34,8 @@ use Poweradmin\Infrastructure\Repository\ApiDomainRepository;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
 use Poweradmin\Infrastructure\Session\ArraySession;
+use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
+use Poweradmin\Infrastructure\Session\ZoneRecordCountCache;
 use Psr\Log\NullLogger;
 use TestHelpers\FakeConfiguration;
 
@@ -49,6 +51,8 @@ class ApiLargeZoneNoFullReadTest extends TestCase
     private array $requests = [];
 
     private bool $serveFullZone = false;
+
+    private int $listSerial = 5;
 
     private PDO $db;
     private ArraySession $session;
@@ -91,9 +95,9 @@ class ApiLargeZoneNoFullReadTest extends TestCase
                 return ['responseCode' => 200, 'data' => ['name' => 'rpz.example.', 'serial' => 5, 'kind' => 'Native', 'rrsets' => []]];
             }
 
-            return ['responseCode' => 200, 'data' => [['id' => 'rpz.example.', 'name' => 'rpz.example.', 'kind' => 'Native', 'serial' => 5, 'dnssec' => false]]];
+            return ['responseCode' => 200, 'data' => [['id' => 'rpz.example.', 'name' => 'rpz.example.', 'kind' => 'Native', 'serial' => $this->listSerial, 'dnssec' => false]]];
         });
-        $client = new PowerdnsApiClient($http, 'localhost', new ApiStatusService($this->session), null, $version);
+        $client = new PowerdnsApiClient($http, 'localhost', new ApiStatusService($this->session), null, $version, new LargeZoneRegistry($this->session), new ZoneRecordCountCache($this->session));
 
         return new ApiDnsBackendProvider($client, $this->db, new FakeConfiguration(), new ApiStatusService($this->session), new NullLogger());
     }
@@ -208,5 +212,82 @@ class ApiLargeZoneNoFullReadTest extends TestCase
     {
         $this->assertFalse($this->provider('5.1.7')->getApiClient()->isZoneSecured(new \Poweradmin\Domain\Model\Zone('rpz.example.')));
         $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
+
+    public function testTheZoneListShowsTheCountRememberedFromTheEditPageWhileTheSerialMatches(): void
+    {
+        $this->serveFullZone = true;
+        $this->provider('5.1.7')->getZoneRecords(1, 'rpz.example');
+        $this->serveFullZone = false;
+        $this->requests = [];
+
+        $zones = (new ApiDomainRepository($this->db, new FakeConfiguration(), $this->provider('5.1.7'), $this->session))->getZones('all', 1);
+
+        $this->assertSame(3, $zones['rpz.example']['count_records']);
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
+
+    public function testARememberedCountIsDroppedWhenTheSerialMoves(): void
+    {
+        $this->serveFullZone = true;
+        $this->provider('5.1.7')->getZoneRecords(1, 'rpz.example');
+        $this->serveFullZone = false;
+        $this->listSerial = 6;
+
+        $zones = (new ApiDomainRepository($this->db, new FakeConfiguration(), $this->provider('5.1.7'), $this->session))->getZones('all', 1);
+
+        $this->assertNull($zones['rpz.example']['count_records']);
+    }
+
+    public function testPowerDns52CountBeatsTheRememberedOne(): void
+    {
+        $this->serveFullZone = true;
+        $this->provider('5.2.0')->getZoneRecords(1, 'rpz.example');
+        $this->serveFullZone = false;
+
+        $zones = (new ApiDomainRepository($this->db, new FakeConfiguration(), $this->provider('5.2.0'), $this->session))->getZones('all', 1);
+
+        $this->assertSame(1846862, $zones['rpz.example']['count_records']);
+    }
+
+    public function testARememberedCountNeverAnswersTheEmptinessGate(): void
+    {
+        $this->serveFullZone = true;
+        $this->provider('5.1.7')->getZoneRecords(1, 'rpz.example');
+        $this->serveFullZone = false;
+        $provider = $this->provider('5.1.7');
+        (new ApiDomainRepository($this->db, new FakeConfiguration(), $provider, $this->session))->getZones('all', 1);
+
+        $this->assertSame(3, $provider->countZoneRecords(1));
+        $this->assertFalse($provider->zoneHasRecords(1), 'only a held body or a live count may say a zone has records');
+    }
+
+    public function testSerialZeroIsNeverRemembered(): void
+    {
+        $cache = new ZoneRecordCountCache($this->session);
+        $cache->remember('z.example.', 0, 9);
+
+        $this->assertNull($cache->get('z.example.', 0));
+    }
+
+    public function testAWriteToTheZoneDropsItsRememberedCountEvenWhenTheSerialStaysPut(): void
+    {
+        $this->serveFullZone = true;
+        $this->provider('5.1.7')->getZoneRecords(1, 'rpz.example');
+        $this->serveFullZone = false;
+
+        $this->assertNotNull($this->provider('5.1.7')->createRecordAtomic(1, 'new.rpz.example', 'A', '192.0.2.1', 300, 0));
+
+        $zones = (new ApiDomainRepository($this->db, new FakeConfiguration(), $this->provider('5.1.7'), $this->session))->getZones('all', 1);
+        $this->assertNull($zones['rpz.example']['count_records'], 'same serial, but a write happened');
+    }
+
+    public function testAWriteToAnotherZoneKeepsTheCount(): void
+    {
+        $cache = new ZoneRecordCountCache($this->session);
+        $cache->remember('other.example.', 7, 12);
+        $cache->forgetWhere(static fn(string $name): bool => $name === 'rpz.example.');
+
+        $this->assertSame(12, $cache->get('other.example.', 7));
     }
 }

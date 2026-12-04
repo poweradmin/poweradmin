@@ -1827,6 +1827,7 @@ return array(
     'Poweradmin\\Infrastructure\\Session\\PhpSession' => $baseDir . '/lib/Infrastructure/Session/PhpSession.php',
     'Poweradmin\\Infrastructure\\Session\\SessionActor' => $baseDir . '/lib/Infrastructure/Session/SessionActor.php',
     'Poweradmin\\Infrastructure\\Session\\SessionService' => $baseDir . '/lib/Infrastructure/Session/SessionService.php',
+    'Poweradmin\\Infrastructure\\Session\\ZoneRecordCountCache' => $baseDir . '/lib/Infrastructure/Session/ZoneRecordCountCache.php',
     'Poweradmin\\Infrastructure\\Utility\\CsvFormulaEscaper' => $baseDir . '/lib/Infrastructure/Utility/CsvFormulaEscaper.php',
     'Poweradmin\\Infrastructure\\Utility\\DependencyCheck' => $baseDir . '/lib/Infrastructure/Utility/DependencyCheck.php',
     'Poweradmin\\Infrastructure\\Utility\\IpAddressRetriever' => $baseDir . '/lib/Infrastructure/Utility/IpAddressRetriever.php',

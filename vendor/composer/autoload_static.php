@@ -2251,6 +2251,7 @@ class ComposerStaticInit0ad1039ae44b47b344e495959a2ee847
         'Poweradmin\\Infrastructure\\Session\\PhpSession' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/PhpSession.php',
         'Poweradmin\\Infrastructure\\Session\\SessionActor' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/SessionActor.php',
         'Poweradmin\\Infrastructure\\Session\\SessionService' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/SessionService.php',
+        'Poweradmin\\Infrastructure\\Session\\ZoneRecordCountCache' => __DIR__ . '/../..' . '/lib/Infrastructure/Session/ZoneRecordCountCache.php',
         'Poweradmin\\Infrastructure\\Utility\\CsvFormulaEscaper' => __DIR__ . '/../..' . '/lib/Infrastructure/Utility/CsvFormulaEscaper.php',
         'Poweradmin\\Infrastructure\\Utility\\DependencyCheck' => __DIR__ . '/../..' . '/lib/Infrastructure/Utility/DependencyCheck.php',
         'Poweradmin\\Infrastructure\\Utility\\IpAddressRetriever' => __DIR__ . '/../..' . '/lib/Infrastructure/Utility/IpAddressRetriever.php',

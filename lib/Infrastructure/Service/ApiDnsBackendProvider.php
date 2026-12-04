@@ -1051,44 +1051,35 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     public function countZoneRecords(int $domainId): ?int
     {
+        return $this->countKnownRecords($domainId, true);
+    }
+
+    /** @param bool $allowRemembered Whether a count remembered for the serial may answer */
+    private function countKnownRecords(int $domainId, bool $allowRemembered): ?int
+    {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName === null) {
             return 0;
         }
 
         // Never download the zone to count it: use a body this request already holds,
-        // else PowerDNS 5.2's count, else report the count as unknown
+        // else PowerDNS 5.2's count, else one remembered for the zone's serial, else unknown
         $apiName = self::ensureTrailingDot($zoneName);
         $held = $this->client->getHeldZone($apiName);
         if ($held !== null) {
-            return self::countHeldRecords($held);
+            return PowerdnsApiClient::countRecordsIn($held);
         }
         if ($this->client->isZoneTooLarge($apiName)) {
             return null;
         }
 
-        return $this->client->getZoneRecordCount($apiName);
-    }
-
-    /**
-     * Records in a zone body, counted the way flattenRrsets() would yield them but without
-     * building the rows.
-     */
-    private static function countHeldRecords(array $zoneData): int
-    {
-        $count = 0;
-        foreach ($zoneData['rrsets'] ?? [] as $rrset) {
-            if (($rrset['type'] ?? '') !== '') {
-                $count += count($rrset['records'] ?? []);
-            }
-        }
-
-        return $count;
+        return $this->client->getZoneRecordCount($apiName) ?? ($allowRemembered ? $this->client->getCachedRecordCount($apiName) : null);
     }
 
     public function zoneHasRecords(int $domainId): bool
     {
-        $count = $this->countZoneRecords($domainId);
+        // A remembered count is a display aid; an emptiness gate trusts only a live answer
+        $count = $this->countKnownRecords($domainId, false);
         if ($count !== null) {
             return $count > 0;
         }

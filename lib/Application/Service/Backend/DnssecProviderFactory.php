@@ -39,6 +39,7 @@ use Poweradmin\Infrastructure\Service\NullDnssecProvider;
 use Poweradmin\Infrastructure\Repository\DbZoneMetadataStore;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
 use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
+use Poweradmin\Infrastructure\Session\ZoneRecordCountCache;
 use Poweradmin\Domain\Port\ActorInterface;
 
 /**
@@ -128,7 +129,7 @@ class DnssecProviderFactory
             $serverNameFromConfig = $config->get('pdns_api', 'server_name');
             $serverName = $serverNameFromConfig ?: 'localhost';
 
-            $apiClient = new PowerdnsApiClient($httpClient, $serverName, new ApiStatusService($session), null, null, new LargeZoneRegistry($session));
+            $apiClient = new PowerdnsApiClient($httpClient, $serverName, new ApiStatusService($session), null, null, new LargeZoneRegistry($session), new ZoneRecordCountCache($session));
         }
 
         // DNSSEC operations are audited to syslog only; without it they are not recorded.
