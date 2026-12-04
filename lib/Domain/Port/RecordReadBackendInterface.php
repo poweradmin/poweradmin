@@ -76,6 +76,14 @@ interface RecordReadBackendInterface
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array;
 
     /**
+     * The records of a zone this request has already downloaded; never reads.
+     * Empty on the SQL backend and when the API zone body is not held.
+     *
+     * @return array Array of record data
+     */
+    public function getHeldZoneRecords(int $domainId, string $zoneName): array;
+
+    /**
      * Find the records at one name across every zone, optionally filtered by type.
      *
      * Names match case-insensitively. The API backend reads the RRsets of the most

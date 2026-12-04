@@ -246,7 +246,7 @@ class EditRecordController extends BaseController
             'display_hostname_only' => $display_hostname_only,
             'api_escape_warning' => $this->isApiBackend(),
             // Only this record's RRset is rewritten by the save
-            'api_escape_rrsets' => array_values(array_intersect($this->apiEscapeRiskRrsets((int)$zid, $zone_name), [$record['name'] . ' ' . $record['type']])),
+            'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$record['name'], (string)$record['type']) ? [$record['name'] . ' ' . $record['type']] : [],
             'search_return' => $this->searchReturn,
             'field_error' => $this->fieldError,
         ]);

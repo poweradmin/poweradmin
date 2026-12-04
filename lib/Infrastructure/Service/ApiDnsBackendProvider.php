@@ -1135,6 +1135,13 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $records;
     }
 
+    public function getHeldZoneRecords(int $domainId, string $zoneName): array
+    {
+        $held = $this->client->getHeldZone(self::ensureTrailingDot($zoneName));
+
+        return $held === null ? [] : $this->flattenRrsets($held, $domainId, $zoneName);
+    }
+
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);

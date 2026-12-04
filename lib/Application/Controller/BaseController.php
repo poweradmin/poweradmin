@@ -422,6 +422,8 @@ abstract class BaseController
     /**
      * RRsets of the zone that PowerDNS Auth 5.1.x would alter on the next API write
      * to them; always empty on the SQL backend, which writes content as entered.
+     * Looks only at the zone body the request already holds, since downloading a
+     * large zone for a warning can cost PowerDNS gigabytes (#1812).
      *
      * @return list<string>
      */
@@ -431,7 +433,20 @@ abstract class BaseController
             return [];
         }
 
-        return ApiEscapeRisk::affectedRrsets($this->services()->dnsBackendProvider()->getZoneRecords($zoneId, $zoneName));
+        return ApiEscapeRisk::affectedRrsets($this->services()->dnsBackendProvider()->getHeldZoneRecords($zoneId, $zoneName));
+    }
+
+    /**
+     * Whether the one RRset a save would rewrite holds a record PowerDNS Auth 5.1.x
+     * would alter; reads that RRset only.
+     */
+    protected function apiEscapeRiskAtName(int $zoneId, string $name, string $type): bool
+    {
+        if (!$this->isApiBackend()) {
+            return false;
+        }
+
+        return ApiEscapeRisk::affectedRrsets($this->services()->dnsBackendProvider()->getRecordsByName($zoneId, $name, $type)) !== [];
     }
 
     /**

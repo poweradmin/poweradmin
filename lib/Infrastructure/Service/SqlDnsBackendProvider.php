@@ -818,6 +818,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getHeldZoneRecords(int $domainId, string $zoneName): array
+    {
+        return [];
+    }
+
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
     {
         $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);
