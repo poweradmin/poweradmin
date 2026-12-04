@@ -38,7 +38,7 @@
                            {% if date_to %}value="{{ date_to }}"{% endif %}
                            title="{% trans %}To date{% endtrans %}">
                 </div>
-                <div class="{{ filter_buttons_class|default('col-md-2') }} d-flex gap-1">
+                <div class="{{ filter_buttons_class|default('col-md-2') }} d-flex flex-wrap gap-1">
                     <button type="submit" class="btn btn-primary btn-sm" title="{% trans %}Search{% endtrans %}">
                         <i class="bi bi-search text-white"></i>
                     </button>
