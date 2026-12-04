@@ -557,8 +557,8 @@
     {% endif %}
 
 {% if (perm_edit != "none" and not iface_edit_save_changes_top) or (dblog_use and can_view_zone_logs) %}
-<div class="card-footer py-3 d-flex justify-content-between align-items-center">
-    <div>
+<div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         {% if perm_edit != "none" and not iface_edit_save_changes_top and not zone_is_read_only %}
         <button class="btn btn-primary btn-sm" type="submit" name="commit" data-busy-text="{% trans %}Saving...{% endtrans %}">
             <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Save changes{% endtrans %}
@@ -568,7 +568,7 @@
         </button>
         {% endif %}
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         {% if zone_is_editable %}
         <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/records/bulk" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-file-earmark-text me-1 text-primary"></i>{% trans %}Bulk add{% endtrans %}
@@ -785,7 +785,7 @@
                 <div class="row">
                     {% if metadata_view %}
                     <!-- Zone Type -->
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}Type{% endtrans %}</h6>
                         {% if meta_edit and zone_type_change_allowed %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -812,7 +812,7 @@
 
                     <!-- Primary IP, for zone kinds that replicate from one -->
                     {% if zone_replicates_from_primary %}
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}IP address of master NS{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -831,7 +831,7 @@
                     {% endif %}
 
                     <!-- Template -->
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}Template{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -866,7 +866,7 @@
 
                     <!-- Catalog, for zone kinds PowerDNS publishes from one -->
                     {% if catalog_selector_view %}
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}Catalog{% endtrans %}</h6>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -901,7 +901,7 @@
 
                     <!-- DNSSEC -->
                     {% if pdnssec_use %}
-                    <div class="col-md-4">
+                    <div class="col-lg-4 col-md-12 mb-3 mb-lg-0">
                         <h6 class="text-muted mb-3">{% trans %}DNSSEC{% endtrans %}</h6>
                         {% if is_secured %}
                         {% if can_manage_dnssec %}

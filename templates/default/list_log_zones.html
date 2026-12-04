@@ -12,7 +12,7 @@
 {% embed '_partials/log_list.html' with {
     filter_action: base_url_prefix ~ '/zones/logs',
     filter_clear: base_url_prefix ~ '/zones/logs' ~ (zone_id_filter ? '?zone_id=' ~ zone_id_filter : ''),
-    filter_buttons_class: 'col-md-1',
+    filter_buttons_class: 'col-md-2 col-lg-1 flex-lg-nowrap',
     header_icon: 'bi-list-ul',
     modal_id: 'logModal',
 } %}
