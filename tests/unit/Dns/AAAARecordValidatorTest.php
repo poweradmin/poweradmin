@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\AAAARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
@@ -261,5 +262,24 @@ class AAAARecordValidatorTest extends TestCase
         $this->assertTrue($result->isValid());
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
+    }
+
+    public static function reservedAddressProvider(): array
+    {
+        return [
+            'expanded loopback' => ['0:0:0:0:0:0:0:1'],
+            'padded loopback' => ['::0001'],
+            'expanded unspecified' => ['0:0:0:0:0:0:0:0'],
+            'uppercase site-local' => ['FEC0::1'],
+            'expanded site-local' => ['fec0:0:0:0:0:0:0:1'],
+        ];
+    }
+
+    #[DataProvider('reservedAddressProvider')]
+    public function testRefusesReservedAddressesInAnySpelling(string $content): void
+    {
+        $result = $this->validator->validate($content, 'host.example.com', 0, 3600, 86400);
+
+        $this->assertFalse($result->isValid());
     }
 }
