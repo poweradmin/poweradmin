@@ -405,3 +405,37 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
         max-width: none;
     }
 }
+
+/* Narrow screens (below lg): wrap header and form button rows, keep row actions on one line.
+   The wide table scrolls inside .table-responsive instead of clipping the buttons. */
+@media (max-width: 991.98px) {
+    .card-header.d-flex {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .card-header.d-flex .btn {
+        white-space: nowrap;
+    }
+
+    form.needs-validation > .d-flex.justify-content-between {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    form.needs-validation > .d-flex.justify-content-between > div:has(> .btn) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    form.needs-validation > .d-flex.justify-content-between > div:has(> .btn) > .btn {
+        margin: 0 !important;
+        white-space: nowrap;
+    }
+
+    .table-responsive tbody td:has(> .btn:not(.btn-link)),
+    .table-responsive tbody td:has(> form > .btn) {
+        white-space: nowrap;
+    }
+}

@@ -159,7 +159,7 @@
             const isClickInsideSidebar = sidebar.contains(event.target);
             const isToggleButton = event.target.closest('.sidebar-toggle');
             
-            if (!isClickInsideSidebar && !isToggleButton && window.innerWidth < 768) {
+            if (!isClickInsideSidebar && !isToggleButton && window.innerWidth < 992) {
                 sidebar.classList.remove('show');
                 const bsCollapse = new bootstrap.Collapse(sidebarContent, {
                     toggle: false
@@ -170,7 +170,7 @@
 
         // Handle window resize
         window.addEventListener('resize', function() {
-            if (window.innerWidth >= 768) {
+            if (window.innerWidth >= 992) {
                 sidebar.classList.remove('show');
                 // Ensure sidebar content is visible on desktop
                 const bsCollapse = new bootstrap.Collapse(sidebarContent, {

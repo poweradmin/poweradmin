@@ -90,7 +90,13 @@
             </script>
             {% endif %}
 
-            <ul class="nav col-12 col-lg-auto my-2 justify-content-center my-md-0 text-small">
+            {% if user_logged_in %}
+            <button class="btn btn-outline-secondary d-md-none ms-auto my-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                <i class="bi bi-list"></i>
+            </button>
+            {% endif %}
+            <div id="mainNav" class="{{ user_logged_in ? 'collapse d-md-block ' : '' }}col-12 col-lg-auto">
+            <ul class="nav my-2 justify-content-center my-md-0 text-small">
                 {% if user_logged_in %}
                 {% if nav.search %}
                 <li class="p-2">
@@ -306,6 +312,7 @@
                 </li>
                 {% endif %}
             </ul>
+            </div>
         </div>
     </div>
 </header>

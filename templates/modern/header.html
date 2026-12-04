@@ -110,7 +110,7 @@
                 {% endif %}
             </a>
             <!-- Mobile close button -->
-            <button class="btn btn-outline-secondary d-md-none sidebar-close" type="button" aria-label="Close navigation">
+            <button class="btn btn-outline-secondary d-lg-none sidebar-close" type="button" aria-label="Close navigation">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
@@ -444,15 +444,15 @@
         <!-- Top bar for logged-in users -->
         <header class="top-bar bg-white border-bottom p-3 mb-4">
             <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-outline-secondary d-md-none me-3 sidebar-toggle" type="button" aria-label="Toggle navigation">
+                <div class="d-flex align-items-center top-bar-start">
+                    <button class="btn btn-outline-secondary d-lg-none me-3 flex-shrink-0 sidebar-toggle" type="button" aria-label="Toggle navigation">
                         <i class="bi bi-list"></i>
                     </button>
                     {% if current_page != 'home' %}
-                    <h1 class="h5 mb-0">{{ page_title }}</h1>
+                    <h1 class="h5 mb-0 text-truncate" title="{{ page_title }}">{{ page_title }}</h1>
                     {% endif %}
                 </div>
-                <div class="d-flex align-items-center flex-shrink-0">
+                <div class="d-flex align-items-center flex-shrink-0 ms-2 ms-sm-3">
                     {% if user_avatar_url %}
                         <img src="{{ user_avatar_url }}" alt="{{ user_name }} ({{ user_username }})" title="{{ user_name }} ({{ user_username }})" class="rounded-circle me-2" width="24" height="24" style="object-fit: cover;">
                     {% else %}
@@ -463,7 +463,7 @@
                         <i class="bi" id="style-icon"></i>
                     </button>
                     <a href="{{ base_url_prefix }}/logout" class="btn btn-outline-secondary btn-sm text-nowrap">
-                        <i class="bi bi-box-arrow-right me-1"></i>{% trans %}Logout{% endtrans %}
+                        <i class="bi bi-box-arrow-right me-sm-1"></i><span class="logout-label">{% trans %}Logout{% endtrans %}</span>
                     </a>
                 </div>
             </div>
