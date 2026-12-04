@@ -154,17 +154,16 @@ class ZoneFileImportController extends BaseController
             return;
         }
 
-        // Convert IDN names
+        // Convert IDN names; isIdn() is true only for names already in punycode, so it cannot
+        // gate the conversion. toPunycode() leaves ASCII and encoded names as they are.
         $records = [];
         foreach ($parsed->getRecords() as $record) {
-            if (DnsIdnService::isIdn($record->name)) {
-                $record->name = DnsIdnService::toPunycode($record->name);
-            }
+            $record->name = DnsIdnService::toPunycode($record->name);
             $records[] = $record;
         }
 
         $origin = $parsed->getOrigin();
-        if ($origin !== null && DnsIdnService::isIdn($origin)) {
+        if ($origin !== null) {
             $origin = DnsIdnService::toPunycode($origin);
         }
 
@@ -305,7 +304,7 @@ class ZoneFileImportController extends BaseController
         $zoneName = $_POST['zone_name'] ?? $origin;
 
         // Handle IDN zone name
-        if ($zoneName && DnsIdnService::isIdn($zoneName)) {
+        if ($zoneName) {
             $zoneName = DnsIdnService::toPunycode($zoneName);
         }
         $zoneName = is_string($zoneName) ? strtolower($zoneName) : $zoneName;
