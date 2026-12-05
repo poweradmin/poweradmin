@@ -134,6 +134,7 @@ class ApiLargeZoneNoFullReadTest extends TestCase
 
         $this->assertSame(1, $result['zones']);
         $this->assertNull($result['records']);
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
     }
 
     public function testAddingARecordReadsOneRrsetAndWritesIt(): void

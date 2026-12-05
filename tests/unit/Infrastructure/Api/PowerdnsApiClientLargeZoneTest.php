@@ -133,11 +133,30 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
     {
         $session = new ArraySession();
         $http = $this->createMock(HttpClient::class);
-        $http->method('makeRequest')->willThrowException(new ApiErrorException('Connection refused', 0, null, ['error' => 'Connection refused']));
+        $http->method('getTimeout')->willReturn(10);
+        $http->method('makeRequest')->willReturnCallback(static function (string $method, string $endpoint): array {
+            if (str_ends_with($endpoint, 'rrsets=false')) {
+                return ['responseCode' => 200, 'data' => ['name' => 'big.example.', 'serial' => 10]];
+            }
+            throw new ApiErrorException('Connection refused', 0, null, ['error' => 'Connection refused']);
+        });
         $client = new PowerdnsApiClient($http, 'localhost', new ApiStatusService($session), null, '5.1.0', new LargeZoneRegistry($session));
 
         $this->assertNull($client->getZone('big.example.'));
         $this->assertFalse((new LargeZoneRegistry($session))->knows('big.example.'));
+    }
+
+    public function testAnUnreadableSerialRightAfterATimeoutStillMarksTheZone(): void
+    {
+        $session = new ArraySession();
+        $http = $this->createMock(HttpClient::class);
+        $http->method('getTimeout')->willReturn(10);
+        $http->method('makeRequest')->willThrowException(new ApiErrorException('slow', 0, null, [HttpClient::DETAIL_TIMED_OUT => true]));
+        $client = new PowerdnsApiClient($http, 'localhost', new ApiStatusService($session), null, '5.1.0', new LargeZoneRegistry($session));
+
+        $this->assertNull($client->getZone('big.example.'));
+
+        $this->assertTrue($client->isZoneTooLarge('big.example.'), 'the next page view must not repeat the full read');
     }
 
     public function testNarrowReadsAreNeverRefused(): void
@@ -185,5 +204,17 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
         $error = (new ApiStatusService($session))->getLastError();
         $this->assertNotNull($error, 'ApiConsistencyChecks::soaRecords() distrusts an empty read that left an error');
         $this->assertStringContainsString('too large', $error['message']);
+    }
+
+    public function testAProbeThatAnswersAfterAnUnreadableMarkingKeepsTheZoneMarked(): void
+    {
+        $session = new ArraySession();
+        (new LargeZoneRegistry($session))->remember('big.example.', '?/10');
+
+        $client = $this->client($session);
+
+        $this->assertTrue($client->isZoneTooLarge('big.example.'));
+        $this->assertTrue($client->isZoneTooLarge('big.example.'), 'the new state was stored');
+        $this->assertTrue((new LargeZoneRegistry($session))->matches('big.example.', '10/10'));
     }
 }

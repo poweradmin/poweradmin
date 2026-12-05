@@ -977,7 +977,7 @@ class PowerdnsApiClient
     public function zoneListOmitsCatalog(): bool
     {
         if ($this->zoneListOmitsCatalog === null) {
-            $version = $this->serverVersion ?? (string)($this->getServerInfo()['version'] ?? '');
+            $version = $this->probedVersion();
             // An unreadable version keeps the bulk list rather than reading every zone
             $this->zoneListOmitsCatalog = $version !== ''
                 && version_compare($version, '4.7.0', '>=')
@@ -1060,7 +1060,7 @@ class PowerdnsApiClient
     private function serverCountsRecords(): bool
     {
         if ($this->recordCountSupported === null) {
-            $version = $this->serverVersion ?? (string)($this->getServerInfo()['version'] ?? '');
+            $version = $this->probedVersion();
             $this->recordCountSupported = $version !== ''
                 && version_compare($version, self::RECORD_COUNT_MIN_VERSION, '>=');
         }
@@ -1075,7 +1075,7 @@ class PowerdnsApiClient
     private function rrsetFilterKeepsDisabledRecords(): bool
     {
         if ($this->rrsetFilterIsSafe === null) {
-            $version = $this->serverVersion ?? (string)($this->getServerInfo()['version'] ?? '');
+            $version = $this->probedVersion();
             // An unreadable version means assume the older, lossy behaviour
             $this->rrsetFilterIsSafe = $version !== ''
                 && version_compare($version, self::RRSET_FILTER_MIN_VERSION, '>=');
@@ -1222,11 +1222,12 @@ class PowerdnsApiClient
         }
 
         $state = $this->largeZoneState($zoneName);
-        // An unreadable serial says nothing about the zone, so the marker stays as it is
-        if ($state === null) {
-            return false;
-        }
         if ($this->largeZones->matches($zoneName, $state)) {
+            return true;
+        }
+        // The serial was unreadable when the zone was marked and now answers: still the same zone
+        if ($this->largeZones->matches($zoneName, '?/' . $this->httpClient->getTimeout())) {
+            $this->largeZones->remember($zoneName, $state);
             return true;
         }
 
@@ -1241,23 +1242,36 @@ class PowerdnsApiClient
             return;
         }
 
-        $state = $this->largeZoneState($zoneName);
-        if ($state !== null) {
-            $this->largeZones->remember($zoneName, $state);
-        }
+        $this->largeZones->remember($zoneName, $this->largeZoneState($zoneName));
     }
 
     /**
      * The zone's serial (a 2 ms read without records) plus the request timeout, so
      * raising pdns_api.timeout gives the zone another try.
      */
-    private function largeZoneState(string $zoneName): ?string
+    private function largeZoneState(string $zoneName): string
     {
         $serial = $this->getZone($zoneName, false)['serial'] ?? null;
+        // PowerDNS still busy with the abandoned answer may not answer the probe either; that
+        // reads as one state ('?'), so the refusal holds instead of repeating the full read
+        $serial = is_int($serial) || (is_string($serial) && $serial !== '') ? $serial : '?';
 
-        return is_int($serial) || (is_string($serial) && $serial !== '')
-            ? $serial . '/' . $this->httpClient->getTimeout()
-            : null;
+        return $serial . '/' . $this->httpClient->getTimeout();
+    }
+
+    /** The server version, read once per request unless the caller supplied it. */
+    private function probedVersion(): string
+    {
+        if ($this->serverVersion === null) {
+            $probed = (string)($this->getServerInfo()['version'] ?? '');
+            // An unreadable version is not remembered, so a later call may still learn it
+            if ($probed === '') {
+                return '';
+            }
+            $this->serverVersion = $probed;
+        }
+
+        return $this->serverVersion;
     }
 
     /**
