@@ -1523,4 +1523,25 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
 
         return $this->callHandler($controller, 'bulkRecordOperations');
     }
+
+    public function testTheBatchKeyTreatsBothSvcbTargetSpellingsAsOneRecordOnlyOnTheApiBackend(): void
+    {
+        $key = function (bool $apiBackend): array {
+            $controller = (new \ReflectionClass(ZonesRecordsBulkController::class))->newInstanceWithoutConstructor();
+            $backend = $this->createMock(BackendCapabilitiesInterface::class);
+            $backend->method('isApiBackend')->willReturn($apiBackend);
+            $this->inject($controller, 'backendProvider', $backend);
+            $method = new \ReflectionMethod($controller, 'batchKey');
+
+            return [
+                $method->invoke($controller, 'svc.example.com', 'SVCB', '1 target.example.com alpn=h2'),
+                $method->invoke($controller, 'svc.example.com', 'svcb', '1 target.example.com. alpn=h2'),
+            ];
+        };
+
+        [$undotted, $dotted] = $key(true);
+        $this->assertSame($dotted, $undotted);
+        [$undotted, $dotted] = $key(false);
+        $this->assertNotSame($dotted, $undotted);
+    }
 }

@@ -26,6 +26,7 @@ use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
+use Poweradmin\Domain\Service\Dns\DnsFormatter;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Utility\DnsHelper;
@@ -464,6 +465,7 @@ class ZoneFileImportController extends BaseController
         // Stored rows each replace deleted and the content it wrote since, to undo a failed write
         $storedRrsets = [];
         $writtenInRrset = [];
+        $apiBackend = $this->moduleServices()->dnsBackendProvider()->isApiBackend();
         $restoredRrsets = [];
         // Stored rows whose delete failed: still in place, so a restore must leave them alone
         $keptIds = [];
@@ -506,7 +508,7 @@ class ZoneFileImportController extends BaseController
                         }
                         $writtenInRrset[$rrsetKey] = [];
                         $replacedRRSets[$rrsetKey] = true;
-                    } elseif (self::listedTwice($record, $writtenInRrset[$rrsetKey] ?? [])) {
+                    } elseif (self::listedTwice($record, $writtenInRrset[$rrsetKey] ?? [], $apiBackend)) {
                         $skipCount++;
                         continue;
                     }
@@ -586,14 +588,19 @@ class ZoneFileImportController extends BaseController
 
     /**
      * Whether the file already listed this record for the RRset, by the rule the
-     * write's duplicate check uses.
+     * write's duplicate check uses. The API backend compares the form PowerDNS stores.
      *
      * @param list<string> $written Content this import wrote for the RRset
      */
-    private static function listedTwice(\stdClass $record, array $written): bool
+    private static function listedTwice(\stdClass $record, array $written, bool $apiBackend = false): bool
     {
+        $type = (string)$record->type;
+        // The write quotes an ech value, so both spellings are one record in either mode
+        $stored = static fn(string $content): string => $apiBackend
+            ? DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, DnsFormatter::quoteEch($type, $content)))
+            : DnsFormatter::quoteEch($type, $content);
         foreach ($written as $content) {
-            if (RecordManager::sameContent((string)$record->type, (string)$record->content, $content)) {
+            if (RecordManager::sameContent($type, $stored((string)$record->content), $stored($content))) {
                 return true;
             }
         }

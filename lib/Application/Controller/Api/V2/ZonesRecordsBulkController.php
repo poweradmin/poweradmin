@@ -799,6 +799,11 @@ class ZonesRecordsBulkController extends PublicApiController
             $content = (string)inet_ntop($packed);
         }
 
+        // The API backend stores an SVCB or HTTPS target dotted, so both spellings are one record there
+        if ($this->backendProvider->isApiBackend()) {
+            $content = DnsFormatter::withServiceTargetDot($type, $content);
+        }
+
         return strtolower($name) . "\0" . $type . "\0" . ApiDnsBackendProvider::stripTrailingDotFromContent($type, DnsFormatter::quoteEch($type, $content));
     }
 
