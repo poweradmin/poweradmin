@@ -4558,12 +4558,8 @@ msgstr ""
 "메인 이름)이어야 합니다"
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:181
-msgid ""
-"IPSECKEY algorithm must be 0 (No key), 1 (RSA), 2 (DSA), 3 (ECDSA), or 4 "
-"(Ed25519)."
-msgstr ""
-"IPSECKEY 알고리즘은 0 (키 없음), 1 (RSA), 2 (DSA), 3 (ECDSA) 또는 4 (Ed25519)"
-"여야 합니다."
+msgid "IPSECKEY algorithm must be a number between 0 and 255."
+msgstr "IPSECKEY 알고리즘은 0에서 255 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:188
 msgid "For gateway type 0 (No gateway), gateway must be \".\"."

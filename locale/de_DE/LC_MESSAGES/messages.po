@@ -4761,12 +4761,8 @@ msgstr ""
 "(Domain-Name) sein"
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:181
-msgid ""
-"IPSECKEY algorithm must be 0 (No key), 1 (RSA), 2 (DSA), 3 (ECDSA), or 4 "
-"(Ed25519)."
-msgstr ""
-"IPSECKEY-Algorithmus muss 0 (Kein Schlüssel), 1 (RSA), 2 (DSA), 3 (ECDSA) "
-"oder 4 (Ed25519) sein."
+msgid "IPSECKEY algorithm must be a number between 0 and 255."
+msgstr "IPSECKEY-Algorithmus muss eine Zahl zwischen 0 und 255 sein."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:188
 msgid "For gateway type 0 (No gateway), gateway must be \".\"."

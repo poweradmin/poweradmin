@@ -199,7 +199,7 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidAlgorithm()
     {
-        $content = '10 1 5 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ=='; // Algorithm 5 is invalid
+        $content = '10 1 256 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ=='; // Algorithm is 8 bits
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -208,7 +208,7 @@ class IPSECKEYRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('algorithm must be', $result->getFirstError());
+        $this->assertStringContainsString('between 0 and 255', $result->getFirstError());
     }
 
     public function testValidateWithMismatchedGatewayForType()
@@ -391,5 +391,29 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('Priority field', $result->getFirstError());
+    }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'Ed25519 4' => [4, true, false],
+            'not yet assigned 5' => [5, true, true],
+            'top of range 255' => [255, true, true],
+            'above 255' => [256, false, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsAlgorithmNumbersNotYetAssigned(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('10 1 ' . $algorithm . ' 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        if ($valid) {
+            $this->assertSame($unknown, in_array('Unknown algorithm value. Only algorithms defined in RFCs should be used.', $result->getWarnings(), true));
+        }
     }
 }

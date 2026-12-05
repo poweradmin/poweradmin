@@ -38,7 +38,7 @@ use Poweradmin\Domain\Service\Validation\ValidationResult;
  * Where:
  * - precedence: An 8-bit unsigned integer priority value (0-255)
  * - gateway type: Indicates gateway format (0=No gateway, 1=IPv4, 2=IPv6, 3=Domain name)
- * - algorithm: Indicates public key format (0=No key, 1=RSA, 2=DSA, 3=ECDSA, 4=Ed25519)
+ * - algorithm: Indicates public key format (0=No key, 1=RSA, 2=DSA, 3=ECDSA, 4=Ed25519, others unassigned)
  * - gateway: The gateway element formatted according to gateway type
  * - public key: Base64 encoded key material (optional if algorithm=0)
  *
@@ -182,10 +182,12 @@ class IPSECKEYRecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::failure(_('IPSECKEY gateway type must be 0 (No gateway), 1 (IPv4), 2 (IPv6), or 3 (Domain name)'));
         }
 
-        // Validate algorithm (0-4) - RFC 4025 Section 2.4
-        // 0 = No key, 1 = RSA (RFC 3110), 2 = DSA (RFC 2536), 3 = ECDSA, 4 = Ed25519
-        if (!ctype_digit($algorithm) || (int)$algorithm > 4) {
-            return ValidationResult::failure(_('IPSECKEY algorithm must be 0 (No key), 1 (RSA), 2 (DSA), 3 (ECDSA), or 4 (Ed25519).'));
+        // Algorithm is 8 bits (RFC 4025 Section 2.4); numbers past 4 (Ed25519) pass with a warning
+        if (!ctype_digit($algorithm) || (int)$algorithm > 255) {
+            return ValidationResult::failure(_('IPSECKEY algorithm must be a number between 0 and 255.'));
+        }
+        if ((int)$algorithm > 4) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         $gatewayType = (string)(int)$gatewayType;

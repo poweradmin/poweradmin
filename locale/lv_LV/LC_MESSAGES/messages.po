@@ -4555,12 +4555,8 @@ msgstr ""
 "(domēna nosaukums)"
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:181
-msgid ""
-"IPSECKEY algorithm must be 0 (No key), 1 (RSA), 2 (DSA), 3 (ECDSA), or 4 "
-"(Ed25519)."
-msgstr ""
-"IPSECKEY algoritmam jābūt 0 (nav atslēgas), 1 (RSA), 2 (DSA), 3 (ECDSA) vai "
-"4 (Ed25519)."
+msgid "IPSECKEY algorithm must be a number between 0 and 255."
+msgstr "IPSECKEY algoritmam jābūt skaitlim no 0 līdz 255."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:188
 msgid "For gateway type 0 (No gateway), gateway must be \".\"."

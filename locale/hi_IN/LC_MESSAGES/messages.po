@@ -4512,12 +4512,8 @@ msgstr ""
 "चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:181
-msgid ""
-"IPSECKEY algorithm must be 0 (No key), 1 (RSA), 2 (DSA), 3 (ECDSA), or 4 "
-"(Ed25519)."
-msgstr ""
-"IPSECKEY एल्गोरिदम 0 (कोई कुंजी नहीं), 1 (RSA), 2 (DSA), 3 (ECDSA), या 4 "
-"(Ed25519) होना चाहिए।"
+msgid "IPSECKEY algorithm must be a number between 0 and 255."
+msgstr "IPSECKEY एल्गोरिदम 0 और 255 के बीच एक संख्या होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:188
 msgid "For gateway type 0 (No gateway), gateway must be \".\"."
