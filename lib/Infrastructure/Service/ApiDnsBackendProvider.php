@@ -27,6 +27,7 @@ use PDO;
 use Poweradmin\Application\Service\ApiStatusService;
 use Poweradmin\Domain\Error\ApiErrorException;
 use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Service\DnsBackendProvider;
@@ -501,6 +502,8 @@ class ApiDnsBackendProvider implements DnsBackendProvider
 
         $apiZoneName = self::ensureTrailingDot($zoneName);
         $apiRecordName = self::ensureTrailingDot($name);
+        // The returned id must carry the form PowerDNS stores and reads back
+        $content = self::withServiceTargetDot($type, $content);
 
         // Read existing RRset from the API to avoid clobbering
         $rrsetData = $this->getRRsetFromApi($apiZoneName, $apiRecordName, $type);
@@ -915,6 +918,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         if ($zoneName === null) {
             return false;
         }
+        $content = self::withServiceTargetDot($type, $content);
         // One RRset instead of the zone body, which can be gigabytes on a large zone
         foreach ($this->getRecordsByName($domainId, $name, $type) as $r) {
             if ($r['name'] === $name && $r['type'] === $type && $r['content'] === $content) {
@@ -1535,7 +1539,26 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             return self::ensureTrailingDot($content);
         }
 
-        return $content;
+        return self::withServiceTargetDot($type, $content);
+    }
+
+    /**
+     * PowerDNS refuses an SVCB or HTTPS target without its trailing dot; SQL mode stores
+     * it as typed and older exports wrote it that way. Only the target field is touched.
+     */
+    public static function withServiceTargetDot(string $type, string $content): string
+    {
+        // Generic RFC 3597 content (\# <length> <hex>) has no target field
+        if (($type !== RecordType::SVCB && $type !== RecordType::HTTPS) || str_starts_with(ltrim($content), '\\#')) {
+            return $content;
+        }
+
+        return (string)preg_replace_callback(
+            '/^(\s*\S+\s+)(\S+)/',
+            static fn (array $m): string => $m[1] . ($m[2] === '.' || str_ends_with($m[2], '.') ? $m[2] : $m[2] . '.'),
+            $content,
+            1
+        );
     }
 
     private function stripTrailingDotFromContent(string $type, string $content): string
