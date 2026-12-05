@@ -49,7 +49,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
 {
     private bool $recordReadFailed = false;
 
-    /** @var array<string, true> Zones the run skipped because PowerDNS cannot deliver their body */
+    /** @var array<string, true> Zones the current SOA report skipped because PowerDNS cannot deliver their body */
     private array $tooLargeToCheck = [];
     private ?TransactionInterface $transactionPort = null;
     /** @var array<int, string>|null */
@@ -488,6 +488,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     /** @param list<array<string, mixed>> $zones */
     private function duplicateSoaReport(array $zones): array
     {
+        $this->tooLargeToCheck = [];
         $duplicateSOA = [];
         foreach ($zones as $zone) {
             $zoneId = (int)($zone['id'] ?? 0);
@@ -506,6 +507,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     /** @param list<array<string, mixed>> $zones */
     private function missingSoaReport(array $zones): array
     {
+        $this->tooLargeToCheck = [];
         $zonesWithoutSOA = [];
         foreach ($zones as $zone) {
             $kind = strtoupper($zone['type'] ?? '');

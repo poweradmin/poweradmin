@@ -309,6 +309,27 @@ class ConsistencyChecksStatementTest extends TestCase
     }
 
     #[Test]
+    public function eachSoaReportListsOnlyTheZonesItSkipped(): void
+    {
+        // The missing-SOA report never looks at secondary zones, so it must not list one
+        $backend = $this->apiBackend([
+            ['id' => 5, 'name' => 'huge-secondary.example.com.', 'type' => 'SLAVE'],
+            ['id' => 6, 'name' => 'normal.example.com.', 'type' => 'NATIVE'],
+        ]);
+        $this->healthyDbStubs();
+        $backend->method('isZoneTooLarge')->willReturnCallback(static fn(int $id): bool => $id === 5);
+        $backend->method('getRecordsByZoneId')->willReturn([['id' => 'a', 'type' => 'SOA']]);
+        $service = $this->apiChecks($backend);
+
+        $results = $service->runAllChecks();
+
+        $this->assertIsArray($results);
+        $this->assertStringContainsString('Skipped, too large to check: huge-secondary.example.com', $results['duplicate_soa_records']['message']);
+        $this->assertStringNotContainsString('Skipped', $results['zones_without_soa']['message']);
+        $this->assertStringNotContainsString('Skipped', $service->checkZonesWithoutSOA()['message'], 'a single check does not inherit an earlier run');
+    }
+
+    #[Test]
     public function aZoneThatTimesOutDuringTheRunIsSkippedInsteadOfFailingTheRun(): void
     {
         $backend = $this->apiBackend([['id' => 5, 'name' => 'slow.example.com.', 'type' => 'NATIVE']]);
