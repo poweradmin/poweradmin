@@ -71,6 +71,17 @@ final class DnssecAlgorithm
         self::PRIVATEOID => 'PRIVATEOID',
     ];
 
+    /** Algorithm numbers RFC 9904 marks MUST NOT or NOT RECOMMENDED for signing, flagged on existing keys. */
+    public const NOT_RECOMMENDED_FOR_SIGNING = [
+        self::RSAMD5,
+        self::DSA,
+        self::RSASHA1,
+        self::DSA_NSEC3_SHA1,
+        self::RSASHA1_NSEC3_SHA1,
+        self::RSASHA512,
+        self::ECC_GOST,
+    ];
+
     /**
      * Whether a DNSKEY, CDNSKEY, DS or CDS record may carry this algorithm number.
      * 0 and 255 are reserved; numbers the registry gains later stay accepted.

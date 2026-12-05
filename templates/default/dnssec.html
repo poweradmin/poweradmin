@@ -116,7 +116,7 @@
                         <td>{{ item[0] }}</td>
                         <td><span class="badge bg-secondary">{{ item[1] }}</span></td>
                         <td>{{ item[2] }}</td>
-                        <td>{{ algorithms[item[3]] ?? item[3] }}</td>
+                        <td>{{ algorithms[item[3]] ?? item[3] }}{% if item[3] in not_recommended_algorithm_ids %} <span class="badge bg-warning text-dark">{% trans %}not recommended{% endtrans %}</span>{% endif %}</td>
                         <td>{{ item[4] }}</td>
                         <td>
                             {% if item[5] %}
@@ -172,7 +172,7 @@
                 <label for="import_algorithm" class="form-label">{% trans %}Algorithm{% endtrans %}</label>
                 <select class="form-select form-select-sm" id="import_algorithm" name="algorithm" required>
                     {% for alg, name in algorithm_names %}
-                    <option value="{{ alg }}">{{ name }}</option>
+                    <option value="{{ alg }}">{{ name }}{% if alg in not_recommended_algorithms %} ({% trans %}not recommended{% endtrans %}){% endif %}</option>
                     {% endfor %}
                 </select>
             </div>

@@ -76,12 +76,13 @@ final class DnssecAlgorithmName
     ];
 
     /**
-     * SHA-1 algorithms still accepted for compatibility but flagged on the form.
-     * NIST SP 800-81r3 table 1 and RFC 8624 no longer recommend them for signing.
+     * Algorithms still accepted for compatibility but flagged on the forms: RFC 9904
+     * marks them NOT RECOMMENDED for signing and NIST SP 800-81r3 table 1 omits them.
      */
     public const NOT_RECOMMENDED_ALGORITHMS = [
         self::RSASHA1,
         self::RSASHA1_NSEC3_SHA1,
+        self::RSASHA512,
     ];
 
     /** RSA sizes below this are accepted but not recommended (SP 800-81r3, RFC 8624). */

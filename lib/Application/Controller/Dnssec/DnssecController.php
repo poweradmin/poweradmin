@@ -108,6 +108,8 @@ class DnssecController extends BaseController
             'zone_template_id' => $this->services()->zoneTemplateRepository()->getTemplateIdForZone($zone_id),
             'zone_templates' => $zone_templates->getListZoneTempl((int)$this->getCurrentUserId()),
             'algorithms' => DnssecAlgorithm::ALGORITHMS,
+            'not_recommended_algorithm_ids' => DnssecAlgorithm::NOT_RECOMMENDED_FOR_SIGNING,
+            'not_recommended_algorithms' => DnssecAlgorithmName::NOT_RECOMMENDED_ALGORITHMS,
             'algorithm_names' => DnssecAlgorithmName::getSupportedAlgorithmNamesForCapabilities($this->getPdnsCapabilities()),
             'can_manage_dnssec' => $can_manage_dnssec,
             'perm_edit' => $perm_edit,

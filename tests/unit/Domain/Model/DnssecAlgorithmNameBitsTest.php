@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Domain\Model;
 
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Model\DnssecAlgorithmName;
 use Poweradmin\Domain\Model\PdnsCapabilities;
 
@@ -74,5 +75,13 @@ class DnssecAlgorithmNameBitsTest extends TestCase
         foreach (DnssecAlgorithmName::NOT_RECOMMENDED_ALGORITHMS as $alg) {
             $this->assertContains($alg, DnssecAlgorithmName::SUPPORTED_ALGORITHMS);
         }
+    }
+
+    public function testRsaSha512IsFlaggedOnTheFormAndOnExistingKeys(): void
+    {
+        $this->assertContains(DnssecAlgorithmName::RSASHA512, DnssecAlgorithmName::NOT_RECOMMENDED_ALGORITHMS);
+        $this->assertContains(DnssecAlgorithm::RSASHA512, DnssecAlgorithm::NOT_RECOMMENDED_FOR_SIGNING);
+        $this->assertNotContains(DnssecAlgorithm::RSASHA256, DnssecAlgorithm::NOT_RECOMMENDED_FOR_SIGNING);
+        $this->assertNotContains(DnssecAlgorithm::ECDSAP256SHA256, DnssecAlgorithm::NOT_RECOMMENDED_FOR_SIGNING);
     }
 }

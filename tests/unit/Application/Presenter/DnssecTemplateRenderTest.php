@@ -49,21 +49,23 @@ class DnssecTemplateRenderTest extends TestCase
         $this->twig->addGlobal('csrf_token', 'token');
     }
 
-    private function render(bool $dnssecEnabled, bool $readOnly = false): string
+    private function render(bool $dnssecEnabled, bool $readOnly = false, int $keyAlgorithm = 13): string
     {
         return $this->twig->render('dnssec.html', [
             'domain_name' => 'example.com',
             'idn_zone_name' => '',
             'zone_display_name' => 'example.com',
             'domain_type' => 'MASTER',
-            'keys' => [[11, 'ZSK', 'tag', 13, 256, true]],
+            'keys' => [[11, 'ZSK', 'tag', $keyAlgorithm, 256, true]],
             'pdnssec_use' => $dnssecEnabled,
             'record_count' => 3,
             'zone_id' => 42,
             'zone_template_id' => 0,
             'zone_templates' => [],
-            'algorithms' => [13 => 'ECDSAP256SHA256'],
-            'algorithm_names' => [13 => 'ECDSAP256SHA256'],
+            'algorithms' => [5 => 'RSASHA1', 13 => 'ECDSAP256SHA256'],
+            'algorithm_names' => ['rsasha1' => 'RSASHA1', 'ecdsa256' => 'ECDSAP256SHA256'],
+            'not_recommended_algorithm_ids' => [5],
+            'not_recommended_algorithms' => ['rsasha1'],
             'can_manage_dnssec' => true,
             'perm_edit' => 'all',
             'is_presigned' => false,
@@ -74,6 +76,13 @@ class DnssecTemplateRenderTest extends TestCase
                 public bool $supportsPrivateKeyImport = true;
             },
         ]);
+    }
+
+    public function testKeyWithANotRecommendedAlgorithmIsFlagged(): void
+    {
+        $this->assertStringNotContainsString('badge bg-warning text-dark">not recommended', $this->render(true));
+        $this->assertStringContainsString('RSASHA1 <span class="badge bg-warning text-dark">not recommended</span>', $this->render(true, false, 5));
+        $this->assertStringContainsString('RSASHA1 (not recommended)</option>', $this->render(true));
     }
 
     public function testKeyActionsAreOfferedWhileDnssecIsEnabled(): void
