@@ -324,6 +324,8 @@ return [
         'key' => '',                               // PowerDNS API key (added in 3.7.0)
         'server_name' => 'localhost',              // PowerDNS server name used in API calls (added in 4.0.0)
         'timeout' => 10,                           // PowerDNS API request timeout in seconds (added in 4.4.0)
+        'large_zone_threshold' => 0,               // API backend: zones with more records than this open on a name lookup, not the full list; needs PowerDNS 5.2; 0 = off (added in 4.6.0)
+        'large_zones' => [],                       // API backend: zones that always open on a name lookup, e.g. ['rpz.example.com']; needs PowerDNS 5.0 or later, and is the way to do it before 5.2 (added in 4.6.0)
         'webserver_username' => '',                // PowerDNS webserver Basic Auth username (usually '#') (added in 4.0.3)
         'webserver_password' => '',                // PowerDNS webserver Basic Auth password (for /metrics endpoint) (added in 4.0.3)
     ],

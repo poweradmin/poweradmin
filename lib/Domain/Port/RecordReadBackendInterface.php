@@ -76,6 +76,14 @@ interface RecordReadBackendInterface
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array;
 
     /**
+     * Like getRecordsByName(), but null when the read itself failed, so a failure is not taken for
+     * a name that holds no records. The SQL backend never fails this way.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): ?array;
+
+    /**
      * The records of a zone this request has already downloaded; never reads.
      * Empty on the SQL backend and when the API zone body is not held.
      *

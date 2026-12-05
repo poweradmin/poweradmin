@@ -402,6 +402,20 @@ class EditZonePresenterTest extends TestCase
         $this->assertFalse($this->present(['pendingChangeRequests' => $pending, 'canReviewChangeRequests' => false])['can_review_change_requests']);
     }
 
+    public function testASortLinkKeepsTheNameLookup(): void
+    {
+        $vars = $this->present(['nameLookupReason' => 'configured', 'lookupName' => '*.bad 1.com', 'lookupType' => 'CNAME']);
+
+        $this->assertSame('&lookup=%2A.bad%201.com&lookup_type=CNAME', $vars['lookup_query_suffix']);
+    }
+
+    public function testNoLookupMeansNothingIsAppendedToTheSortLinks(): void
+    {
+        $this->assertSame('', $this->present()['lookup_query_suffix']);
+        $this->assertSame('', $this->present(['nameLookupReason' => 'configured'])['lookup_query_suffix']);
+        $this->assertSame('', $this->present(['lookupName' => 'www'])['lookup_query_suffix']);
+    }
+
     public function testEveryTemplateVariableIsPresent(): void
     {
         $expected = [
@@ -409,7 +423,9 @@ class EditZonePresenterTest extends TestCase
             'zone_comment_conflict', 'zone_comment_restored', 'stored_zone_comment', 'domain_type', 'slave_master', 'zone_types',
             'zone_replicates_from_primary', 'can_notify_zone', 'can_retrieve_zone', 'zone_type_change_allowed', 'catalog_members_view',
             'catalog_selector_view', 'catalog_producers', 'catalog_producer_id', 'catalog_name', 'catalog_locked', 'zone_templates',
-            'zone_template_id', 'zone_template_details', 'record_count', 'filtered_record_count', 'listing_failed', 'records',
+            'zone_template_id', 'zone_template_details', 'record_count', 'filtered_record_count', 'listing_failed',
+            'name_lookup_reason', 'lookup_name', 'lookup_type', 'lookup_done', 'lookup_full_name', 'lookup_failed',
+            'lookup_query_suffix', 'records',
             'records_have_timestamps', 'stale_form_dropped', 'perm_view', 'perm_edit', 'perm_edit_ns_subzone', 'perm_meta_edit', 'meta_edit',
             'metadata_view', 'ownership_view', 'zone_is_read_only', 'user_can_edit_zone', 'zone_is_editable',
             'can_edit_records', 'edit_mode', 'require_change_comment', 'pending_change_requests',

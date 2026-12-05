@@ -738,6 +738,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return false;
     }
 
+    public function nameLookupReason(int $domainId, bool $readFailed = false): ?string
+    {
+        return null;
+    }
+
     public function zoneHasRecords(int $domainId): bool
     {
         return $this->countZoneRecords($domainId) > 0;
@@ -821,6 +826,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
     public function getHeldZoneRecords(int $domainId, string $zoneName): array
     {
         return [];
+    }
+
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): array
+    {
+        return $this->getRecordsByName($domainId, $name, $type);
     }
 
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array

@@ -36,6 +36,7 @@ use Poweradmin\Application\Service\Zone\ZoneSaveMessages;
 use Poweradmin\Application\Service\Zone\ZoneSigningMessages;
 use Poweradmin\Application\Web\ZoneEditFormParser;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Service\Dns\ApiEscapeRisk;
 use Poweradmin\Domain\Module\ModuleInterface;
 use Poweradmin\Domain\Service\Dns\RecordTypeService;
 use Poweradmin\Domain\Model\ZoneType;
@@ -268,26 +269,69 @@ class EditController extends BaseController
 
         $zone_template_id = $this->services()->zoneTemplateRepository()->getTemplateIdForZone($zone_id);
 
-        // Get records via DnsDataService (supports both SQL and API backends)
-        $recordResult = $this->services()->dnsDataService()->getZoneRecords(
-            $zone_id,
-            $zone_name,
-            $row_start,
-            $iface_rowamount,
-            $record_sort_by,
-            $sort_direction,
-            $iface_record_comments,
-            $searchTerm,
-            $recordTypeFilter,
-            $contentFilter
-        );
-        $total_filtered_count = $recordResult['total'];
-        $listing_failed = $recordResult['failed'];
-        if ($recordResult['records'] === [] && $this->services()->dnsBackendProvider()->isZoneTooLarge($zone_id)) {
-            $this->addSystemMessage('error', _('This zone is too large to load through the PowerDNS API, so its records cannot be listed.'));
-        } elseif ($listing_failed) {
-            $this->addSystemMessage('error', _('The records of this zone could not be loaded from the PowerDNS API.'));
+        // A zone listed by name only is never read in full: the page shows what a name lookup finds
+        $backend_provider = $this->services()->dnsBackendProvider();
+        $lookup_name = $this->httpRequest->getQueryString('lookup');
+        $lookup_name = trim($lookup_name);
+        $lookup_type = $this->lookupType();
+        $lookup_done = false;
+        $lookup_failed = false;
+        $lookup_full_name = '';
+        $listing_failed = false;
+        $lookup_reason = $backend_provider->nameLookupReason($zone_id);
+        // A lookup link comes from a page that could not list the zone, so skip the read that failed there
+        if ($lookup_reason === null && $lookup_name !== '' && $backend_provider->isApiBackend()) {
+            $lookup_reason = $backend_provider->nameLookupReason($zone_id, true);
         }
+
+        if ($lookup_reason === null) {
+            // Get records via DnsDataService (supports both SQL and API backends)
+            $recordResult = $this->services()->dnsDataService()->getZoneRecords(
+                $zone_id,
+                $zone_name,
+                $row_start,
+                $iface_rowamount,
+                $record_sort_by,
+                $sort_direction,
+                $iface_record_comments,
+                $searchTerm,
+                $recordTypeFilter,
+                $contentFilter
+            );
+            $listing_failed = $recordResult['failed'];
+            if ($recordResult['records'] === []) {
+                // The read may have just failed for size or time, which marks the zone for the rest of the session
+                $lookup_reason = $backend_provider->nameLookupReason($zone_id, $listing_failed);
+            }
+            if ($lookup_reason === null && $recordResult['records'] === [] && $backend_provider->isZoneTooLarge($zone_id)) {
+                $this->addSystemMessage('error', _('This zone is too large to load through the PowerDNS API, so its records cannot be listed.'));
+            } elseif ($lookup_reason === null && $listing_failed) {
+                $this->addSystemMessage('error', _('The records of this zone could not be loaded from the PowerDNS API.'));
+            }
+        }
+
+        if ($lookup_reason !== null) {
+            $searchTerm = $recordTypeFilter = $contentFilter = '';
+            $recordResult = ['records' => [], 'total' => 0, 'failed' => false];
+            if ($lookup_name !== '') {
+                $lookup_done = true;
+                $looked_up = $this->services()->dnsDataService()->lookupZoneRecords(
+                    $zone_id,
+                    $zone_name,
+                    $lookup_name,
+                    $lookup_type,
+                    (bool)$iface_record_comments,
+                    $record_sort_by,
+                    $sort_direction,
+                    $row_start,
+                    $iface_rowamount
+                );
+                $lookup_full_name = $looked_up['name'];
+                $lookup_failed = $looked_up['failed'];
+                $recordResult = ['records' => $looked_up['records'], 'total' => $looked_up['total'], 'failed' => false];
+            }
+        }
+        $total_filtered_count = $recordResult['total'];
 
         $isDnsSecEnabled = $this->config->get('dnssec', 'enabled', false);
         $dnssecProvider = $this->services()->dnssecProvider();
@@ -313,6 +357,8 @@ class EditController extends BaseController
             'search' => $this->httpRequest->getQueryParam('search'),
             'record_type' => $this->httpRequest->getQueryParam('record_type'),
             'content' => $this->httpRequest->getQueryParam('content'),
+            'lookup' => $lookup_name,
+            'lookup_type' => $lookup_type,
         ]);
 
         $presenter = new EditZonePresenter(
@@ -399,13 +445,29 @@ class EditController extends BaseController
             importEnabled: $this->moduleProvides(ModuleInterface::CAP_ZONE_IMPORT),
             catalogLocked: $catalog_locked,
             listingFailed: $listing_failed,
+            nameLookupReason: $lookup_reason ?? '',
+            lookupName: $lookup_name,
+            lookupType: $lookup_type,
+            lookupDone: $lookup_done,
+            lookupFullName: $lookup_full_name,
+            lookupFailed: $lookup_failed,
         );
 
         $this->render('edit.html', $presenter->toTemplateVariables() + [
             'pagination_items' => $paginationVariables['pagination_items'],
             'api_escape_warning' => $this->isApiBackend(),
-            'api_escape_rrsets' => $this->apiEscapeRiskRrsets($zone_id, $zone_name),
+            'api_escape_rrsets' => $lookup_reason !== null
+                ? ApiEscapeRisk::affectedRrsets($recordResult['records'])
+                : $this->apiEscapeRiskRrsets($zone_id, $zone_name),
         ]);
+    }
+
+    /** The record type of a name lookup, upper case, or '' for every type */
+    private function lookupType(): string
+    {
+        $type = strtoupper(trim($this->httpRequest->getQueryString('lookup_type')));
+
+        return preg_match('/^[A-Z0-9]{1,16}$/', $type) === 1 ? $type : '';
     }
 
     /**

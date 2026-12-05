@@ -24,10 +24,14 @@ namespace Poweradmin\Application\Service\Backend;
 
 use PDO;
 use Poweradmin\Infrastructure\Service\ZoneSyncService;
+use Poweradmin\Domain\Model\RecordRow;
 use Poweradmin\Domain\Model\ZoneSummary;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Service\Zone\ZoneCountService;
+use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Domain\Utility\DnsIdnService;
+use Poweradmin\Infrastructure\Utility\ResultPaginator;
 use Poweradmin\Domain\Port\RecordSearchInterface;
 use Poweradmin\Domain\Port\SessionInterface;
 use Poweradmin\Domain\Port\ZoneSearchInterface;
@@ -281,6 +285,54 @@ class DnsDataService
             $typeFilter,
             $contentFilter
         );
+    }
+
+    /**
+     * The records at one name of a zone too large to list, read as a single RRset. The name is
+     * completed the way the add form completes it: a relative name gets the zone appended, a name
+     * already ending in the zone stays, '@' is the apex. A wildcard owner such as `*.example.com`
+     * is an ordinary name here and matches only itself.
+     *
+     * @param string $type Record type to look at, or '' for every type at the name
+     * @return array{records: list<RecordRow>, total: int, name: string, failed: bool} `name` is the full name
+     *         that was read; `failed` means PowerDNS could not answer, which is not the same as no records
+     */
+    public function lookupZoneRecords(
+        int $zoneId,
+        string $zoneName,
+        string $name,
+        string $type,
+        bool $includeComments,
+        string $sortBy,
+        string $sortDirection,
+        int $rowStart,
+        int $rowAmount
+    ): array {
+        // PowerDNS stores names in lower case and echoes the query's case, which would change the record ids
+        $fullName = strtolower(DnsHelper::restoreZoneSuffix(DnsIdnService::toPunycode(trim($name)), $zoneName));
+        // A name that cannot exist is a miss without asking PowerDNS, which would answer it with an error
+        if (strlen($fullName) > 253 || preg_match('/\s|\.\.|^\.|[^.]{64}/', $fullName) === 1) {
+            return ['records' => [], 'total' => 0, 'name' => $fullName, 'failed' => false];
+        }
+
+        $records = $this->backendProvider->readRecordsByName($zoneId, $fullName, $type === '' ? null : $type);
+        if ($records === null) {
+            return ['records' => [], 'total' => 0, 'name' => $fullName, 'failed' => true];
+        }
+        // Empty non-terminals carry no type
+        $records = array_values(array_filter($records, static fn(array $r): bool => !empty($r['type'])));
+        $total = count($records);
+
+        $records = ResultPaginator::sortRecords($records, $sortBy, $sortDirection, $zoneName);
+        $records = ResultPaginator::paginate($records, $rowStart, $rowAmount);
+        if (!$includeComments) {
+            $records = array_map(static function (array $record): array {
+                unset($record['api_comment'], $record['api_comment_account'], $record['api_comment_modified_at']);
+                return $record;
+            }, $records);
+        }
+
+        return ['records' => array_map(RecordRow::fromRow(...), $records), 'total' => $total, 'name' => $fullName, 'failed' => false];
     }
 
     // ---------------------------------------------------------------

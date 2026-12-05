@@ -1057,6 +1057,25 @@ class PowerdnsApiClient
         return null;
     }
 
+    /**
+     * The record count from a source that never downloads the zone: a body this request holds,
+     * PowerDNS 5.2's count, or the count remembered for the zone's current serial (a 2 ms read).
+     */
+    public function getCheapRecordCount(string $zoneName): ?int
+    {
+        $held = $this->getHeldZone($zoneName);
+        if ($held !== null) {
+            return self::countRecordsIn($held);
+        }
+        $count = $this->getZoneRecordCount($zoneName);
+        if ($count !== null || $this->countCache === null) {
+            return $count;
+        }
+        $serial = $this->getZone($zoneName, false)['serial'] ?? null;
+
+        return is_numeric($serial) ? $this->countCache->get($zoneName, (int)$serial) : null;
+    }
+
     private function serverCountsRecords(): bool
     {
         if ($this->recordCountSupported === null) {
@@ -1390,7 +1409,7 @@ class PowerdnsApiClient
             $this->logger->debug('patchZoneRRsets: response={response}', ['response' => json_encode($response)]);
             $written = self::isWriteSuccess($response);
             if ($written && $marked) {
-                $this->largeZones?->carry($zoneName, $this->largeZoneState($zoneName));
+                $this->largeZones->carry($zoneName, $this->largeZoneState($zoneName));
             }
 
             return $written;

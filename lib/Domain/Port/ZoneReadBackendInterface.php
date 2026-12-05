@@ -138,6 +138,25 @@ interface ZoneReadBackendInterface
      */
     public function isZoneTooLarge(int $domainId): bool;
 
+    /** The full read already failed for this zone, so its records are looked up by name */
+    public const LOOKUP_TOO_LARGE = 'too_large';
+
+    /** The installation lists this zone by name only: pdns_api.large_zones or large_zone_threshold */
+    public const LOOKUP_CONFIGURED = 'configured';
+
+    /** This view's full read failed without marking the zone */
+    public const LOOKUP_FAILED = 'failed';
+
+    /**
+     * Why this zone's records are looked up by name instead of listed in full, or null when they are
+     * listed or the server cannot read one RRset alone (before PowerDNS 5.0). Decided from cheap facts
+     * only, never by downloading the zone (API backend only).
+     *
+     * @param bool $readFailed The full read of this view just failed, which offers the lookup for it
+     * @return string|null One of the LOOKUP_* constants
+     */
+    public function nameLookupReason(int $domainId, bool $readFailed = false): ?string;
+
     /**
      * Get bulk zone stats (DNSSEC state, SOA serials) keyed by zone name.
      *

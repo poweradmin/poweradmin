@@ -133,6 +133,12 @@ final class EditZonePresenter
         private readonly bool $importEnabled,
         private readonly bool $catalogLocked = false,
         private readonly bool $listingFailed = false,
+        private readonly string $nameLookupReason = '',
+        private readonly string $lookupName = '',
+        private readonly string $lookupType = '',
+        private readonly bool $lookupDone = false,
+        private readonly string $lookupFullName = '',
+        private readonly bool $lookupFailed = false,
     ) {
     }
 
@@ -146,6 +152,16 @@ final class EditZonePresenter
         return $this->isReverseZone
             ? $this->recordTypeService->getReverseZoneTypes($this->dnssecEnabled, $this->recordTypeCapabilities)
             : $this->recordTypeService->getDomainZoneTypes($this->dnssecEnabled, $this->recordTypeCapabilities);
+    }
+
+    /** The lookup carried onto the sort links, so sorting a result keeps it */
+    private function lookupQuerySuffix(): string
+    {
+        if ($this->nameLookupReason === '' || $this->lookupName === '') {
+            return '';
+        }
+
+        return '&lookup=' . rawurlencode($this->lookupName) . '&lookup_type=' . rawurlencode($this->lookupType);
     }
 
     /**
@@ -215,6 +231,13 @@ final class EditZonePresenter
             'record_count' => $this->recordCount,
             'filtered_record_count' => $this->filteredRecordCount,
             'listing_failed' => $this->listingFailed,
+            'name_lookup_reason' => $this->nameLookupReason,
+            'lookup_name' => $this->lookupName,
+            'lookup_type' => $this->lookupType,
+            'lookup_done' => $this->lookupDone,
+            'lookup_full_name' => $this->lookupFullName,
+            'lookup_failed' => $this->lookupFailed,
+            'lookup_query_suffix' => $this->lookupQuerySuffix(),
             'records' => $records,
             // Only the LMDB backend fills modified_at; elsewhere the column would be all dashes
             'records_have_timestamps' => array_filter($records, static fn($r): bool => !empty($r['modified_at'])) !== [],

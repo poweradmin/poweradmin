@@ -16650,7 +16650,7 @@ msgstr "%count%件のレコードの追加に失敗しました。レコード�
 msgid "Names ending in @ are completed with the zone name when the zone is created."
 msgstr "@ で終わる名前は、ゾーン作成時にゾーン名で補完されます。"
 
-#: lib/Application/Controller/Zone/EditController.php:286
+#: templates/default/edit.html:269
 msgid "This zone is too large to load through the PowerDNS API, so its records cannot be listed."
 msgstr "このゾーンは大きすぎるため PowerDNS API 経由で読み込めず、レコードを一覧表示できません。"
 
@@ -16659,7 +16659,47 @@ msgstr "このゾーンは大きすぎるため PowerDNS API 経由で読み込�
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
 
-#: lib/Application/Controller/Zone/EditController.php:289
+#: templates/default/edit.html:271
 #, auto-english-fallback
 msgid "The records of this zone could not be loaded from the PowerDNS API."
 msgstr "The records of this zone could not be loaded from the PowerDNS API."
+
+#: templates/default/edit.html:273
+#, auto-english-fallback
+msgid "This zone is too large to list in full."
+msgstr "This zone is too large to list in full."
+
+#: templates/default/edit.html:275
+#, auto-english-fallback
+msgid "Its records are looked up by name below."
+msgstr "Its records are looked up by name below."
+
+#: templates/default/edit.html:277
+#, auto-english-fallback
+msgid "This applies whatever the large zone settings say."
+msgstr "This applies whatever the large zone settings say."
+
+#: templates/default/edit.html:285
+#, auto-english-fallback
+msgid "Look up:"
+msgstr "Look up:"
+
+#: templates/default/edit.html:289
+#, auto-english-fallback
+msgid "Record name, relative to the zone or complete"
+msgstr "Record name, relative to the zone or complete"
+
+#: templates/default/edit.html:285
+#, auto-english-fallback
+msgid "Look up"
+msgstr "Look up"
+
+#: templates/default/edit.html:313
+#, auto-english-fallback
+msgid "No records found at"
+msgstr "No records found at"
+
+#: templates/default/edit.html:313
+#, auto-english-fallback
+msgid "The lookup failed. PowerDNS did not answer."
+msgstr "The lookup failed. PowerDNS did not answer."

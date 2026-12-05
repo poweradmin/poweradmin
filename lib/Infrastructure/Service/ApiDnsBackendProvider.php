@@ -1049,6 +1049,39 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $zoneName !== null && $this->client->isZoneTooLarge(self::ensureTrailingDot($zoneName));
     }
 
+    public function nameLookupReason(int $domainId, bool $readFailed = false): ?string
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return null;
+        }
+        $apiName = self::ensureTrailingDot($zoneName);
+        // Before PowerDNS 5.0 one RRset cannot be read alone, so a lookup would download the whole zone
+        if (!$this->client->readsSingleRrsets()) {
+            return null;
+        }
+        // The marker needs no setting: the full listing cannot work for this zone anyway
+        if ($this->client->isZoneTooLarge($apiName)) {
+            return self::LOOKUP_TOO_LARGE;
+        }
+
+        $listed = $this->config->get('pdns_api', 'large_zones', []);
+        $name = strtolower(rtrim($zoneName, '.'));
+        if (is_array($listed) && in_array($name, array_map(static fn($z): string => strtolower(rtrim((string)$z, '.')), $listed), true)) {
+            return self::LOOKUP_CONFIGURED;
+        }
+
+        $threshold = (int)$this->config->get('pdns_api', 'large_zone_threshold', 0);
+        if ($threshold > 0) {
+            $count = $this->client->getCheapRecordCount($apiName);
+            if ($count !== null && $count > $threshold) {
+                return self::LOOKUP_CONFIGURED;
+            }
+        }
+
+        return $readFailed ? self::LOOKUP_FAILED : null;
+    }
+
     public function countZoneRecords(int $domainId): ?int
     {
         return $this->countKnownRecords($domainId, true);
@@ -1135,6 +1168,11 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
     {
+        return $this->readRecordsByName($domainId, $name, $type) ?? [];
+    }
+
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): ?array
+    {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName === null) {
             return [];
@@ -1146,7 +1184,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             $type
         );
         if ($zoneData === null) {
-            return [];
+            return null;
         }
 
         // PowerDNS below 4.7 ignores the filter and hands back the whole zone,
