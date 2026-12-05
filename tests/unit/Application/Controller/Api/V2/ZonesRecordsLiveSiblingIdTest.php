@@ -1,0 +1,70 @@
+<?php
+
+/*  Poweradmin, a friendly web-based admin tool for PowerDNS.
+ *  See <https://www.poweradmin.org> for more details.
+ *
+ *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
+ *  Copyright 2010-2026 Poweradmin Development Team
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+namespace Poweradmin\Tests\Unit\Application\Controller\Api\V2;
+
+use PHPUnit\Framework\TestCase;
+use Poweradmin\Application\Controller\Api\V2\ZonesRecordsController;
+use Poweradmin\Domain\Service\DnsBackendProvider;
+use ReflectionClass;
+use ReflectionMethod;
+
+final class ZonesRecordsLiveSiblingIdTest extends TestCase
+{
+    private const MX_SET = [
+        ['id' => 'id-10', 'name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 10],
+        ['id' => 'id-30', 'name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 30],
+    ];
+
+    private function liveSiblingId(bool $apiBackend, array $stored, array $recordData): int|string|null
+    {
+        $controller = (new ReflectionClass(ZonesRecordsController::class))->newInstanceWithoutConstructor();
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn($apiBackend);
+        $backend->method('getRecordsByName')->willReturn($stored);
+        $backend->expects($this->never())->method('getRecordsByZoneId');
+        $property = new \ReflectionProperty(ZonesRecordsController::class, 'backendProvider');
+        $property->setValue($controller, $backend);
+
+        return (new ReflectionMethod($controller, 'liveSiblingId'))->invoke($controller, 1, $recordData);
+    }
+
+    public function testAnMxSiblingAtAnotherPriorityIsNotTakenForTheEditedRecord(): void
+    {
+        $this->assertSame('id-30', $this->liveSiblingId(true, self::MX_SET, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 30]));
+    }
+
+    public function testATargetSubmittedWithItsDotFindsTheStoredRecord(): void
+    {
+        $this->assertSame('id-30', $this->liveSiblingId(true, self::MX_SET, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com.', 'prio' => 30]));
+    }
+
+    public function testNoMatchFindsNothing(): void
+    {
+        $this->assertNull($this->liveSiblingId(true, self::MX_SET, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 20]));
+    }
+
+    public function testSqlModeFindsNothingWithoutALookup(): void
+    {
+        $this->assertNull($this->liveSiblingId(false, self::MX_SET, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 30]));
+    }
+}

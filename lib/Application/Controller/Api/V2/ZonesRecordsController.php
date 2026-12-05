@@ -934,11 +934,13 @@ class ZonesRecordsController extends PublicApiController
                 $validated = $editValidation->getData();
                 $echoContent = (string)$recordData['content'];
                 $echoPrio = $recordData['prio'];
-                // MX and SRV siblings can share content and differ only in prio, which the lookup ignores
-                $newRecordId = in_array($recordData['type'], ['MX', 'SRV'], true)
-                    ? null
-                    : $this->recordRepository->getNewRecordId($zoneId, $recordData['name'], $recordData['type'], (string)$validated['content']);
-                if ($newRecordId !== null) {
+                // MX and SRV siblings can share content and differ only in prio, which getNewRecordId ignores
+                if (in_array($recordData['type'], ['MX', 'SRV'], true)) {
+                    // The write stores the validated content, which may differ from the submitted one
+                    $newRecordId = $this->liveSiblingId($zoneId, $recordData)
+                        ?? $this->liveSiblingId($zoneId, ['content' => (string)$validated['content']] + $recordData)
+                        ?? $recordId;
+                } elseif (($newRecordId = $this->recordRepository->getNewRecordId($zoneId, $recordData['name'], $recordData['type'], (string)$validated['content'])) !== null) {
                     $echoContent = (string)$validated['content'];
                     $echoPrio = (int)$validated['prio'];
                 } else {
@@ -1115,6 +1117,25 @@ class ZonesRecordsController extends PublicApiController
     private function formatRecordId(mixed $id): int|string
     {
         return RecordIdHelper::normalizeId($id);
+    }
+
+    /**
+     * The id an edited MX or SRV record has now on the API backend, matched by the form
+     * PowerDNS stores and by priority, so a sibling on the same target is never taken.
+     */
+    private function liveSiblingId(int $zoneId, array $recordData): int|string|null
+    {
+        if (!$this->backendProvider->isApiBackend()) {
+            return null;
+        }
+        $type = (string)$recordData['type'];
+        foreach ($this->backendProvider->getRecordsByName($zoneId, (string)$recordData['name'], $type) as $record) {
+            if (ApiDnsBackendProvider::sameStoredRecord($type, (string)$record['content'], (int)($record['prio'] ?? 0), (string)$recordData['content'], (int)$recordData['prio'])) {
+                return $record['id'] ?? null;
+            }
+        }
+
+        return null;
     }
 
     /**
