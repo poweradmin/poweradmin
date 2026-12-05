@@ -195,12 +195,15 @@ body:not(:has(.sidebar)) main.container {
         transform: translateX(-100%);
         transition: transform 0.3s ease-in-out;
         z-index: 1050;
-        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
     }
     
     .sidebar.show,
     .sidebar #sidebarContent.show {
         transform: translateX(0);
+    }
+
+    .sidebar.show {
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
     }
     
     .main-content {
@@ -1164,11 +1167,13 @@ input[type=number]::-webkit-outer-spin-button {
         left: auto;
         right: 0;
         transform: translateX(100%);
-        box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
     }
     [dir="rtl"] .sidebar.show,
     [dir="rtl"] .sidebar #sidebarContent.show {
         transform: translateX(0);
+    }
+    [dir="rtl"] .sidebar.show {
+        box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
     }
     [dir="rtl"] .main-content {
         margin-right: 0;
@@ -1347,4 +1352,20 @@ a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visib
         white-space: nowrap;
         border: 0;
     }
+}
+
+/* Sticky only where the table fits; on narrow screens it scrolls with the row */
+@media (min-width: 992px) {
+    .zone-actions-sticky {
+        position: sticky;
+        inset-inline-end: 0;
+    }
+}
+
+/* Column floors for phones and tablets so tables scroll instead of squeezing; desktop keeps auto widths */
+@media (max-width: 991.98px) {
+    .narrow-min-w-8 { min-width: 8rem; }
+    .narrow-min-w-9 { min-width: 9rem; }
+    .narrow-min-w-10 { min-width: 10rem; }
+    .narrow-min-w-14 { min-width: 14rem; }
 }
