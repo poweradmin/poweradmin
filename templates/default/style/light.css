@@ -405,3 +405,11 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
         max-width: none;
     }
 }
+
+/* Column floors for phones and tablets so tables scroll instead of squeezing; desktop keeps auto widths */
+@media (max-width: 991.98px) {
+    .narrow-min-w-8 { min-width: 8rem; }
+    .narrow-min-w-9 { min-width: 9rem; }
+    .narrow-min-w-10 { min-width: 10rem; }
+    .narrow-min-w-14 { min-width: 14rem; }
+}
