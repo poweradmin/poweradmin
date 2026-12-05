@@ -478,6 +478,10 @@ class ZoneFileImportController extends BaseController
             : [];
 
         foreach ($records as $record) {
+            // Replace deletes the stored RRset, and an RP name without its dot would be refused
+            if ($importMode === 'existing' && $conflictStrategy !== 'replace') {
+                $this->useStoredNameDots($record, $zone_id, $recordRepository);
+            }
             if ($importMode === 'existing' && $conflictStrategy !== 'add_all') {
                 $exists = $recordRepository->recordExists($zone_id, $record->name, $record->type, $record->content);
 
@@ -568,6 +572,23 @@ class ZoneFileImportController extends BaseController
             'zone_id' => $zone_id,
             'zone_name' => $zoneName ?: $origin,
         ]);
+    }
+
+    /**
+     * Take the stored form of a record the zone already holds with other trailing dots on its
+     * names, so the conflict and duplicate checks, which compare exactly, see it.
+     */
+    private function useStoredNameDots(\stdClass $record, int $zoneId, RecordRepositoryInterface $recordRepository): void
+    {
+        if (!in_array(strtoupper((string)$record->type), ['SVCB', 'HTTPS', 'RP'], true)) {
+            return;
+        }
+        foreach ($recordRepository->getRRSetRecords($zoneId, (string)$record->name, (string)$record->type) as $stored) {
+            if (BindZoneFileParser::sameButNameDots((string)$record->type, (string)$record->content, (string)$stored['content'])) {
+                $record->content = (string)$stored['content'];
+                return;
+            }
+        }
     }
 
     /**
