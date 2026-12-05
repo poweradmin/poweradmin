@@ -433,8 +433,8 @@ abstract class BaseController
 
         $token = $this->getSafeRequestValue('_token');
         if (!$this->csrfTokenService->validateToken($token)) {
-            $this->renderHeader();
             $this->messageService->addSystemError(_('Invalid CSRF token.'));
+            $this->renderHeader($this->messageService->getMessages('system'));
             $this->renderFooter();
             exit;
         }
