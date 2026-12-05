@@ -188,7 +188,7 @@ class RecordManager implements RecordManagerInterface
             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
             $zone_name = $this->domainRepository->getDomainNameById($zone_id);
             if (is_string($zone_name)) {
-                $dnssecProvider->rectifyZone($zone_name);
+                DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
             }
         }
 
@@ -344,7 +344,7 @@ class RecordManager implements RecordManagerInterface
             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
             $zone_name = $this->domainRepository->getDomainNameById($zone_id);
             if (is_string($zone_name)) {
-                $dnssecProvider->rectifyZone($zone_name);
+                DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
             }
         }
 

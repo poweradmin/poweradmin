@@ -414,7 +414,14 @@ class PowerdnsApiClient
             $data = ['active' => true];
             $response = $this->httpClient->makeRequest('PUT', $endpoint, $data);
 
-            return $response && $response['responseCode'] === 204;
+            if (!$response || $response['responseCode'] !== 204) {
+                return false;
+            }
+            // PowerDNS does not rectify on a cryptokey change, and records written while the zone was
+            // unsigned (the post-write rectify skips those) may lack ordername and auth data (#1812)
+            $this->rectifyZone($zone);
+
+            return true;
         } catch (ApiErrorException $e) {
             $this->logger->error('Failed to activate key {keyId} for zone {zone}: {error}', ['keyId' => $key->getId(), 'zone' => $zone->getName(), 'error' => $e->getMessage()]);
             return false;
@@ -470,21 +477,32 @@ class PowerdnsApiClient
      */
     public function isZoneSecured(Zone $zone): bool
     {
+        // The web UI treats "could not ask" as unsigned so a page still renders
+        return $this->fetchZoneSecured($zone) ?? false;
+    }
+
+    /**
+     * Check if a zone is secured with DNSSEC, telling a failed request apart from an unsigned zone
+     *
+     * @return bool|null Whether the zone is signed, or null when PowerDNS could not be asked
+     */
+    public function fetchZoneSecured(Zone $zone): ?bool
+    {
         try {
             // The flag needs no records, and a whole zone body can be gigabytes (#1812)
             $endpoint = $this->buildZoneEndpoint($zone->getName(), '?rrsets=false');
             $response = $this->httpClient->makeRequest('GET', $endpoint);
 
-            return $response &&
-                   $response['responseCode'] === 200 &&
-                   isset($response['data']['dnssec']) &&
-                   $response['data']['dnssec'];
+            if ($response && $response['responseCode'] === 200 && is_array($response['data']) && array_key_exists('dnssec', $response['data'])) {
+                return (bool)$response['data']['dnssec'];
+            }
+
+            return null;
         } catch (ApiErrorException $e) {
             // Log the error but don't break the UI flow
             $this->logger->error('DNSSEC check failed for zone {zone}: {error}', ['zone' => $zone->getName(), 'error' => $e->getMessage()]);
 
-            // Return false as a fallback - this assumes zone is not secured when we can't tell
-            return false;
+            return null;
         }
     }
 

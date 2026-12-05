@@ -841,7 +841,7 @@ class EditController extends BaseController
 
                 if ($this->config->get('dnssec', 'enabled', false)) {
                     $dnssecProvider = DnssecProviderFactory::create($this->db, $this->getConfig());
-                    $dnssecProvider->rectifyZone($zone_name);
+                    DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->getConfig(), $zone_name);
                 }
             }
         } else {

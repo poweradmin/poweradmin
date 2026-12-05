@@ -3,6 +3,7 @@
 namespace Poweradmin\Tests\Unit\Infrastructure\Api;
 
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Model\CryptoKey;
 use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Infrastructure\Api\HttpClient;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
@@ -235,6 +236,42 @@ class PowerdnsApiClientTest extends TestCase
         $result = $this->apiClient->isZoneSecured($zone);
 
         $this->assertTrue($result);
+    }
+
+    public function testFetchZoneSecuredTellsAFailureApartFromAnUnsignedZone(): void
+    {
+        $this->mockHttpClient->method('makeRequest')->willReturnOnConsecutiveCalls(
+            ['responseCode' => 200, 'data' => ['dnssec' => false]],
+            ['responseCode' => 500, 'data' => []],
+            ['responseCode' => 200, 'data' => ['dnssec' => true]]
+        );
+
+        $zone = new Zone('example.com');
+        $this->assertFalse($this->apiClient->fetchZoneSecured($zone));
+        $this->assertNull($this->apiClient->fetchZoneSecured($zone));
+        $this->assertTrue($this->apiClient->isZoneSecured($zone));
+    }
+
+    public function testActivatingAKeyRectifiesTheZone(): void
+    {
+        $calls = [];
+        $this->mockHttpClient->method('makeRequest')->willReturnCallback(function (string $method, string $url) use (&$calls): array {
+            $calls[] = $method . ' ' . $url;
+            return str_ends_with($url, '/rectify') ? ['responseCode' => 200, 'data' => ['result' => 'Rectified']] : ['responseCode' => 204, 'data' => []];
+        });
+
+        $this->assertTrue($this->apiClient->activateZoneKey(new Zone('example.com.'), new CryptoKey(5)));
+        $this->assertSame([
+            'PUT /api/v1/servers/localhost/zones/example.com./cryptokeys/5',
+            'PUT /api/v1/servers/localhost/zones/example.com./rectify',
+        ], $calls);
+    }
+
+    public function testAFailedActivationDoesNotRectify(): void
+    {
+        $this->mockHttpClient->expects($this->once())->method('makeRequest')->willReturn(['responseCode' => 422, 'data' => ['error' => 'no']]);
+
+        $this->assertFalse($this->apiClient->activateZoneKey(new Zone('example.com.'), new CryptoKey(5)));
     }
 
     public function testDeleteZoneEncodesSlashInRfc2317ZoneName(): void

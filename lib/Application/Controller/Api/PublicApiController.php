@@ -209,7 +209,7 @@ abstract class PublicApiController extends AbstractApiController
             if ($zoneName === null) {
                 return;
             }
-            if (!DnssecProviderFactory::create($this->db, $config)->rectifyZone($zoneName)) {
+            if (!DnssecProviderFactory::rectifyWrittenZone(DnssecProviderFactory::create($this->db, $config), $config, $zoneName)) {
                 $this->logger->warning('Failed to rectify zone {zone}', ['zone' => $zoneName]);
             }
         } catch (\Throwable $e) {

@@ -103,7 +103,7 @@ class RecordManagerService
     {
         if ($this->config->get('dnssec', 'enabled')) {
             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-            $dnssecProvider->rectifyZone($zone_name);
+            DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
         }
     }
 

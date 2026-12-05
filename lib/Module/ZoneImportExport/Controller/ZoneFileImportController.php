@@ -549,7 +549,7 @@ class ZoneFileImportController extends BaseController
 
         // Rows written back straight to the backend miss the per-write rectify
         if ($restoredRrsets !== [] && $this->config->get('dnssec', 'enabled', false)) {
-            DnssecProviderFactory::create($this->db, $this->getConfig())->rectifyZone($zoneName);
+            DnssecProviderFactory::rectifyWrittenZone(DnssecProviderFactory::create($this->db, $this->getConfig()), $this->getConfig(), $zoneName);
         }
 
         // Clean up session data

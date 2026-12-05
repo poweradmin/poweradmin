@@ -199,7 +199,7 @@ class DeleteRecordController extends BaseController
                 if ($this->config->get('dnssec', 'enabled', false)) {
                     $zone_name = $dnsRecord->getDomainNameById($zid);
                     $dnssecProvider = DnssecProviderFactory::create($this->db, $this->getConfig());
-                    $dnssecProvider->rectifyZone($zone_name);
+                    DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->getConfig(), $zone_name);
                 }
 
                 // Delete comment for this specific record (per-record comment by record_id)

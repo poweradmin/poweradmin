@@ -306,4 +306,13 @@ class DnsSecApiProviderTest extends TestCase
         $mock->method('getId')->willReturn($id);
         return $mock;
     }
+
+    public function testIsZoneUnsignedIsTrueOnlyWhenPowerDnsAnsweredUnsigned(): void
+    {
+        $this->mockApiClient->method('fetchZoneSecured')->willReturnOnConsecutiveCalls(false, true, null);
+
+        $this->assertTrue($this->provider->isZoneUnsigned('example.com'));
+        $this->assertFalse($this->provider->isZoneUnsigned('example.com'), 'signed');
+        $this->assertFalse($this->provider->isZoneUnsigned('example.com'), 'unknown state still rectifies');
+    }
 }

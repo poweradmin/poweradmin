@@ -195,7 +195,7 @@ class DeleteRecordsController extends BaseController
             if ($this->config->get('dnssec', 'enabled', false)) {
                 $zone_name = $dnsRecord->getDomainNameById($zone_id);
                 $dnssecProvider = DnssecProviderFactory::create($this->db, $this->getConfig());
-                $dnssecProvider->rectifyZone($zone_name);
+                DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->getConfig(), $zone_name);
             }
         }
 

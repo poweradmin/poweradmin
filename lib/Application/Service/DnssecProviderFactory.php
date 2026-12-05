@@ -134,6 +134,21 @@ class DnssecProviderFactory
         );
     }
 
+    /**
+     * Rectify a zone after records were written to it. With the API backend PowerDNS rectifies
+     * its own API writes (api-rectify, default on), so an unsigned zone has nothing to repair and
+     * rectify would walk the whole zone (#1812). The SQL backend always rectifies, and so does an
+     * unknown state. A key that goes live later rectifies then (PowerdnsApiClient).
+     */
+    public static function rectifyWrittenZone(DnssecProvider $provider, ConfigurationInterface $config, string $zoneName): bool
+    {
+        if ($provider instanceof DnsSecApiProvider && DnsBackendProviderFactory::isApiBackend($config) && $provider->isZoneUnsigned($zoneName)) {
+            return true;
+        }
+
+        return $provider->rectifyZone($zoneName);
+    }
+
     /** A rectify failure this slow means PowerDNS timed out or stalled, not that it refused one zone. */
     private const RECTIFY_SLOW_FAILURE_SECONDS = 3.0;
 
@@ -160,7 +175,7 @@ class DnssecProviderFactory
         }
         $started = hrtime(true);
         try {
-            if (self::create($db, $config)->rectifyZone($zoneName)) {
+            if (self::rectifyWrittenZone(self::create($db, $config), $config, $zoneName)) {
                 return;
             }
             $logger?->warning('Zone rectify refused for {zone}', ['zone' => $zoneName]);
