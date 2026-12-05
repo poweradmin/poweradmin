@@ -42,6 +42,20 @@ class DnsFormatter
     }
 
     /**
+     * Whether two contents of one record type name the same record: equal strings, or
+     * one IPv6 address written two ways, which PowerDNS stores as one.
+     */
+    public static function sameContent(string $type, string $content, string $other): bool
+    {
+        if ($content === $other) {
+            return true;
+        }
+        $packed = strtoupper($type) === 'AAAA' ? @inet_pton($content) : false;
+
+        return $packed !== false && @inet_pton($other) === $packed;
+    }
+
+    /**
      * Writes an SVCB or HTTPS ech value in quotes, the form PowerDNS stores and serves.
      * Its API refuses an unquoted ech value ("Not in expected format"); SQL mode reads both.
      */

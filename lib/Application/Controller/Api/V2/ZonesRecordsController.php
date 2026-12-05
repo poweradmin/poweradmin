@@ -45,6 +45,7 @@ use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Infrastructure\Logger\AuditLineValue;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Domain\Service\ReverseTtlResolver;
 use Poweradmin\Infrastructure\Database\DbCompat;
@@ -541,6 +542,11 @@ class ZonesRecordsController extends PublicApiController
             $useTransaction = !$this->backendProvider->isApiBackend();
             if ($useTransaction) {
                 $this->db->beginTransaction();
+            }
+
+            // Only in API mode, where no transaction is open
+            if ($this->apiCopiesStoredRecord($zoneId, $normalizedName, $type, $validatedContent, (int)$validatedPriority)) {
+                return $this->returnApiError('A record with this hostname, type, and content already exists', 409);
             }
 
             $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $validatedContent, $validatedTtl, $validatedPriority, $disabled);
@@ -1109,6 +1115,24 @@ class ZonesRecordsController extends PublicApiController
     private function formatRecordId(mixed $id): int|string
     {
         return RecordIdHelper::normalizeId($id);
+    }
+
+    /**
+     * API mode only: whether PowerDNS already holds this record in a form it treats as
+     * the same. It refuses such a copy, which used to surface as a 500.
+     */
+    private function apiCopiesStoredRecord(int $zoneId, string $name, string $type, string $content, int $prio): bool
+    {
+        if (!$this->backendProvider->isApiBackend()) {
+            return false;
+        }
+        foreach ($this->recordRepository->getRRSetRecords($zoneId, strtolower($name), $type) as $record) {
+            if (ApiDnsBackendProvider::sameStoredRecord($type, $content, $prio, (string)($record['content'] ?? ''), (int)($record['prio'] ?? 0))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

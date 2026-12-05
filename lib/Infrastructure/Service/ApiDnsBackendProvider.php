@@ -31,6 +31,7 @@ use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Service\DnsBackendProvider;
+use Poweradmin\Domain\Service\DnsFormatter;
 use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
 use Poweradmin\Infrastructure\Configuration\ConfigurationInterface;
@@ -1242,7 +1243,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
                 }
 
                 // Strip trailing dot from hostname-type content for DB format
-                $content = $this->stripTrailingDotFromContent($type, $content);
+                $content = self::stripTrailingDotFromContent($type, $content);
 
                 $records[] = [
                     'id' => RecordIdentifier::encode($zoneName, $name, $type, $content, $prio),
@@ -1317,7 +1318,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
                     }
                 }
 
-                $content = $this->stripTrailingDotFromContent($type, $content);
+                $content = self::stripTrailingDotFromContent($type, $content);
                 $zoneName = rtrim($result['zone'] ?? '', '.');
 
                 $domainId = 0;
@@ -1561,7 +1562,31 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         );
     }
 
-    private function stripTrailingDotFromContent(string $type, string $content): string
+    /**
+     * Whether two contents name one record once written the way PowerDNS stores it:
+     * ech quoted, SVCB/HTTPS target dotted, hostname targets without the dot.
+     */
+    public static function sameStoredContent(string $type, string $content, string $other): bool
+    {
+        $stored = static fn(string $c): string => self::stripTrailingDotFromContent($type, self::withServiceTargetDot($type, DnsFormatter::quoteEch($type, $c)));
+
+        return DnsFormatter::sameContent($type, $stored($content), $stored($other));
+    }
+
+    /**
+     * Like sameStoredContent, but MX and SRV keep their priority in the content PowerDNS
+     * stores, so the same target at another priority is another record.
+     */
+    public static function sameStoredRecord(string $type, string $content, int $prio, string $other, int $otherPrio): bool
+    {
+        if (($type === 'MX' || $type === 'SRV') && $prio !== $otherPrio) {
+            return false;
+        }
+
+        return self::sameStoredContent($type, $content, $other);
+    }
+
+    private static function stripTrailingDotFromContent(string $type, string $content): string
     {
         $hostnameTypes = ['CNAME', 'NS', 'MX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
         if (in_array($type, $hostnameTypes, true)) {
