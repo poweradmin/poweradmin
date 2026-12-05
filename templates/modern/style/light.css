@@ -333,6 +333,13 @@ footer a, footer a:hover, footer a:focus {
     padding-right: 1rem !important;
 }
 
+/* The users table holds 8 columns of inputs: tighter cells keep it inside the card at 1280px */
+.table.users-table > thead > tr > th,
+.table.users-table td {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+}
+
 /* Add record form tables have reduced padding */
 .add-record-form th,
 .add-record-form td {

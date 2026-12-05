@@ -63,7 +63,7 @@
             {{ macros.csrf_field() }}
             <div class="table-responsive">
                 {% set user_column_count = 6 + (show_user_access_templates ? 1 : 0) + (show_group_access_templates ? 1 : 0) + (mfa_enabled ? 1 : 0) + (show_zone_limit ? 1 : 0) %}
-                <table class="table table-striped table-hover table-sm mb-0">
+                <table class="table table-striped table-hover table-sm mb-0 users-table">
                     <thead class="table-light">
                     <tr>
                         <th class="text-nowrap">{% trans %}Username{% endtrans %}</th>

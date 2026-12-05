@@ -296,6 +296,13 @@ a:hover, a:focus {
     box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
 }
 
+.form-control::file-selector-button,
+.form-control:hover:not(:disabled):not([readonly])::file-selector-button {
+    background-color: var(--bg-dark-secondary);
+    color: var(--text-light);
+    border-color: var(--input-border);
+}
+
 .input-group .form-control:not(:first-child) {
     border-left-color: var(--border-dark);
 }
@@ -357,6 +364,13 @@ tfoot.table-light {
     background-color: var(--bg-dark-secondary);
     padding-left: 1rem !important;
     padding-right: 1rem !important;
+}
+
+/* The users table holds 8 columns of inputs: tighter cells keep it inside the card at 1280px */
+.table.users-table > thead > tr > th,
+.table.users-table td {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
 }
 
 /* Add record form tables have reduced padding */
