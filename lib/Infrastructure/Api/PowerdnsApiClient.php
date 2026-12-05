@@ -1194,7 +1194,10 @@ class PowerdnsApiClient
             // Asking again for a body that already timed out only makes PowerDNS build it twice
             if ($params === [] && !$this->bypassLargeZoneMarker && $this->isZoneTooLarge($zoneName)) {
                 // Recorded like a failed read, so callers do not take the empty result for an empty zone
-                $this->apiStatus->recordError('This zone is too large to load through the PowerDNS API', ['endpoint' => 'zone', 'zone' => $zoneName]);
+                $reason = $this->isZoneMarkedAfterFailedRead($zoneName)
+                    ? 'The records of this zone could not be read from the PowerDNS API'
+                    : 'This zone is too large to load through the PowerDNS API';
+                $this->apiStatus->recordError($reason, ['endpoint' => 'zone', 'zone' => $zoneName]);
                 return null;
             }
 
@@ -1488,14 +1491,25 @@ class PowerdnsApiClient
     // ---------------------------------------------------------------
 
     /**
-     * Search across zones, records, and comments
+     * Search zones, records and comments; a failed search reads as no results.
      *
      * @param string $query Search query (supports * and ? wildcards)
-     * @param string $objectType Filter: 'all', 'zone', 'record', or 'comment'
+     * @param string $objectType Type filter: 'all', 'zone', 'record', 'comment'
      * @param int $max Maximum number of results
      * @return array Search results
      */
     public function searchData(string $query, string $objectType = 'all', int $max = 100): array
+    {
+        return $this->trySearchData($query, $objectType, $max) ?? [];
+    }
+
+    /**
+     * Like searchData(), but null when PowerDNS did not answer, so a caller that must not
+     * take a failed search for "no matches" can tell the two apart.
+     *
+     * @return array|null Search results, or null when the search failed
+     */
+    public function trySearchData(string $query, string $objectType = 'all', int $max = 100): ?array
     {
         try {
             $params = http_build_query([
@@ -1511,10 +1525,10 @@ class PowerdnsApiClient
                 return $response['data'] ?? [];
             }
 
-            return [];
+            return null;
         } catch (ApiErrorException $e) {
             $this->logger->error('Failed to search: {error}', ['error' => $e->getMessage()]);
-            return [];
+            return null;
         }
     }
 

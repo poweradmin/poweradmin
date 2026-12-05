@@ -69,6 +69,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     private ?string $lastWriteRejection = null;
     private ?int $lastWriteRejectionStatus = null;
+    private bool $contentSearchFailed = false;
 
     public function __construct(PowerdnsApiClient $client, PDO $db, ConfigurationInterface $config, ApiStatusRecorderInterface $apiStatus, ?LoggerInterface $logger = null, ?TransactionInterface $transaction = null)
     {
@@ -1234,20 +1235,34 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $this->contentMatches($content, $type)[0];
     }
 
+    public function lastContentSearchFailed(): bool
+    {
+        return $this->contentSearchFailed;
+    }
+
     public function findAllRecordsByContent(string $content, ?string $type = null): ?array
     {
-        [$records, $complete] = $this->contentMatches($content, $type);
+        $this->contentSearchFailed = false;
+        [$records, $complete, $failed] = $this->contentMatches($content, $type);
+        $this->contentSearchFailed = $failed;
 
         return $complete ? $records : null;
     }
 
     public function findZoneRecordsByContent(int $domainId, string $content, ?string $type = null): ?array
     {
+        $this->contentSearchFailed = false;
         // The bounded search answers when it saw every match; a capped search or a
         // wildcard it cannot ask for exactly sends this to the zone itself
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName !== null && strpbrk($content, '*?') === false) {
-            [$records, $complete] = $this->contentMatches($content, $type);
+            [$records, $complete, $searchFailed] = $this->contentMatches($content, $type);
+            // A search PowerDNS did not answer is not an empty one, and reading the zone instead would cost what it avoids
+            if ($searchFailed) {
+                $this->contentSearchFailed = true;
+
+                return null;
+            }
             if ($complete) {
                 return array_values(array_filter(
                     $records,
@@ -1258,7 +1273,10 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
         // A zone listed by name only is never read in full, so a capped search cannot be completed
         // and the caller must say so; content with a wildcard never matches MX or NS content
-        if ($this->isZoneTooLarge($domainId) || $this->nameLookupReason($domainId) !== null) {
+        $reason = $this->nameLookupReason($domainId);
+        if ($reason !== null || $this->isZoneTooLarge($domainId)) {
+            $this->contentSearchFailed = $reason === self::LOOKUP_FAILED;
+
             return strpbrk($content, '*?') === false ? null : [];
         }
         if ($zoneName === null) {
@@ -1268,6 +1286,8 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         // A failed read is not an empty zone, so the caller must not take it for a pass
         $zoneData = $this->client->getZone(self::ensureTrailingDot($zoneName));
         if ($zoneData === null) {
+            $this->contentSearchFailed = true;
+
             return strpbrk($content, '*?') === false ? null : [];
         }
 
@@ -1281,14 +1301,15 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
      * Name-like content is stored with or without its trailing dot depending on how it
      * was written, and the search matches the stored form, so both are asked for.
      *
-     * @return array{0: list<array<string, mixed>>, 1: bool} The matches, and whether the search saw all of them
+     * @return array{0: list<array<string, mixed>>, 1: bool, 2: bool} The matches, whether the search saw all of
+     *         them, and whether PowerDNS failed to answer it
      */
     private function contentMatches(string $content, ?string $type): array
     {
         // search-data reads * and ? as wildcards with no escape, so a wildcard name cannot
         // be asked for exactly; MX and NS content never holds one, which is what callers check
         if (strpbrk($content, '*?') !== false) {
-            return [[], true];
+            return [[], true, false];
         }
         $bare = rtrim($content, '.');
 
@@ -1305,14 +1326,21 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
      *
      * @param list<string> $queries
      * @param callable(array): bool $match
-     * @return array{0: list<array<string, mixed>>, 1: bool} The matches, and whether every query stayed under the limit
+     * @return array{0: list<array<string, mixed>>, 1: bool, 2: bool} The matches, whether every query stayed
+     *         under the limit, and whether PowerDNS failed to answer a query (which also makes it incomplete)
      */
     private function exactRecordSearch(array $queries, callable $match): array
     {
         $matches = [];
         $complete = true;
+        $failed = false;
         foreach (array_unique($queries) as $query) {
-            $results = $this->client->searchData($query, 'record', self::EXACT_SEARCH_LIMIT);
+            $results = $this->client->trySearchData($query, 'record', self::EXACT_SEARCH_LIMIT);
+            if ($results === null) {
+                $failed = true;
+                $complete = false;
+                continue;
+            }
             $complete = $complete && count($results) < self::EXACT_SEARCH_LIMIT;
             foreach ($this->mapSearchResults($results)['records'] as $record) {
                 if ($match($record)) {
@@ -1321,7 +1349,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             }
         }
 
-        return [array_values($matches), $complete];
+        return [array_values($matches), $complete, $failed];
     }
 
     public function getSOARecord(int $domainId): string

@@ -90,7 +90,7 @@ class ApiDnsBackendProviderTest extends TestCase
      */
     private function stubSearchHits(array $hits, array &$queries): void
     {
-        $this->mockClient->method('searchData')
+        $this->mockClient->method('trySearchData')
             ->willReturnCallback(function (string $query, string $type, int $max) use ($hits, &$queries): array {
                 $this->assertSame('record', $type);
                 $this->assertSame(10000, $max);

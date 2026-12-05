@@ -136,6 +136,12 @@ interface RecordReadBackendInterface
     public function findZoneRecordsByContent(int $domainId, string $content, ?string $type = null): ?array;
 
     /**
+     * Whether the last findAllRecordsByContent() or findZoneRecordsByContent() returned null because
+     * PowerDNS failed to answer, rather than because too many records match.
+     */
+    public function lastContentSearchFailed(): bool;
+
+    /**
      * Get SOA record content for a zone.
      *
      * @param int $domainId Domain ID

@@ -140,6 +140,24 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
         $this->assertFalse($this->client($session)->isZoneTooLarge('big.example.'));
     }
 
+    public function testTheRefusalErrorSaysWhetherTheZoneIsTooLargeOrItsReadFailed(): void
+    {
+        $tooLarge = new ArraySession();
+        $this->client($tooLarge)->getZone('big.example.');
+        $status = new ApiStatusService($tooLarge);
+        $this->client($tooLarge)->getZone('big.example.');
+        $this->assertStringContainsString('too large', (string)($status->getLastError()['message'] ?? ''));
+
+        $failed = new ArraySession();
+        $this->fullReadFails = false;
+        $client = $this->client($failed);
+        $client->markZoneTooLarge('big.example.', LargeZoneRegistry::REASON_FAILED);
+        $this->assertNull($client->getZone('big.example.'));
+        $message = (string)((new ApiStatusService($failed))->getLastError()['message'] ?? '');
+        $this->assertStringContainsString('could not be read', $message);
+        $this->assertStringNotContainsString('too large', $message);
+    }
+
     public function testAWriteCarriesTheMarkerToTheNewSerialSoThePageDoesNotReadTheZoneAgain(): void
     {
         $session = new ArraySession();

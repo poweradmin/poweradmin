@@ -875,6 +875,11 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return $this->findRecordsByContent($content, $type);
     }
 
+    public function lastContentSearchFailed(): bool
+    {
+        return false;
+    }
+
     public function findZoneRecordsByContent(int $domainId, string $content, ?string $type = null): array
     {
         return $this->findRecords('content = :value', $content, $type, $domainId);

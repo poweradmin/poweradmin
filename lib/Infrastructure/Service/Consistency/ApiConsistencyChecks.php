@@ -32,6 +32,7 @@ use Poweradmin\Domain\Service\Consistency\ConsistencyReport;
 use Poweradmin\Domain\Service\Dns\DefaultSoaBuilder;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
+use Poweradmin\Domain\Port\ZoneReadBackendInterface;
 use Poweradmin\Domain\Database\CanonicalZoneSql;
 use Poweradmin\Domain\Repository\ZoneChangeRequestRepositoryInterface;
 use Poweradmin\Infrastructure\Repository\AccountOwnerLookup;
@@ -51,6 +52,9 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
 
     /** @var array<string, true> Zones the current SOA report skipped because PowerDNS cannot deliver their body */
     private array $tooLargeToCheck = [];
+
+    /** @var array<string, true> Zones skipped because their records could not be read */
+    private array $unreadableToCheck = [];
     private ?TransactionInterface $transactionPort = null;
     /** @var array<int, string>|null */
     private ?array $zoneAccounts = null;
@@ -238,6 +242,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
 
         $this->recordReadFailed = false;
         $this->tooLargeToCheck = [];
+        $this->unreadableToCheck = [];
         $results = [
             'zones_have_owners' => $this->ownerReport($zones),
             'zones_have_canonical_ids' => $this->checkZonesHaveCanonicalIds(),
@@ -489,6 +494,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     private function duplicateSoaReport(array $zones): array
     {
         $this->tooLargeToCheck = [];
+        $this->unreadableToCheck = [];
         $duplicateSOA = [];
         foreach ($zones as $zone) {
             $zoneId = (int)($zone['id'] ?? 0);
@@ -508,6 +514,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     private function missingSoaReport(array $zones): array
     {
         $this->tooLargeToCheck = [];
+        $this->unreadableToCheck = [];
         $zonesWithoutSOA = [];
         foreach ($zones as $zone) {
             $kind = strtoupper($zone['type'] ?? '');
@@ -534,7 +541,7 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     private function soaRecords(int $zoneId, string $zoneName): ?array
     {
         if ($this->backend->isZoneTooLarge($zoneId)) {
-            $this->tooLargeToCheck[rtrim($zoneName, '.')] = true;
+            $this->skipZone($zoneId, $zoneName);
             return null;
         }
 
@@ -546,13 +553,24 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
         if ($after !== null && ($after !== $before || $records === [])) {
             // The read itself may have marked the zone, so ask again
             if ($this->markedTooLarge($zoneId)) {
-                $this->tooLargeToCheck[rtrim($zoneName, '.')] = true;
+                $this->skipZone($zoneId, $zoneName);
                 return null;
             }
             $this->recordReadFailed = true;
         }
 
         return $records;
+    }
+
+    /** Notes why a marked zone was not read: a confirmed size or time limit, or a read that failed. */
+    private function skipZone(int $zoneId, string $zoneName): void
+    {
+        $name = rtrim($zoneName, '.');
+        if ($this->backend->nameLookupReason($zoneId) === ZoneReadBackendInterface::LOOKUP_FAILED) {
+            $this->unreadableToCheck[$name] = true;
+        } else {
+            $this->tooLargeToCheck[$name] = true;
+        }
     }
 
     private function markedTooLarge(int $zoneId): bool
@@ -568,6 +586,10 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     {
         if ($this->tooLargeToCheck !== []) {
             $report['message'] .= ' - ' . sprintf(_('Skipped, too large to check: %s'), implode(', ', array_keys($this->tooLargeToCheck)));
+        }
+
+        if ($this->unreadableToCheck !== []) {
+            $report['message'] .= ' - ' . sprintf(_('Skipped, records could not be read from the PowerDNS API: %s'), implode(', ', array_keys($this->unreadableToCheck)));
         }
 
         return $report;

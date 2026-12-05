@@ -66,7 +66,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
 
     public function testANameIsReadFromTheMostSpecificZoneThatHoldsIt(): void
     {
-        $this->client->expects($this->never())->method('searchData');
+        $this->client->expects($this->never())->method('trySearchData');
         $this->client->expects($this->once())->method('getZoneRrset')
             ->with('sub.example.com.', 'www.sub.example.com.', null)
             ->willReturn(['name' => 'sub.example.com.', 'rrsets' => [
@@ -95,7 +95,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
     public function testANameNoLocalZoneHoldsFallsBackToAnExactSearch(): void
     {
         $this->client->expects($this->never())->method('getZoneRrset');
-        $this->client->expects($this->once())->method('searchData')
+        $this->client->expects($this->once())->method('trySearchData')
             ->with('www.unsynced.org', 'record', 10000)
             ->willReturn([
                 ['object_type' => 'record', 'name' => 'www.unsynced.org.', 'type' => 'A', 'content' => '192.0.2.7', 'ttl' => 60, 'zone' => 'unsynced.org.'],
@@ -110,7 +110,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
     public function testAContentLookupThatFillsTheSearchLimitIsReportedAsIncomplete(): void
     {
         $hit = ['object_type' => 'record', 'name' => 'a.example.com.', 'type' => 'CNAME', 'content' => 'target.example.com.', 'ttl' => 60, 'zone' => 'example.com.'];
-        $this->client->method('searchData')->willReturnCallback(
+        $this->client->method('trySearchData')->willReturnCallback(
             static fn(string $query): array => $query === 'target.example.com.' ? array_fill(0, 10000, $hit) : []
         );
 
@@ -120,7 +120,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
 
     public function testAWildcardNameIsNotSentToTheSearchWhichWouldExpandIt(): void
     {
-        $this->client->expects($this->never())->method('searchData');
+        $this->client->expects($this->never())->method('trySearchData');
 
         $this->assertSame([], $this->provider->findAllRecordsByContent('*.example.com'));
     }
@@ -153,7 +153,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
 
     public function testAContentLookupUnderTheLimitIsComplete(): void
     {
-        $this->client->method('searchData')->willReturn([
+        $this->client->method('trySearchData')->willReturn([
             ['object_type' => 'record', 'name' => 'example.com.', 'type' => 'MX', 'content' => '10 mail.example.com.', 'ttl' => 60, 'zone' => 'example.com.'],
         ]);
 
@@ -166,7 +166,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
     public function testAZoneContentLookupUsesTheBoundedSearchAndKeepsOnlyThatZone(): void
     {
         $this->client->expects($this->never())->method('getZone');
-        $this->client->method('searchData')->willReturn([
+        $this->client->method('trySearchData')->willReturn([
             ['object_type' => 'record', 'name' => 'mail.sub.example.com.', 'type' => 'MX', 'content' => '10 www.example.com.', 'ttl' => 60, 'zone' => 'sub.example.com.'],
             ['object_type' => 'record', 'name' => 'mail.example.com.', 'type' => 'MX', 'content' => '10 www.example.com.', 'ttl' => 60, 'zone' => 'example.com.'],
         ]);
@@ -178,7 +178,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
 
     public function testACappedSearchSendsTheZoneContentLookupToTheZoneItself(): void
     {
-        $this->client->method('searchData')->willReturn(array_fill(0, 10000, [
+        $this->client->method('trySearchData')->willReturn(array_fill(0, 10000, [
             'object_type' => 'record', 'name' => 'x.other.org.', 'type' => 'A', 'content' => '192.0.2.9', 'ttl' => 60, 'zone' => 'other.org.',
         ]));
         $this->client->expects($this->once())->method('getZone')->with('sub.example.com.')
@@ -194,7 +194,7 @@ class ApiDnsBackendProviderExactLookupTest extends TestCase
 
     public function testAWildcardZoneContentLookupReadsTheZoneWithoutSearching(): void
     {
-        $this->client->expects($this->never())->method('searchData');
+        $this->client->expects($this->never())->method('trySearchData');
         $this->client->expects($this->once())->method('getZone')->willReturn(['name' => 'sub.example.com.', 'rrsets' => []]);
 
         $this->assertSame([], $this->provider->findZoneRecordsByContent(2, '*.example.com'));

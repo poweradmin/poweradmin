@@ -26,6 +26,7 @@ use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use Poweradmin\Domain\Port\ZoneReadBackendInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
@@ -306,6 +307,28 @@ class ConsistencyChecksStatementTest extends TestCase
         $this->assertStringContainsString('Skipped, too large to check: huge.example.com', $results['duplicate_soa_records']['message']);
         $this->assertSame([], $results['zones_without_soa']['data']);
         $this->assertSame([6], array_column($results['duplicate_soa_records']['data'], 'zone_id'), 'a stray or duplicate SOA is found again in a normal zone');
+    }
+
+    #[Test]
+    public function aZoneMarkedAfterAFailedReadIsListedAsUnreadableNotAsTooLarge(): void
+    {
+        $backend = $this->apiBackend([
+            ['id' => 5, 'name' => 'broken.example.com.', 'type' => 'NATIVE'],
+            ['id' => 6, 'name' => 'huge.example.com.', 'type' => 'NATIVE'],
+        ]);
+        $this->healthyDbStubs();
+        $backend->method('isZoneTooLarge')->willReturnCallback(static fn(int $id): bool => in_array($id, [5, 6], true));
+        $backend->method('nameLookupReason')->willReturnCallback(
+            static fn(int $id): string => $id === 5 ? ZoneReadBackendInterface::LOOKUP_FAILED : ZoneReadBackendInterface::LOOKUP_TOO_LARGE
+        );
+
+        $results = $this->apiChecks($backend)->runAllChecks();
+
+        $this->assertIsArray($results);
+        $message = $results['duplicate_soa_records']['message'];
+        $this->assertStringContainsString('Skipped, records could not be read from the PowerDNS API: broken.example.com', $message);
+        $this->assertStringContainsString('Skipped, too large to check: huge.example.com', $message);
+        $this->assertStringNotContainsString('too large to check: broken', $message);
     }
 
     #[Test]

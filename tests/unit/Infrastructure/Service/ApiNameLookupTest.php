@@ -53,6 +53,7 @@ class ApiNameLookupTest extends TestCase
     private bool $serveFullZone = false;
     private bool $serverErrorOnFullRead = false;
     private bool $emptyZone = false;
+    private bool $searchFails = false;
 
     /** @var list<array<string, mixed>> */
     private array $searchResults = [];
@@ -87,6 +88,10 @@ class ApiNameLookupTest extends TestCase
                 return ['responseCode' => 204, 'data' => []];
             }
             if (str_contains($endpoint, '/search-data')) {
+                if ($this->searchFails) {
+                    throw new \Poweradmin\Domain\Error\ApiErrorException('down', 0, null, ['http_code' => 503]);
+                }
+
                 return ['responseCode' => 200, 'data' => $this->searchResults];
             }
             if ($endpoint === self::ZONE_PATH) {
@@ -409,5 +414,46 @@ class ApiNameLookupTest extends TestCase
         $result = $this->service($this->provider('4.9.12'))->getZoneRecords(1, 'rpz.example', 0, 10, 'name', 'ASC', false, 'x');
 
         $this->assertFalse($result['failed']);
+    }
+
+    public function testAFailedSearchIsNotAPassForTheCnameCheckAndTheZoneIsNotReadInstead(): void
+    {
+        $this->searchFails = true;
+        $provider = $this->provider('5.2.0');
+
+        $this->assertNull($provider->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertTrue($provider->lastContentSearchFailed());
+        $this->assertNull($provider->findAllRecordsByContent('target.example'));
+        $this->assertTrue($provider->lastContentSearchFailed());
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
+
+    public function testACappedSearchIsNotReportedAsAFailedRead(): void
+    {
+        $this->cappedSearch();
+        $provider = $this->provider('5.2.0', ['large_zones' => ['rpz.example']]);
+
+        $this->assertNull($provider->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertFalse($provider->lastContentSearchFailed());
+    }
+
+    public function testAZoneMarkedAfterAFailedReadReportsAFailedContentSearch(): void
+    {
+        $this->cappedSearch();
+        $this->provider('5.2.0')->rememberUnlistable(1);
+        $provider = $this->provider('5.2.0');
+
+        $this->assertNull($provider->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertTrue($provider->lastContentSearchFailed());
+    }
+
+    public function testAFailedZoneReadBehindACappedSearchReportsAFailedContentSearch(): void
+    {
+        $this->cappedSearch();
+        $this->serverErrorOnFullRead = true;
+        $provider = $this->provider('5.2.0');
+
+        $this->assertNull($provider->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertTrue($provider->lastContentSearchFailed());
     }
 }

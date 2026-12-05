@@ -240,6 +240,11 @@ class CNAMERecordValidator implements DnsRecordValidatorInterface
             ? $this->backendProvider->findAllRecordsByContent($name)
             : $this->backendProvider->findZoneRecordsByContent($zid, $name);
         if ($pointingHere === null) {
+            if ($this->backendProvider->lastContentSearchFailed()) {
+                return ValidationResult::failure(_('This CNAME cannot be checked: the records could not be read from the PowerDNS API.'))
+                    ->withField(RecordField::NAME);
+            }
+
             return ValidationResult::failure(_('This CNAME cannot be checked: too many records point to this name.'))
                 ->withField(RecordField::NAME);
         }

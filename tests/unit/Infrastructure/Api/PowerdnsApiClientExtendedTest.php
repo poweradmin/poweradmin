@@ -234,6 +234,17 @@ class PowerdnsApiClientExtendedTest extends TestCase
         $this->assertEmpty($result);
     }
 
+    public function testTrySearchDataTellsAFailedSearchApartFromNoMatches(): void
+    {
+        $this->mockHttpClient->method('makeRequest')->willReturnOnConsecutiveCalls(
+            ['responseCode' => 500, 'data' => []],
+            ['responseCode' => 200, 'data' => []]
+        );
+
+        $this->assertNull($this->apiClient->trySearchData('*failed*'));
+        $this->assertSame([], $this->apiClient->trySearchData('*none*'));
+    }
+
     // ---------------------------------------------------------------
     // Autoprimary operations
     // ---------------------------------------------------------------

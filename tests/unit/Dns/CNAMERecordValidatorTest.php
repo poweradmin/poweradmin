@@ -280,6 +280,20 @@ class CNAMERecordValidatorTest extends SqliteDnsBackendTestCase
         $this->assertSame(RecordField::NAME, $result->getField());
     }
 
+    public function testValidateCnameNameSaysTheReadFailedWhenPowerDnsDidNotAnswer()
+    {
+        $backend = $this->createMock(\Poweradmin\Domain\Port\RecordReadBackendInterface::class);
+        $backend->method('findAllRecordsByContent')->willReturn(null);
+        $backend->method('lastContentSearchFailed')->willReturn(true);
+        $method = (new \ReflectionClass(CNAMERecordValidator::class))->getMethod('validateCnameName');
+
+        $result = $method->invoke(new CNAMERecordValidator($this->hostnameValidator, $backend), 'busy.example.com');
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('could not be read from the PowerDNS API', $result->getFirstError());
+        $this->assertStringNotContainsString('too many records', $result->getFirstError());
+    }
+
     public function testValidateNotEmptyCnameRR()
     {
         $reflection = new \ReflectionClass(CNAMERecordValidator::class);
