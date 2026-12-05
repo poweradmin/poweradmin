@@ -59,4 +59,13 @@ class DockerEntrypointSettingsModeTest extends TestCase
         );
         $this->assertDoesNotMatchRegularExpression('/chmod 644 "\$\{CONFIG_FILE\}"/', $this->entrypoint);
     }
+
+    public function testLargeZoneSettingsAreMappedFromTheEnvironment(): void
+    {
+        $this->assertStringContainsString(
+            "'large_zone_threshold' => \$(php_uint PA_PDNS_API_LARGE_ZONE_THRESHOLD \"\${PA_PDNS_API_LARGE_ZONE_THRESHOLD:-0}\" 0),",
+            $this->entrypoint
+        );
+        $this->assertStringContainsString("'large_zones' => \$(php_str_array \"\${PA_PDNS_API_LARGE_ZONES:-}\"),", $this->entrypoint);
+    }
 }

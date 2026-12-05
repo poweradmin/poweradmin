@@ -1575,6 +1575,8 @@ return [
         'key' => $(php_sq "${PA_PDNS_API_KEY:-}"),
         'server_name' => $(php_sq "${PA_PDNS_SERVER_NAME:-localhost}"),
         'timeout' => $(php_num PA_PDNS_API_TIMEOUT "${PA_PDNS_API_TIMEOUT:-10}" 10),
+        'large_zone_threshold' => $(php_uint PA_PDNS_API_LARGE_ZONE_THRESHOLD "${PA_PDNS_API_LARGE_ZONE_THRESHOLD:-0}" 0),
+        'large_zones' => $(php_str_array "${PA_PDNS_API_LARGE_ZONES:-}"),
         'webserver_username' => $(php_sq "${PA_PDNS_WEBSERVER_USERNAME:-}"),
         'webserver_password' => $(php_sq "${PA_PDNS_WEBSERVER_PASSWORD:-}"),
     ],

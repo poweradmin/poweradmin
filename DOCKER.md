@@ -539,6 +539,8 @@ See [Prometheus Metrics](https://docs.poweradmin.org/operations/metrics/) for th
 | `PA_PDNS_API_KEY` | PowerDNS API key | Empty | No |
 | `PA_PDNS_SERVER_NAME` | PowerDNS server name for API calls | `localhost` | No |
 | `PA_PDNS_API_TIMEOUT` | PowerDNS API request timeout in seconds | `10` | No |
+| `PA_PDNS_API_LARGE_ZONE_THRESHOLD` | API backend: zones with more records than this open on a name lookup instead of the full record list; needs PowerDNS 5.2. `0` turns it off | `0` | No |
+| `PA_PDNS_API_LARGE_ZONES` | API backend: comma-separated zone names that always open on a name lookup, e.g. `rpz.example.com`; needs PowerDNS 5.0 or later | Empty | No |
 | `PA_PDNS_WEBSERVER_USERNAME` | PowerDNS webserver Basic Auth username (usually `#`) | Empty | No |
 | `PA_PDNS_WEBSERVER_PASSWORD` | PowerDNS webserver Basic Auth password, for the `/metrics` endpoint | Empty | No |
 
