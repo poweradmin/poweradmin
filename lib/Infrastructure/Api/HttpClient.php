@@ -31,6 +31,9 @@ use Throwable;
 
 class HttpClient implements ApiClient
 {
+    /** Detail set on an ApiErrorException when the request ran into the timeout */
+    public const DETAIL_TIMED_OUT = 'timed_out';
+
 
     /** Largest response body read from the API; a bigger one is treated as a failed request */
     public const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
@@ -67,9 +70,8 @@ class HttpClient implements ApiClient
             $options['http']['content'] = json_encode($data);
         }
 
-        // Retry once on transient failures (5xx, timeout, connection refused) for
-        // idempotent GET requests. Non-GET methods are not retried to avoid
-        // accidentally duplicating side effects.
+        // GETs retry once on 5xx or a refused connection, never on a timeout: PowerDNS keeps
+        // building the abandoned answer. Other methods never retry, to avoid duplicate writes.
         $maxAttempts = strtoupper($method) === 'GET' ? 2 : 1;
         for ($attempt = 1;; $attempt++) {
             try {
@@ -96,8 +98,11 @@ class HttpClient implements ApiClient
             return true;
         }
         if ($code === 0) {
+            if ($e->getDetail(self::DETAIL_TIMED_OUT) === true) {
+                return false;
+            }
             $marker = strtolower((string) $e->getDetail('error', $e->getMessage()));
-            foreach (['timed out', 'timeout', 'connection refused', 'could not resolve', 'network is unreachable', 'unreachable'] as $needle) {
+            foreach (['connection refused', 'could not resolve', 'network is unreachable', 'unreachable'] as $needle) {
                 if (strpos($marker, $needle) !== false) {
                     return true;
                 }
@@ -108,6 +113,7 @@ class HttpClient implements ApiClient
 
     private function performSingleRequest(string $url, string $method, array $options): array
     {
+        $started = microtime(true);
         try {
             $context = stream_context_create(ProxyContext::applyTo($options, $url));
             // fopen + wrapper_data instead of file_get_contents + $http_response_header, which PHP 8.5 deprecates
@@ -138,13 +144,19 @@ class HttpClient implements ApiClient
             if ($response === false) {
                 $error = error_get_last();
                 $displayErrors = $this->shouldDisplayErrors();
+                // PowerDNS sends no header until the body is built, so a timeout there
+                // surfaces as a failed open that took the whole timeout
+                $timedOut = $readTimedOut || ($stream === false && microtime(true) - $started >= $this->timeout * 0.9);
 
                 $errorDetails = [
                     'url' => $url,
                     'method' => $method,
-                    'error' => $readTimedOut ? 'Read timed out' : ($tooLarge ? 'Response body too large' : ($error['message'] ?? 'Unknown error')),
-                    'code' => $readTimedOut || $tooLarge ? 0 : ($error['type'] ?? 0)
+                    'error' => $timedOut ? 'Read timed out' : ($tooLarge ? 'Response body too large' : ($error['message'] ?? 'Unknown error')),
+                    'code' => $timedOut || $tooLarge ? 0 : ($error['type'] ?? 0)
                 ];
+                if ($timedOut) {
+                    $errorDetails[self::DETAIL_TIMED_OUT] = true;
+                }
 
                 // Detect common misconfigurations and provide helpful error messages
                 $errorMessage = $this->getHelpfulErrorMessage($errorDetails['error'], $url, $displayErrors);
