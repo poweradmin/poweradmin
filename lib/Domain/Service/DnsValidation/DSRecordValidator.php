@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -184,9 +185,7 @@ class DSRecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::failure(_('Key tag must be a number between 1 and 65535'));
         }
 
-        // Validate algorithm (known DNSSEC algorithms 1-16)
         // Algorithm security categorization based on RFC 8624
-        $validAlgorithms = range(1, 16);
         $currentRecommended = [13, 15, 16]; // ECDSAP256SHA256, ED25519, ED448
         $mustImplement = [8, 13]; // RSASHA256, ECDSAP256SHA256
         $optional = [14]; // ECDSAP384SHA384
@@ -209,8 +208,11 @@ class DSRecordValidator implements DnsRecordValidatorInterface
         ];
 
         // Basic algorithm validation
-        if (!is_numeric($algorithm) || !in_array($algorithmInt, $validAlgorithms)) {
-            return ValidationResult::failure(_('Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16'));
+        if (!ctype_digit($algorithm) || !DnssecAlgorithm::isInRecordRange($algorithmInt)) {
+            return ValidationResult::failure(_('DS algorithm must be a number between 1 and 254.'));
+        }
+        if (!DnssecAlgorithm::isAssigned($algorithmInt)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         // Add algorithm recommendation warnings

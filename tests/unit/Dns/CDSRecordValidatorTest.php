@@ -175,7 +175,7 @@ class CDSRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidAlgorithm()
     {
-        $content = '12345 99 1 1234567890123456789012345678901234567890';  // Algorithm > 16
+        $content = '12345 255 1 1234567890123456789012345678901234567890';  // 255 is reserved
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -347,5 +347,32 @@ class CDSRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $this->assertSame('12345 13 1 1234567890123456789012345678901234567890', $result->getData()['content']);
+    }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'reserved 0' => [0, false, false],
+            'reserved 255' => [255, false, false],
+            'listed 13' => [13, true, false],
+            'not listed 17' => [17, true, true],
+            'not listed 99' => [99, true, true],
+            'private OID 254' => [254, true, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsAlgorithmNumbersTheRegistryMayStillAssign(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('12345 ' . $algorithm . ' 2 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        $unknownWarning = 'Unknown algorithm value. Only algorithms defined in RFCs should be used.';
+        if ($valid) {
+            $this->assertSame($unknown, in_array($unknownWarning, $result->getWarnings(), true));
+        }
     }
 }

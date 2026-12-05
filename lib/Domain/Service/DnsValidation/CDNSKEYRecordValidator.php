@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -190,14 +191,15 @@ class CDNSKEYRecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::failure(_('CDNSKEY protocol must be 3.'));
         }
 
-        // Validate algorithm (must be a number between 1 and 16)
-        $validAlgorithms = range(1, 16);
-        if (!ctype_digit($algorithm) || !in_array((int)$algorithm, $validAlgorithms)) {
-            return ValidationResult::failure(_('CDNSKEY algorithm must be a number between 1 and 16.'));
+        if (!ctype_digit($algorithm) || !DnssecAlgorithm::isInRecordRange((int)$algorithm)) {
+            return ValidationResult::failure(_('CDNSKEY algorithm must be a number between 1 and 254.'));
         }
 
         // Add warnings based on algorithm recommendations in RFC 8624
         $algorithmInt = (int)$algorithm;
+        if (!DnssecAlgorithm::isAssigned($algorithmInt)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
+        }
         if (in_array($algorithmInt, [1, 3, 5, 6, 7, 12])) {
             // These are deprecated or not recommended algorithms
             $warnings[] = _('Algorithm ' . $algorithmInt . ' is deprecated or not recommended according to RFC 8624. Consider using ECDSAP256SHA256 (13) or ED25519 (15) instead.');

@@ -81,7 +81,7 @@
                                 <p class="mb-0"><strong>{% trans %}Algorithm{% endtrans %}:</strong></p>
                             </div>
                             <div class="col-md-9">
-                                <p class="mb-0">{{ algorithms[key_info[3]] }}</p>
+                                <p class="mb-0">{{ algorithms[key_info[3]] ?? key_info[3] }}</p>
                             </div>
                         </div>
                         <div class="row mb-2">

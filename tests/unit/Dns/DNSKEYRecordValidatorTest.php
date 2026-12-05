@@ -236,7 +236,7 @@ class DNSKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidAlgorithm()
     {
-        $content = '257 3 20 mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==';
+        $content = '257 3 255 mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==';
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -384,5 +384,32 @@ class DNSKEYRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $this->assertSame('257 3 13 mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==', $result->getData()['content']);
+    }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'reserved 0' => [0, false, false],
+            'reserved 255' => [255, false, false],
+            'listed 13' => [13, true, false],
+            'not listed 17' => [17, true, true],
+            'not listed 99' => [99, true, true],
+            'private OID 254' => [254, true, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsAlgorithmNumbersTheRegistryMayStillAssign(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('257 3 ' . $algorithm . ' mdsswUyr3DPW132mOi8V9xESWE8jTo0dxCjjnopKl+GqJxpVXckHAeF+KkxLbxILfDLUT0rAK9iUzy1L53eKGQ==', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        $unknownWarning = 'Unknown algorithm value. Only algorithms defined in RFCs should be used.';
+        if ($valid) {
+            $this->assertSame($unknown, in_array($unknownWarning, $result->getWarnings(), true));
+        }
     }
 }

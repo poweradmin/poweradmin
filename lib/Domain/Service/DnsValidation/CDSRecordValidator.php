@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -170,14 +171,15 @@ class CDSRecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::failure(_('CDS key tag must be a number between 0 and 65535.'));
         }
 
-        // Validate algorithm (must be a number between 1 and 16)
-        $validAlgorithms = range(1, 16);
-        if (!ctype_digit($algorithm) || !in_array((int)$algorithm, $validAlgorithms)) {
-            return ValidationResult::failure(_('CDS algorithm must be a number between 1 and 16.'));
+        if (!ctype_digit($algorithm) || !DnssecAlgorithm::isInRecordRange((int)$algorithm)) {
+            return ValidationResult::failure(_('CDS algorithm must be a number between 1 and 254.'));
         }
 
         // Add warnings for algorithms based on RFC 8624 security recommendations
         $algorithmInt = (int)$algorithm;
+        if (!DnssecAlgorithm::isAssigned($algorithmInt)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
+        }
 
         // Algorithm security categorization based on RFC 8624
         $mustImplement = [13, 8]; // ECDSAP256SHA256, RSASHA256

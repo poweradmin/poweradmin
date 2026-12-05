@@ -130,7 +130,7 @@ class DSRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidAlgorithm()
     {
-        $content = '45342 99 2 348dedbedc0cddcc4f2605ba42d428223672e5e913762c68f29d8547baa680c0';
+        $content = '45342 255 2 348dedbedc0cddcc4f2605ba42d428223672e5e913762c68f29d8547baa680c0';
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -139,7 +139,7 @@ class DSRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('Algorithm', $result->getFirstError());
+        $this->assertStringContainsString('DS algorithm', $result->getFirstError());
     }
 
     public function testValidateWithDeprecatedAlgorithm()
@@ -349,5 +349,32 @@ class DSRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $this->assertSame('45342 13 2 348dedbedc0cddcc4f2605ba42d428223672e5e913762c68f29d8547baa680c0', $result->getData()['content']);
+    }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'reserved 0' => [0, false, false],
+            'reserved 255' => [255, false, false],
+            'listed 13' => [13, true, false],
+            'not listed 17' => [17, true, true],
+            'not listed 99' => [99, true, true],
+            'private OID 254' => [254, true, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsAlgorithmNumbersTheRegistryMayStillAssign(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('45342 ' . $algorithm . ' 2 348dedbedc0cddcc4f2605ba42d428223672e5e913762c68f29d8547baa680c0', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        $unknownWarning = 'Unknown algorithm value. Only algorithms defined in RFCs should be used.';
+        if ($valid) {
+            $this->assertSame($unknown, in_array($unknownWarning, $result->getWarnings(), true));
+        }
     }
 }

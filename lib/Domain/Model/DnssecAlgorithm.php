@@ -70,4 +70,21 @@ final class DnssecAlgorithm
         self::PRIVATEDNS => 'PRIVATEDNS',
         self::PRIVATEOID => 'PRIVATEOID',
     ];
+
+    /**
+     * Whether a DNSKEY, CDNSKEY, DS or CDS record may carry this algorithm number.
+     * 0 and 255 are reserved; numbers the registry gains later stay accepted.
+     */
+    public static function isInRecordRange(int $id): bool
+    {
+        return $id >= 1 && $id <= 254;
+    }
+
+    /**
+     * Whether the number has a meaning in the IANA registry as this class knows it.
+     */
+    public static function isAssigned(int $id): bool
+    {
+        return isset(self::ALGORITHMS[$id]) && self::ALGORITHMS[$id] !== 'Reserved';
+    }
 }

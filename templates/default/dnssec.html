@@ -116,7 +116,7 @@
                         <td>{{ item[0] }}</td>
                         <td><span class="badge bg-secondary">{{ item[1] }}</span></td>
                         <td>{{ item[2] }}</td>
-                        <td>{{ algorithms[item[3]] }}</td>
+                        <td>{{ algorithms[item[3]] ?? item[3] }}</td>
                         <td>{{ item[4] }}</td>
                         <td>
                             {% if item[5] %}
