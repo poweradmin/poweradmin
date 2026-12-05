@@ -148,6 +148,7 @@ class EditControllerNameLookupTest extends SeamControllerTestCase
         $this->backend->method('nameLookupReason')->willReturn(null);
         $this->data->expects($this->once())->method('getZoneRecords')->willReturn(['records' => [], 'total' => 0, 'failed' => false]);
         $this->data->expects($this->never())->method('lookupZoneRecords');
+        $this->backend->expects($this->never())->method('rememberUnlistable');
 
         $this->openPage(['lookup' => 'www']);
 
@@ -159,6 +160,8 @@ class EditControllerNameLookupTest extends SeamControllerTestCase
     {
         $this->backend->method('nameLookupReason')->willReturnCallback(static fn(int $id, bool $failed = false): ?string => $failed ? 'failed' : null);
         $this->data->method('getZoneRecords')->willReturn(['records' => [], 'total' => 0, 'failed' => true]);
+        // The next lookup, sort or page click must not repeat the read that failed
+        $this->backend->expects($this->once())->method('rememberUnlistable')->with(self::ZONE_ID);
 
         $this->openPage([]);
 

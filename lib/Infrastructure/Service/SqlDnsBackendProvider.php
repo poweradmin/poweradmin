@@ -743,6 +743,10 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return null;
     }
 
+    public function rememberUnlistable(int $domainId): void
+    {
+    }
+
     public function zoneHasRecords(int $domainId): bool
     {
         return $this->countZoneRecords($domainId) > 0;

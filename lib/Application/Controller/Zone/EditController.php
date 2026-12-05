@@ -36,6 +36,7 @@ use Poweradmin\Application\Service\Zone\ZoneSaveMessages;
 use Poweradmin\Application\Service\Zone\ZoneSigningMessages;
 use Poweradmin\Application\Web\ZoneEditFormParser;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Port\ZoneReadBackendInterface;
 use Poweradmin\Domain\Service\Dns\ApiEscapeRisk;
 use Poweradmin\Domain\Module\ModuleInterface;
 use Poweradmin\Domain\Service\Dns\RecordTypeService;
@@ -298,6 +299,10 @@ class EditController extends BaseController
             if ($recordResult['records'] === []) {
                 // The read may have just failed for size or time, which marks the zone for the rest of the session
                 $lookup_reason = $backend_provider->nameLookupReason($zone_id, $listing_failed);
+                // Remembered, so the lookups, sorts and pages that follow do not repeat the failed read
+                if ($lookup_reason === ZoneReadBackendInterface::LOOKUP_FAILED) {
+                    $backend_provider->rememberUnlistable($zone_id);
+                }
             }
             if ($lookup_reason === null && $recordResult['records'] === [] && $backend_provider->isZoneTooLarge($zone_id)) {
                 $this->addSystemMessage('error', _('This zone is too large to load through the PowerDNS API, so its records cannot be listed.'));

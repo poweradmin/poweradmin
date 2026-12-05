@@ -342,4 +342,23 @@ class ApiNameLookupTest extends TestCase
         $this->assertSame([], $this->provider('5.2.0')->findZoneRecordsByContent(1, 'target.example'));
         $this->assertContains('GET ' . self::ZONE_PATH, $this->requests);
     }
+
+    public function testAFailedListingIsRememberedSoTheNextViewsSkipTheFullRead(): void
+    {
+        $this->provider('5.2.0')->rememberUnlistable(1);
+        $this->requests = [];
+
+        $next = $this->provider('5.2.0');
+
+        $this->assertSame(ZoneReadBackendInterface::LOOKUP_TOO_LARGE, $next->nameLookupReason(1));
+        $this->assertSame([], $next->getZoneRecords(1, 'rpz.example'));
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
+
+    public function testACnameCheckWhoseZoneReadJustTimedOutIsNotAPass(): void
+    {
+        $this->cappedSearch();
+
+        $this->assertNull($this->provider('5.2.0', [], true)->findZoneRecordsByContent(1, 'target.example'));
+    }
 }

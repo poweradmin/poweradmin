@@ -1087,6 +1087,14 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $this->countKnownRecords($domainId, true);
     }
 
+    public function rememberUnlistable(int $domainId): void
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName !== null) {
+            $this->client->markZoneTooLarge(self::ensureTrailingDot($zoneName));
+        }
+    }
+
     /** @param bool $allowRemembered Whether a count remembered for the serial may answer */
     private function countKnownRecords(int $domainId, bool $allowRemembered): ?int
     {
@@ -1249,10 +1257,13 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             return strpbrk($content, '*?') === false ? null : [];
         }
 
-        return array_values(array_filter(
+        $records = array_values(array_filter(
             $this->getRecordsByZoneId($domainId, $type),
             fn(array $r): bool => $r['content'] === $content
         ));
+
+        // A read that just failed for size or time is not an empty zone
+        return $records === [] && strpbrk($content, '*?') === false && $zoneName !== null && $this->client->isZoneTooLarge(self::ensureTrailingDot($zoneName)) ? null : $records;
     }
 
     /**

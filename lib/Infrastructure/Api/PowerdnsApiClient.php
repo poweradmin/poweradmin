@@ -1261,6 +1261,12 @@ class PowerdnsApiClient
         return false;
     }
 
+    /** Marks the zone for the session as one whose full read fails, like a timed-out read does. */
+    public function markZoneTooLarge(string $zoneName): void
+    {
+        $this->rememberLargeZone($zoneName);
+    }
+
     private function rememberLargeZone(string $zoneName): void
     {
         if ($this->largeZones === null) {

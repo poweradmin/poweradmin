@@ -158,6 +158,12 @@ interface ZoneReadBackendInterface
     public function nameLookupReason(int $domainId, bool $readFailed = false): ?string;
 
     /**
+     * Remember for the session that this zone's full read failed, so the next views go straight to the
+     * lookup instead of repeating a read that costs the server gigabytes (API backend only).
+     */
+    public function rememberUnlistable(int $domainId): void;
+
+    /**
      * Get bulk zone stats (DNSSEC state, SOA serials) keyed by zone name.
      *
      * SQL backends may return an empty array when this data is not needed;
