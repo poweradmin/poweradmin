@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -216,8 +217,11 @@ class RKEYRecordValidator implements DnsRecordValidatorInterface
 
         // Check algorithm value and provide warnings
         $algorithmValue = strlen(ltrim($algorithm, '0')) > 9 ? PHP_INT_MAX : (int)$algorithm;
-        if ($algorithmValue < 0 || $algorithmValue > 16) {
-            return ValidationResult::failure(_('RKEY algorithm field must be a valid DNSSEC algorithm number (0-16).'));
+        if ($algorithmValue > 254) {
+            return ValidationResult::failure(_('RKEY algorithm field must be a valid DNSSEC algorithm number (0-254).'));
+        }
+        if ($algorithmValue !== 0 && !DnssecAlgorithm::isAssigned($algorithmValue)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         // Add warnings about algorithm security

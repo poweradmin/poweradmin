@@ -5390,7 +5390,7 @@ msgid "RKEY algorithm field must be a numeric value."
 msgstr ""
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:213
-msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-16)."
+msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-254)."
 msgstr ""
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:218

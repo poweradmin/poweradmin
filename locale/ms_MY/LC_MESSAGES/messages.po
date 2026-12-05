@@ -6170,8 +6170,8 @@ msgid "RKEY algorithm field must be a numeric value."
 msgstr "Medan algorithm RKEY mestilah nilai berangka."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:213
-msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-16)."
-msgstr "Medan algorithm RKEY mestilah nombor algoritma DNSSEC yang sah (0-16)."
+msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-254)."
+msgstr "Medan algorithm RKEY mestilah nombor algoritma DNSSEC yang sah (0-254)."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:218
 msgid "Algorithm 1 (RSA/MD5) is deprecated (RFC 6725) and should NOT be used."

@@ -6211,9 +6211,8 @@ msgid "RKEY algorithm field must be a numeric value."
 msgstr "RKEY algoritme veld moet een numerieke waarde zijn."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:213
-msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-16)."
-msgstr ""
-"RKEY algoritme veld moet een geldig DNSSEC algoritme nummer (0-16) zijn."
+msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-254)."
+msgstr "RKEY algoritme veld moet een geldig DNSSEC algoritme nummer (0-254) zijn."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:218
 msgid "Algorithm 1 (RSA/MD5) is deprecated (RFC 6725) and should NOT be used."

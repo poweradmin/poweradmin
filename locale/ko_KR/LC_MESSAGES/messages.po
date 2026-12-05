@@ -6060,8 +6060,8 @@ msgid "RKEY algorithm field must be a numeric value."
 msgstr "RKEY 알고리즘 필드는 숫자 값이어야 합니다."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:213
-msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-16)."
-msgstr "RKEY 알고리즘 필드는 유효한 DNSSEC 알고리즘 번호 (0-16)여야 합니다."
+msgid "RKEY algorithm field must be a valid DNSSEC algorithm number (0-254)."
+msgstr "RKEY 알고리즘 필드는 유효한 DNSSEC 알고리즘 번호 (0-254)여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/RKEYRecordValidator.php:218
 msgid "Algorithm 1 (RSA/MD5) is deprecated (RFC 6725) and should NOT be used."

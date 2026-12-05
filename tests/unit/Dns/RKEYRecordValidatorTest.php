@@ -288,4 +288,30 @@ class RKEYRecordValidatorTest extends TestCase
 
         $this->assertNotEmpty($result->getErrors());
     }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'reserved 0 stays accepted' => [0, true, false],
+            'reserved 255' => [255, false, false],
+            'listed 13' => [13, true, false],
+            'not listed 17' => [17, true, true],
+            'private OID 254' => [254, true, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsAlgorithmNumbersTheRegistryMayStillAssign(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('256 3 ' . $algorithm . ' AwEAAcFPJsUwFgdRmBwNP8XU5Zn/2Vaco9SICUyPxbQzD2WFLpSJ93eSVNRIm/KF6lX7nfR/nIiVY5VZ9xbo55f3F99OnKKTyMbV6FfX/qZu3RQ83An0K1JFJwbQrX7TAXd6FVWjOw==', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        if ($valid) {
+            $unknownWarning = 'Unknown algorithm value. Only algorithms defined in RFCs should be used.';
+            $this->assertSame($unknown, in_array($unknownWarning, $result->getWarnings(), true));
+        }
+    }
 }
