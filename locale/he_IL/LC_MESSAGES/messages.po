@@ -7915,6 +7915,10 @@ msgid ""
 "NID record must contain preference and node identifier separated by space."
 msgstr "רשומת NID חייבת להכיל העדפה ומזהה צומת המופרדים ברווח."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "רשומת AFSDB חייבת להכיל תת-סוג ושם מארח המופרדים ברווח."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "תבנית אזור לא נמצאה."

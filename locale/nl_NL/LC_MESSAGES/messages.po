@@ -8339,6 +8339,12 @@ msgstr ""
 "Een NID-record moet voorkeur en node-identifier bevatten, gescheiden door "
 "een spatie."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Een AFSDB-record moet subtype en hostnaam bevatten, gescheiden door een "
+"spatie."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Zonesjabloon niet gevonden."

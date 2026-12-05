@@ -8461,6 +8461,12 @@ msgstr ""
 "Regjistrimi NID duhet të përmbajë preferencën dhe identifikuesin e nyjës të "
 "ndarë me hapësirë."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Regjistrimi AFSDB duhet të përmbajë nënllojin dhe emrin e hostit të ndarë me "
+"hapësirë."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Modeli i zonës nuk u gjet."

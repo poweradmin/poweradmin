@@ -8274,6 +8274,11 @@ msgstr ""
 "Zapis NID mora vsebovati prednost in identifikator vozlišča, ločena s "
 "presledkom."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Zapis AFSDB mora vsebovati podtip in ime gostitelja, ločena s presledkom."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Predloga cone ni najdena."

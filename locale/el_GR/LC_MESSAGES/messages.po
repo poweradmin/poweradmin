@@ -8569,6 +8569,12 @@ msgstr ""
 "Η εγγραφή NID πρέπει να περιέχει προτίμηση και αναγνωριστικό κόμβου "
 "χωρισμένα με κενό."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Η εγγραφή AFSDB πρέπει να περιέχει υποτύπο και όνομα υπολογιστή χωρισμένα με "
+"κενό."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Το πρότυπο ζώνης δε βρέθηκε."

@@ -8452,6 +8452,12 @@ msgstr ""
 "Ein NID-Eintrag muss Präferenz und Knotenkennung durch ein Leerzeichen "
 "getrennt enthalten."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Ein AFSDB-Eintrag muss Subtyp und Hostname durch ein Leerzeichen getrennt "
+"enthalten."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Zonenvorlage nicht gefunden."

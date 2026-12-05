@@ -7709,6 +7709,10 @@ msgid ""
 "NID record must contain preference and node identifier separated by space."
 msgstr "เรกคอร์ด NID ต้องมีค่าความพึงพอใจ (preference) และตัวระบุโหนดที่คั่นด้วยช่องว่าง"
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "เรกคอร์ด AFSDB ต้องมีชนิดย่อยและชื่อโฮสต์ที่คั่นด้วยช่องว่าง"
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "ไม่พบแม่แบบโซน"

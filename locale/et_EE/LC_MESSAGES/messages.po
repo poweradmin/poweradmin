@@ -8001,6 +8001,11 @@ msgstr ""
 "NID-kirje peab sisaldama eelistust ja sõlme identifikaatorit, mis on "
 "eraldatud tühikuga."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"AFSDB-kirje peab sisaldama alamtüüpi ja hostinime, mis on eraldatud tühikuga."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Tsoonimalli ei leitud."

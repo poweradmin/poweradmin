@@ -8293,6 +8293,10 @@ msgid ""
 msgstr ""
 "Запис NID має містити пріоритет і ідентифікатор вузла, розділені пробілом."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "Запис AFSDB має містити підтип і ім'я хоста, розділені пробілом."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Шаблон зони не знайдено."

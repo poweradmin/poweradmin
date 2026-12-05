@@ -8344,6 +8344,10 @@ msgid ""
 msgstr ""
 "Rekord NID musi zawierać preferencję i identyfikator węzła oddzielone spacją."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "Rekord AFSDB musi zawierać podtyp i nazwę hosta oddzielone spacją."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Nie znaleziono szablonu strefy."

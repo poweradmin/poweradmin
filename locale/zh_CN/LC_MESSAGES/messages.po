@@ -7457,6 +7457,10 @@ msgid ""
 "NID record must contain preference and node identifier separated by space."
 msgstr "NID 记录必须包含优先级和节点标识符，以空格分隔。"
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "AFSDB 记录必须包含子类型和主机名，以空格分隔。"
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "找不到区域模板。"

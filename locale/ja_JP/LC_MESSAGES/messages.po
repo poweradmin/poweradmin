@@ -8221,6 +8221,10 @@ msgstr ""
 "NID レコードには、優先度とノード識別子をスペースで区切って含める必要がありま"
 "す。"
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "AFSDB レコードには、サブタイプとホスト名をスペースで区切って含める必要があります。"
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "ゾーンテンプレートが見つかりません。"

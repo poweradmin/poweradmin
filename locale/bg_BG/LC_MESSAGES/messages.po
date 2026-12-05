@@ -8365,6 +8365,11 @@ msgstr ""
 "NID записът трябва да съдържа предпочитание и идентификатор на възела, "
 "разделени с интервал."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"AFSDB записът трябва да съдържа подтип и име на хост, разделени с интервал."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Не е намерен шаблон на зона."

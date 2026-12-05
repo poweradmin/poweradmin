@@ -8220,6 +8220,11 @@ msgstr ""
 "En NID-post skal indeholde præference og node-identifikator adskilt af "
 "mellemrum."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"En AFSDB-post skal indeholde undertype og værtsnavn adskilt af mellemrum."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Zoneskabelon ikke fundet."

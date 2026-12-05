@@ -8419,6 +8419,12 @@ msgstr ""
 "El registro NID debe contener la preferencia y el identificador de nodo "
 "separados por un espacio."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"El registro AFSDB debe contener el subtipo y el nombre de host separados por "
+"un espacio."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Plantilla de zona no encontrada."

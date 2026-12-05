@@ -8183,6 +8183,11 @@ msgid ""
 msgstr ""
 "Záznam NID musí obsahovať preferenciu a identifikátor uzla oddelené medzerou."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Záznam AFSDB musí obsahovať podtyp a názov hostiteľa oddelené medzerou."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Šablóna zóny sa nenašla."

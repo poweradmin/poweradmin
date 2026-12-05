@@ -8317,6 +8317,10 @@ msgid ""
 msgstr ""
 "Record NID harus berisi preferensi dan pengenal node yang dipisahkan spasi."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "Record AFSDB harus berisi subtipe dan nama host yang dipisahkan spasi."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Templat zona tidak ditemukan."

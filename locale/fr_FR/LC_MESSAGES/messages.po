@@ -8603,6 +8603,12 @@ msgstr ""
 "L'enregistrement NID doit contenir la préférence et l'identifiant du nœud "
 "séparés par un espace."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"L'enregistrement AFSDB doit contenir le sous-type et le nom d'hôte séparés "
+"par un espace."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Modèle de zone introuvable."

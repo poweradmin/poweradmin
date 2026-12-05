@@ -8354,6 +8354,11 @@ msgstr ""
 "Запись NID должна содержать предпочтение и идентификатор узла, разделённые "
 "пробелом."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"Запись AFSDB должна содержать подтип и имя хоста, разделённые пробелом."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Шаблон зоны не найден."

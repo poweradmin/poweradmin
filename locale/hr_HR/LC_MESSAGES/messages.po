@@ -8153,6 +8153,11 @@ msgstr ""
 "NID zapis mora sadržavati preferenciju i identifikator čvora odvojene "
 "razmakom."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr ""
+"AFSDB zapis mora sadržavati podtip i ime poslužitelja odvojene razmakom."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Predložak zone nije pronađen."

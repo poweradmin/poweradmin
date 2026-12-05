@@ -8059,6 +8059,10 @@ msgid ""
 msgstr ""
 "NID запис мора садржати преференцу и идентификатор чвора раздвојене размаком."
 
+#: lib/Domain/Service/Template/ZoneTemplateRecordValidationService.php:139
+msgid "AFSDB record must contain subtype and hostname separated by space."
+msgstr "AFSDB запис мора садржати подтип и име хоста раздвојене размаком."
+
 #: lib/Domain/Service/Template/ZoneTemplateWriteService.php:130
 msgid "Zone template not found."
 msgstr "Шаблон зоне није пронађен."
