@@ -3137,6 +3137,10 @@ msgstr "這不是有效的 CNAME。已存在此名稱的記錄。"
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "無法檢查此 CNAME：指向此名稱的記錄過多。"
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "無法檢查此 CNAME：無法從 PowerDNS API 讀取記錄。"
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -15605,6 +15609,11 @@ msgstr "此區域過大，無法透過 PowerDNS API 載入，因此無法列出�
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "已略過，無法從 PowerDNS API 讀取記錄：%s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

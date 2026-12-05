@@ -3276,6 +3276,10 @@ msgstr "Đây không phải CNAME hợp lệ. Đã tồn tại một bản ghi v
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "Không thể kiểm tra CNAME này: có quá nhiều bản ghi trỏ tới tên này."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Không thể kiểm tra CNAME này: không thể đọc các bản ghi từ PowerDNS API."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16594,6 +16598,11 @@ msgstr "Vùng này quá lớn để tải qua PowerDNS API, nên không thể li
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Đã bỏ qua, không thể đọc các bản ghi từ PowerDNS API: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

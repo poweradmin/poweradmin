@@ -3419,6 +3419,10 @@ msgstr ""
 "Αυτό το CNAME δεν μπορεί να ελεγχθεί: πάρα πολλές εγγραφές δείχνουν σε αυτό "
 "το όνομα."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Αυτό το CNAME δεν μπορεί να ελεγχθεί: δεν ήταν δυνατή η ανάγνωση των εγγραφών από το PowerDNS API."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -17243,6 +17247,11 @@ msgstr "Αυτή η ζώνη είναι πολύ μεγάλη για να φορ
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Παραλείφθηκε, δεν ήταν δυνατή η ανάγνωση των εγγραφών από το PowerDNS API: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

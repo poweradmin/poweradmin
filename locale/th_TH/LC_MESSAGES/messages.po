@@ -3145,6 +3145,10 @@ msgstr "นี่ไม่ใช่ CNAME ที่ถูกต้อง มี�
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "ไม่สามารถตรวจสอบ CNAME นี้ได้: มีเรกคอร์ดจำนวนมากเกินไปชี้ไปที่ชื่อนี้"
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "ไม่สามารถตรวจสอบ CNAME นี้ได้: ไม่สามารถอ่านเรกคอร์ดจาก PowerDNS API ได้"
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -15932,6 +15936,11 @@ msgstr "โซนนี้มีขนาดใหญ่เกินกว่า
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "ข้ามไป ไม่สามารถอ่านเรกคอร์ดจาก PowerDNS API ได้: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

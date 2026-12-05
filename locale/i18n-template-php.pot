@@ -3080,6 +3080,10 @@ msgstr ""
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr ""
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr ""
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -15034,6 +15038,11 @@ msgstr ""
 #: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
 #, php-format
 msgid "Skipped, too large to check: %s"
+msgstr ""
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
 msgstr ""
 
 #: templates/default/edit.html:271

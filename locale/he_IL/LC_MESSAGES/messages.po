@@ -3212,6 +3212,10 @@ msgstr "זהו אינו CNAME חוקי. כבר קיימת רשומה עם שם �
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "לא ניתן לבדוק את ה-CNAME הזה: יותר מדי רשומות מצביעות על שם זה."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "לא ניתן לבדוק את ה-CNAME הזה: לא ניתן היה לקרוא את הרשומות מ-PowerDNS API."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16202,6 +16206,11 @@ msgstr "אזור זה גדול מכדי להיטען דרך PowerDNS API, ולכ
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "דולג, לא ניתן היה לקרוא את הרשומות מ-PowerDNS API: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

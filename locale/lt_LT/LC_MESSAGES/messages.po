@@ -3336,6 +3336,10 @@ msgstr "Tai nėra teisingas CNAME. Jau egzistuoja įrašas su šiuo pavadinimu."
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "Šio CNAME patikrinti neįmanoma: per daug įrašų nurodo į šį vardą."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Šio CNAME patikrinti neįmanoma: įrašų nepavyko nuskaityti iš PowerDNS API."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16745,6 +16749,11 @@ msgstr "Ši zona per didelė, kad ją būtų galima įkelti per PowerDNS API, to
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Praleista, įrašų nepavyko nuskaityti iš PowerDNS API: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

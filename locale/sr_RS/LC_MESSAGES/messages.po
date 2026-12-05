@@ -3312,6 +3312,10 @@ msgstr "Ово није важећи CNAME. Већ постоји запис с�
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "Овај CNAME се не може проверити: превише записа указује на ово име."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Овај CNAME се не може проверити: записи се нису могли прочитати из PowerDNS API-ја."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16482,6 +16486,11 @@ msgstr "Ова зона је превелика за учитавање прек
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Прескочено, записи се нису могли прочитати из PowerDNS API-ја: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

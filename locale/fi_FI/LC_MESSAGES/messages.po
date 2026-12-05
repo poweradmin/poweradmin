@@ -3288,6 +3288,10 @@ msgstr ""
 "Tätä CNAME-tietuetta ei voi tarkistaa: liian moni tietue osoittaa tähän "
 "nimeen."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Tätä CNAME-tietuetta ei voi tarkistaa: tietueita ei voitu lukea PowerDNS API:sta."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16502,6 +16506,11 @@ msgstr "Tämä vyöhyke on liian suuri ladattavaksi PowerDNS API:n kautta, joten
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Ohitettu, tietueita ei voitu lukea PowerDNS API:sta: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."

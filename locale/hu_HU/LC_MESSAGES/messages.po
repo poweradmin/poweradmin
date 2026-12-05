@@ -3347,6 +3347,10 @@ msgstr "Nem érvényes CNAME. Már van rekord ezzel a névvel."
 msgid "This CNAME cannot be checked: too many records point to this name."
 msgstr "Ez a CNAME nem ellenőrizhető: túl sok rekord mutat erre a névre."
 
+#: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:244
+msgid "This CNAME cannot be checked: the records could not be read from the PowerDNS API."
+msgstr "Ez a CNAME nem ellenőrizhető: a rekordokat nem sikerült beolvasni a PowerDNS API-ból."
+
 #: lib/Domain/Service/DnsValidation/CNAMERecordValidator.php:243
 msgid ""
 "This is not a valid CNAME. Did you assign an MX or NS record to the record?"
@@ -16872,6 +16876,11 @@ msgstr "Ez a zóna túl nagy ahhoz, hogy a PowerDNS API-n keresztül betölthet�
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
+#, php-format
+msgid "Skipped, records could not be read from the PowerDNS API: %s"
+msgstr "Kihagyva, a rekordokat nem sikerült beolvasni a PowerDNS API-ból: %s"
 
 #: templates/default/edit.html:271
 msgid "The records of this zone could not be loaded from the PowerDNS API."
