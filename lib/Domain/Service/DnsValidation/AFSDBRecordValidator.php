@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -46,7 +46,7 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
  *
  * @package Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 class AFSDBRecordValidator implements DnsRecordValidatorInterface
@@ -65,9 +65,9 @@ class AFSDBRecordValidator implements DnsRecordValidatorInterface
     /**
      * Validates AFSDB record content
      *
-     * @param string $content The content of the AFSDB record (hostname of the server)
+     * @param string $content "<subtype> <hostname>", or a bare hostname with the subtype in $prio
      * @param string $name The name of the record (domain-name being mapped)
-     * @param mixed $prio The subtype value for AFSDB record (1 or 2)
+     * @param mixed $prio The subtype when the content holds only the hostname (1 or 2)
      * @param int|string|null $ttl The TTL value
      * @param int $defaultTTL The default TTL to use if not specified
      *
@@ -88,6 +88,12 @@ class AFSDBRecordValidator implements DnsRecordValidatorInterface
         }
         $nameData = $nameResult->getData();
         $name = $nameData['hostname'];
+
+        // PowerDNS reads the subtype from the content, never from the prio column
+        $contentSubtype = null;
+        if (preg_match('/^(\S+)\s+(\S+)$/', trim($content), $parts)) {
+            [, $contentSubtype, $content] = $parts;
+        }
 
         // Validate AFSDB content (hostname) - RFC 1183 requires this to be a fully qualified domain name
         $contentResult = $this->hostnameValidator->validate($content, false);
@@ -111,8 +117,8 @@ class AFSDBRecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::failure(_('AFSDB server hostname must be a fully qualified domain name with at least two parts.'));
         }
 
-        // Validate subtype (stored in priority field)
-        $subtypeResult = $this->validateSubtype($prio);
+        // The forms send prio 0 for a type without a priority field, which means no subtype given
+        $subtypeResult = $this->validateSubtype($contentSubtype ?? ((string)$prio === '0' ? null : $prio));
         if (!$subtypeResult->isValid()) {
             return $subtypeResult;
         }
@@ -132,9 +138,10 @@ class AFSDBRecordValidator implements DnsRecordValidatorInterface
 
         // Return success with data and any warnings
         $result = [
-            'content' => $content,
+            'content' => $validatedSubtype . ' ' . $content,
             'name' => $name,
-            'prio' => $validatedSubtype,
+            // PowerDNS ignores the prio column for AFSDB; API mode reads it back as 0
+            'prio' => 0,
             'ttl' => $validatedTtl
         ];
 

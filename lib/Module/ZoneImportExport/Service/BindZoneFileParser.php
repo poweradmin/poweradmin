@@ -364,12 +364,15 @@ class BindZoneFileParser
             case 'CNAME':
             case 'PTR':
             case 'DNAME':
+                $content = $this->makeAbsolute($rdataTokens[0], $origin);
+                break;
+
             case 'AFSDB':
-                $target = $this->makeAbsolute($rdataTokens[0], $origin);
-                $content = $target;
-                if ($type === 'AFSDB' && count($rdataTokens) >= 2) {
-                    $priority = (int)$rdataTokens[0];
-                    $content = $this->makeAbsolute($rdataTokens[1], $origin);
+                // PowerDNS reads the subtype from the content; older exports wrote the hostname alone
+                if (count($rdataTokens) >= 2) {
+                    $content = $rdataTokens[0] . ' ' . $this->makeAbsolute($rdataTokens[1], $origin);
+                } else {
+                    $content = '1 ' . $this->makeAbsolute($rdataTokens[0], $origin);
                 }
                 break;
 

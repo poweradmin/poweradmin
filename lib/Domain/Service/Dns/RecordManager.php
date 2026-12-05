@@ -22,6 +22,8 @@
 
 namespace Poweradmin\Domain\Service\Dns;
 
+use Poweradmin\Domain\Repository\RecordRepositoryInterface;
+use Poweradmin\Domain\Model\RecordType;
 use Exception;
 use PDO;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
@@ -163,7 +165,7 @@ class RecordManager implements RecordManagerInterface
 
         // Create RecordRepository to check if record exists
         $recordRepository = (new \Poweradmin\Application\Service\RepositoryFactory($this->db, $this->config, $this->backendProvider))->createRecordRepository();
-        if ($recordRepository->recordExists($zone_id, $name, $type, $content)) {
+        if ($recordRepository->recordExists($zone_id, $name, $type, $content) || self::matchesOlderRow($recordRepository, $zone_id, $name, $type, $content)) {
             $this->messageService->addSystemError(_('A record with this hostname, type, and content already exists.'));
             return false;
         }
@@ -269,7 +271,7 @@ class RecordManager implements RecordManagerInterface
 
         // Create RecordRepository to check if record exists
         $recordRepository = (new \Poweradmin\Application\Service\RepositoryFactory($this->db, $this->config, $this->backendProvider))->createRecordRepository();
-        if ($recordRepository->recordExists($zone_id, $name, $type, $content)) {
+        if ($recordRepository->recordExists($zone_id, $name, $type, $content) || self::matchesOlderRow($recordRepository, $zone_id, $name, $type, $content)) {
             $this->messageService->addSystemError(_('A record with this hostname, type, and content already exists.'));
             return null;
         }
@@ -295,6 +297,26 @@ class RecordManager implements RecordManagerInterface
         }
 
         return $recordId;
+    }
+
+    /**
+     * Whether the RRset holds an older AFSDB row that kept its subtype only in prio and
+     * folds to this content.
+     */
+    private static function matchesOlderRow(RecordRepositoryInterface $recordRepository, int $zoneId, string $name, string $type, string $content): bool
+    {
+        if (!in_array(strtoupper($type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+            return false;
+        }
+        foreach ($recordRepository->getRRSetRecords($zoneId, $name, $type) as $row) {
+            $stored = (string)($row['content'] ?? '');
+            $folded = RecordType::contentWithPreference($type, $stored, (int)($row['prio'] ?? 0));
+            if ($folded !== $stored && strcasecmp($folded, $content) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

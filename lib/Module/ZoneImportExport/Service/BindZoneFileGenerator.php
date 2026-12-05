@@ -22,6 +22,8 @@
 
 namespace Poweradmin\Module\ZoneImportExport\Service;
 
+use Poweradmin\Domain\Model\RecordType;
+
 /**
  * Generates standard BIND zone files from DNS records.
  * Output is compatible with Cloudflare import and pdnsutil load-zone.
@@ -154,6 +156,14 @@ class BindZoneFileGenerator
                 if (count($parts) >= 6) {
                     $parts[5] = $this->ensureTrailingDot($parts[5]);
                     return implode(' ', $parts);
+                }
+                return $content;
+
+            case 'AFSDB':
+                // An older row kept the subtype only in prio
+                $parts = preg_split('/\s+/', RecordType::contentWithPreference($type, $content, $prio));
+                if (count($parts) === 2) {
+                    return $parts[0] . ' ' . $this->ensureTrailingDot($parts[1]);
                 }
                 return $content;
 

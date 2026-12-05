@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\Dns;
 
+use Poweradmin\Domain\Model\RecordType;
 use PDO;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Application\Service\DnssecProviderFactory;
@@ -254,6 +255,11 @@ class DomainManager implements DomainManagerInterface
                                         $content = $zoneTemplate->parseTemplateValue($r["content"], $domain);
                                         $ttl = $r["ttl"];
                                         $prio = intval($r["prio"]);
+                                        // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                                        if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                                            $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
+                                            $prio = 0;
+                                        }
 
                                         if (!$ttl) {
                                             $ttl = $dns_ttl;
@@ -829,27 +835,35 @@ class DomainManager implements DomainManagerInterface
 
                             $ttl = $r["ttl"];
                             $prio = intval($r["prio"]);
+                            $unfoldedContent = $content;
+                            // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                            if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                                $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
+                                $prio = 0;
+                            }
 
                             if (!$ttl) {
                                 $ttl = $dns_ttl;
                             }
 
                             // Check if a record with the same name, type, and content already exists
+                            // An older row may still hold the AFSDB hostname without its subtype
                             $recordExists = $isApiBackend
-                                ? $this->backendProvider->recordExists($zone_id, $name, $recordType, $content)
-                                : false;
+                                && ($this->backendProvider->recordExists($zone_id, $name, $recordType, $content)
+                                    || ($unfoldedContent !== $content && $this->backendProvider->recordExists($zone_id, $name, $recordType, $unfoldedContent)));
 
                             if (!$isApiBackend) {
                                 $stmt = $this->db->prepare("SELECT COUNT(*) FROM $records_table
                                 WHERE domain_id = :zone_id
                                 AND name = :name
                                 AND type = :type
-                                AND content = :content");
+                                AND (content = :content OR content = :unfolded_content)");
                                 $stmt->execute([
                                     ':zone_id' => $zone_id,
                                     ':name' => $name,
                                     ':type' => $recordType,
-                                    ':content' => $content
+                                    ':content' => $content,
+                                    ':unfolded_content' => $unfoldedContent
                                 ]);
                                 $recordExists = (int)$stmt->fetchColumn() > 0;
                             }

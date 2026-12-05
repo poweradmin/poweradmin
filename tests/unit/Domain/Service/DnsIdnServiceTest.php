@@ -371,6 +371,8 @@ class DnsIdnServiceTest extends TestCase
             'SVCB with IDN target' => ['SVCB', '1 münchen.de. alpn=h3', '1 xn--mnchen-3ya.de. alpn=h3'],
             'LP with IDN fqdn' => ['LP', '10 münchen.de.', '10 xn--mnchen-3ya.de.'],
             'LP with ASCII fqdn' => ['LP', '10 example.com.', '10 example.com.'],
+            'AFSDB with IDN hostname' => ['AFSDB', '1 münchen.de.', '1 xn--mnchen-3ya.de.'],
+            'AFSDB bare IDN hostname' => ['AFSDB', 'afs.münchen.de', 'afs.xn--mnchen-3ya.de'],
         ];
     }
 }
