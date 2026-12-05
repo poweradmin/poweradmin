@@ -915,8 +915,8 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         if ($zoneName === null) {
             return false;
         }
-        $records = $this->getZoneRecords($domainId, $zoneName);
-        foreach ($records as $r) {
+        // One RRset instead of the zone body, which can be gigabytes on a large zone
+        foreach ($this->getRecordsByName($domainId, $name, $type) as $r) {
             if ($r['name'] === $name && $r['type'] === $type && $r['content'] === $content) {
                 return true;
             }

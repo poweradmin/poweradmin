@@ -500,7 +500,7 @@ class ReverseRecordCreator
     private function getExistingPtrRecords(int $zone_id, string $name): array
     {
         $recordRepository = $this->createRecordRepository();
-        $records = $recordRepository->getRecordsByDomainId($zone_id, 'PTR');
+        $records = $recordRepository->getRecordsByName($zone_id, $name, 'PTR');
         $contents = [];
         foreach ($records as $r) {
             if ($r['name'] === $name) {

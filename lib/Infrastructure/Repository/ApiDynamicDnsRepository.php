@@ -152,7 +152,7 @@ readonly class ApiDynamicDnsRepository implements DynamicDnsRepositoryInterface
 
     public function getDnsRecords(int $zoneId, HostnameValue $hostname, string $recordType): array
     {
-        $allRecords = $this->backendProvider->getRecordsByZoneId($zoneId, $recordType);
+        $allRecords = $this->backendProvider->getRecordsByName($zoneId, $hostname->getValue(), $recordType);
         $records = [];
         foreach ($allRecords as $r) {
             if (($r['name'] ?? '') === $hostname->getValue()) {
