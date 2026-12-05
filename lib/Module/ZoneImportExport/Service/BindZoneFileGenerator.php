@@ -22,6 +22,8 @@
 
 namespace Poweradmin\Module\ZoneImportExport\Service;
 
+use Poweradmin\Domain\Model\RecordType;
+
 /**
  * Generates standard BIND zone files from DNS records.
  * Output is compatible with Cloudflare import and pdnsutil load-zone.
@@ -32,7 +34,7 @@ class BindZoneFileGenerator
     public const ZONE_HEADER = ';; Zone: ';
     public const EXPORTED_HEADER = ';; Exported:';
 
-    /** Marks an export that writes ALIAS/SVCB/HTTPS/RP targets with a trailing dot. */
+    /** Marks an export that writes ALIAS/SVCB/HTTPS/RP targets and the AFSDB hostname with a trailing dot. */
     public const FORMAT_PREFIX = ';; Format:';
     public const FORMAT_LINE = self::FORMAT_PREFIX . ' 2';
 
@@ -179,6 +181,14 @@ class BindZoneFileGenerator
 
             case 'ALIAS':
                 return $this->ensureTrailingDot($content);
+
+            case 'AFSDB':
+                // An older row kept the subtype only in prio
+                $parts = preg_split('/\s+/', RecordType::contentWithPreference($type, $content, $prio));
+                if (count($parts) === 2) {
+                    return $parts[0] . ' ' . $this->ensureTrailingDot($parts[1]);
+                }
+                return $content;
 
             case 'SVCB':
             case 'HTTPS':

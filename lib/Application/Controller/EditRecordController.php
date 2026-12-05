@@ -165,6 +165,9 @@ class EditRecordController extends BaseController
             return;
         }
 
+        // Showing an older AFSDB row's subtype in the content lets an unchanged save repair it
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)$record['prio']);
+
         $display_hostname_only = $this->createUserPreferenceService()->getDisplayHostnameOnly(
             $this->userContextService->getLoggedInUserId()
         );

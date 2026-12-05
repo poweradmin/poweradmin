@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Dns;
 
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\DnsValidation\AFSDBRecordValidator;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 
@@ -61,9 +62,9 @@ class AFSDBRecordValidatorTest extends TestCase
         $this->assertEmpty($result->getErrors());
 
         $data = $result->getData();
-        $this->assertEquals($content, $data['content']);
+        $this->assertEquals('1 ' . $content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals(1, $data['prio']);
+        $this->assertEquals(0, $data['prio']);
         $this->assertEquals(3600, $data['ttl']);
     }
 
@@ -80,9 +81,9 @@ class AFSDBRecordValidatorTest extends TestCase
         $this->assertTrue($result->isValid());
         $this->assertEmpty($result->getErrors());
         $data = $result->getData();
-        $this->assertEquals($content, $data['content']);
+        $this->assertEquals('2 ' . $content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals(2, $data['prio']);
+        $this->assertEquals(0, $data['prio']);
         $this->assertEquals(3600, $data['ttl']);
     }
 
@@ -156,7 +157,40 @@ class AFSDBRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals(1, $data['prio']); // Should default to 1
+        $this->assertEquals('1 afs.example.com', $data['content']); // Should default to 1
+    }
+
+    public function testSubtypeInTheContentIsWhatPowerDnsReads(): void
+    {
+        $result = $this->validator->validate('2 afs.example.com', 'example.com', 0, 3600, 86400);
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame('2 afs.example.com', $result->getData()['content']);
+        $this->assertSame(0, $result->getData()['prio']);
+    }
+
+    public function testSubtypeInTheContentWinsOverPrio(): void
+    {
+        $this->assertSame('1 afs.example.com', $this->validator->validate('1 afs.example.com', 'example.com', 2, 3600, 86400)->getData()['content']);
+    }
+
+    public function testBareHostnameWithPrioZeroGetsSubtypeOne(): void
+    {
+        $this->assertSame('1 afs.example.com', $this->validator->validate('afs.example.com', 'example.com', 0, 3600, 86400)->getData()['content']);
+    }
+
+    public function testAnOlderRowGetsItsSubtypeFoldedIntoTheContent(): void
+    {
+        $this->assertSame('2 afs.example.com', RecordType::contentWithPreference('AFSDB', 'afs.example.com', 2));
+        $this->assertSame('1 afs.example.com', RecordType::contentWithPreference('afsdb', '1 afs.example.com', 2));
+        $this->assertSame('afs.example.com', RecordType::contentWithPreference('CNAME', 'afs.example.com', 2));
+        $this->assertSame('1 afs.example.com', RecordType::contentWithPreference('AFSDB', 'afs.example.com', 0));
+        $this->assertSame('1000:0000:0000:0001', RecordType::contentWithPreference('NID', '1000:0000:0000:0001', 0));
+    }
+
+    public function testInvalidSubtypeInTheContentIsRefused(): void
+    {
+        $this->assertFalse($this->validator->validate('3 afs.example.com', 'example.com', 0, 3600, 86400)->isValid());
     }
 
     public function testValidateWithDefaultTTL()
@@ -228,9 +262,9 @@ class AFSDBRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals($content, $data['content']);
+        $this->assertEquals('1 ' . $content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals(1, $data['prio']);
+        $this->assertEquals(0, $data['prio']);
         $this->assertEquals(3600, $data['ttl']);
     }
 }
