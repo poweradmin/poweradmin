@@ -1409,6 +1409,15 @@ a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visib
     .narrow-nowrap { white-space: nowrap; }
 }
 
+/* Inline-edit text columns take the spare width on desktop so long values stay readable; the floors above still apply below 992px */
+@media (min-width: 992px) {
+    .user-text-col { width: 14%; }
+    .user-email-col { width: 18%; }
+    .record-name-col { width: 20%; }
+    .record-content-col { width: 30%; }
+    .record-comment-col { width: 20%; }
+}
+
 /* Bootstrap rounds a flush list only as a direct card child; info cards wrap it in card-body p-0 */
 .card > .card-body.p-0:last-child > .list-group-flush > .list-group-item:last-child {
     border-bottom-left-radius: var(--bs-card-inner-border-radius);
