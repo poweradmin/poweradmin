@@ -97,6 +97,27 @@ class BindZoneFileGeneratorTest extends TestCase
         $this->assertStringContainsString('_sip._tcp.example.com. 3600 IN SRV 10 60 5060 sip.example.com.', $output);
     }
 
+    public function testTargetsOfAliasSvcbHttpsAndRpGetATrailingDot(): void
+    {
+        $records = [
+            ['name' => 'www.example.com', 'type' => 'ALIAS', 'content' => 'web.example.com', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'example.com', 'type' => 'HTTPS', 'content' => '1 svc.example.com alpn=h2', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'example.com', 'type' => 'HTTPS', 'content' => '1 . alpn=h3', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'svc.example.com', 'type' => 'SVCB', 'content' => '0 example.net.', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'example.com', 'type' => 'RP', 'content' => 'admin.example.com info.example.com', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'host.example.com', 'type' => 'RP', 'content' => 'admin.example.com .', 'ttl' => 3600, 'prio' => 0],
+        ];
+
+        $output = $this->generator->generate('example.com', $records);
+
+        $this->assertStringContainsString('www.example.com. 3600 IN ALIAS web.example.com.', $output);
+        $this->assertStringContainsString('example.com. 3600 IN HTTPS 1 svc.example.com. alpn=h2', $output);
+        $this->assertStringContainsString('example.com. 3600 IN HTTPS 1 . alpn=h3', $output);
+        $this->assertStringContainsString('svc.example.com. 3600 IN SVCB 0 example.net.', $output);
+        $this->assertStringContainsString('example.com. 3600 IN RP admin.example.com. info.example.com.', $output);
+        $this->assertStringContainsString('host.example.com. 3600 IN RP admin.example.com. .', $output);
+    }
+
     public function testGenerateRecordTypeGrouping(): void
     {
         $records = [

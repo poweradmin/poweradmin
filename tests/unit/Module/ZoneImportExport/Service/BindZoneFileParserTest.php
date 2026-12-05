@@ -3,6 +3,10 @@
 namespace Poweradmin\Tests\Unit\Module\ZoneImportExport\Service;
 
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
+use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
+use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
+use Poweradmin\Domain\Service\DnsValidation\RPRecordValidator;
 use Poweradmin\Module\ZoneImportExport\Service\BindZoneFileParser;
 use Poweradmin\Module\ZoneImportExport\Service\ParsedRecord;
 
@@ -231,6 +235,10 @@ ZONE;
             ['SRV', '5 5060 @', '5 5060 example.org'],
             ['SOA', '@ @ 1 2 3 4 5', 'example.org example.org 1 2 3 4 5'],
             ['NAPTR', '10 10 "s" "SIP+D2U" "" @', '10 10 "s" "SIP+D2U" "" example.org'],
+            ['ALIAS', '@', 'example.org'],
+            ['SVCB', '0 @', '0 example.org.'],
+            ['HTTPS', '1 @ alpn=h2', '1 example.org. alpn=h2'],
+            ['RP', '@ @', 'example.org. example.org.'],
         ];
         foreach ($cases as [$type, $content, $expected]) {
             $this->assertSame($expected, BindZoneFileParser::resolveKeptOrigin($type, $content, 'example.org.'), $type);
@@ -239,7 +247,7 @@ ZONE;
 
     public function testResolveKeptOriginLeavesFreeTextAlone(): void
     {
-        foreach (['TXT' => '"@"', 'SPF' => '"v=spf1 @"', 'CAA' => '0 issue "@"', 'URI' => '10 1 "@"', 'RP' => '@ @', 'A' => '192.0.2.1'] as $type => $content) {
+        foreach (['TXT' => '"@"', 'SPF' => '"v=spf1 @"', 'CAA' => '0 issue "@"', 'URI' => '10 1 "@"', 'A' => '192.0.2.1'] as $type => $content) {
             $this->assertSame($content, BindZoneFileParser::resolveKeptOrigin($type, $content, 'example.org'), $type);
         }
     }
@@ -279,6 +287,143 @@ ZONE;
             $this->assertSame($expected, BindZoneFileParser::resolveKeptOrigin($type, $content, 'example.org'), $type);
         }
         $this->assertSame('mail.example.com', BindZoneFileParser::resolveKeptOrigin('MX', 'mail.@', 'example.com..internal'));
+    }
+
+    public function testAliasSvcbHttpsAndRpTargetsAreQualified(): void
+    {
+        $content = <<<ZONE
+\$ORIGIN example.org.
+\$TTL 3600
+www       IN ALIAS web
+_443._tcp IN HTTPS 1 svc alpn=h2
+@         IN HTTPS 1 . alpn=h3
+svc       IN SVCB  0 example.net.
+@         IN RP    admin info
+host      IN RP    admin.example.net. .
+ZONE;
+
+        $this->assertSame(
+            ['web.example.org', '1 svc.example.org. alpn=h2', '1 . alpn=h3', '0 example.net.', 'admin.example.org. info.example.org.', 'admin.example.net. .'],
+            array_map(fn($r) => $r->content, $this->parser->parse($content)->getRecords())
+        );
+    }
+
+    public function testImportedRpContentPassesTheRpValidator(): void
+    {
+        $validator = new RPRecordValidator(new HostnameValidator(new HostnamePolicy(true, true)));
+        $content = "\$ORIGIN example.org.\n@ IN RP admin info\nhost IN RP admin.example.net. .\n";
+
+        foreach ($this->parser->parse($content)->getRecords() as $record) {
+            $result = $validator->validate($record->content, 'example.org', 0, 3600, 86400);
+            $this->assertTrue($result->isValid(), $record->content . ': ' . implode(' ', $result->getErrors()));
+        }
+        $kept = $this->parser->parse("@ IN RP admin info\n")->getRecords()[0]->content;
+        $this->assertTrue($validator->validate(BindZoneFileParser::resolveKeptOrigin('RP', $kept, 'example.org'), 'example.org', 0, 3600, 86400)->isValid());
+    }
+
+    public function testAliasSvcbHttpsAndRpTargetsWithoutOriginAreResolvedAtImport(): void
+    {
+        $content = <<<ZONE
+\$TTL 3600
+www       IN ALIAS web
+_443._tcp IN HTTPS 1 svc alpn=h2
+@         IN HTTPS 1 . alpn=h3
+@         IN RP    admin info
+ZONE;
+
+        $records = $this->parser->parse($content)->getRecords();
+
+        $this->assertSame(
+            ['web.example.org', '1 svc.example.org. alpn=h2', '1 . alpn=h3', 'admin.example.org. info.example.org.'],
+            array_map(fn($r) => BindZoneFileParser::resolveKeptOrigin($r->type, $r->content, 'example.org'), $records)
+        );
+    }
+
+    public function testExportedAliasSvcbHttpsAndRpTargetsSurviveARoundTrip(): void
+    {
+        $stored = [
+            ['www.example.com', 'ALIAS', 'd111.cloudfront.net'],
+            ['app.example.com', 'ALIAS', 'web.example.com'],
+            ['example.com', 'HTTPS', '1 svc.cdn.net. alpn=h2'],
+            ['example.com', 'HTTPS', '1 . alpn=h3'],
+            ['svc.example.com', 'SVCB', '0 example.net.'],
+            ['host.example.com', 'RP', 'admin.example.com. .'],
+        ];
+        $rows = array_map(fn($r) => ['name' => $r[0], 'type' => $r[1], 'content' => $r[2], 'ttl' => 3600, 'prio' => 0], $stored);
+
+        $file = (new BindZoneFileGenerator())->generate('example.com', $rows);
+        $parsed = array_map(fn($r) => [$r->name, $r->type, $r->content], $this->parser->parse($file)->getRecords());
+
+        foreach ($stored as $record) {
+            $this->assertContains($record, $parsed);
+        }
+    }
+
+    public function testOldPoweradminExportKeepsAliasSvcbHttpsAndRpTargetsAsWritten(): void
+    {
+        $content = <<<ZONE
+;; Zone: example.com.
+;; Exported: 2026-01-01 10:00:00
+;;
+\$ORIGIN example.com.
+\$TTL 3600
+www  3600 IN ALIAS d111.cloudfront.net
+@    3600 IN HTTPS 1 svc.cdn.net alpn=h2
+host 3600 IN RP    admin.example.com .
+mail 3600 IN MX    10 mail
+ZONE;
+
+        $this->assertSame(
+            ['d111.cloudfront.net', '1 svc.cdn.net alpn=h2', 'admin.example.com .', 'mail.example.com'],
+            array_map(fn($r) => $r->content, $this->parser->parse($content)->getRecords())
+        );
+    }
+
+    public function testOldPoweradminExportWithAByteOrderMarkIsStillRecognised(): void
+    {
+        $content = "\xEF\xBB\xBF;; Zone: example.com.\n;; Exported: 2026-01-01 10:00:00\n\$ORIGIN example.com.\nwww 3600 IN ALIAS d111.cloudfront.net\n";
+
+        $parsed = $this->parser->parse($content);
+        $this->assertSame('d111.cloudfront.net', $parsed->getRecords()[0]->content);
+        $this->assertSame([], $parsed->getWarnings());
+    }
+
+    public function testCloudflareExportIsNotAnOldPoweradminExport(): void
+    {
+        $content = ";; Domain:     example.com.\n;; Exported:   2024-01-01 00:00:00\n\$ORIGIN example.com.\nwww 1 IN ALIAS web\n";
+
+        $this->assertSame('web.example.com', $this->parser->parse($content)->getRecords()[0]->content);
+    }
+
+    public function testRootOriginDoesNotDoubleTheDot(): void
+    {
+        $content = "\$ORIGIN .\ns1 IN SVCB 1 svc alpn=h2\nr1 IN RP admin info\n";
+
+        $this->assertSame(['1 svc. alpn=h2', 'admin. info.'], array_map(fn($r) => $r->content, $this->parser->parse($content)->getRecords()));
+    }
+
+    public function testSameButNameDotsComparesOnlyTheNames(): void
+    {
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('HTTPS', '1 svc.example.com. alpn=h2', '1 svc.example.com alpn=h2'));
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('RP', 'admin.example.com. info.example.com.', 'admin.example.com info.example.com'));
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('SVCB', '1 . alpn=h3', '1 . alpn=h3'));
+        $this->assertFalse(BindZoneFileParser::sameButNameDots('SVCB', '1 . alpn=h3', '1 svc.example.com alpn=h3'));
+        $this->assertFalse(BindZoneFileParser::sameButNameDots('HTTPS', '1 svc.example.com. alpn=h2', '1 svc.example.com alpn=h3'));
+        $this->assertFalse(BindZoneFileParser::sameButNameDots('CNAME', 'a.example.com.', 'a.example.com'));
+    }
+
+    public function testAnyFormatLineMarksANewExport(): void
+    {
+        $content = ";; Zone: example.com.\n;; Exported: 2027-01-01 10:00:00\n;; Format: 3\n\$ORIGIN example.com.\nwww 3600 IN ALIAS web\n";
+
+        $this->assertSame('web.example.com', $this->parser->parse($content)->getRecords()[0]->content);
+    }
+
+    public function testExportedHeaderOutsideTheLeadingCommentsIsNotAnOldExport(): void
+    {
+        $content = "\$ORIGIN example.com.\n;; Exported: 2026-01-01 10:00:00\nwww 3600 IN ALIAS web\n";
+
+        $this->assertSame('web.example.com', $this->parser->parse($content)->getRecords()[0]->content);
     }
 
     public function testResolveKeptNameQualifiesOnlyKeptNames(): void

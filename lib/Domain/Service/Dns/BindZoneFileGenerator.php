@@ -36,6 +36,14 @@ class BindZoneFileGenerator
     /** Prefix of the comment lines that carry a disabled record; the importer restores it as disabled */
     public const DISABLED_MARKER = '; poweradmin-disabled:';
 
+    /** Header lines of every export; an export without a FORMAT_PREFIX line predates qualified ALIAS/SVCB/HTTPS/RP targets. */
+    public const ZONE_HEADER = ';; Zone: ';
+    public const EXPORTED_HEADER = ';; Exported:';
+
+    /** Marks an export that writes ALIAS/SVCB/HTTPS/RP targets with a trailing dot. */
+    public const FORMAT_PREFIX = ';; Format:';
+    public const FORMAT_LINE = self::FORMAT_PREFIX . ' 2';
+
     /**
      * @param list<array<string, mixed>|RecordRow> $records The zone's records, as the listing returns them
      * @param bool $includeComments Write each record's comment as marker lines directly above it
@@ -55,8 +63,9 @@ class BindZoneFileGenerator
         $output = [];
 
         // Header comment
-        $output[] = sprintf(';; Zone: %s.', $zoneName);
-        $output[] = sprintf(';; Exported: %s', date('Y-m-d H:i:s'));
+        $output[] = sprintf('%s%s.', self::ZONE_HEADER, $zoneName);
+        $output[] = sprintf('%s %s', self::EXPORTED_HEADER, date('Y-m-d H:i:s'));
+        $output[] = self::FORMAT_LINE;
         $output[] = ';;';
 
         // Find SOA record for default TTL
@@ -212,6 +221,25 @@ class BindZoneFileGenerator
                 if (count($parts) >= 6) {
                     $parts[5] = $this->ensureTrailingDot($parts[5]);
                     return implode(' ', $parts);
+                }
+                return $content;
+
+            case 'ALIAS':
+                return $this->ensureTrailingDot($content);
+
+            case 'SVCB':
+            case 'HTTPS':
+                $parts = preg_split('/\s+/', $content);
+                if (count($parts) >= 2) {
+                    $parts[1] = $this->ensureTrailingDot($parts[1]);
+                    return implode(' ', $parts);
+                }
+                return $content;
+
+            case 'RP':
+                $parts = preg_split('/\s+/', $content);
+                if (count($parts) === 2) {
+                    return $this->ensureTrailingDot($parts[0]) . ' ' . $this->ensureTrailingDot($parts[1]);
                 }
                 return $content;
 

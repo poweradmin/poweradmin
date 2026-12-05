@@ -716,6 +716,36 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
         $this->assertSame(1, $this->renderedParams()['skip_count']);
     }
 
+    public function testARecordStoredWithoutTheDotsIsWrittenInItsStoredFormSoTheDuplicateCheckSeesIt(): void
+    {
+        $this->storedRrsets['example.com|HTTPS'] = [['id' => 10, 'content' => '1 svc.example.com alpn=h2']];
+        $this->storedRrsets['host.example.com|RP'] = [['id' => 11, 'content' => 'admin.example.com. .']];
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$ORIGIN example.com.\n\$TTL 3600\n@ IN HTTPS 1 svc alpn=h2\n@ IN HTTPS 1 other alpn=h2\nhost IN RP admin .\n");
+        $this->makeController()->run();
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'add_all']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $this->assertSame(['1 svc.example.com alpn=h2', '1 other.example.com. alpn=h2', 'admin.example.com. .'], array_column($this->writes, 3));
+    }
+
+    public function testAReplaceWritesTheFileFormOverARecordStoredWithoutTheDots(): void
+    {
+        $this->storedRrsets['host.example.com|RP'] = [['id' => 11, 'content' => 'admin.example.com info.example.com']];
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$ORIGIN example.com.\n\$TTL 3600\nhost IN RP admin info\n");
+        $this->makeController()->run();
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'replace']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $this->assertSame(['admin.example.com. info.example.com.'], array_column($this->writes, 3));
+        $this->assertSame([11], $this->deletes);
+    }
+
     public function testAReplaceDeletesTheStoredRecordsByTheirApiBackendIds(): void
     {
         $this->storedRrsets['www.example.com|A'] = [['id' => 'ZXhhbXBsZS5jb20', 'content' => '192.0.2.1'], ['id' => '12', 'content' => '192.0.2.2']];
