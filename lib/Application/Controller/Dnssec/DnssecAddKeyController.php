@@ -117,6 +117,8 @@ class DnssecAddKeyController extends DnssecKeyController
             'algorithm' => $algorithm,
             'algorithm_names' => DnssecAlgorithmName::getSupportedAlgorithmNamesForCapabilities($this->getPdnsCapabilities()),
             'algorithm_bits' => $algorithmBits,
+            'recommended_bits' => DnssecAlgorithmName::recommendedBits($algorithmBits),
+            'not_recommended_algorithms' => DnssecAlgorithmName::NOT_RECOMMENDED_ALGORITHMS,
             'bits_algorithms' => $this->algorithmsByBits($algorithmBits, $offeredBits),
         ]);
     }
@@ -164,7 +166,7 @@ class DnssecAddKeyController extends DnssecKeyController
             DnssecAlgorithmName::ECDSA384 => _('ECDSA P-384 algorithm must use 384 bits'),
             DnssecAlgorithmName::ED25519 => _('ED25519 algorithm must use 256 bits'),
             DnssecAlgorithmName::ED448 => _('ED448 algorithm must use 456 bits (unsupported in this UI)'),
-            default => _('RSA algorithms should use 1024 or 2048 bits for adequate security'),
+            default => _('RSA algorithms must use 1024 or 2048 bits, 2048 is recommended'),
         };
     }
 

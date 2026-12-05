@@ -290,11 +290,13 @@ msgid "ED448 algorithm must use 456 bits (unsupported in this UI)"
 msgstr ""
 "Algorytm ED448 musi używać 456 bitów (nieobsługiwany w tym interfejsie)"
 
-#: lib/Application/Controller/Dnssec/DnssecAddKeyController.php:165
-msgid "RSA algorithms should use 1024 or 2048 bits for adequate security"
-msgstr ""
-"Algorytmy RSA powinny używać 1024 lub 2048 bitów dla odpowiedniego "
-"bezpieczeństwa"
+#: lib/Application/Controller/Dnssec/DnssecAddKeyController.php:169
+msgid "RSA algorithms must use 1024 or 2048 bits, 2048 is recommended"
+msgstr "Algorytmy RSA muszą używać 1024 lub 2048 bitów, zalecane jest 2048"
+
+#: templates/default/dnssec_add_key.html:54
+msgid "not recommended"
+msgstr "niezalecany"
 
 #: lib/Module/ZoneImportExport/Controller/ZoneFileExportController.php:64
 msgid "There is no zone with this ID."

@@ -58,4 +58,21 @@ class DnssecAlgorithmNameBitsTest extends TestCase
             16 => 'ed448',
         ], array_filter(array_map(DnssecAlgorithmName::fromAlgorithmId(...), array_combine(range(0, 255), range(0, 255)))));
     }
+
+    public function testRecommendedBitsSuggestOnly2048ForRsa(): void
+    {
+        $recommended = DnssecAlgorithmName::recommendedBits(DnssecAlgorithmName::getAlgorithmBitsForCapabilities(null));
+
+        $this->assertSame([2048], $recommended[DnssecAlgorithmName::RSASHA256]);
+        $this->assertSame([2048], $recommended[DnssecAlgorithmName::RSASHA1]);
+        $this->assertSame([256], $recommended[DnssecAlgorithmName::ECDSA256]);
+        $this->assertSame([456], $recommended[DnssecAlgorithmName::ED448]);
+    }
+
+    public function testNotRecommendedAlgorithmsAreStillAccepted(): void
+    {
+        foreach (DnssecAlgorithmName::NOT_RECOMMENDED_ALGORITHMS as $alg) {
+            $this->assertContains($alg, DnssecAlgorithmName::SUPPORTED_ALGORITHMS);
+        }
+    }
 }

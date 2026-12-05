@@ -292,11 +292,13 @@ msgstr ""
 "Ní mór don algartam ED448 456 giotán a úsáid (gan tacaíocht sa chomhéadan "
 "seo)"
 
-#: lib/Application/Controller/Dnssec/DnssecAddKeyController.php:165
-msgid "RSA algorithms should use 1024 or 2048 bits for adequate security"
-msgstr ""
-"Ba chóir d'algartaim RSA 1024 nó 2048 giotán a úsáid le haghaidh slándála "
-"leordhóthanaí"
+#: lib/Application/Controller/Dnssec/DnssecAddKeyController.php:169
+msgid "RSA algorithms must use 1024 or 2048 bits, 2048 is recommended"
+msgstr "Ní mór d'algartaim RSA 1024 nó 2048 giotán a úsáid, moltar 2048"
+
+#: templates/default/dnssec_add_key.html:54
+msgid "not recommended"
+msgstr "ní mholtar"
 
 #: lib/Module/ZoneImportExport/Controller/ZoneFileExportController.php:64
 msgid "There is no zone with this ID."

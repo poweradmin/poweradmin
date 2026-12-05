@@ -51,7 +51,7 @@
                         <select class="form-select form-select-sm" id="algorithm" name="algorithm" required>
                             <option value=""></option>
                             {% for alg, name in algorithm_names %}
-                            <option value="{{ alg }}" {{ algorithm == alg ? 'selected' : '' }}>{{ name }}</option>
+                            <option value="{{ alg }}" {{ algorithm == alg ? 'selected' : '' }}>{{ name }}{% if alg in not_recommended_algorithms %} ({% trans %}not recommended{% endtrans %}){% endif %}</option>
                             {% endfor %}
                         </select>
                         <div class="invalid-feedback">{% trans %}Select algorithm{% endtrans %}</div>
@@ -89,6 +89,7 @@
                             Object.entries({{ algorithm_bits|json_encode|raw }}).map(([alg, sizes]) => [alg, sizes.map(String)])
                         );
                         const algorithmNames = {{ algorithm_names|json_encode|raw }};
+                        const recommendedBitsMap = {{ recommended_bits|json_encode|raw }};
                         
                         // Function to update bit options and validation
                         function updateValidation() {
@@ -104,8 +105,9 @@
                             
                             // Show recommendation for the selected algorithm
                             const validBits = algorithmBitsMap[selectedAlgorithm] || [];
-                            if (validBits.length > 0) {
-                                algorithmHelp.textContent = `{{ 'Recommended bits for'|trans|e('js') }} ${algorithmNames[selectedAlgorithm]}: ${validBits.join(' or ')}`;
+                            const recommendedBits = recommendedBitsMap[selectedAlgorithm] || [];
+                            if (recommendedBits.length > 0) {
+                                algorithmHelp.textContent = `{{ 'Recommended bits for'|trans|e('js') }} ${algorithmNames[selectedAlgorithm]}: ${recommendedBits.join(' or ')}`;
                             } else {
                                 algorithmHelp.textContent = '';
                             }
