@@ -40,7 +40,7 @@ interface PageOutputInterface
     public function renderPage(string $template, array $params, array $requestData, string $pageTitle, ?array $systemMessages, ?array $scriptMessages): void;
 
     /**
-     * The chrome alone, which is how an error page shows its system messages.
+     * The error page: the chrome with its system messages and the way-out links.
      *
      * @param array<string, mixed> $requestData
      * @param list<array<string, mixed>>|null $systemMessages

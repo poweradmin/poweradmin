@@ -268,6 +268,9 @@ final class PageRenderer implements PageOutputInterface
     public function renderChrome(array $requestData, string $pageTitle, ?array $systemMessages): void
     {
         $this->renderHeader($requestData, $pageTitle, $systemMessages);
+        $this->app->render('_partials/error_actions.html', [
+            'base_url_prefix' => $this->config->get('interface', 'base_url_prefix', ''),
+        ]);
         $this->renderFooter();
     }
 

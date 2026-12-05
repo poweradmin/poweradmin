@@ -292,9 +292,8 @@ abstract class BaseController
 
         $token = $this->getSafeRequestValue('_token');
         if (!$this->csrfTokenService->validateToken($token)) {
-            // Flashed after the chrome went out: the error shows on the next page, not this one
-            $this->renderMessagePage(null);
             $this->messageService->addSystemError(_('Invalid CSRF token.'));
+            $this->renderMessagePage($this->messageService->getMessages('system'));
             $this->halt(RequestHalted::KIND_ERROR, _('Invalid CSRF token.'));
         }
     }
@@ -843,7 +842,7 @@ abstract class BaseController
      */
     private function renderMessagePage(?array $systemMessages): void
     {
-        $this->pageOutput()->renderChrome($this->requestData, $this->pageTitle, $systemMessages);
+        $this->pageOutput()->renderChrome($this->requestData, $this->pageTitle !== '' ? $this->pageTitle : _('Error'), $systemMessages);
     }
 
     /**

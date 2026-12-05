@@ -116,6 +116,7 @@ class BaseControllerHaltTest extends SeamControllerTestCase
         $this->assertStringStartsWith('<!doctype html>', $output);
         $this->assertStringEndsWith("</html>\n", $output);
         $this->assertSame(1, substr_count($output, $message), 'The error is rendered once, in the page body');
+        $this->assertStringContainsString('history.back()', $output, 'The way-out links are rendered');
     }
 
     public function testCheckConditionRendersTheErrorPageThenHalts(): void
@@ -218,6 +219,28 @@ class BaseControllerHaltTest extends SeamControllerTestCase
         $this->assertSame('/dns/zones/forward', $halt->target);
     }
 
+    public function testErrorPageDashboardLinkKeepsTheBaseUrlPrefix(): void
+    {
+        $environment = $this->renderingEnvironment($this->configure(['interface' => ['base_url_prefix' => '/dns']]));
+        $controller = new HaltingSeamController([], true, $environment);
+
+        [, $output] = $this->capture(fn() => $controller->checkCondition(true, 'Zone 7 is gone.'));
+
+        $this->assertStringContainsString('href="/dns/" class="btn btn-secondary', $output);
+    }
+
+    public function testErrorPageOffersLoginWhenLoggedOut(): void
+    {
+        $this->session->clear();
+        $environment = $this->renderingEnvironment($this->configure(['interface' => ['base_url_prefix' => '/dns']]));
+        $controller = new HaltingSeamController([], true, $environment);
+
+        [, $output] = $this->capture(fn() => $controller->checkCondition(true, 'Password reset is disabled.'));
+
+        $this->assertStringContainsString('href="/dns/login" class="btn btn-secondary', $output);
+        $this->assertStringNotContainsString('href="/dns/" class="btn btn-secondary', $output);
+    }
+
     public function testInvalidCsrfTokenOnPostRendersTheErrorPageThenHalts(): void
     {
         $this->post(['_token' => 'wrong']);
@@ -229,10 +252,7 @@ class BaseControllerHaltTest extends SeamControllerTestCase
 
         $this->assertSame(RequestHalted::KIND_ERROR, $halt->kind);
         $this->assertSame('Invalid CSRF token.', $halt->target);
-        // The error is flashed after the header went out, so this page shows none of it
-        $this->assertStringStartsWith('<!doctype html>', $output);
-        $this->assertStringEndsWith("</html>\n", $output);
-        $this->assertStringNotContainsString('Invalid CSRF token.', $output);
-        $this->assertSame([['error', 'Invalid CSRF token.']], $this->messagesFor('system'));
+        $this->assertFullErrorPage($output, 'Invalid CSRF token.');
+        $this->assertSame([], $this->messagesFor('system'), 'Nothing is left queued for the next page');
     }
 }
