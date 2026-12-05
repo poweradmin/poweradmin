@@ -101,16 +101,16 @@
                 </table>
             </div>
 
-            <div class="d-flex gap-2 mt-3">
+            <div class="d-flex flex-wrap gap-2 mt-3">
                 {% if can_edit_metadata %}
-                <button type="button" class="btn btn-outline-primary btn-sm" id="add-metadata-row">
+                <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="add-metadata-row">
                     <i class="bi bi-plus-circle me-1 text-primary"></i>{% trans %}Add metadata row{% endtrans %}
                 </button>
-                <button type="submit" class="btn btn-primary btn-sm" data-testid="save-zone-metadata">
+                <button type="submit" class="btn btn-primary btn-sm text-nowrap" data-testid="save-zone-metadata">
                     <i class="bi bi-floppy me-1 text-white"></i>{% trans %}Save metadata{% endtrans %}
                 </button>
                 {% endif %}
-                <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" class="btn btn-secondary btn-sm">
+                <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" class="btn btn-secondary btn-sm text-nowrap">
                     <i class="bi bi-arrow-left me-1 text-white"></i>{% trans %}Back to zone{% endtrans %}
                 </a>
             </div>

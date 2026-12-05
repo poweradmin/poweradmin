@@ -27,7 +27,7 @@
 
             <!-- Main search query with all options inline -->
             <div class="row g-2 mb-2">
-                <div class="col-md-8">
+                <div class="col-lg-8">
                     <div class="input-group input-group-sm has-validation">
                         <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
                         <input type="text" class="form-control form-control-sm" id="query" name="query" value="{{ query }}" 
@@ -40,8 +40,8 @@
                 </div>
                 
                 <!-- Search scope compact view -->
-                <div class="col-md-4">
-                    <div class="d-flex flex-wrap justify-content-end gap-3 h-100 align-items-center">
+                <div class="col-lg-4">
+                    <div class="d-flex flex-wrap justify-content-lg-end gap-3 h-100 align-items-center">
                         <div class="form-check form-check-inline mb-0">
                             <input type="checkbox" class="form-check-input" name="zones" id="zones_check"
                                    value="true" {% if search_by_zones %}checked{% endif %}>
@@ -67,7 +67,7 @@
                 <div class="card card-body py-2 border">
                     <div class="row g-2">
                         <!-- Search options in first row -->
-                        <div class="col-md-6">
+                        <div class="col-12">
                             <div class="d-flex flex-wrap gap-3">
                                 <div class="form-check form-check-inline mb-0">
                                     <input type="checkbox" class="form-check-input" name="wildcard" id="wildcard_check"
@@ -142,7 +142,7 @@
                             <input type="checkbox" class="form-check-input" id="select_search_zones" onClick="toggleSearchZoneCheckboxes()"/>
                             {% endif %}
                         </th>
-                        <th>
+                        <th class="narrow-min-w-10">
                             <a href="javascript:zone_sort_by('name');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Name{% endtrans %}</span>
                                 {% if zone_sort_by == 'name' %}
@@ -166,7 +166,7 @@
                                 {% endif %}
                             </a>
                         </th>
-                        <th>
+                        <th class="narrow-min-w-9">
                             <a href="javascript:zone_sort_by('fullname');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Owner{% endtrans %}</span>
                                 {% if zone_sort_by == 'fullname' %}
@@ -195,7 +195,7 @@
                         <td>{{ zone['name'] }}</td>
                         <td><span class="badge {{ zone_type_class(zone['type']) }}">{{ zone_type_label(zone['type']) }}</span></td>
                         <td><span class="badge bg-secondary">{{ zone['count_records'] }}</span></td>
-                        <td>
+                        <td class="narrow-min-w-9">
                             {% if zone['owner_fullnames'] is defined %}
                                 {% for key, fullname in zone['owner_fullnames'] %}
                                     {% if fullname %}
@@ -340,7 +340,7 @@
                             <input type="checkbox" class="form-check-input" id="select_records" onClick="toggleRecordCheckboxes()"/>
                             {% endif %}
                         </th>
-                        <th>
+                        <th class="narrow-min-w-10">
                             <a href="javascript:record_sort_by('name');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Name{% endtrans %}</span>
                                 {% if record_sort_by == 'name' %}
@@ -364,7 +364,7 @@
                                 {% endif %}
                             </a>
                         </th>
-                        <th>
+                        <th class="narrow-min-w-14">
                             <a href="javascript:record_sort_by('content');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Content{% endtrans %}</span>
                                 {% if record_sort_by == 'content' %}
@@ -408,7 +408,7 @@
                         <td>{{ record['display_name'] is defined ? record['display_name'] : record['name'] }}</td>
                         <td><span class="badge {{ record_type_class(record['type']) }}">{{ record['type'] }}</span></td>
                         <td>{{ record['prio'] }}</td>
-                        <td><code class="text-break">{{ record['content'] }}</code></td>
+                        <td class="narrow-min-w-14"><code class="text-break" style="overflow-wrap: anywhere">{{ record['content'] }}</code></td>
                         <td>{{ record['ttl'] }}</td>
                         <td>{{ record['disabled'] }}</td>
                         {% if iface_record_comments %}

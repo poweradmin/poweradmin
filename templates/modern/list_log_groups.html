@@ -75,7 +75,7 @@
                     <td class="log-id-cell">{{ row['id'] }}</td>
                     {% endif %}
                     <td class="log-timestamp-cell">{{ row['created_at'] }}</td>
-                    <td class="log-event-cell small">
+                    <td class="log-event-cell small" style="min-width: 16rem; overflow-wrap: anywhere">
                         {% if 'operation:' in row['event'] %}
                             {% set parts = row['event']|split(' ') %}
                             {% set operation = '' %}
