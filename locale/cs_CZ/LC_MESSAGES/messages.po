@@ -16644,9 +16644,9 @@ msgid "This zone is too large to load through the PowerDNS API, so its records c
 msgstr "Tato zóna je příliš velká na načtení přes PowerDNS API, proto nelze zobrazit její záznamy."
 
 #: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:554
-#, php-format, auto-english-fallback
+#, php-format
 msgid "Skipped, too large to check: %s"
-msgstr "Skipped, too large to check: %s"
+msgstr "Přeskočeno, příliš velká ke kontrole: %s"
 
 #: lib/Infrastructure/Service/Consistency/ApiConsistencyChecks.php:592
 #, php-format
