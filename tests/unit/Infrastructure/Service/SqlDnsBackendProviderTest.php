@@ -28,6 +28,20 @@ class SqlDnsBackendProviderTest extends TestCase
         $this->provider = new SqlDnsBackendProvider($this->mockDb, $this->mockConfig, new NullLogger());
     }
 
+    public function testGetRecordsByNameLooksUpOneNameAndType(): void
+    {
+        $rows = [['id' => 7, 'name' => 'www.example.com', 'type' => 'A', 'content' => '192.0.2.1']];
+        $stmt = $this->createMock(PDOStatement::class);
+        $stmt->expects($this->once())->method('execute')
+            ->with([':did' => 3, ':name' => 'www.example.com', ':type' => 'A']);
+        $stmt->method('fetchAll')->willReturn($rows);
+        $this->mockDb->expects($this->once())->method('prepare')
+            ->with($this->stringContains('name = :name'))
+            ->willReturn($stmt);
+
+        $this->assertSame($rows, $this->provider->getRecordsByName(3, 'WWW.example.com.', 'A'));
+    }
+
     public function testIsApiBackendReturnsFalse(): void
     {
         $this->assertFalse($this->provider->isApiBackend());

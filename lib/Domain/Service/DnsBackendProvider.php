@@ -350,6 +350,17 @@ interface DnsBackendProvider
     public function getRecordsByZoneId(int $domainId, ?string $type = null): array;
 
     /**
+     * Get the records at one name, optionally of one type. The API backend reads
+     * that RRset instead of the whole zone, which can be gigabytes on a large zone.
+     *
+     * @param int $domainId Domain ID
+     * @param string $name Record name
+     * @param string|null $type Optional record type filter
+     * @return array Array of record data
+     */
+    public function getRecordsByName(int $domainId, string $name, ?string $type = null): array;
+
+    /**
      * Get SOA record content for a zone.
      *
      * @param int $domainId Domain ID

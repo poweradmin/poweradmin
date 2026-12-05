@@ -659,8 +659,8 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         if ($zoneName === null) {
             return false;
         }
-        $records = $this->getZoneRecords($domainId, $zoneName);
-        foreach ($records as $r) {
+        // One RRset instead of the zone body, which can be gigabytes on a large zone
+        foreach ($this->getRecordsByName($domainId, $name, $type) as $r) {
             if ($r['name'] === $name && $r['type'] === $type && $r['content'] === $content) {
                 return true;
             }
@@ -679,6 +679,30 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             $records = array_values(array_filter($records, fn($r) => $r['type'] === $type));
         }
         return $records;
+    }
+
+    public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return [];
+        }
+
+        // Without a type the filter cannot name an RRset, so read the zone and narrow it here
+        if ($type === null) {
+            $records = $this->getZoneRecords($domainId, $zoneName);
+        } else {
+            $zoneData = $this->client->getZoneRrset(self::ensureTrailingDot($zoneName), self::ensureTrailingDot($name), $type);
+            $records = $zoneData === null ? [] : $this->flattenRrsets($zoneData, $domainId, $zoneName);
+        }
+
+        // PowerDNS below 5.0 ignores the filter and hands back the whole zone,
+        // so narrow the result here rather than trusting the server to have done it
+        return array_values(array_filter(
+            $records,
+            fn(array $r): bool => strcasecmp($r['name'], $name) === 0
+                && ($type === null || $r['type'] === $type)
+        ));
     }
 
     public function getSOARecord(int $domainId): string
@@ -893,6 +917,15 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             return [];
         }
 
+        return $this->flattenRrsets($zoneData, $domainId, $zoneName);
+    }
+
+    /**
+     * Expand a zone body's RRsets into one row per record, the shape the
+     * repositories and the SQL backend both expect.
+     */
+    private function flattenRrsets(array $zoneData, int $domainId, string $zoneName): array
+    {
         $records = [];
         foreach ($zoneData['rrsets'] ?? [] as $rrset) {
             $type = $rrset['type'] ?? '';
