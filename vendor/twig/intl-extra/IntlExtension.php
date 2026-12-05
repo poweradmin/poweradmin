@@ -180,10 +180,15 @@ final class IntlExtension extends AbstractExtension
     ];
 
     private const MAX_CACHED_FORMATTERS = 100;
+    private const MAX_CACHED_FORMATTER_HASH_LENGTH = 4096;
 
     private $dateFormatters = [];
     private $numberFormatters = [];
     private $listFormatters = [];
+    /**
+     * @var array<string, \Collator>
+     */
+    private array $collators = [];
     private $dateFormatterPrototype;
     private $numberFormatterPrototype;
     /**
@@ -230,6 +235,9 @@ final class IntlExtension extends AbstractExtension
             new TwigFunction('locale_names', [$this, 'getLocaleNames']),
             new TwigFunction('currency_names', [$this, 'getCurrencyNames']),
             new TwigFunction('timezone_names', [$this, 'getTimezoneNames']),
+
+            // localized comparison
+            new TwigFunction('collate', [$this, 'collate']),
         ];
     }
 
@@ -463,6 +471,17 @@ final class IntlExtension extends AbstractExtension
         return $ret;
     }
 
+    public function collate(?string $a, ?string $b, ?string $locale = null): int
+    {
+        $collator = $this->createCollator($locale);
+
+        if (false === $ret = $collator->compare($a ?? '', $b ?? '')) {
+            throw new RuntimeError(\sprintf('Unable to compare the given strings: %s', $collator->getErrorMessage()));
+        }
+
+        return $ret;
+    }
+
     private function createDateFormatter(?string $locale, ?string $dateFormat, ?string $timeFormat, string $pattern, ?\DateTimeZone $timezone, ?string $calendar): \IntlDateFormatter
     {
         $dateFormats = self::availableDateFormats();
@@ -520,6 +539,10 @@ final class IntlExtension extends AbstractExtension
 
         $timezoneName = $timezone ? $timezone->getName() : '(none)';
         $hash = $locale.'|'.$dateFormatValue.'|'.$timeFormatValue.'|'.$timezoneName.'|'.$calendar.'|'.$pattern;
+
+        if (\strlen($hash) > self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
+            return new \IntlDateFormatter($locale, $dateFormatValue, $timeFormatValue, $timezone, $calendar, $pattern);
+        }
 
         if (!isset($this->dateFormatters[$hash])) {
             if (\count($this->dateFormatters) >= self::MAX_CACHED_FORMATTERS) {
@@ -621,11 +644,13 @@ final class IntlExtension extends AbstractExtension
         ksort($attrs);
         $hash = $locale.'|'.$style.'|'.json_encode($attrs).'|'.json_encode($textAttrs).'|'.json_encode($symbols);
 
-        if (!isset($this->numberFormatters[$hash])) {
+        if (\strlen($hash) > self::MAX_CACHED_FORMATTER_HASH_LENGTH) {
+            $formatter = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
+        } elseif (!$formatter = $this->numberFormatters[$hash] ?? null) {
             if (\count($this->numberFormatters) >= self::MAX_CACHED_FORMATTERS) {
                 array_shift($this->numberFormatters);
             }
-            $this->numberFormatters[$hash] = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
+            $formatter = $this->numberFormatters[$hash] = new \NumberFormatter($locale, self::NUMBER_STYLES[$style]);
         }
 
         foreach ($attrs as $name => $value) {
@@ -647,18 +672,18 @@ final class IntlExtension extends AbstractExtension
                 $value = self::NUMBER_PADDING_ATTRIBUTES[$value];
             }
 
-            $this->numberFormatters[$hash]->setAttribute(self::NUMBER_ATTRIBUTES[$name], $value);
+            $formatter->setAttribute(self::NUMBER_ATTRIBUTES[$name], $value);
         }
 
         foreach ($textAttrs as $name => $value) {
-            $this->numberFormatters[$hash]->setTextAttribute(self::NUMBER_TEXT_ATTRIBUTES[$name], $value);
+            $formatter->setTextAttribute(self::NUMBER_TEXT_ATTRIBUTES[$name], $value);
         }
 
         foreach ($symbols as $name => $value) {
-            $this->numberFormatters[$hash]->setSymbol(self::NUMBER_SYMBOLS[$name], $value);
+            $formatter->setSymbol(self::NUMBER_SYMBOLS[$name], $value);
         }
 
-        return $this->numberFormatters[$hash];
+        return $formatter;
     }
 
     private function createListFormatter(?string $locale, string $type, string $width): \IntlListFormatter
@@ -692,5 +717,22 @@ final class IntlExtension extends AbstractExtension
         }
 
         return $this->listFormatters[$hash];
+    }
+
+    private function createCollator(?string $locale): \Collator
+    {
+        if (null === $locale) {
+            $locale = \Locale::getDefault();
+        }
+
+        if (!isset($this->collators[$locale])) {
+            if (\count($this->collators) >= self::MAX_CACHED_FORMATTERS) {
+                array_shift($this->collators);
+            }
+
+            $this->collators[$locale] = new \Collator($locale);
+        }
+
+        return $this->collators[$locale];
     }
 }
