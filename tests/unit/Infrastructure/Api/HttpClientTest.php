@@ -205,6 +205,39 @@ class HttpClientTest extends TestCase
         }
     }
 
+    /**
+     * A listener that never accepts holds the request until the timeout with no header
+     * sent, as PowerDNS does while it builds a huge zone (#1812).
+     */
+    public function testGetThatTimesOutBeforeAnyHeaderIsFlaggedAndNotRetried(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+        $this->assertNotFalse($server, $errstr);
+        $address = stream_socket_get_name($server, false);
+        $client = new HttpClient('http://' . $address, 'test-api-key', null, 1);
+
+        $started = microtime(true);
+        try {
+            $client->makeRequest('GET', '/api/v1/servers/localhost/zones/example.com.');
+            $this->fail('The request should have timed out');
+        } catch (ApiErrorException $e) {
+            $this->assertTrue($e->getDetail(HttpClient::DETAIL_TIMED_OUT));
+            $this->assertTrue(HttpClient::isTimeoutOrOversize($e));
+        } finally {
+            $elapsed = microtime(true) - $started;
+            $accepted = 0;
+            stream_set_blocking($server, false);
+            while (($conn = @stream_socket_accept($server, 0)) !== false) {
+                $accepted++;
+                fclose($conn);
+            }
+            fclose($server);
+        }
+
+        $this->assertSame(1, $accepted, 'A timed-out GET must not be sent again');
+        $this->assertLessThan(2.0, $elapsed);
+    }
+
     public function testIsTimeoutOrOversizeSeparatesTheTwoCapsFromOtherFailures(): void
     {
         $this->assertTrue(HttpClient::isTimeoutOrOversize(new ApiErrorException('x', 0, null, [HttpClient::DETAIL_TIMED_OUT => true])));
