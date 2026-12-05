@@ -37,7 +37,6 @@ use Poweradmin\Domain\Port\ZoneCacheFlusherInterface;
 use Poweradmin\Domain\Port\ZoneRectifierInterface;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
-use Poweradmin\Domain\Service\DnsValidation\NIDRecordValidator;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
@@ -191,6 +190,11 @@ class RecordManager implements RecordManagerInterface
             if (self::sameContent($type, $content, $stored)) {
                 return true;
             }
+            // An older NID or AFSDB row kept its number only in prio
+            $folded = RecordType::contentWithPreference($type, $stored, (int)($sibling['prio'] ?? 0));
+            if ($folded !== $stored && self::sameContent($type, $content, $folded)) {
+                return true;
+            }
         }
 
         return false;
@@ -208,7 +212,7 @@ class RecordManager implements RecordManagerInterface
      */
     /**
      * The stored content as it reaches validation after an unchanged save: raw, healed and
-     * formatted as the forms and API send it, and NID with its preference folded in.
+     * formatted as the forms and API send it, and NID or AFSDB with its number folded in.
      *
      * @param array<string, mixed> $stored
      * @return list<string>
@@ -217,8 +221,8 @@ class RecordManager implements RecordManagerInterface
     {
         $content = (string)($stored['content'] ?? '');
         $forms = [$content, $this->dnsFormatter->formatContent($type, DnsRecordValidationService::healStoredContent($content))];
-        if ($type === RecordType::NID) {
-            $forms[] = NIDRecordValidator::contentWithPreference($content, (int)($stored['prio'] ?? 0));
+        if (in_array($type, RecordType::PREFERENCE_IN_CONTENT, true)) {
+            $forms[] = RecordType::contentWithPreference($type, $content, (int)($stored['prio'] ?? 0));
         }
 
         return array_values(array_unique($forms));
@@ -617,9 +621,12 @@ class RecordManager implements RecordManagerInterface
         $validatedPrio = $validatedData['prio'];
 
         // Only a new name, type or content can create a copy; legacy twins keep TTL, comment and state edits
+        $storedContent = (string)($recordDetails['content'] ?? '');
         $keyChanged = $name !== strtolower((string)($recordDetails['name'] ?? ''))
             || strtoupper((string)$record['type']) !== strtoupper((string)($recordDetails['type'] ?? ''))
-            || !self::sameContent($record['type'], $content, (string)($recordDetails['content'] ?? ''));
+            || (!self::sameContent($record['type'], $content, $storedContent)
+                // An older NID or AFSDB row shown with its number folded in is the same record
+                && !self::sameContent($record['type'], $content, RecordType::contentWithPreference($record['type'], $storedContent, (int)($recordDetails['prio'] ?? 0))));
         if ($previewOnly) {
             $key = ['name' => $name, 'type' => $record['type'], 'content' => $content];
 

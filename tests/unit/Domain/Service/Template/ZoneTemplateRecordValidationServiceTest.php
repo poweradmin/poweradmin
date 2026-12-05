@@ -197,6 +197,13 @@ class ZoneTemplateRecordValidationServiceTest extends SqliteDnsBackendTestCase
         $this->assertTrue($this->validate('nid.[ZONE]', 'NID', '10 1000:0000:0000:0001'));
     }
 
+    public function testRefusesAnAfsdbTemplateRecordWithoutASubtypeInTheContent(): void
+    {
+        // The template forms send prio 0 for AFSDB, so a bare hostname would be applied as subtype 0
+        $this->assertFalse($this->validate('afs.[ZONE]', 'AFSDB', 'afs.example.com', 3600, 0));
+        $this->assertTrue($this->validate('afs.[ZONE]', 'AFSDB', '1 afs.example.com'));
+    }
+
     public function testAcceptsValidARecord(): void
     {
         $this->assertTrue($this->validate('www.[ZONE]', 'A', '192.0.2.1'));

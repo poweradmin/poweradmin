@@ -138,6 +138,31 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function aLegacyAfsdbTwinWithItsSubtypeInPrioCanStillChangeItsTtl(): void
+    {
+        $this->rrset = [['prio' => 2] + $this->row(self::RECORD_ID, 'afs.example.test', 'AFSDB'), ['prio' => 2] + $this->row(self::SIBLING_ID, 'afs.example.test', 'AFSDB')];
+        $manager = $this->manager();
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $result = $manager->editRecord(['ttl' => 7200] + $this->edit('AFSDB', '2 afs.example.test'));
+
+        $this->assertTrue($result->success, (string)$result->message);
+    }
+
+    #[Test]
+    public function aLegacyNidTwinWithItsPreferenceInPrioCanStillChangeItsTtl(): void
+    {
+        // The validator pads a node id, so a row it wrote holds the padded form
+        $this->rrset = [['prio' => 10] + $this->row(self::RECORD_ID, '1000:0000:0000:0001', 'NID'), ['prio' => 10] + $this->row(self::SIBLING_ID, '1000:0000:0000:0001', 'NID')];
+        $manager = $this->manager();
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $result = $manager->editRecord(['ttl' => 7200] + $this->edit('NID', '10 1000:0000:0000:0001'));
+
+        $this->assertTrue($result->success, (string)$result->message);
+    }
+
+    #[Test]
     public function aLegacyHttpsTwinWithAnUnquotedEchCanStillChangeItsTtl(): void
     {
         // Validation quotes ech, the stored legacy rows are unquoted

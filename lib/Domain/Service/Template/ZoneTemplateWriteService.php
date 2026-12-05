@@ -31,7 +31,6 @@ use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Repository\ZoneTemplateRepositoryInterface;
 use Poweradmin\Domain\Service\DnsValidation\DnsValidatorRegistry;
-use Poweradmin\Domain\Service\DnsValidation\NIDRecordValidator;
 use Psr\Log\LoggerInterface;
 use Poweradmin\Domain\Service\Validation\Refusal;
 
@@ -291,9 +290,9 @@ class ZoneTemplateWriteService
 
                 $content = (string)$record['content'];
                 $prio = (int)($record['prio'] ?? 0);
-                // Template records are applied as stored, so an older NID row is repaired here
-                if (strtoupper((string)$record['type']) === RecordType::NID) {
-                    $content = NIDRecordValidator::contentWithPreference($content, $prio);
+                // Template records are applied as stored, so an older NID or AFSDB row is repaired here
+                if (in_array(strtoupper((string)$record['type']), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                    $content = RecordType::contentWithPreference((string)$record['type'], $content, $prio);
                     $prio = 0;
                 }
 

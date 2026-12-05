@@ -467,12 +467,17 @@ final class BindZoneFileParser
             case 'CNAME':
             case 'PTR':
             case 'DNAME':
+                $content = $this->makeAbsolute($rdataTokens[0], $origin);
+                break;
+
             case 'AFSDB':
-                $target = $this->makeAbsolute($rdataTokens[0], $origin);
-                $content = $target;
-                if ($type === 'AFSDB' && count($rdataTokens) >= 2) {
-                    $priority = (int)$rdataTokens[0];
-                    $content = $this->makeAbsolute($rdataTokens[1], $origin);
+                // PowerDNS reads the subtype from the content; older exports wrote the hostname alone
+                if (count($rdataTokens) >= 2) {
+                    $hostname = $this->legacyExport ? $rdataTokens[1] : $this->makeAbsolute($rdataTokens[1], $origin);
+                    $content = $rdataTokens[0] . ' ' . rtrim($hostname, '.');
+                } else {
+                    $hostname = $this->legacyExport ? $rdataTokens[0] : $this->makeAbsolute($rdataTokens[0], $origin);
+                    $content = '1 ' . $hostname;
                 }
                 break;
 
@@ -595,7 +600,8 @@ final class BindZoneFileParser
     public static function resolveKeptOrigin(string $type, string $content, string $zoneName): string
     {
         $positions = match (strtoupper($type)) {
-            'MX', 'KX', 'NS', 'CNAME', 'PTR', 'DNAME', 'AFSDB' => [0],
+            'MX', 'KX', 'NS', 'CNAME', 'PTR', 'DNAME' => [0],
+            'AFSDB' => [1],
             'SRV' => [2],
             'SOA' => [0, 1],
             'NAPTR' => [5],
@@ -708,6 +714,7 @@ final class BindZoneFileParser
 
     /**
      * Whether the leading comment block is a Poweradmin export header written before FORMAT_LINE existed.
+     * Those wrote ALIAS, SVCB, HTTPS and RP targets and the AFSDB hostname as stored, without the dot.
      *
      * @param string[] $lines
      */

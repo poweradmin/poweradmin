@@ -32,7 +32,6 @@ use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
 use Poweradmin\Domain\Port\TransactionInterface;
 use Poweradmin\Domain\Service\DnsValidation\DnsValidatorRegistry;
-use Poweradmin\Domain\Service\DnsValidation\NIDRecordValidator;
 use Poweradmin\Domain\Service\Template\ZoneTemplatePlaceholders;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Psr\Log\LoggerInterface;
@@ -300,9 +299,9 @@ class ZoneTemplateApplier
 
             $ttl = (int) ($record['ttl'] ?: $defaultTtl);
             $prio = intval($record['prio']);
-            // A template saved before NID kept its preference in the content still holds a bare node id
-            if (strtoupper($type) === RecordType::NID) {
-                $content = NIDRecordValidator::contentWithPreference($content, $prio);
+            // A template saved before NID and AFSDB kept their number in the content still holds a bare value
+            if (in_array(strtoupper($type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                $content = RecordType::contentWithPreference($type, $content, $prio);
                 $prio = 0;
             }
 

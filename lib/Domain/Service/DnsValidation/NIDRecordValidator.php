@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -152,9 +153,7 @@ class NIDRecordValidator implements DnsRecordValidatorInterface
      */
     public static function contentWithPreference(string $content, int $prio): string
     {
-        $nodeId = trim($content);
-
-        return $nodeId !== '' && preg_match('/\s/', $nodeId) !== 1 ? $prio . ' ' . $nodeId : $content;
+        return RecordType::contentWithPreference(RecordType::NID, $content, $prio);
     }
 
     /**

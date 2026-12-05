@@ -45,7 +45,6 @@ use Poweradmin\Domain\Service\Dns\DefaultSoaBuilder;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Dns\RecordTypeService;
-use Poweradmin\Domain\Service\DnsValidation\NIDRecordValidator;
 use Poweradmin\Domain\Service\Validator;
 use Poweradmin\Domain\ValueObject\RecordIdentifier;
 
@@ -191,10 +190,8 @@ class EditRecordController extends BaseController
             return;
         }
 
-        // Showing an older NID row's preference in the content lets an unchanged save repair it
-        if (strtoupper((string)$record['type']) === RecordType::NID) {
-            $record['content'] = NIDRecordValidator::contentWithPreference((string)$record['content'], (int)$record['prio']);
-        }
+        // Showing an older NID or AFSDB row's number in the content lets an unchanged save repair it
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)$record['prio']);
 
         $display_hostname_only = $this->services()->userPreferenceService()->getDisplayHostnameOnly(
             $this->getUserContextService()->getLoggedInUserId()

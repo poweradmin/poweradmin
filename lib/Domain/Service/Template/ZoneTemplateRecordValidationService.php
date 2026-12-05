@@ -131,9 +131,12 @@ final class ZoneTemplateRecordValidationService
             }
         }
 
-        // Template content is applied as stored, and PowerDNS reads the NID preference from it
+        // Template content is applied as stored, and PowerDNS reads the NID preference and AFSDB subtype from it
         if ($type === RecordType::NID && preg_match('/^\S+\s+\S+$/', trim($resolvedContent)) !== 1) {
             return ValidationResult::failure(_('NID record must contain preference and node identifier separated by space.'));
+        }
+        if ($type === RecordType::AFSDB && preg_match('/^\S+\s+\S+$/', trim($resolvedContent)) !== 1) {
+            return ValidationResult::failure(_('AFSDB record must contain subtype and hostname separated by space.'));
         }
 
         $result = $this->runValidator($type, $resolvedName, $resolvedContent, $ttl, $prio, $defaultTtl);

@@ -142,6 +142,13 @@ class RecordType
         self::KX,
     ];
 
+    // Types PowerDNS reads a leading number from the content for, never from prio:
+    // the NID preference and the AFSDB subtype. Older rows kept it only in prio.
+    public const PREFERENCE_IN_CONTENT = [
+        self::NID,
+        self::AFSDB,
+    ];
+
     // Deprecated, obsolete, or experimental record types
     public const DEPRECATED_TYPES = [
         self::AFSDB,
@@ -202,6 +209,24 @@ class RecordType
     public static function hasPriority(string $type): bool
     {
         return in_array($type, self::TYPES_WITH_PRIORITY, true);
+    }
+
+    /**
+     * For a PREFERENCE_IN_CONTENT type, an older row that kept the number only in prio holds
+     * a bare value: returns it with that number in front. Any other content is returned unchanged.
+     */
+    public static function contentWithPreference(string $type, string $content, int $prio): string
+    {
+        if (!in_array(strtoupper($type), self::PREFERENCE_IN_CONTENT, true)) {
+            return $content;
+        }
+        $value = trim($content);
+        // AFSDB subtype 0 is undefined; the forms send prio 0 for "not given", which means subtype 1
+        if (strtoupper($type) === self::AFSDB && $prio < 1) {
+            $prio = 1;
+        }
+
+        return $value !== '' && preg_match('/\s/', $value) !== 1 ? $prio . ' ' . $value : $content;
     }
 
     // Private constructor to prevent instantiation

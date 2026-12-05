@@ -37,7 +37,6 @@ use Poweradmin\Domain\Repository\UserLookupInterface;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Service\DnsValidation\IPAddressValidator;
-use Poweradmin\Domain\Service\DnsValidation\NIDRecordValidator;
 use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
 use Poweradmin\Domain\Port\TransactionInterface;
@@ -474,9 +473,9 @@ final class DomainManager implements DomainManagerInterface
             $content = $this->placeholders->parseTemplateValue($r["content"], $domain, $recordType);
             $ttl = $r["ttl"] ?: $dns_ttl;
             $prio = intval($r["prio"]);
-            // A template saved before NID kept its preference in the content still holds a bare node id
-            if (strtoupper((string)$recordType) === RecordType::NID) {
-                $content = NIDRecordValidator::contentWithPreference($content, $prio);
+            // A template saved before NID and AFSDB kept their number in the content still holds a bare value
+            if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
                 $prio = 0;
             }
 

@@ -151,6 +151,26 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
         $this->assertSame(Refusal::CONFLICT, $result->refusal);
     }
 
+    #[Test]
+    public function anOlderAfsdbRowWithItsSubtypeInPrioIsStillACopy(): void
+    {
+        $this->rrset = [['prio' => 2] + $this->row('afs.example.test', 'AFSDB')];
+
+        $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'AFSDB', '2 afs.example.test', 3600, 0, 0, false);
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function anAfsdbWithAnotherSubtypeThanAnOlderRowIsNotACopy(): void
+    {
+        $this->rrset = [['prio' => 2] + $this->row('afs.example.test', 'AFSDB')];
+
+        $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'AFSDB', '1 afs.example.test', 3600, 0, 0, false);
+
+        $this->assertNotSame(Refusal::CONFLICT, $result->refusal);
+    }
+
     /**
      * @return array<string, mixed>
      */
