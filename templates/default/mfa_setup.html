@@ -1,9 +1,6 @@
 {% import '_macros.html' as macros %}
 {{ macros.breadcrumb([{label: 'Multi-Factor Authentication'|trans}]) }}
 
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-md-12">
       {% if setup_enforced %}
       <div class="alert alert-warning mb-4">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>
@@ -138,6 +135,3 @@
         </div>
       </div>
       {% endif %}
-    </div>
-  </div>
-</div>

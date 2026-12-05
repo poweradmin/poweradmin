@@ -134,7 +134,7 @@
                         {% if pdnssec_use %}
                         <th class="text-center text-nowrap" style="min-width: 4.5rem">{% trans %}DNSSEC{% endtrans %}</th>
                         {% endif %}
-                        <th class="text-end" style="position: sticky; inset-inline-end: 0">{% trans %}Actions{% endtrans %}</th>
+                        <th class="text-end zone-actions-sticky">{% trans %}Actions{% endtrans %}</th>
                     </tr>
                     </thead>
                     {% endif %}
@@ -238,7 +238,7 @@
                         {% if pdnssec_use %}
                         <td class="text-center text-nowrap" style="min-width: 4.5rem"><i class="bi bi-{{ zone['secured'] ? 'lock-fill text-success' : 'unlock-fill text-secondary' }}"></i></td>
                         {% endif %}
-                        <td class="text-end text-nowrap" style="position: sticky; inset-inline-end: 0">
+                        <td class="text-end text-nowrap zone-actions-sticky">
                             <div class="d-inline-flex gap-1">
                                 {% if nav.batch_ptr and zone['user_can_edit'] and not zone_is_read_only(zone['type']) %}
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ base_url_prefix }}/zones/batch-ptr?id={{ zone['id'] }}" title="{% trans %}PTR{% endtrans %}" aria-label="{% trans %}PTR{% endtrans %}">
