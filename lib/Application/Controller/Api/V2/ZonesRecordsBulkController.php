@@ -808,6 +808,30 @@ class ZonesRecordsBulkController extends PublicApiController
     }
 
     /**
+     * The id of the record as saved. MX and SRV siblings can share content and differ only
+     * in priority, so for those both have to match.
+     *
+     * @param array<string, mixed> $recordData The submitted record fields
+     */
+    private function savedRecordId(int $zoneId, array $recordData): int|string|null
+    {
+        $name = (string)$recordData['name'];
+        $type = (string)$recordData['type'];
+        if (!RecordType::hasPriority($type)) {
+            return $this->recordRepository->getNewRecordId($zoneId, $name, $type, (string)$recordData['content']);
+        }
+        foreach ($this->recordRepository->getRecordsByName($zoneId, $name, $type) as $candidate) {
+            // The validator and the API backend both drop a target's trailing dot
+            $sameContent = DnsFormatter::stripTrailingDotFromContent($type, (string)$candidate['content']) === DnsFormatter::stripTrailingDotFromContent($type, (string)$recordData['content']);
+            if ($sameContent && (int)($candidate['prio'] ?? 0) === (int)($recordData['prio'] ?? 0)) {
+                return $candidate['id'] ?? null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Stores the comment against the saved record. The API backend re-keys a record when its
      * name, type, content or priority change, so the id is looked up again.
      *
@@ -820,7 +844,7 @@ class ZonesRecordsBulkController extends PublicApiController
             $savedId = $stored['id'] ?? $recordId;
         } else {
             $recordData['content'] = DnsFormatter::quoteEch((string)$recordData['type'], (string)$recordData['content']);
-            $savedId = $this->recordRepository->getNewRecordId($zoneId, (string)$recordData['name'], (string)$recordData['type'], $recordData['content']) ?? $recordId;
+            $savedId = $this->savedRecordId($zoneId, $recordData) ?? $recordId;
             $stored = $recordData;
         }
 

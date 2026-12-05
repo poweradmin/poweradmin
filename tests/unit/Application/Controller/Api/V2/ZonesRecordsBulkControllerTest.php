@@ -1544,4 +1544,21 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         [$undotted, $dotted] = $key(false);
         $this->assertNotSame($dotted, $undotted);
     }
+
+    public function testTheSavedIdOfAnMxRecordIsNotTakenFromASiblingAtAnotherPriority(): void
+    {
+        $controller = (new \ReflectionClass(ZonesRecordsBulkController::class))->newInstanceWithoutConstructor();
+        $records = $this->createMock(RecordRepositoryInterface::class);
+        $records->method('getRecordsByName')->willReturn([
+            ['id' => 'id-10', 'name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 10],
+            ['id' => 'id-30', 'name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 30],
+        ]);
+        $records->expects($this->never())->method('getNewRecordId');
+        $this->inject($controller, 'recordRepository', $records);
+        $method = new \ReflectionMethod($controller, 'savedRecordId');
+
+        $this->assertSame('id-30', $method->invoke($controller, 1, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 30]));
+        $this->assertNull($method->invoke($controller, 1, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 20]));
+        $this->assertSame('id-10', $method->invoke($controller, 1, ['name' => 'example.com', 'type' => 'MX', 'content' => 'mail.example.com.', 'prio' => 10]));
+    }
 }
