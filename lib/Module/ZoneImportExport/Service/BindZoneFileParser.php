@@ -50,6 +50,7 @@ class BindZoneFileParser
     private const MAX_TTL = 2147483647;
 
     private int $autoTtlValue;
+    private bool $legacyExport = false;
 
     public function __construct(int $autoTtlValue = 300)
     {
@@ -58,7 +59,11 @@ class BindZoneFileParser
 
     public function parse(string $content): ParsedZoneFile
     {
+        if (str_starts_with($content, "\xEF\xBB\xBF")) {
+            $content = substr($content, 3);
+        }
         $lines = explode("\n", str_replace("\r\n", "\n", $content));
+        $this->legacyExport = $this->isLegacyExport($lines);
         $lines = $this->joinMultilineRecords($lines);
 
         $origin = null;
@@ -437,6 +442,34 @@ class BindZoneFileParser
                 $content = implode(' ', $parts);
                 break;
 
+            case 'ALIAS':
+                // Older Poweradmin exports wrote these targets as stored, full names without the dot
+                if ($this->legacyExport) {
+                    $content = implode(' ', $rdataTokens);
+                    break;
+                }
+                if ($rdataTokens === []) {
+                    return null;
+                }
+                $content = $this->makeAbsoluteTarget($rdataTokens[0], $origin);
+                break;
+
+            case 'SVCB':
+            case 'HTTPS':
+                if (!$this->legacyExport && count($rdataTokens) >= 2) {
+                    $rdataTokens[1] = $this->makeAbsoluteTarget($rdataTokens[1], $origin, true);
+                }
+                $content = implode(' ', $rdataTokens);
+                break;
+
+            case 'RP':
+                if (!$this->legacyExport && count($rdataTokens) >= 2) {
+                    $rdataTokens[0] = $this->makeAbsoluteTarget($rdataTokens[0], $origin, true);
+                    $rdataTokens[1] = $this->makeAbsoluteTarget($rdataTokens[1], $origin, true);
+                }
+                $content = implode(' ', $rdataTokens);
+                break;
+
             default:
                 $content = implode(' ', $rdataTokens);
                 break;
@@ -507,20 +540,56 @@ class BindZoneFileParser
             'SRV' => [2],
             'SOA' => [0, 1],
             'NAPTR' => [5],
+            'ALIAS' => [0],
+            'SVCB', 'HTTPS' => [1],
+            'RP' => [0, 1],
             default => [],
         };
         if ($positions === [] || !str_contains($content, '@')) {
             return $content;
         }
 
+        $dotted = in_array(strtoupper($type), ['SVCB', 'HTTPS', 'RP'], true);
         $tokens = explode(' ', $content);
         foreach ($positions as $i) {
             if (isset($tokens[$i])) {
-                $tokens[$i] = self::resolveKeptName($tokens[$i], $zoneName);
+                $resolved = self::resolveKeptName($tokens[$i], $zoneName);
+                // These types are stored with the dot, as the parser writes a qualified name for them
+                if ($dotted && $resolved !== $tokens[$i] && !str_ends_with($resolved, '.')) {
+                    $resolved .= '.';
+                }
+                $tokens[$i] = $resolved;
             }
         }
 
         return implode(' ', $tokens);
+    }
+
+    /**
+     * Whether two contents of an SVCB, HTTPS or RP record differ at most in the trailing dots of
+     * their names: the SQL backends keep those as typed, while the import writes them dotted.
+     */
+    public static function sameButNameDots(string $type, string $content, string $stored): bool
+    {
+        $positions = match (strtoupper($type)) {
+            'SVCB', 'HTTPS' => [1],
+            'RP' => [0, 1],
+            default => null,
+        };
+        if ($positions === null) {
+            return false;
+        }
+        $undot = static function (string $value) use ($positions): string {
+            $tokens = preg_split('/\s+/', trim($value));
+            foreach ($positions as $i) {
+                if (isset($tokens[$i]) && $tokens[$i] !== '.') {
+                    $tokens[$i] = rtrim($tokens[$i], '.');
+                }
+            }
+            return implode(' ', $tokens);
+        };
+
+        return $undot($content) === $undot($stored);
     }
 
     /**
@@ -576,6 +645,50 @@ class BindZoneFileParser
         }
 
         return $name . self::KEPT_RELATIVE;
+    }
+
+    /**
+     * Whether the leading comment block is a Poweradmin export header written before FORMAT_LINE existed.
+     *
+     * @param string[] $lines
+     */
+    private function isLegacyExport(array $lines): bool
+    {
+        $zone = false;
+        $exported = false;
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            if ($line[0] !== ';') {
+                break;
+            }
+            if (str_starts_with($line, BindZoneFileGenerator::FORMAT_PREFIX)) {
+                return false;
+            }
+            // Cloudflare also writes ";; Exported:", under ";; Domain:" instead of ";; Zone: "
+            $zone = $zone || str_starts_with($line, BindZoneFileGenerator::ZONE_HEADER);
+            $exported = $exported || str_starts_with($line, BindZoneFileGenerator::EXPORTED_HEADER);
+        }
+
+        return $zone && $exported;
+    }
+
+    /**
+     * Like makeAbsolute(), but the root name "." stays "." (SVCB service mode, RP with no TXT name).
+     * With $keepDot a qualified name ends in a dot: the stored form of RP, and of SVCB/HTTPS in API mode.
+     */
+    private function makeAbsoluteTarget(string $name, ?string $origin, bool $keepDot = false): string
+    {
+        if ($name === '.' || ($keepDot && str_ends_with($name, '.'))) {
+            return $name;
+        }
+        $absolute = $this->makeAbsolute($name, $origin);
+        $kept = $absolute === '@' || str_ends_with($absolute, self::KEPT_RELATIVE);
+
+        // An empty origin ($ORIGIN .) already leaves the name ending in a dot
+        return $keepDot && !$kept && !str_ends_with($absolute, '.') ? $absolute . '.' : $absolute;
     }
 
     /**
