@@ -57,6 +57,8 @@ class RRSetReplaceServiceTest extends TestCase
     private bool $bumpOnUnchangedSave = true;
     /** @var list<array<string, mixed>> Stored rows of the RRSet */
     private array $existing = [['id' => 5], ['id' => 6]];
+    /** @var array{write: RecordWriteResult, content: ?string}|null What the manager's one-write replace answers */
+    private ?array $replaceOutcome = null;
 
     protected function setUp(): void
     {
@@ -91,6 +93,10 @@ class RRSetReplaceServiceTest extends TestCase
         $this->manager->method('addRecordGetId')->willReturnCallback(function ($zoneId, $name, $type, $content) {
             $this->calls[] = "add:$content";
             return RecordWriteResult::ok(99);
+        });
+        $this->manager->method('replaceRRSet')->willReturnCallback(function ($zoneId, $name, $type, $ttl, $existing, $records) {
+            $this->calls[] = 'replace:' . implode(',', array_column($existing, 'id')) . '>' . implode(',', array_column($records, 'content'));
+            return $this->replaceOutcome ?? ['write' => RecordWriteResult::ok(), 'content' => null, 'ids' => [99]];
         });
         $this->manager->method('finalizeZone')->willReturnCallback(function () {
             $this->calls[] = 'finalizeZone';
@@ -229,7 +235,34 @@ class RRSetReplaceServiceTest extends TestCase
         $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'A', 300, self::input(['192.0.2.1']));
 
         $this->assertTrue($result['success']);
-        $this->assertSame(['validate:192.0.2.1', 'delete:5', 'delete:6', 'add:192.0.2.1', 'updateSOASerial', 'finalizeZone'], $this->calls);
+        $this->assertSame(['validate:192.0.2.1', 'replace:5,6>192.0.2.1', 'updateSOASerial', 'finalizeZone'], $this->calls);
+    }
+
+    public function testAnApiBackendRefusalOfTheWholeSetLeavesTheStoredSetAndTheSerialAlone(): void
+    {
+        $this->useApiBackend();
+        $write = RecordWriteResult::backendRejected('Failed to add record to DNS backend.', 'Not in expected format');
+        $this->replaceOutcome = ['write' => $write, 'content' => '10 1 "https://a.example/"'];
+        $this->audit->expects($this->never())->method('logApiRrsetReplace');
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'URI', 300, self::input(['10 1 "https://a.example/"']));
+
+        $this->assertSame(Refusal::BACKEND_REJECTED, $result['refusal']);
+        $this->assertSame($write, $result['write']);
+        $this->assertSame('10 1 "https://a.example/"', $result['content']);
+        $this->assertSame(['validate:10 1 "https://a.example/"', 'replace:5,6>10 1 "https://a.example/"'], $this->calls);
+    }
+
+    public function testAStoredRecordTheUserMayNotDeleteIsReportedWithoutContent(): void
+    {
+        $this->useApiBackend();
+        $this->replaceOutcome = ['write' => RecordWriteResult::forbidden('You do not have the permission to delete this record.'), 'content' => null];
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'A', 300, self::input(['192.0.2.1']));
+
+        $this->assertSame(Refusal::FORBIDDEN, $result['refusal']);
+        $this->assertSame('', $result['content']);
+        $this->assertNotContains('updateSOASerial', $this->calls);
     }
 
     public function testAValidatorRefusalRollsBackBeforeAnythingIsDeleted(): void

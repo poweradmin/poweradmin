@@ -335,58 +335,11 @@ class RecordManager implements RecordManagerInterface
         array $vacated = [],
         array $storedContents = []
     ): RecordWriteResult {
-        $perm_edit = $this->editPermissionLevel();
-
-        $user_is_zone_owner = $this->userIsZoneOwner($zone_id);
-        $zone_type = $this->domainRepository->getDomainType($zone_id);
-
-        try {
-            [$zone, $name] = $this->normalizeNameAndAssertAddAllowed($zone_id, $name, $type, $perm_edit);
-        } catch (Exception $e) {
-            return RecordWriteResult::forbidden($e->getMessage());
+        $prepared = $this->prepareAdd($zone_id, $name, $type, $content, $ttl, $prio, $vacated, $storedContents);
+        if ($prepared instanceof RecordWriteResult) {
+            return $prepared;
         }
-
-        if (ZoneType::isReadOnly($zone_type) || !ZoneAccessPolicy::canEditZone($perm_edit, (bool)$user_is_zone_owner)) {
-            return RecordWriteResult::forbidden(_("You do not have the permission to add a record to this zone."));
-        }
-
-        $dns_hostmaster = $this->config->get('dns', 'hostmaster');
-        $dns_ttl = $this->config->get('dns', 'ttl');
-
-        // Add double quotes to content if it is a TXT record and dns_txt_auto_quote is enabled
-        $content = $this->dnsFormatter->formatContent($type, $content);
-
-        // Now validate the input with normalized name using the validation service
-        $validationResult = $this->validationService->validateRecord(
-            -1,
-            $zone_id,
-            $type,
-            $content,
-            $name,
-            $prio,
-            $ttl,
-            $dns_hostmaster,
-            (int)$dns_ttl,
-            array_map('strval', array_keys($vacated)),
-            $storedContents
-        );
-        if (!$validationResult->isValid()) {
-            return RecordWriteResult::failure($validationResult->getFirstError(), Refusal::INVALID_INPUT, $validationResult->getField());
-        }
-
-        // Extract validated values
-        $validatedData = $validationResult->getData();
-        $content = $validatedData['content'];
-        $name = strtolower($validatedData['name']); // powerdns only searches for lower case records
-        $validatedTtl = $validatedData['ttl'];
-        $validatedPrio = $validatedData['prio'];
-
-        // Create RecordRepository to check if record exists
-        $recordRepository = $this->repositoryFactory->createRecordRepository();
-        // Compared in PHP, as on edit: a MySQL _ci collation would call TXT content differing in case a copy
-        if ($this->copiesAnotherRecord($recordRepository, $zone_id, null, $name, $type, $content, $vacated)) {
-            return RecordWriteResult::failure(_('A record with this hostname, type, and content already exists.'), Refusal::CONFLICT, RecordField::DUPLICATE);
-        }
+        ['name' => $name, 'content' => $content, 'ttl' => $validatedTtl, 'prio' => $validatedPrio] = $prepared;
 
         if ($dryRun) {
             return RecordWriteResult::ok();
@@ -443,6 +396,71 @@ class RecordManager implements RecordManagerInterface
         }
 
         return RecordWriteResult::ok($recordId);
+    }
+
+    /**
+     * The checks and validation a record add runs before its write.
+     *
+     * @param array<int|string, string> $vacated
+     * @param list<string> $storedContents
+     * @return RecordWriteResult|array{name: string, content: string, ttl: int, prio: int} The refusal, or the validated values
+     */
+    private function prepareAdd(int $zone_id, string $name, string $type, string $content, int $ttl, mixed $prio, array $vacated, array $storedContents): RecordWriteResult|array
+    {
+        $perm_edit = $this->editPermissionLevel();
+
+        $user_is_zone_owner = $this->userIsZoneOwner($zone_id);
+        $zone_type = $this->domainRepository->getDomainType($zone_id);
+
+        try {
+            [, $name] = $this->normalizeNameAndAssertAddAllowed($zone_id, $name, $type, $perm_edit);
+        } catch (Exception $e) {
+            return RecordWriteResult::forbidden($e->getMessage());
+        }
+
+        if (ZoneType::isReadOnly($zone_type) || !ZoneAccessPolicy::canEditZone($perm_edit, (bool)$user_is_zone_owner)) {
+            return RecordWriteResult::forbidden(_("You do not have the permission to add a record to this zone."));
+        }
+
+        $dns_hostmaster = $this->config->get('dns', 'hostmaster');
+        $dns_ttl = $this->config->get('dns', 'ttl');
+
+        // Add double quotes to content if it is a TXT record and dns_txt_auto_quote is enabled
+        $content = $this->dnsFormatter->formatContent($type, $content);
+
+        // Now validate the input with normalized name using the validation service
+        $validationResult = $this->validationService->validateRecord(
+            -1,
+            $zone_id,
+            $type,
+            $content,
+            $name,
+            $prio,
+            $ttl,
+            $dns_hostmaster,
+            (int)$dns_ttl,
+            array_map('strval', array_keys($vacated)),
+            $storedContents
+        );
+        if (!$validationResult->isValid()) {
+            return RecordWriteResult::failure($validationResult->getFirstError(), Refusal::INVALID_INPUT, $validationResult->getField());
+        }
+
+        // Extract validated values
+        $validatedData = $validationResult->getData();
+        $content = $validatedData['content'];
+        $name = strtolower($validatedData['name']); // powerdns only searches for lower case records
+        $validatedTtl = $validatedData['ttl'];
+        $validatedPrio = $validatedData['prio'];
+
+        // Create RecordRepository to check if record exists
+        $recordRepository = $this->repositoryFactory->createRecordRepository();
+        // Compared in PHP, as on edit: a MySQL _ci collation would call TXT content differing in case a copy
+        if ($this->copiesAnotherRecord($recordRepository, $zone_id, null, $name, $type, $content, $vacated)) {
+            return RecordWriteResult::failure(_('A record with this hostname, type, and content already exists.'), Refusal::CONFLICT, RecordField::DUPLICATE);
+        }
+
+        return ['name' => $name, 'content' => $content, 'ttl' => (int)$validatedTtl, 'prio' => (int)$validatedPrio];
     }
 
     /**
@@ -711,6 +729,46 @@ class RecordManager implements RecordManagerInterface
      */
     public function deleteRecord(int|string $rid, bool $finalizeZone = true, bool $dryRun = false): RecordWriteResult
     {
+        $checked = $this->checkDelete($rid);
+        if ($checked instanceof RecordWriteResult) {
+            return $checked;
+        }
+        ['record' => $record, 'zone' => $zone] = $checked;
+
+        if ($dryRun) {
+            return RecordWriteResult::ok();
+        }
+
+        if (!$this->backendProvider->deleteRecord($rid)) {
+            $text = self::backendFailureMessage(_('Failed to delete record from DNS backend.'), $this->writeRejection());
+            $reason = self::cleanBackendReason((string)$this->writeRejection());
+
+            return $reason !== null && $this->writeRejectionIsValidation()
+                ? RecordWriteResult::backendRejected($text, $reason)
+                : RecordWriteResult::backendFailure($text);
+        }
+
+        $this->afterDelete($rid, $record, $zone);
+        $zoneId = (int)$record['zid'];
+        // The RRset comment goes once no sibling record is left to carry it
+        if (!$this->repositoryFactory->createRecordRepository()->hasSimilarRecords($zoneId, (string)$record['name'], (string)$record['type'], $rid)) {
+            $this->repositoryFactory->createRecordCommentRepository()->delete($zoneId, (string)$record['name'], (string)$record['type']);
+        }
+
+        if ($finalizeZone) {
+            $this->finalizeZone($zoneId, $record['type'] !== 'SOA');
+        }
+
+        return RecordWriteResult::ok();
+    }
+
+    /**
+     * The permission and zone checks a record delete runs before its write.
+     *
+     * @return RecordWriteResult|array{record: array<string, mixed>, zone: mixed} The refusal, or the stored record and its zone name
+     */
+    private function checkDelete(int|string $rid): RecordWriteResult|array
+    {
         $perm_edit = $this->editPermissionLevel();
 
         $recordRepository = $this->repositoryFactory->createRecordRepository();
@@ -736,19 +794,16 @@ class RecordManager implements RecordManagerInterface
             return RecordWriteResult::forbidden(Permission::restrictedRecordTypeMessage($record['type'], 'delete'));
         }
 
-        if ($dryRun) {
-            return RecordWriteResult::ok();
-        }
+        return ['record' => $record, 'zone' => $zone];
+    }
 
-        if (!$this->backendProvider->deleteRecord($rid)) {
-            $text = self::backendFailureMessage(_('Failed to delete record from DNS backend.'), $this->writeRejection());
-            $reason = self::cleanBackendReason((string)$this->writeRejection());
-
-            return $reason !== null && $this->writeRejectionIsValidation()
-                ? RecordWriteResult::backendRejected($text, $reason)
-                : RecordWriteResult::backendFailure($text);
-        }
-
+    /**
+     * Change log, template link and record comment of a record the backend no longer holds.
+     *
+     * @param array<string, mixed> $record
+     */
+    private function afterDelete(int|string $rid, array $record, mixed $zone): void
+    {
         $this->captureChange(function () use ($record, $rid, $zone): void {
             $zoneId = isset($record['zid']) ? (int) $record['zid'] : null;
             $beforeForLog = $record;
@@ -757,21 +812,75 @@ class RecordManager implements RecordManagerInterface
             $this->changeLogger->logRecordDelete($beforeForLog, $zoneId);
         });
 
-        // Nothing points at the row any more: the template link, the record's own
-        // comment, and the RRset comment once no sibling record is left to carry it.
-        $zoneId = (int)$record['zid'];
+        // Nothing points at the row any more: the template link and the record's own comment
         $this->templateLinks->unlinkRecord($rid);
-        $comments = $this->repositoryFactory->createRecordCommentRepository();
         $this->repositoryFactory->createRecordLinkedCommentRepository()?->deleteByRecordId($rid);
-        if (!$recordRepository->hasSimilarRecords($zoneId, (string)$record['name'], (string)$record['type'], $rid)) {
-            $comments->delete($zoneId, (string)$record['name'], (string)$record['type']);
+    }
+
+    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records): array
+    {
+        $checked = [];
+        foreach ($existing as $stored) {
+            $result = $this->checkDelete($stored['id']);
+            if ($result instanceof RecordWriteResult) {
+                return ['write' => $result, 'content' => null];
+            }
+            $checked[] = [$stored['id'], $result['record'], $result['zone']];
         }
 
-        if ($finalizeZone) {
-            $this->finalizeZone($zoneId, $record['type'] !== 'SOA');
+        $vacated = [];
+        foreach ($existing as $stored) {
+            $vacated[(string)$stored['id']] = (string)($stored['content'] ?? '');
+        }
+        $storedContents = array_values($vacated);
+
+        $prepared = [];
+        foreach ($records as $record) {
+            $result = $this->prepareAdd($zoneId, $name, $type, $record['content'], $ttl, $record['priority'], $vacated, [...$storedContents, $record['content']]);
+            if ($result instanceof RecordWriteResult) {
+                return ['write' => $result, 'content' => $record['content']];
+            }
+            $prepared[] = $result + ['disabled' => $record['disabled']];
+        }
+        // Every record normalizes to the same name and TTL; the backend writes them as one set
+        $setName = $prepared[0]['name'] ?? strtolower($name);
+
+        $ids = $this->backendProvider->replaceRRSet(
+            $zoneId,
+            $setName,
+            $type,
+            $prepared[0]['ttl'] ?? $ttl,
+            array_map(static fn(array $r): array => ['content' => $r['content'], 'prio' => $r['prio'], 'disabled' => $r['disabled']], $prepared),
+            count($existing)
+        );
+        if ($ids === null) {
+            return ['write' => $this->writeBackendFailure(_('Failed to add record to DNS backend.')), 'content' => count($prepared) === 1 ? $prepared[0]['content'] : sprintf('%d records', count($prepared))];
         }
 
-        return RecordWriteResult::ok();
+        foreach ($checked as [$rid, $storedRecord, $zone]) {
+            $this->afterDelete($rid, $storedRecord, $zone);
+        }
+        // Deleting the old set used to take its RRset comment along; the API backend clears it in the same write
+        if ($existing !== [] && !$this->backendProvider->isApiBackend()) {
+            $this->repositoryFactory->createRecordCommentRepository()->delete($zoneId, $setName, $type);
+        }
+        $zoneName = $this->domainRepository->getDomainNameById($zoneId);
+        foreach ($prepared as $i => $r) {
+            $this->captureChange(function () use ($ids, $i, $r, $type, $zoneId, $zoneName): void {
+                $this->changeLogger->logRecordCreate([
+                    'id' => $ids[$i] ?? null,
+                    'name' => $r['name'],
+                    'type' => $type,
+                    'content' => $r['content'],
+                    'ttl' => $r['ttl'],
+                    'prio' => $r['prio'],
+                    'disabled' => (bool)$r['disabled'],
+                    'zone_name' => is_string($zoneName) ? $zoneName : null,
+                ], $zoneId);
+            });
+        }
+
+        return ['write' => RecordWriteResult::ok(), 'content' => null, 'ids' => $ids];
     }
 
     public function finalizeZone(int $zoneId, bool $bumpSerial = true, bool $rrsetWritten = true): void

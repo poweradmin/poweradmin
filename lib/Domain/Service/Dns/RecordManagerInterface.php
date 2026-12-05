@@ -78,6 +78,18 @@ interface RecordManagerInterface
     ): RecordWriteResult;
 
     /**
+     * Replace a name's records of one type with one backend write, so a refused write leaves the
+     * stored set as it was. Runs the delete checks on every stored record and the add checks on
+     * every new one first. No serial bump or rectify: the caller does those once.
+     *
+     * @param list<array<string, mixed>> $existing The stored records of the set, as getRRSetRecords() returns them
+     * @param list<array{content: string, priority: int, disabled: int}> $records The new set
+     * @return array{write: RecordWriteResult, content: ?string, ids?: list<int|string>} The outcome, the
+     *         content of the record it was refused for (null when no single record is to blame), and the new ids
+     */
+    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records): array;
+
+    /**
      * Edit a record. An unchanged save is skipped entirely when
      * dns.bump_serial_on_unchanged_save is off, so nothing bumps the serial then;
      * the result then reports changed = false.

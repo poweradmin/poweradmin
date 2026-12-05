@@ -649,6 +649,53 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return RecordIdentifier::encode($zoneName, strtolower($name), $type, $content, $prio);
     }
 
+    public function replaceRRSet(int $domainId, string $name, string $type, int $ttl, array $records, ?int $checkedCount = null): ?array
+    {
+        $this->lastWriteRejection = null;
+        $this->lastWriteRejectionStatus = null;
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            $this->logger->error('Cannot replace RRset: zone id {id} has no local zones row', ['id' => $domainId]);
+            return null;
+        }
+        // The caller checked the stored set it read, and a failed read looked empty there: never overwrite a set nobody saw
+        $stored = $this->readRecordsByName($domainId, $name, $type);
+        if ($stored === null || ($checkedCount !== null && count($stored) !== $checkedCount)) {
+            $this->logger->error('Cannot replace RRset {name}/{type}: the stored set could not be read or changed since it was checked, aborting to prevent data loss', ['name' => $name, 'type' => $type]);
+            return null;
+        }
+
+        $apiRecords = [];
+        $ids = [];
+        foreach ($records as $record) {
+            $content = self::withServiceTargetDot($type, $record['content']);
+            $apiRecords[] = [
+                'content' => $this->formatRecordContent($type, $content, $record['prio']),
+                'disabled' => (bool)$record['disabled'],
+            ];
+            // The gsql backends lowercase every name they write
+            $ids[] = RecordIdentifier::encode($zoneName, strtolower($name), $type, $content, $record['prio']);
+        }
+
+        $rrset = [
+            'name' => self::ensureTrailingDot(strtolower($name)),
+            'type' => $type,
+            'ttl' => $ttl,
+            'changetype' => 'REPLACE',
+            'records' => $apiRecords,
+            // Deleting the old set took its comment along; the replace keeps that behaviour
+            'comments' => [],
+        ];
+
+        if (!$this->client->patchZoneRRsets(self::ensureTrailingDot($zoneName), [$rrset])) {
+            $this->lastWriteRejection = $this->client->getLastWriteRejection();
+            $this->lastWriteRejectionStatus = $this->client->getLastWriteRejectionStatus();
+            return null;
+        }
+
+        return $ids;
+    }
+
     public function editRecord(int|string $recordId, string $name, string $type, string $content, int $ttl, int $prio, int $disabled, ?array $comment = null): bool
     {
         $this->lastWriteRejection = null;

@@ -566,6 +566,47 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return true;
     }
 
+    public function replaceRRSet(int $domainId, string $name, string $type, int $ttl, array $records, ?int $checkedCount = null): ?array
+    {
+        $ownsTransaction = !$this->transaction->inTransaction();
+        if ($ownsTransaction) {
+            $this->transaction->begin();
+        }
+        try {
+            $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);
+            $stmt = $this->db->prepare("SELECT id FROM $recordsTable WHERE domain_id = :domain_id AND name = :name AND type = :type");
+            $stmt->bindValue(':domain_id', $domainId, PDO::PARAM_INT);
+            $stmt->bindValue(':name', strtolower($name), PDO::PARAM_STR);
+            $stmt->bindValue(':type', $type, PDO::PARAM_STR);
+            $stmt->execute();
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                $this->deleteRecord((int)$id);
+            }
+
+            $ids = [];
+            foreach ($records as $record) {
+                $id = $this->createRecordAtomic($domainId, $name, $type, $record['content'], $ttl, $record['prio'], $record['disabled']);
+                if ($id === null) {
+                    if ($ownsTransaction) {
+                        $this->transaction->rollBack();
+                    }
+                    return null;
+                }
+                $ids[] = $id;
+            }
+
+            if ($ownsTransaction) {
+                $this->transaction->commit();
+            }
+            return $ids;
+        } catch (\Throwable $e) {
+            if ($ownsTransaction && $this->transaction->inTransaction()) {
+                $this->transaction->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function deleteRecord(int|string $recordId): bool
     {
         $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);

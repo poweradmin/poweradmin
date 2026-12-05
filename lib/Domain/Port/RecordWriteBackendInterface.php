@@ -90,6 +90,18 @@ interface RecordWriteBackendInterface
     public function editRecord(int|string $recordId, string $name, string $type, string $content, int $ttl, int $prio, int $disabled, ?array $comment = null): bool;
 
     /**
+     * Replace every record of one name and type with $records in one write. The API backend
+     * sends one RRset REPLACE, which PowerDNS applies whole or not at all, and clears the RRset
+     * comment as deleting the set did; the SQL backend deletes and inserts in the caller's transaction.
+     *
+     * @param list<array{content: string, prio: int, disabled: int}> $records Validated records
+     * @param int|null $checkedCount How many stored records the caller read and checked; the API backend
+     *   refuses when the set it reads now differs in size or cannot be read
+     * @return list<int|string>|null The new record IDs in the order given, or null on failure
+     */
+    public function replaceRRSet(int $domainId, string $name, string $type, int $ttl, array $records, ?int $checkedCount = null): ?array;
+
+    /**
      * Delete a DNS record by ID.
      *
      * @param int|string $recordId Record ID (int for SQL mode, encoded string for API mode)

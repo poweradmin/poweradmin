@@ -112,6 +112,23 @@ class RRSetReplaceService
                 return ['success' => true, 'message' => 'RRSet replaced successfully', 'name' => $normalizedName, 'records' => $validated];
             }
 
+            // The API backend has no transaction to undo a half-done swap, so the set goes in one write
+            if (!$useTransaction) {
+                $replaced = $this->recordManager->replaceRRSet($zoneId, $normalizedName, $type, $ttl, $existing, $validated);
+                $write = $replaced['write'];
+                if (!$write->success) {
+                    // A refusal of a stored record (permission) is worded from its message, not the content
+                    return self::failure((string)$write->message, $write->refusal ?? Refusal::BACKEND_FAILURE) + ['write' => $write, 'content' => $replaced['content'] ?? ''];
+                }
+                if ($type !== 'SOA') {
+                    $this->soaRecordManager->updateSOASerial($zoneId);
+                }
+                $this->recordManager->finalizeZone($zoneId, false);
+                $this->audit->logApiRrsetReplace($zoneId, $normalizedName, $type, count($validated));
+
+                return ['success' => true, 'message' => 'RRSet replaced successfully', 'name' => $normalizedName, 'records' => $validated];
+            }
+
             foreach ($existing as $record) {
                 $deleted = $this->recordManager->deleteRecord($record['id'], false);
                 if (!$deleted->success) {
@@ -137,9 +154,7 @@ class RRSetReplaceService
             if ($type !== 'SOA') {
                 $this->soaRecordManager->updateSOASerial($zoneId);
             }
-            if ($useTransaction) {
-                $this->transaction->commit();
-            }
+            $this->transaction->commit();
             $this->recordManager->finalizeZone($zoneId, false);
 
             $this->audit->logApiRrsetReplace($zoneId, $normalizedName, $type, $recordsCreated);
