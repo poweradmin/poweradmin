@@ -3554,8 +3554,8 @@ msgstr ""
 "कुंजी टैग समान हो सकता है।"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr "अमान्य एल्गोरिथ्म। वैध DNSSEC एल्गोरिदम (1-16) में से एक होना चाहिए।"
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLV एल्गोरिदम 1 और 254 के बीच एक संख्या होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4624,14 +4624,6 @@ msgstr "असामान्य प्रोटोकॉल मान। प्
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEY एल्गोरिदम 0 और 255 के बीच एक संख्या होना चाहिए।"
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"असामान्य एल्गोरिदम मान। सामान्य मान 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 (RSA/"
-"SHA-1), 8 (RSA/SHA-256) हैं।"
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7030,12 +7022,8 @@ msgstr ""
 "चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFP एल्गोरिदम 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), या 6 (Ed448) होना "
-"चाहिए।"
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFP एल्गोरिदम 1 और 255 के बीच एक संख्या होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

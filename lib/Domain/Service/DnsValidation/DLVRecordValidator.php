@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -164,19 +165,18 @@ class DLVRecordValidator implements DnsRecordValidatorInterface
         // Algorithm security categorization according to RFC 8624
         $mustImplement = [13, 8]; // ECDSAP256SHA256, RSASHA256
         $recommended = [15, 16];  // ED25519, ED448
-        $optional = [14];         // ECDSAP384SHA384
         $notRecommended = [5, 6, 7, 12]; // RSASHA1, DSA-NSEC3-SHA1, RSASHA1-NSEC3-SHA1, ECC-GOST
         $mustNotImplement = [1, 3]; // RSAMD5, DSA
 
         // Obsolete algorithms (not even listed in current RFCs)
         $obsoleteAlgorithms = [2, 4, 9, 11];
 
-        // Validate algorithm (known DNSSEC algorithms 1-16)
-        $algorithmInt = (int)$algorithm;
-        $validAlgorithms = array_merge($mustImplement, $recommended, $optional, $notRecommended, $mustNotImplement);
-
-        if (!in_array($algorithmInt, $validAlgorithms) && !in_array($algorithmInt, $obsoleteAlgorithms)) {
-            return ValidationResult::failure(_('Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16).'));
+        $algorithmInt = strlen(ltrim($algorithm, '0')) > 9 ? PHP_INT_MAX : (int)$algorithm;
+        if (!DnssecAlgorithm::isInRecordRange($algorithmInt)) {
+            return ValidationResult::failure(_('DLV algorithm must be a number between 1 and 254.'));
+        }
+        if (!DnssecAlgorithm::isAssigned($algorithmInt) && !in_array($algorithmInt, $obsoleteAlgorithms, true)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         // Add algorithm warnings

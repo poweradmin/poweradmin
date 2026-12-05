@@ -358,4 +358,28 @@ class KEYRecordValidatorTest extends TestCase
         $this->assertTrue($result->isValid());
         $this->assertSame('256 3 5 AQPSKmynfzW4kyBv015MUG2DeIQ3Cbl+BBZH4b/0PY1kxkmvHjcZc8nocffttoalYz93wXFSYqO0mx8LoMQ3XDHLcuq5K2bNiLFuhz5ty9d/GSDUDtl74bQBrUu/zW5tOQ==', $result->getData()['content']);
     }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'ECDSA 13' => [13, true, false],
+            'Ed25519 15' => [15, true, false],
+            'not listed 99' => [99, true, true],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testWarnsOnlyForAlgorithmsTheRegistryDoesNotList(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate('256 3 ' . $algorithm . ' AQPSKmynfzW4kyBv015MUG2DeIQ3Cbl+BBZH4b/0PY1kxkmvHjcZc8nocffttoalYz93wXFSYqO0mx8LoMQ3XDHLcuq5K2bNiLFuhz5ty9d/GSDUDtl74bQBrUu/zW5tOQ==', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        if ($valid) {
+            $algorithmWarnings = array_filter($result->getWarnings(), static fn(string $w): bool => str_contains($w, 'algorithm value'));
+            $this->assertSame($unknown ? ['Unknown algorithm value. Only algorithms defined in RFCs should be used.'] : [], array_values($algorithmWarnings));
+        }
+    }
 }

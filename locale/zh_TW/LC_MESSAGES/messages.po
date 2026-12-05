@@ -3410,8 +3410,8 @@ msgid ""
 msgstr "金鑰標籤欄位不能唯一識別 DNSKEY。多個金鑰可以具有相同的金鑰標籤。"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr "無效的演算法。必須是有效的 DNSSEC 演算法之一（1-16）。"
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLV 演算法必須是 1 到 254 之間的數字。"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4402,14 +4402,6 @@ msgstr "異常的通訊協定值。通訊協定 3 (DNSSEC) 是 KEY 記錄最常�
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEY 演算法必須是 0 到 255 之間的數字。"
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"異常的演算法值。常見值為 1 (RSA/MD5)、2 (DH)、3 (DSA)、5 (RSA/SHA-1)、8 (RSA/"
-"SHA-256)。"
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -6574,11 +6566,8 @@ msgid ""
 msgstr "SSHFP 記錄必須包含用空格分隔的演算法、指紋類型和指紋。"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFP 演算法必須是 1 (RSA)、2 (DSA)、3 (ECDSA)、4 (Ed25519) 或 6 (Ed448)。"
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFP 演算法必須是 1 到 255 之間的數字。"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

@@ -93,7 +93,7 @@ class SSHFPRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidAlgorithm()
     {
-        $content = '5 1 123456789abcdef0123456789abcdef012345678';
+        $content = '0 1 123456789abcdef0123456789abcdef012345678';
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -271,5 +271,30 @@ class SSHFPRecordValidatorTest extends TestCase
         // Verify that warnings are not in the data array (old pattern)
         $data = $result->getData();
         $this->assertArrayNotHasKey('warnings', $data, 'Data should not contain warnings');
+    }
+
+    /**
+     * @return array<string, array{int, bool, bool}>
+     */
+    public static function algorithmRangeProvider(): array
+    {
+        return [
+            'reserved 0' => [0, false, false],
+            'above 255' => [256, false, false],
+            'Ed25519 4' => [4, true, false],
+            'unassigned 5' => [5, true, true],
+            'not yet assigned 7' => [7, true, true],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('algorithmRangeProvider')]
+    public function testAcceptsHostKeyAlgorithmsNotYetAssigned(int $algorithm, bool $valid, bool $unknown): void
+    {
+        $result = $this->validator->validate($algorithm . ' 2 123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), implode(' ', $result->getErrors()));
+        if ($valid) {
+            $this->assertSame($unknown, in_array('Unknown algorithm value. Only algorithms defined in RFCs should be used.', $result->getWarnings(), true));
+        }
     }
 }

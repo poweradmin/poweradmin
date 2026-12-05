@@ -3704,10 +3704,8 @@ msgstr ""
 "shumë se një çelës mund të ketë të njëjtën etiketë çelësi."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr ""
-"Algoritëm i pavlefshëm. Duhet të jetë një nga algoritmet e vlefshme DNSSEC "
-"(1-16)."
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "Algoritmi DLV duhet të jetë një numër midis 1 dhe 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4855,14 +4853,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "Algoritmi KEY duhet të jetë një numër midis 0 dhe 255."
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"Vlera e pazakontë e algoritmit. Vlerat e përbashkëta janë 1 (RSA/MD5), 2 "
-"(DH), 3 (DSA), 5 (RSA/SHA-1), 8 (RSA/SHA-256)."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7394,12 +7384,8 @@ msgstr ""
 "dhe shenjën e gishtit, të ndara me hapësira."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"Algoritmi SSHFP duhet të jetë 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519) ose 6 "
-"(Ed448)."
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "Algoritmi SSHFP duhet të jetë një numër midis 1 dhe 255."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

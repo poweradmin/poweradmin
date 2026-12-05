@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\DnssecAlgorithm;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -216,8 +217,8 @@ class KEYRecordValidator implements DnsRecordValidatorInterface
 
         // Add algorithm-specific warnings
         $algorithmInt = (int)$algorithm;
-        if (!in_array($algorithmInt, [1, 2, 3, 5, 8, 10])) {
-            $warnings[] = _('Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 (RSA/SHA-1), 8 (RSA/SHA-256).');
+        if (!DnssecAlgorithm::isAssigned($algorithmInt)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         // Validate public key (base64 format)

@@ -3683,9 +3683,8 @@ msgstr ""
 "dezelfde key tag hebben."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr ""
-"Ongeldig algoritme. Moet een van de geldige DNSSEC algoritmen zijn (1-16)."
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLV algoritme moet een getal tussen 1 en 254 zijn."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4797,14 +4796,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEY algoritme moet een getal tussen 0 en 255 zijn."
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"Ongewone algoritme waarde. Veelgebruikte waarden zijn 1 (RSA/MD5), 2 (DH), 3 "
-"(DSA), 5 (RSA/SHA-1), 8 (RSA/SHA-256)."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7283,12 +7274,8 @@ msgstr ""
 "gescheiden door spaties."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFP algoritme moet 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), of 6 (Ed448) "
-"zijn."
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFP algoritme moet een getal tussen 1 en 255 zijn."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

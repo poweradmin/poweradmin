@@ -3611,8 +3611,8 @@ msgstr ""
 "في نفس علامة المفتاح."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr "خوارزمية غير صالحة. يجب أن تكون إحدى خوارزميات DNSSEC الصالحة (1-16)."
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "يجب أن تكون خوارزمية DLV رقمًا بين 1 و254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4679,14 +4679,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "يجب أن تكون خوارزمية KEY رقمًا بين 0 و255."
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"قيمة خوارزمية غير معتادة. القيم الشائعة هي 1 (RSA/MD5)، 2 (DH)، 3 (DSA)، 5 "
-"(RSA/SHA-1)، 8 (RSA/SHA-256)."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7065,12 +7057,8 @@ msgstr ""
 "يجب أن يحتوي سجل SSHFP على الخوارزمية ونوع البصمة والبصمة مفصولة بمسافات."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"ويجب أن تكون خوارزمية SSHFP 1 (RSA)، 2 (DSA)، 3 (ECDSA)، 4 (Ed25519)، أو 6 "
-"(Ed448)."
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "يجب أن تكون خوارزمية SSHFP رقمًا بين 1 و255."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

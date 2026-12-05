@@ -3642,8 +3642,8 @@ msgstr ""
 "dijeliti isti tag."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr "Nevažeći algoritam. Mora biti jedan od DNSSEC algoritama (1-16)."
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLV algoritam mora biti broj između 1 i 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4729,14 +4729,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEY algoritam mora biti broj između 0 i 255."
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"Neobična vrijednost algoritma. Uobičajene vrijednosti su 1 (RSA/MD5), 2 "
-"(DH), 3 (DSA), 5 (RSA/SHA-1), 8 (RSA/SHA-256)."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7147,12 +7139,8 @@ msgstr ""
 "razdvojene razmacima."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFP algoritam mora biti 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519) ili 6 "
-"(Ed448)."
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFP algoritam mora biti broj između 1 i 255."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

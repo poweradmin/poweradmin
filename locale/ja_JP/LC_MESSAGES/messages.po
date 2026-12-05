@@ -3607,10 +3607,8 @@ msgstr ""
 "つ可能性があります。"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr ""
-"無効なアルゴリズムです。有効なDNSSECアルゴリズム（1-16）のいずれかである必要"
-"があります。"
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLVアルゴリズムは1から254の間の数値である必要があります。"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4729,14 +4727,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEYアルゴリズムは0から255の間の数値である必要があります。"
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"異常なアルゴリズム値です。一般的な値は1（RSA/MD5）、2（DH）、3（DSA）、5"
-"（RSA/SHA-1）、8（RSA/SHA-256）です。"
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7185,12 +7175,8 @@ msgstr ""
 "フィンガープリントを含む必要があります。"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFPアルゴリズムは1（RSA）、2（DSA）、3（ECDSA）、4（Ed25519）、または6"
-"（Ed448）である必要があります。"
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFPアルゴリズムは1から255の間の数値である必要があります。"
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""

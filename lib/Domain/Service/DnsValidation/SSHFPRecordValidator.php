@@ -174,14 +174,16 @@ class SSHFPRecordValidator implements DnsRecordValidatorInterface
 
         [$algorithm, $fpType, $fingerprint] = $parts;
 
-        // Validate algorithm (must be 1-4 or 6)
-        $validAlgorithms = [1, 2, 3, 4, 6];
-        if (!ctype_digit($algorithm) || !in_array((int)$algorithm, $validAlgorithms)) {
-            return ValidationResult::failure(_('SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 (Ed448).'));
+        // 0 is reserved; unassigned numbers pass with a warning so new host key types need no code change
+        $algorithmInt = ctype_digit($algorithm) ? (int)$algorithm : 0;
+        if ($algorithmInt < 1 || $algorithmInt > 255) {
+            return ValidationResult::failure(_('SSHFP algorithm must be a number between 1 and 255.'));
+        }
+        if (!in_array($algorithmInt, [1, 2, 3, 4, 6], true)) {
+            $warnings[] = _('Unknown algorithm value. Only algorithms defined in RFCs should be used.');
         }
 
         // Get algorithm-specific warnings and information
-        $algorithmInt = (int)$algorithm;
         $algorithmName = $this->getAlgorithmName($algorithmInt);
 
         if ($algorithmInt === 2) { // DSA

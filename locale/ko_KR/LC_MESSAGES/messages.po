@@ -3570,10 +3570,8 @@ msgstr ""
 "태그를 가질 수 있습니다."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:179
-msgid "Invalid algorithm. Must be one of the valid DNSSEC algorithms (1-16)."
-msgstr ""
-"유효하지 않은 알고리즘입니다. 유효한 DNSSEC 알고리즘 (1-16) 중 하나여야 합니"
-"다."
+msgid "DLV algorithm must be a number between 1 and 254."
+msgstr "DLV algorithm은 1에서 254 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:198
 msgid "Invalid digest type. Must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4673,14 +4671,6 @@ msgstr ""
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
 msgstr "KEY algorithm은 0에서 255 사이의 숫자여야 합니다."
-
-#: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:220
-msgid ""
-"Unusual algorithm value. Common values are 1 (RSA/MD5), 2 (DH), 3 (DSA), 5 "
-"(RSA/SHA-1), 8 (RSA/SHA-256)."
-msgstr ""
-"일반적이지 않은 algorithm 값입니다. 일반적인 값은 1(RSA/MD5), 2(DH), 3(DSA), "
-"5(RSA/SHA-1), 8(RSA/SHA-256)입니다."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -7098,12 +7088,8 @@ msgstr ""
 "함해야 합니다."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
-msgid ""
-"SSHFP algorithm must be 1 (RSA), 2 (DSA), 3 (ECDSA), 4 (Ed25519), or 6 "
-"(Ed448)."
-msgstr ""
-"SSHFP algorithm은 1(RSA), 2(DSA), 3(ECDSA), 4(Ed25519) 또는 6(Ed448)이어야 합"
-"니다."
+msgid "SSHFP algorithm must be a number between 1 and 255."
+msgstr "SSHFP algorithm은 1에서 255 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""
