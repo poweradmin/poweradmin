@@ -122,9 +122,13 @@
                         {% if show_group_access_templates %}
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
-                                {% for group in user['groups'] %}
+                                {% set shown = user['groups']|length > 4 ? 3 : 4 %}
+                                {% for group in user['groups']|slice(0, shown) %}
                                 <div>{{ group }}</div>
                                 {% endfor %}
+                                {% if user['groups']|length > shown %}
+                                <span class="badge bg-secondary" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
+                                {% endif %}
                             {% else %}
                             -
                             {% endif %}
@@ -191,9 +195,13 @@
                         {% if show_group_access_templates %}
                         <td class="small text-muted">
                             {% if user['groups'] is not empty %}
-                                {% for group in user['groups'] %}
+                                {% set shown = user['groups']|length > 4 ? 3 : 4 %}
+                                {% for group in user['groups']|slice(0, shown) %}
                                 <div>{{ group }}</div>
                                 {% endfor %}
+                                {% if user['groups']|length > shown %}
+                                <span class="badge bg-secondary" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
+                                {% endif %}
                             {% else %}
                             -
                             {% endif %}

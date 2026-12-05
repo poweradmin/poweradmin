@@ -126,7 +126,7 @@
                             {% endif %}
                         </td>
                         {% if show_key_actions %}
-                        <td class="text-end">
+                        <td class="text-end narrow-nowrap">
                             <div class="gap-2">
                                 {% if can_change_keys %}
                                 <a class="btn btn-sm btn-outline-primary" href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/{{ item[0] }}/edit" title="{% if item[5] %}{% trans %}Deactivate this key{% endtrans %}{% else %}{% trans %}Activate this key{% endtrans %}{% endif %}">

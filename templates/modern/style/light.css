@@ -441,6 +441,23 @@ input[type=number]::-webkit-outer-spin-button {
     white-space: nowrap;
 }
 
+/* Log event floor keeps the column readable; phones get a smaller floor and a wrapping timestamp */
+.log-event-floor {
+    min-width: 16rem;
+}
+
+@media (max-width: 575.98px) {
+    .log-timestamp-cell {
+        white-space: normal;
+        width: auto;
+        max-width: 6.5rem;
+    }
+
+    .log-event-floor {
+        min-width: 12rem;
+    }
+}
+
 /* Log ID column - minimal width to fit content */
 .log-id-cell {
     width: 1%;
@@ -741,6 +758,7 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
     .narrow-min-w-9 { min-width: 9rem; }
     .narrow-min-w-10 { min-width: 10rem; }
     .narrow-min-w-14 { min-width: 14rem; }
+    .narrow-nowrap { white-space: nowrap; }
 }
 
 /* Bootstrap rounds a flush list only as a direct card child; info cards wrap it in card-body p-0 */

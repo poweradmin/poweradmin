@@ -67,7 +67,7 @@
                                 <span class="badge bg-danger" style="font-size: .6rem; position: absolute; top: 4px; right: 4px;">{% trans %}Offline{% endtrans %}</span>
                                 {% endif %}
                             {% endif %}
-                            <small class="d-block text-truncate">{{ pdns_server_status.display }}</small>
+                            <small class="d-block text-break">{{ pdns_server_status.display }}</small>
                         </div>
                     </a>
                 </div>
@@ -77,7 +77,7 @@
                     <a href="{{ base_url_prefix }}/search" class="card h-100 text-decoration-none text-body" data-testid="search-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-search fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Search{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Search{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -87,7 +87,7 @@
                     <a href="{{ base_url_prefix }}/zones/forward" class="card h-100 text-decoration-none text-body" data-testid="list-forward-zones-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-diagram-3 fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Forward Zones{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Forward Zones{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -97,7 +97,7 @@
                     <a href="{{ base_url_prefix }}/zones/reverse" class="card h-100 text-decoration-none text-body" data-testid="list-reverse-zones-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-arrow-left-right fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Reverse Zones{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Reverse Zones{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -107,7 +107,7 @@
                     <a href="{{ base_url_prefix }}/zones/templates" class="card h-100 text-decoration-none text-body" data-testid="list-zone-templates-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-files fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Templates{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Templates{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -117,7 +117,7 @@
                     <a href="{{ base_url_prefix }}/supermasters" class="card h-100 text-decoration-none text-body" data-testid="list-supermasters-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-hdd-rack fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{{ autoprimaries_label('plural') }}</small>
+                            <small class="d-block text-break">{{ autoprimaries_label('plural') }}</small>
                         </div>
                     </a>
                 </div>
@@ -127,7 +127,7 @@
                     <a href="{{ base_url_prefix }}/views" class="card h-100 text-decoration-none text-body" data-testid="list-views-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-eye fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Views{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Views{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -135,7 +135,7 @@
                     <a href="{{ base_url_prefix }}/networks" class="card h-100 text-decoration-none text-body" data-testid="list-networks-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-diagram-3 fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Networks{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Networks{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -161,7 +161,7 @@
                     <a href="{{ base_url_prefix }}/zones/add/master" class="card h-100 text-decoration-none text-body" data-testid="add-master-zone-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-plus-circle fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Master Zone{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Master Zone{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -171,7 +171,7 @@
                     <a href="{{ base_url_prefix }}/zones/add/slave" class="card h-100 text-decoration-none text-body" data-testid="add-slave-zone-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-plus-circle-dotted fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Slave Zone{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Slave Zone{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -181,7 +181,7 @@
                     <a href="{{ base_url_prefix }}/supermasters/add" class="card h-100 text-decoration-none text-body" data-testid="add-supermaster-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-hdd-network fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{{ autoprimaries_label('singular') }}</small>
+                            <small class="d-block text-break">{{ autoprimaries_label('singular') }}</small>
                         </div>
                     </a>
                 </div>
@@ -191,7 +191,7 @@
                     <a href="{{ base_url_prefix }}/zones/bulk-registration" class="card h-100 text-decoration-none text-body" data-testid="bulk-registration-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-collection fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Bulk Registration{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Bulk Registration{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -201,7 +201,7 @@
                     <a href="{{ base_url_prefix }}/zones/batch-ptr" class="card h-100 text-decoration-none text-body" data-testid="batch-ptr-records-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-arrow-repeat fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}PTR Records{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}PTR Records{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -227,7 +227,7 @@
                     <a href="{{ base_url_prefix }}/users" class="card h-100 text-decoration-none text-body" data-testid="user-administration-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-people fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Users{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Users{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -237,7 +237,7 @@
                     <a href="{{ base_url_prefix }}/groups" class="card h-100 text-decoration-none text-body" data-testid="list-groups-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-people-fill fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Groups{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Groups{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -247,7 +247,7 @@
                     <a href="{{ base_url_prefix }}/permissions/templates" class="card h-100 text-decoration-none text-body" data-testid="list-permission-templates-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-person-lock fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Permissions{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Permissions{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -257,7 +257,7 @@
                     <a href="{{ base_url_prefix }}/zones/logs" class="card h-100 text-decoration-none text-body" data-testid="zone-logs-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-list-ul fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Zone logs{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Zone logs{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -267,7 +267,7 @@
                     <a href="{{ base_url_prefix }}/users/logs" class="card h-100 text-decoration-none text-body" data-testid="user-logs-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-journal-text fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}User logs{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}User logs{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -277,7 +277,7 @@
                     <a href="{{ base_url_prefix }}/groups/logs" class="card h-100 text-decoration-none text-body" data-testid="group-logs-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-journal-bookmark fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Group logs{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Group logs{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -287,7 +287,7 @@
                     <a href="{{ base_url_prefix }}/zones/changes" class="card h-100 text-decoration-none text-body" data-testid="record-changes-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-clock-history fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Record Changes{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Record Changes{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -313,7 +313,7 @@
                     <a href="{{ base_url_prefix }}/tools/database-consistency" class="card h-100 text-decoration-none text-body" data-testid="database-consistency-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-database-check fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Database{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Database{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -323,7 +323,7 @@
                     <a href="{{ base_url_prefix }}/tools/record-type-defaults" class="card h-100 text-decoration-none text-body" data-testid="record-type-defaults-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-clock-history fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}TTL defaults{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}TTL defaults{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -333,7 +333,7 @@
                     <a href="{{ base_url_prefix }}/settings/api-keys" class="card h-100 text-decoration-none text-body" data-testid="api-keys-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-key-fill fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}API Keys{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}API Keys{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -344,7 +344,7 @@
                     <a href="{{ base_url_prefix }}{{ item.url }}" class="card h-100 text-decoration-none text-body" data-testid="{{ item.page_id }}-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-{{ item.icon }} fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{{ item.label|trans }}</small>
+                            <small class="d-block text-break">{{ item.label|trans }}</small>
                         </div>
                     </a>
                 </div>
@@ -370,7 +370,7 @@
                     <a href="{{ base_url_prefix }}/users/{{ user_id }}/edit" class="card h-100 text-decoration-none text-body" data-testid="edit-profile-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-person-fill-gear fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}My Profile{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}My Profile{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -380,7 +380,7 @@
                     <a href="{{ base_url_prefix }}/password/change" class="card h-100 text-decoration-none text-body" data-testid="change-password-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-key fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Password{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Password{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -389,7 +389,7 @@
                     <a href="{{ base_url_prefix }}/user/preferences" class="card h-100 text-decoration-none text-body" data-testid="user-preferences-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-gear fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Preferences{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Preferences{% endtrans %}</small>
                         </div>
                     </a>
                 </div>
@@ -397,7 +397,7 @@
                     <a href="{{ base_url_prefix }}/logout" class="card h-100 text-decoration-none text-body" data-testid="logout-link">
                         <div class="card-body text-center py-2 px-1">
                             <i class="bi bi-box-arrow-right fs-2 d-block mb-1"></i>
-                            <small class="d-block text-truncate">{% trans %}Logout{% endtrans %}</small>
+                            <small class="d-block text-break">{% trans %}Logout{% endtrans %}</small>
                         </div>
                     </a>
                 </div>

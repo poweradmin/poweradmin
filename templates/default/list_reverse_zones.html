@@ -95,7 +95,7 @@
                             <input type="checkbox" class="form-check-input" id="select_zones" onClick="toggleZoneCheckboxes()"/>
                         </th>
                         {% endif %}
-                        <th style="min-width: 8.5rem">
+                        <th class="narrow-min-w-14">
                             <a href="{{ base_url_prefix }}/zones/reverse?zone_sort_by=name&zone_sort_by_direction={{ zone_sort_by == 'name' and zone_sort_direction == 'ASC' ? 'DESC' : 'ASC' }}&reverse_type={{ reverse_zone_type }}">
                                 {% trans %}Name{% endtrans %}
                             </a>
