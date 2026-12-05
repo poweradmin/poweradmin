@@ -38,6 +38,7 @@ use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
+use Poweradmin\Infrastructure\Session\LargeZoneRegistry;
 use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Domain\Database\CanonicalZoneSql;
 use Psr\Log\LoggerInterface;
@@ -1064,7 +1065,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         }
         // The marker needs no setting: the full listing cannot work for this zone anyway
         if ($this->client->isZoneTooLarge($apiName)) {
-            return self::LOOKUP_TOO_LARGE;
+            return $this->client->isZoneMarkedAfterFailedRead($apiName) ? self::LOOKUP_FAILED : self::LOOKUP_TOO_LARGE;
         }
 
         $listed = $this->config->get('pdns_api', 'large_zones', []);
@@ -1093,7 +1094,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName !== null) {
-            $this->client->markZoneTooLarge(self::ensureTrailingDot($zoneName));
+            $this->client->markZoneTooLarge(self::ensureTrailingDot($zoneName), LargeZoneRegistry::REASON_FAILED);
         }
     }
 
@@ -1259,14 +1260,20 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         if ($this->isZoneTooLarge($domainId) || $this->nameLookupReason($domainId) !== null) {
             return strpbrk($content, '*?') === false ? null : [];
         }
+        if ($zoneName === null) {
+            return [];
+        }
 
-        $records = array_values(array_filter(
-            $this->getRecordsByZoneId($domainId, $type),
-            fn(array $r): bool => $r['content'] === $content
+        // A failed read is not an empty zone, so the caller must not take it for a pass
+        $zoneData = $this->client->getZone(self::ensureTrailingDot($zoneName));
+        if ($zoneData === null) {
+            return strpbrk($content, '*?') === false ? null : [];
+        }
+
+        return array_values(array_filter(
+            $this->flattenRrsets($zoneData, $domainId, $zoneName),
+            fn(array $r): bool => ($type === null || $r['type'] === $type) && $r['content'] === $content
         ));
-
-        // A read that just failed for size or time is not an empty zone
-        return $records === [] && strpbrk($content, '*?') === false && $zoneName !== null && $this->client->isZoneTooLarge(self::ensureTrailingDot($zoneName)) ? null : $records;
     }
 
     /**

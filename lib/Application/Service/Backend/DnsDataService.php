@@ -468,6 +468,10 @@ class DnsDataService
                 $typeFilter,
                 $contentFilter
             );
+            // An empty filtered page of a zone whose body was never delivered is a failed read, not no match
+            $failed = $records === [] && $this->backendProvider->isApiBackend()
+                && $this->backendProvider->getHeldZoneRecords($zoneId, $this->backendProvider->getZoneNameById($zoneId) ?? '') === []
+                && $this->backendProvider->zoneHasRecords($zoneId);
         } else {
             // Use getRecordsFromDomainId for unfiltered requests to preserve
             // special SOA-first, NS-second, apex-third ordering

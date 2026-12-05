@@ -51,6 +51,8 @@ class ApiNameLookupTest extends TestCase
     private array $requests = [];
 
     private bool $serveFullZone = false;
+    private bool $serverErrorOnFullRead = false;
+    private bool $emptyZone = false;
 
     /** @var list<array<string, mixed>> */
     private array $searchResults = [];
@@ -91,9 +93,12 @@ class ApiNameLookupTest extends TestCase
                 if ($timeoutOnFullRead) {
                     throw new \Poweradmin\Domain\Error\ApiErrorException('slow', 0, null, [HttpClient::DETAIL_TIMED_OUT => true]);
                 }
+                if ($this->serverErrorOnFullRead) {
+                    throw new \Poweradmin\Domain\Error\ApiErrorException('boom', 0, null, ['http_code' => 500]);
+                }
                 $this->serveFullZone || $this->fail('The whole zone was downloaded');
 
-                return ['responseCode' => 200, 'data' => ['name' => 'rpz.example.', 'serial' => 5, 'rrsets' => [
+                return ['responseCode' => 200, 'data' => ['name' => 'rpz.example.', 'serial' => 5, 'rrsets' => $this->emptyZone ? [] : [
                     ['name' => 'a.rpz.example.', 'type' => 'CNAME', 'ttl' => 60, 'records' => [['content' => '.', 'disabled' => false]], 'comments' => []],
                     ['name' => 'rpz.example.', 'type' => 'NS', 'ttl' => 60, 'records' => [['content' => 'ns1.example.', 'disabled' => false], ['content' => 'ns2.example.', 'disabled' => false]], 'comments' => []],
                 ]]];
@@ -350,7 +355,7 @@ class ApiNameLookupTest extends TestCase
 
         $next = $this->provider('5.2.0');
 
-        $this->assertSame(ZoneReadBackendInterface::LOOKUP_TOO_LARGE, $next->nameLookupReason(1));
+        $this->assertSame(ZoneReadBackendInterface::LOOKUP_FAILED, $next->nameLookupReason(1));
         $this->assertSame([], $next->getZoneRecords(1, 'rpz.example'));
         $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
     }
@@ -360,5 +365,49 @@ class ApiNameLookupTest extends TestCase
         $this->cappedSearch();
 
         $this->assertNull($this->provider('5.2.0', [], true)->findZoneRecordsByContent(1, 'target.example'));
+    }
+
+    public function testATimedOutReadKeepsTheTooLargeReason(): void
+    {
+        $this->provider('5.2.0', [], true)->getZoneRecords(1, 'rpz.example');
+
+        $this->assertSame(ZoneReadBackendInterface::LOOKUP_TOO_LARGE, $this->provider('5.2.0')->nameLookupReason(1));
+    }
+
+    public function testACnameCheckWhoseZoneReadFailedWithAServerErrorIsNotAPass(): void
+    {
+        $this->cappedSearch();
+        $this->serverErrorOnFullRead = true;
+
+        $this->assertNull($this->provider('5.2.0')->findZoneRecordsByContent(1, 'target.example'));
+    }
+
+    public function testAFilteredViewWhoseFullReadFailedIsAFailedReadNotNoMatch(): void
+    {
+        $this->serverErrorOnFullRead = true;
+        $provider = $this->provider('5.2.0');
+
+        $result = $this->service($provider)->getZoneRecords(1, 'rpz.example', 0, 10, 'name', 'ASC', false, 'bad');
+
+        $this->assertTrue($result['failed']);
+    }
+
+    public function testAFilterThatMatchesNothingInAReadableZoneIsNotAFailedRead(): void
+    {
+        $this->serveFullZone = true;
+
+        $result = $this->service($this->provider('5.2.0'))->getZoneRecords(1, 'rpz.example', 0, 10, 'name', 'ASC', false, 'nomatch');
+
+        $this->assertFalse($result['failed']);
+    }
+
+    public function testAFilterOverAReadableZoneWithoutRecordsIsNotAFailedRead(): void
+    {
+        $this->serveFullZone = true;
+        $this->emptyZone = true;
+
+        $result = $this->service($this->provider('4.9.12'))->getZoneRecords(1, 'rpz.example', 0, 10, 'name', 'ASC', false, 'x');
+
+        $this->assertFalse($result['failed']);
     }
 }

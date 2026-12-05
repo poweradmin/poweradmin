@@ -41,6 +41,7 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
     private bool $fullReadFails = true;
     private bool $oversize = false;
     private bool $writeTimesOut = false;
+    private bool $probeFails = false;
 
     /** @var list<string> */
     private array $requests = [];
@@ -61,6 +62,10 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
             }
             $this->requests[] = $endpoint;
             if (str_ends_with($endpoint, 'rrsets=false')) {
+                if ($this->probeFails) {
+                    throw new ApiErrorException('busy', 0, null, ['http_code' => 503]);
+                }
+
                 return ['responseCode' => 200, 'data' => ['name' => 'big.example.', 'serial' => $this->serial]];
             }
             if ($this->fullReadFails) {
@@ -116,6 +121,22 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
 
         $this->assertNotNull($client->getZone('big.example.'));
         $this->assertSame(2, $this->fullReads());
+        $this->assertFalse($this->client($session)->isZoneTooLarge('big.example.'));
+    }
+
+    public function testAFailedSerialProbeKeepsTheMarkerAndOnlyAMovedSerialDropsIt(): void
+    {
+        $session = new ArraySession();
+        $this->client($session)->getZone('big.example.');
+
+        $this->probeFails = true;
+        $this->assertTrue($this->client($session)->isZoneTooLarge('big.example.'));
+        $this->assertTrue((new LargeZoneRegistry($session))->knows('big.example.'));
+
+        $this->probeFails = false;
+        $this->assertTrue($this->client($session)->isZoneTooLarge('big.example.'));
+
+        $this->serial = 11;
         $this->assertFalse($this->client($session)->isZoneTooLarge('big.example.'));
     }
 

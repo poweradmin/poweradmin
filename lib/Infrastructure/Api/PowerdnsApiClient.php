@@ -1246,12 +1246,20 @@ class PowerdnsApiClient
             return false;
         }
 
-        $state = $this->largeZoneState($zoneName);
+        $serial = $this->probeSerial($zoneName);
+        $suffix = '/' . $this->httpClient->getTimeout();
+        // An unreadable serial says nothing about the zone, so the marker stays and keeps refusing
+        if ($serial === null) {
+            $stored = $this->largeZones->freshState($zoneName);
+
+            return $stored !== null && str_ends_with($stored, $suffix);
+        }
+        $state = $serial . $suffix;
         if ($this->largeZones->matches($zoneName, $state)) {
             return true;
         }
         // The serial was unreadable when the zone was marked and now answers: still the same zone
-        if ($this->largeZones->matches($zoneName, '?/' . $this->httpClient->getTimeout())) {
+        if ($this->largeZones->matches($zoneName, '?' . $suffix)) {
             $this->largeZones->carry($zoneName, $state);
             return true;
         }
@@ -1262,18 +1270,24 @@ class PowerdnsApiClient
     }
 
     /** Marks the zone for the session as one whose full read fails, like a timed-out read does. */
-    public function markZoneTooLarge(string $zoneName): void
+    public function markZoneTooLarge(string $zoneName, string $reason = LargeZoneRegistry::REASON_TOO_LARGE): void
     {
-        $this->rememberLargeZone($zoneName);
+        $this->rememberLargeZone($zoneName, $reason);
     }
 
-    private function rememberLargeZone(string $zoneName): void
+    /** Whether the remembered zone was marked after a failed read rather than a size or time limit. */
+    public function isZoneMarkedAfterFailedRead(string $zoneName): bool
+    {
+        return $this->largeZones !== null && $this->largeZones->reason($zoneName) === LargeZoneRegistry::REASON_FAILED;
+    }
+
+    private function rememberLargeZone(string $zoneName, string $reason = LargeZoneRegistry::REASON_TOO_LARGE): void
     {
         if ($this->largeZones === null) {
             return;
         }
 
-        $this->largeZones->remember($zoneName, $this->largeZoneState($zoneName));
+        $this->largeZones->remember($zoneName, $this->largeZoneState($zoneName), $reason);
     }
 
     /**
@@ -1282,12 +1296,16 @@ class PowerdnsApiClient
      */
     private function largeZoneState(string $zoneName): string
     {
-        $serial = $this->getZone($zoneName, false)['serial'] ?? null;
         // PowerDNS still busy with the abandoned answer may not answer the probe either; that
         // reads as one state ('?'), so the refusal holds instead of repeating the full read
-        $serial = is_int($serial) || (is_string($serial) && $serial !== '') ? $serial : '?';
+        return ($this->probeSerial($zoneName) ?? '?') . '/' . $this->httpClient->getTimeout();
+    }
 
-        return $serial . '/' . $this->httpClient->getTimeout();
+    private function probeSerial(string $zoneName): ?string
+    {
+        $serial = $this->getZone($zoneName, false)['serial'] ?? null;
+
+        return is_int($serial) || (is_string($serial) && $serial !== '') ? (string)$serial : null;
     }
 
     /** The server version, read once per request unless the caller supplied it. */

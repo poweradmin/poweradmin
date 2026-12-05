@@ -39,6 +39,12 @@ class LargeZoneRegistry
     /** Seconds a zone stays refused without a state change */
     public const RETRY_AFTER = 900;
 
+    /** The read hit the size or time limit */
+    public const REASON_TOO_LARGE = 'too_large';
+
+    /** The read failed for another reason and was not repeated */
+    public const REASON_FAILED = 'failed';
+
     /** A session that touches this many huge zones is not growing a list worth keeping */
     private const MAX_ENTRIES = 50;
 
@@ -59,11 +65,25 @@ class LargeZoneRegistry
         return $entry !== null && $entry['state'] === $state && time() - $entry['at'] < self::RETRY_AFTER;
     }
 
-    public function remember(string $zoneName, string $state): void
+    /** The remembered state while the retry window is open, else null. */
+    public function freshState(string $zoneName): ?string
+    {
+        $entry = $this->entries()[$zoneName] ?? null;
+
+        return $entry !== null && time() - $entry['at'] < self::RETRY_AFTER ? $entry['state'] : null;
+    }
+
+    /** Why the zone was remembered, or REASON_TOO_LARGE for an entry stored without one. */
+    public function reason(string $zoneName): string
+    {
+        return $this->entries()[$zoneName]['reason'] ?? self::REASON_TOO_LARGE;
+    }
+
+    public function remember(string $zoneName, string $state, string $reason = self::REASON_TOO_LARGE): void
     {
         $entries = $this->entries();
         unset($entries[$zoneName]);
-        $entries[$zoneName] = ['state' => $state, 'at' => time()];
+        $entries[$zoneName] = ['state' => $state, 'at' => time(), 'reason' => $reason];
         $this->session->set(self::SESSION_KEY, array_slice($entries, -self::MAX_ENTRIES, null, true));
     }
 
@@ -88,7 +108,7 @@ class LargeZoneRegistry
         $this->session->set(self::SESSION_KEY, $entries);
     }
 
-    /** @return array<string, array{state: string, at: int}> */
+    /** @return array<string, array{state: string, at: int, reason?: string}> */
     private function entries(): array
     {
         $entries = $this->session->get(self::SESSION_KEY, []);
