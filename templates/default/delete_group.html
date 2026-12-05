@@ -40,7 +40,7 @@
         </div>
 
         {% if zones_sample is not empty %}
-        <div class="card mb-3">
+        <div class="card mb-3 overflow-hidden">
             <div class="card-header py-2">
                 <strong>{% trans %}Affected Zones{% endtrans %}</strong>
                 {% if show_more_zones %}
@@ -48,7 +48,7 @@
                 {% endif %}
             </div>
             <div class="card-body p-0">
-                <ul class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                <ul class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto; outline-offset: -2px;">
                     {% for zone in zones_sample %}
                     <li class="list-group-item py-2">
                         <i class="bi bi-hdd text-secondary me-1"></i>
