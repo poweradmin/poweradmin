@@ -119,6 +119,18 @@ class PowerdnsApiClientTest extends TestCase
         $this->assertSame($signed, $this->apiClient->fetchZoneSecured(new Zone('example.com')));
     }
 
+    public function testGetHeldZoneReturnsOnlyAWholeBodyAlreadyFetched(): void
+    {
+        $this->mockHttpClient->expects($this->once())->method('makeRequest')
+            ->with('GET', '/api/v1/servers/localhost/zones/example.com.')
+            ->willReturn(['responseCode' => 200, 'data' => ['name' => 'example.com.', 'rrsets' => []]]);
+
+        $this->assertNull($this->apiClient->getHeldZone('example.com.'));
+        $this->apiClient->getZone('example.com.');
+        $this->assertSame(['name' => 'example.com.', 'rrsets' => []], $this->apiClient->getHeldZone('example.com.'));
+        $this->assertNull($this->apiClient->getHeldZone('other.example.'));
+    }
+
     /** @param array<string, mixed>|null $response */
     #[\PHPUnit\Framework\Attributes\DataProvider('failedKeyListProvider')]
     public function testFetchZoneSecuredTellsAFailureApartFromAnUnsignedZone(?array $response): void

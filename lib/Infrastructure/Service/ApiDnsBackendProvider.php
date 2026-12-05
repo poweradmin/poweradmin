@@ -1191,6 +1191,17 @@ class ApiDnsBackendProvider implements DnsBackendProvider
     }
 
     /**
+     * The records of a zone this request has already downloaded; never reads.
+     * Empty when the zone body is not held.
+     */
+    public function getHeldZoneRecords(int $domainId, string $zoneName): array
+    {
+        $held = $this->client->getHeldZone(self::ensureTrailingDot($zoneName));
+
+        return $held === null ? [] : $this->flattenRrsets($held, $domainId, $zoneName);
+    }
+
+    /**
      * Expand a zone body's RRsets into one row per record, the shape the
      * repositories and the SQL backend both expect.
      */

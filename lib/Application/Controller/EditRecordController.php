@@ -201,7 +201,7 @@ class EditRecordController extends BaseController
             'zone_is_editable' => $user_can_edit_zone && !$zone_is_read_only,
             'api_escape_warning' => DnsBackendProviderFactory::isApiBackend($this->getConfig()),
             // Only this record's RRset is rewritten by the save
-            'api_escape_rrsets' => array_values(array_intersect(($zone_name !== null ? $this->apiEscapeRiskRrsets((int)$zid, $zone_name) : []), [$record['name'] . ' ' . $record['type']])),
+            'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$record['name'], (string)$record['type']) ? [$record['name'] . ' ' . $record['type']] : [],
             'iface_record_comments' => $iface_record_comments,
             'comment' => $recordComment ? $recordComment->getComment() : '',
             'is_reverse_zone' => DnsHelper::isReverseZoneName($zone_name),

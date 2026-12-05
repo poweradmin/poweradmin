@@ -889,6 +889,15 @@ class PowerdnsApiClient
     }
 
     /**
+     * The complete zone body this request already fetched, if it is the named zone.
+     * Callers that can use it get the records for free.
+     */
+    public function getHeldZone(string $zoneName): ?array
+    {
+        return ($this->lastZone['name'] ?? null) === $zoneName ? $this->lastZone['data'] : null;
+    }
+
+    /**
      * Get a single zone with its RRsets
      *
      * @param string $zoneName Zone name (with trailing dot)

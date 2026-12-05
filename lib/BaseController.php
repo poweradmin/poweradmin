@@ -56,6 +56,7 @@ use Poweradmin\Domain\Service\CatalogZoneService;
 use Poweradmin\Domain\Service\PermissionService;
 use Poweradmin\Domain\Service\ReverseTtlResolver;
 use Poweradmin\Infrastructure\Repository\DbPermissionTemplateRepository;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Domain\Service\Dns\DomainManagerInterface;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
@@ -455,6 +456,8 @@ abstract class BaseController
     /**
      * RRsets of the zone that PowerDNS Auth 5.1.x would alter on the next API write
      * to them; always empty on the SQL backend, which writes content as entered.
+     * Looks only at the zone body the request already holds, since downloading a
+     * large zone for a warning can cost PowerDNS gigabytes (#1812).
      *
      * @return list<string>
      */
@@ -464,7 +467,24 @@ abstract class BaseController
             return [];
         }
 
-        return ApiEscapeRisk::affectedRrsets($this->services()->dnsBackendProvider()->getZoneRecords($zoneId, $zoneName));
+        $provider = $this->services()->dnsBackendProvider();
+
+        return $provider instanceof ApiDnsBackendProvider
+            ? ApiEscapeRisk::affectedRrsets($provider->getHeldZoneRecords($zoneId, $zoneName))
+            : [];
+    }
+
+    /**
+     * Whether the one RRset a save would rewrite holds a record PowerDNS Auth 5.1.x
+     * would alter; reads that RRset only.
+     */
+    protected function apiEscapeRiskAtName(int $zoneId, string $name, string $type): bool
+    {
+        if (!DnsBackendProviderFactory::isApiBackend($this->config)) {
+            return false;
+        }
+
+        return ApiEscapeRisk::affectedRrsets($this->services()->dnsBackendProvider()->getRecordsByName($zoneId, $name, $type)) !== [];
     }
 
     protected function createUserPreferenceService(): UserPreferenceService
