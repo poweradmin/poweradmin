@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\Dns;
 
+use Poweradmin\Domain\Model\RecordType;
 use PDO;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\UserManager;
@@ -194,6 +195,11 @@ class DomainManager implements DomainManagerInterface
                                         $content = $zoneTemplate->parseTemplateValue($r["content"], $domain);
                                         $ttl = $r["ttl"];
                                         $prio = intval($r["prio"]);
+                                        // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                                        if (in_array(strtoupper((string)$type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                                            $content = RecordType::contentWithPreference((string)$type, $content, $prio);
+                                            $prio = 0;
+                                        }
 
                                         if (!$ttl) {
                                             $ttl = $dns_ttl;
@@ -599,6 +605,12 @@ class DomainManager implements DomainManagerInterface
 
                         $ttl = $r["ttl"];
                         $prio = intval($r["prio"]);
+                        $unfoldedContent = $content;
+                        // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                        if (in_array(strtoupper((string)$type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                            $content = RecordType::contentWithPreference((string)$type, $content, $prio);
+                            $prio = 0;
+                        }
 
                         if (!$ttl) {
                             $ttl = $dns_ttl;
@@ -609,12 +621,14 @@ class DomainManager implements DomainManagerInterface
                             WHERE domain_id = :zone_id
                             AND name = :name
                             AND type = :type
-                            AND content = :content");
+                            AND (content = :content OR content = :unfolded_content)");
+                        // An older row may still hold the AFSDB hostname without its subtype
                         $stmt->execute([
                             ':zone_id' => $zone_id,
                             ':name' => $name,
                             ':type' => $type,
-                            ':content' => $content
+                            ':content' => $content,
+                            ':unfolded_content' => $unfoldedContent
                         ]);
                         $recordExists = (int)$stmt->fetchColumn() > 0;
 

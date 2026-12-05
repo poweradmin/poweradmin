@@ -25,7 +25,7 @@
  *
  * @package     Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 
@@ -154,6 +154,9 @@ class EditRecordController extends BaseController
             $this->showError(_('Record not found.'));
             return;
         }
+
+        // Showing an older AFSDB row's subtype in the content lets an unchanged save repair it
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)($record['prio'] ?? 0));
 
         // Strip zone suffix from record name for display when display_hostname_only is enabled (fix for issue #958)
         $display_hostname_only = $this->config->get('interface', 'display_hostname_only', false);

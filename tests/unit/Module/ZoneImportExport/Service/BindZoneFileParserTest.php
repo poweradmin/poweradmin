@@ -1041,7 +1041,15 @@ ZONE;
 
         $this->assertEquals('AFSDB', $records[0]->type);
         $this->assertEquals(0, $records[0]->priority);
-        $this->assertEquals('hostname.example.com', $records[0]->content);
+        $this->assertEquals('0 hostname.example.com', $records[0]->content);
+    }
+
+    public function testAfsdbKeepsItsSubtypeInTheContentAndQualifiesTheHostname(): void
+    {
+        $records = $this->parser->parse("\$ORIGIN example.com.\nafs IN AFSDB 2 db1\nold IN AFSDB afs.cell.example.net.\n")->getRecords();
+
+        $this->assertSame(['2 db1.example.com', '1 afs.cell.example.net'], array_map(fn($r) => $r->content, $records));
+        $this->assertSame([0, 0], array_map(fn($r) => $r->priority, $records));
     }
 
     // --- KX records (example2.db) ---

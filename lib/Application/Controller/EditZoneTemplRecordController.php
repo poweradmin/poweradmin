@@ -25,7 +25,7 @@
  *
  * @package     Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 
@@ -34,6 +34,7 @@ namespace Poweradmin\Application\Controller;
 use Poweradmin\BaseController;
 use Poweradmin\Domain\Model\UserManager;
 use Poweradmin\Domain\Model\ZoneTemplate;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\RecordTypeService;
 use Poweradmin\Domain\Service\UserContextService;
 use Poweradmin\Domain\Service\ZoneTemplateSyncService;
@@ -96,6 +97,8 @@ class EditZoneTemplRecordController extends BaseController
         if (!$record || (int)$record['zone_templ_id'] !== $zone_templ_id) {
             $this->showError(_('Invalid or unexpected input given.'));
         }
+        // The form sends prio 0 for AFSDB, so an older row's subtype has to show in the content
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)($record['prio'] ?? 0));
 
         // Get count of zones using this template
         $zoneTemplate = new ZoneTemplate($this->db, $this->getConfig());

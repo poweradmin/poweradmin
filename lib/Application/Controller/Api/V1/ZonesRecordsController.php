@@ -31,6 +31,7 @@
 
 namespace Poweradmin\Application\Controller\Api\V1;
 
+use Poweradmin\Domain\Model\RecordType;
 use Exception;
 use PDO;
 use Poweradmin\Application\Controller\Api\PublicApiController;
@@ -471,6 +472,12 @@ class ZonesRecordsController extends PublicApiController
             if (!$validationResult->isValid()) {
                 $errorMessage = $validationResult->getFirstError();
                 return $this->returnApiError($errorMessage, 400);
+            }
+
+            // PowerDNS reads the AFSDB subtype from the content, where the validator puts it
+            if (in_array(strtoupper($type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                $content = $validationResult->getData()['content'];
+                $priority = $validationResult->getData()['prio'];
             }
 
             // If validation passes, insert the record
