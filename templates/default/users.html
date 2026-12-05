@@ -66,9 +66,9 @@
                 <table class="table table-striped table-hover table-sm mb-0 users-table">
                     <thead class="table-light">
                     <tr>
-                        <th>{% trans %}Username{% endtrans %}</th>
-                        <th>{% trans %}Fullname{% endtrans %}</th>
-                        <th>{% trans %}Email address{% endtrans %}</th>
+                        <th class="user-text-col">{% trans %}Username{% endtrans %}</th>
+                        <th class="user-text-col">{% trans %}Fullname{% endtrans %}</th>
+                        <th class="user-email-col">{% trans %}Email address{% endtrans %}</th>
                         {% if show_user_access_templates %}<th class="text-nowrap" style="min-width: 10.5rem">{% trans %}Template{% endtrans %}</th>{% endif %}
                         {% if show_group_access_templates %}<th class="text-nowrap" style="min-width: 10rem">{% trans %}Groups{% endtrans %}</th>{% endif %}
                         <th class="text-center">{% trans %}Auth Type{% endtrans %}</th>
@@ -94,9 +94,9 @@
 
                     {% if user['can_edit'] %}
                     <tr>
-                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][username]" value="{{ user ['username'] }}"{% if (user_uid == session_userid and not permissions['user_edit_others']) or own_external_row %} readonly{% endif %}></td>
-                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][fullname]" value="{{ user ['fullname'] }}"></td>
-                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][email]" value="{{ user ['email'] }}"{% if own_external_row %} readonly{% endif %}></td>
+                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][username]" value="{{ user ['username'] }}" title="{{ user['username'] }}"{% if (user_uid == session_userid and not permissions['user_edit_others']) or own_external_row %} readonly{% endif %}></td>
+                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][fullname]" value="{{ user ['fullname'] }}" title="{{ user['fullname'] }}"></td>
+                        <td><input class="form-control form-control-sm" type="text" name="user[{{ user['uid'] }}][email]" value="{{ user ['email'] }}" title="{{ user['email'] }}"{% if own_external_row %} readonly{% endif %}></td>
                         {% if show_user_access_templates %}
                         <td>
                             {% if user['can_change_template'] %}
