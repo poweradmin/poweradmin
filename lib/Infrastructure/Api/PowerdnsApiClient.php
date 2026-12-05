@@ -471,7 +471,8 @@ class PowerdnsApiClient
     public function isZoneSecured(Zone $zone): bool
     {
         try {
-            $endpoint = $this->buildZoneEndpoint($zone->getName());
+            // The flag needs no records, and a whole zone body can be gigabytes (#1812)
+            $endpoint = $this->buildZoneEndpoint($zone->getName(), '?rrsets=false');
             $response = $this->httpClient->makeRequest('GET', $endpoint);
 
             return $response &&

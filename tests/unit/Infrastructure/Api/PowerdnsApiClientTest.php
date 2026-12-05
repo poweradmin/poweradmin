@@ -229,7 +229,7 @@ class PowerdnsApiClientTest extends TestCase
         $this->mockHttpClient
             ->expects($this->once())
             ->method('makeRequest')
-            ->with('GET', '/api/v1/servers/localhost/zones/128=2F25.0.168.192.in-addr.arpa.')
+            ->with('GET', '/api/v1/servers/localhost/zones/128=2F25.0.168.192.in-addr.arpa.?rrsets=false')
             ->willReturn(['responseCode' => 200, 'data' => ['dnssec' => true]]);
 
         $result = $this->apiClient->isZoneSecured($zone);
