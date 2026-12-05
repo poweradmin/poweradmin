@@ -29,6 +29,7 @@ use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 
 /**
  * Record reads for the API backend mode, served from PowerDNS RRsets.
@@ -323,6 +324,8 @@ final class ApiRecordRepository implements RecordRepositoryInterface
 
     public function getNewRecordId(int $domainId, string $name, string $type, string $content): int|string|null
     {
+        // The write dotted an SVCB or HTTPS target, and PowerDNS reads it back that way
+        $content = ApiDnsBackendProvider::withServiceTargetDot($type, $content);
         $records = $this->backendProvider->getRecordsByName($domainId, $name, $type);
         foreach ($records as $r) {
             if (strtolower($r['name']) === strtolower($name) && $r['type'] === $type && $r['content'] === $content) {
