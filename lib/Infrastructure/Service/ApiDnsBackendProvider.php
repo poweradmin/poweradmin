@@ -33,6 +33,7 @@ use Poweradmin\Domain\Port\ApiStatusRecorderInterface;
 use Poweradmin\Domain\Error\ApiErrorException;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Model\RecordType;
+use Poweradmin\Domain\Service\Dns\DnsFormatter;
 use Poweradmin\Domain\Model\Zone;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
@@ -1959,33 +1960,16 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return self::withServiceTargetDot($type, $content);
     }
 
-    /**
-     * PowerDNS refuses an SVCB or HTTPS target without its trailing dot; SQL mode stores
-     * it as typed and older exports wrote it that way. Only the target field is touched.
-     */
+    /** @see DnsFormatter::withServiceTargetDot() */
     public static function withServiceTargetDot(string $type, string $content): string
     {
-        // Generic RFC 3597 content (\# <length> <hex>) has no target field
-        if (($type !== RecordType::SVCB && $type !== RecordType::HTTPS) || str_starts_with(ltrim($content), '\\#')) {
-            return $content;
-        }
-
-        return (string)preg_replace_callback(
-            '/^(\s*\S+\s+)(\S+)/',
-            static fn (array $m): string => $m[1] . ($m[2] === '.' || str_ends_with($m[2], '.') ? $m[2] : $m[2] . '.'),
-            $content,
-            1
-        );
+        return DnsFormatter::withServiceTargetDot($type, $content);
     }
 
     /** The form the API backend reads hostname content in, which is also what the duplicate check compares. */
     public static function stripTrailingDotFromContent(string $type, string $content): string
     {
-        $hostnameTypes = ['CNAME', 'NS', 'MX', 'KX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
-        if (in_array($type, $hostnameTypes, true)) {
-            return rtrim($content, '.');
-        }
-        return $content;
+        return DnsFormatter::stripTrailingDotFromContent($type, $content);
     }
 
     /**

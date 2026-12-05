@@ -44,6 +44,35 @@ class DnsFormatter
         };
     }
 
+    /** The form the API backend reads hostname content back in, without the trailing dot. */
+    public static function stripTrailingDotFromContent(string $type, string $content): string
+    {
+        $hostnameTypes = ['CNAME', 'NS', 'MX', 'KX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
+        if (in_array($type, $hostnameTypes, true)) {
+            return rtrim($content, '.');
+        }
+        return $content;
+    }
+
+    /**
+     * PowerDNS refuses an SVCB or HTTPS target without its trailing dot through its API; SQL
+     * mode stores it as typed and older exports wrote it that way. Only the target field is touched.
+     */
+    public static function withServiceTargetDot(string $type, string $content): string
+    {
+        // Generic RFC 3597 content (\# <length> <hex>) has no target field
+        if (($type !== 'SVCB' && $type !== 'HTTPS') || str_starts_with(ltrim($content), '\\#')) {
+            return $content;
+        }
+
+        return (string)preg_replace_callback(
+            '/^(\s*\S+\s+)(\S+)/',
+            static fn (array $m): string => $m[1] . ($m[2] === '.' || str_ends_with($m[2], '.') ? $m[2] : $m[2] . '.'),
+            $content,
+            1
+        );
+    }
+
     /**
      * Writes an SVCB or HTTPS ech value in quotes, the form PowerDNS stores and serves.
      * Its API refuses an unquoted ech value ("Not in expected format"); SQL mode reads both.

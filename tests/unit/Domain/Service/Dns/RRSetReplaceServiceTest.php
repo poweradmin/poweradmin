@@ -263,6 +263,80 @@ class RRSetReplaceServiceTest extends TestCase
         $this->assertSame('rollBack', end($this->calls));
     }
 
+    public function testAnAddressWrittenTwoWaysIsRefusedBeforeTheApiBackendDeletesTheOldSet(): void
+    {
+        $this->useApiBackend();
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'AAAA', 300, self::input(['2001:db8::1', '2001:0db8::1']));
+
+        $this->assertSame(Refusal::CONFLICT, $result['refusal']);
+        $this->assertSame(['validate:2001:db8::1', 'validate:2001:0db8::1'], $this->calls);
+    }
+
+    public function testAnSvcbTargetWithAndWithoutItsDotIsRefusedBeforeTheApiBackendDeletesTheOldSet(): void
+    {
+        $this->useApiBackend();
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'SVCB', 300, self::input(['1 svc.example.com alpn=h2', '1 svc.example.com. alpn=h2']));
+
+        $this->assertSame(Refusal::CONFLICT, $result['refusal']);
+        $this->assertNotContains('delete:5', $this->calls);
+    }
+
+    public function testSqlModeStillStoresBothSpellingsOfAnSvcbTarget(): void
+    {
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'SVCB', 300, self::input(['1 svc.example.com alpn=h2', '1 svc.example.com. alpn=h2']));
+
+        $this->assertTrue($result['success']);
+        $this->assertContains('add:1 svc.example.com. alpn=h2', $this->calls);
+    }
+
+    public function testAnSrvTargetWithAndWithoutItsDotIsRefusedBeforeTheApiBackendDeletesTheOldSet(): void
+    {
+        $this->useApiBackend();
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, '_sip._udp.example.com', 'SRV', 300, self::input(['5 5060 sip.example.com', '5 5060 sip.example.com.']));
+
+        $this->assertSame(Refusal::CONFLICT, $result['refusal']);
+        $this->assertNotContains('delete:5', $this->calls);
+    }
+
+    public function testSqlModeStillStoresBothSpellingsOfAnSrvTarget(): void
+    {
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, '_sip._udp.example.com', 'SRV', 300, self::input(['5 5060 sip.example.com', '5 5060 sip.example.com.']));
+
+        $this->assertTrue($result['success']);
+    }
+
+    public function testACnameSetOfTwoRecordsIsRefusedBeforeTheOldSetIsDeleted(): void
+    {
+        $this->useApiBackend();
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'CNAME', 300, self::input(['a.example.net', 'b.example.net']));
+
+        $this->assertSame(['success' => false, 'message' => 'A CNAME RRSet holds exactly one record', 'refusal' => Refusal::INVALID_INPUT], $result);
+        $this->assertNotContains('delete:5', $this->calls);
+    }
+
+    public function testADnameSetOfTwoRecordsIsRefusedOnlyWhereThePowerDnsApiWouldRefuseIt(): void
+    {
+        $this->assertTrue($this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'DNAME', 300, self::input(['a.example.net', 'b.example.net']))['success']);
+
+        $this->calls = [];
+        $this->useApiBackend();
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'DNAME', 300, self::input(['a.example.net', 'b.example.net']));
+
+        $this->assertSame(Refusal::INVALID_INPUT, $result['refusal']);
+        $this->assertNotContains('delete:5', $this->calls);
+    }
+
+    private function useApiBackend(): void
+    {
+        $this->backend = $this->createMock(BackendCapabilitiesInterface::class);
+        $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
+        $this->backend->method('isApiBackend')->willReturn(true);
+    }
+
     public function testAFailedDeleteRollsBack(): void
     {
         $this->manager = $this->createMock(RecordManagerInterface::class);

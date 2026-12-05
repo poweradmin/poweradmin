@@ -23,6 +23,7 @@
 namespace Poweradmin\Domain\Service\Dns;
 
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Repository\RecordListingInterface;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Domain\Port\BackendCapabilitiesInterface;
@@ -37,6 +38,9 @@ use Poweradmin\Domain\Service\Validation\Refusal;
  */
 class RRSetReplaceService
 {
+    /** Types a name holds at most one record of; the PowerDNS API also refuses a second DNAME */
+    private const SINGLE_RECORD_TYPES = [RecordType::CNAME, RecordType::SOA];
+
     private HostnameValidator $hostnameValidator;
 
     public function __construct(
@@ -85,10 +89,15 @@ class RRSetReplaceService
                 return $this->rollBack($useTransaction, self::failure('No valid records to create', Refusal::INVALID_INPUT));
             }
 
+            // A second record would be refused on insert, after the API backend deleted the old set
+            $singleRecord = in_array($type, self::SINGLE_RECORD_TYPES, true) || ($type === RecordType::DNAME && $this->backend->isApiBackend());
+            if ($singleRecord && count($validated) > 1) {
+                return $this->rollBack($useTransaction, self::failure(sprintf('A %s RRSet holds exactly one record', $type), Refusal::INVALID_INPUT));
+            }
+
             // The manager refuses a duplicate on insert; on the API backend that would
-            // land after the old set is gone, so refuse a repeated content up front.
-            $contents = array_column($validated, 'content');
-            if (count($contents) !== count(array_unique($contents))) {
+            // land after the old set is gone, so refuse a repeated record up front.
+            if (self::listsARecordTwice($type, array_column($validated, 'content'), $this->backend->isApiBackend())) {
                 return $this->rollBack($useTransaction, self::failure('A record with this hostname, type, and content already exists', Refusal::CONFLICT));
             }
 
@@ -147,6 +156,31 @@ class RRSetReplaceService
             'name' => $normalizedName,
             'records' => $validated,
         ];
+    }
+
+    /**
+     * Whether two contents are one record as the insert's duplicate check sees them. On the API
+     * backend the form it writes and reads back is compared: SVCB/HTTPS target dotted, hostname dots off.
+     *
+     * @param list<string> $contents
+     */
+    private static function listsARecordTwice(string $type, array $contents, bool $apiBackend): bool
+    {
+        if ($apiBackend) {
+            $contents = array_map(
+                static fn(string $content): string => DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, $content)),
+                $contents
+            );
+        }
+        foreach ($contents as $i => $content) {
+            foreach (array_slice($contents, $i + 1) as $other) {
+                if (RecordManager::sameContent($type, $content, $other)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
