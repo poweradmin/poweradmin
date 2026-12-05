@@ -279,10 +279,6 @@ class EditController extends BaseController
         $lookup_full_name = '';
         $listing_failed = false;
         $lookup_reason = $backend_provider->nameLookupReason($zone_id);
-        // A lookup link comes from a page that could not list the zone, so skip the read that failed there
-        if ($lookup_reason === null && $lookup_name !== '' && $backend_provider->isApiBackend()) {
-            $lookup_reason = $backend_provider->nameLookupReason($zone_id, true);
-        }
 
         if ($lookup_reason === null) {
             // Get records via DnsDataService (supports both SQL and API backends)

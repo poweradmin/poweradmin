@@ -224,15 +224,20 @@ class EditControllerNameLookupTest extends SeamControllerTestCase
         $this->assertContains(['error', 'This zone is too large to load through the PowerDNS API, so its records cannot be listed.'], $this->messagesFor('system'));
     }
 
-    public function testALookupLinkFromAFailedPageSkipsTheFullReadThatFailed(): void
+    public function testALookupInTheUrlOfAHealthyZoneStillShowsTheFullList(): void
     {
         $this->backend->method('nameLookupReason')->willReturnCallback(static fn(int $id, bool $failed = false): ?string => $failed ? 'failed' : null);
-        $this->data->expects($this->never())->method('getZoneRecords');
-        $this->data->expects($this->once())->method('lookupZoneRecords')
-            ->willReturn(['records' => [], 'total' => 0, 'name' => 'x.rpz.example', 'failed' => true]);
+        $this->data->expects($this->once())->method('getZoneRecords')->willReturn([
+            'records' => [RecordRow::fromRow(['id' => 1, 'domain_id' => self::ZONE_ID, 'name' => 'rpz.example', 'type' => 'SOA', 'content' => 'x', 'ttl' => 60])],
+            'total' => 1,
+            'failed' => false,
+        ]);
+        $this->data->expects($this->never())->method('lookupZoneRecords');
 
-        $this->openPage(['lookup' => 'x']);
+        $this->openPage(['lookup' => 'www']);
 
-        $this->assertTrue($this->renderedParams()['lookup_failed']);
+        $this->assertSame('', $this->renderedParams()['name_lookup_reason']);
+        $this->assertFalse($this->renderedParams()['lookup_done']);
+        $this->assertCount(1, $this->renderedParams()['records']);
     }
 }
