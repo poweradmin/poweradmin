@@ -38,7 +38,7 @@ use Poweradmin\Domain\Service\Validation\ValidationResult;
  * Where:
  * - precedence: An 8-bit unsigned integer priority value (0-255)
  * - gateway type: Indicates gateway format (0=No gateway, 1=IPv4, 2=IPv6, 3=Domain name)
- * - algorithm: Indicates public key format (0=No key, 1=RSA, 2=DSA, 3=ECDSA, 4=Ed25519, others unassigned)
+ * - algorithm: Indicates public key format (0=No key, 1=DSA, 2=RSA, 3=ECDSA, 4=Ed25519, others unassigned)
  * - gateway: The gateway element formatted according to gateway type
  * - public key: Base64 encoded key material (optional if algorithm=0)
  *
@@ -240,13 +240,11 @@ class IPSECKEYRecordValidator implements DnsRecordValidatorInterface
 
             // Algorithm-specific key format validation could be added here
             switch ($algorithm) {
-                case '1': // RSA
-                    // RSA key format is defined in RFC 3110
-                    $warnings[] = _('RSA keys should follow the format defined in RFC 3110.');
-                    break;
-                case '2': // DSA
-                    // DSA key format is defined in RFC 2536
+                case '1': // DSA, RFC 4025 Section 2.4
                     $warnings[] = _('DSA keys should follow the format defined in RFC 2536.');
+                    break;
+                case '2': // RSA
+                    $warnings[] = _('RSA keys should follow the format defined in RFC 3110.');
                     break;
             }
         } else {

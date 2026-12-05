@@ -329,8 +329,8 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithRSAAlgorithmSpecificWarning()
     {
-        // Test with RSA key (algorithm 1)
-        $content = '10 1 1 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ=='; // Algorithm 1 = RSA
+        // RFC 4025 Section 2.4: algorithm 2 is RSA, 1 is DSA
+        $content = '10 1 2 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==';
         $name = 'host.example.com';
         $prio = 0;
         $ttl = 3600;
@@ -415,5 +415,14 @@ class IPSECKEYRecordValidatorTest extends TestCase
         if ($valid) {
             $this->assertSame($unknown, in_array('Unknown algorithm value. Only algorithms defined in RFCs should be used.', $result->getWarnings(), true));
         }
+    }
+
+    public function testAlgorithmOneIsDsa(): void
+    {
+        $result = $this->validator->validate('10 1 1 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==', 'host.example.com', 0, 3600, 86400);
+
+        $this->assertTrue($result->isValid());
+        $this->assertContains('DSA keys should follow the format defined in RFC 2536.', $result->getWarnings());
+        $this->assertNotContains('RSA keys should follow the format defined in RFC 3110.', $result->getWarnings());
     }
 }
