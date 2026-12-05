@@ -24,7 +24,6 @@ namespace Poweradmin\Application\Service;
 
 use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Application\Service\RepositoryFactory;
-use Poweradmin\Domain\Service\DnsFormatter;
 use Poweradmin\Domain\Service\DnsRecord;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -67,19 +66,14 @@ class RecordManagerService
         // API backend: carry the comment in the record PATCH; null rather than ''
         // so an empty form field does not clear an existing RRset comment
         $rrsetComment = $comment === '' ? null : ['content' => $comment, 'account' => $userlogin];
-        $atomic = $disabled && $this->backendProvider !== null;
-        $recordId = $atomic
-            ? $this->backendProvider->createRecordAtomic($zone_id, $name, $type, DnsFormatter::quoteEch($type, $content), $ttl, $prio, $disabled, $rrsetComment)
-            : $this->dnsRecord->addRecordGetId($zone_id, $name, $type, $content, $ttl, $prio, $rrsetComment);
+        // Disabled records go through RecordManager too, so its permission, validation and duplicate checks apply
+        $recordId = $this->dnsRecord->addRecordGetId($zone_id, $name, $type, $content, $ttl, $prio, $rrsetComment, $disabled);
         if ($recordId === null) {
             return false;
         }
 
         $this->logRecordCreation($clientIp, $userlogin, $type, $name, $zone_name, $content, $ttl, $prio, $zone_id);
-        // RecordManager::addRecordGetId() has rectified the zone already; the atomic backend write has not
-        if ($atomic) {
-            $this->handleDnssec($zone_name);
-        }
+        // RecordManager::addRecordGetId() has rectified the zone already
         $this->handleCommentsWithId($zone_id, $name, $type, $content, $comment, $userlogin, $zone_name, $recordId);
 
         return true;
@@ -97,14 +91,6 @@ class RecordManagerService
             $ttl,
             $prio
         ), $zone_id);
-    }
-
-    private function handleDnssec(string $zone_name): void
-    {
-        if ($this->config->get('dnssec', 'enabled')) {
-            $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-            DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
-        }
     }
 
     /**

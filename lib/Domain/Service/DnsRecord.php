@@ -285,13 +285,14 @@ class DnsRecord
      * @param mixed $prio Priority of record
      * @param array|null $comment RRset comment ['content' => string, 'account' => string]; the API
      *                            backend writes it in the same PATCH as the record, SQL ignores it
+     * @param int $disabled Whether the record is created disabled (0 or 1)
      *
      * @return int|string|null The new record ID, or null on failure
      * @throws Exception
      */
-    public function addRecordGetId(int $zone_id, string $name, string $type, string $content, int $ttl, mixed $prio, ?array $comment = null): int|string|null
+    public function addRecordGetId(int $zone_id, string $name, string $type, string $content, int $ttl, mixed $prio, ?array $comment = null, int $disabled = 0): int|string|null
     {
-        return $this->recordManager->addRecordGetId($zone_id, $name, $type, $content, $ttl, $prio, $comment);
+        return $this->recordManager->addRecordGetId($zone_id, $name, $type, $content, $ttl, $prio, $comment, $disabled);
     }
 
     /**

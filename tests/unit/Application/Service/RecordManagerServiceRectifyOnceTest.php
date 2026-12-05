@@ -33,10 +33,9 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\LegacyLogger;
 
 /**
- * RecordManager::addRecordGetId() rectifies a DNSSEC zone after the write, so the
- * service adding a record through it must not rectify the zone a second time. A
- * disabled record goes straight to the backend, which does not rectify, so that
- * path still does.
+ * Every create, a disabled one included, goes through RecordManager::addRecordGetId(), which
+ * runs the permission, validation and duplicate checks and rectifies a DNSSEC zone after the
+ * write; the service must not write to the backend itself or rectify the zone a second time.
  */
 class RecordManagerServiceRectifyOnceTest extends TestCase
 {
@@ -49,19 +48,27 @@ class RecordManagerServiceRectifyOnceTest extends TestCase
         $this->assertNotContains('dnssec.enabled', $this->asked);
     }
 
-    public function testADisabledRecordWrittenStraightToTheBackendIsStillRectified(): void
+    public function testADisabledRecordGoesThroughTheRecordManagerChecks(): void
     {
-        $this->assertTrue($this->service()->createRecord(1, 'www.example.com', 'A', '192.0.2.1', 3600, 0, '', 'admin', '127.0.0.1', 1));
-        $this->assertContains('dnssec.enabled', $this->asked);
+        $this->assertTrue($this->service(1)->createRecord(1, 'www.example.com', 'A', '192.0.2.1', 3600, 0, '', 'admin', '127.0.0.1', 1));
+        $this->assertNotContains('dnssec.enabled', $this->asked);
     }
 
-    private function service(): RecordManagerService
+    public function testARefusedDisabledRecordIsNotWritten(): void
+    {
+        $this->assertFalse($this->service(1, null)->createRecord(1, 'www.example.com', 'A', '192.0.2.1', 3600, 0, '', 'admin', '127.0.0.1', 1));
+    }
+
+    private function service(int $disabled = 0, ?int $recordId = 1): RecordManagerService
     {
         $dnsRecord = $this->createMock(DnsRecord::class);
         $dnsRecord->method('getDomainNameById')->willReturn('example.com');
-        $dnsRecord->method('addRecordGetId')->willReturn(1);
+        $dnsRecord->expects($this->once())->method('addRecordGetId')
+            ->with(1, 'www.example.com', 'A', '192.0.2.1', 3600, 0, null, $disabled)
+            ->willReturn($recordId);
         $backend = $this->createMock(DnsBackendProvider::class);
-        $backend->method('createRecordAtomic')->willReturn(2);
+        $backend->expects($this->never())->method('createRecordAtomic');
+        $backend->expects($this->never())->method('addRecordGetId');
 
         $config = $this->createMock(ConfigurationManager::class);
         $config->method('get')->willReturnCallback(function (string $group, string $key) {
@@ -70,7 +77,7 @@ class RecordManagerServiceRectifyOnceTest extends TestCase
         });
 
         $logger = $this->createMock(LegacyLogger::class);
-        $logger->expects($this->once())->method('logInfo');
+        $logger->expects($recordId === null ? $this->never() : $this->once())->method('logInfo');
 
         return new RecordManagerService(
             $this->createMock(PDO::class),
