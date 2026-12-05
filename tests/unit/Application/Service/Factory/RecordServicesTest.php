@@ -153,4 +153,44 @@ class RecordServicesTest extends TestCase
         $this->assertStringContainsString("www.example.com. 3600 IN A 192.0.2.1\n", $zoneFile);
         $this->assertStringNotContainsString('poweradmin-disabled', $zoneFile);
     }
+
+    public function testDeletionSnapshotOfAZoneListedByNameOnlyReadsNothing(): void
+    {
+        $backend = $this->createMock(\Poweradmin\Domain\Port\DnsBackendProviderInterface::class);
+        $backend->method('nameLookupReason')->willReturn('configured');
+        $records = $this->createMock(\Poweradmin\Domain\Repository\RecordRepositoryInterface::class);
+        $records->expects($this->never())->method('getRecordsFromDomainId');
+        $services = $this->createMock(ControllerServiceFactory::class);
+        $services->method('dnsBackendProvider')->willReturn($backend);
+        $services->method('recordRepository')->willReturn($records);
+        $recordServices = new \Poweradmin\Application\Service\Factory\RecordServices(
+            $this->createMock(PDO::class),
+            new FakeConfiguration([]),
+            new \Psr\Log\NullLogger(),
+            $services
+        );
+
+        $snapshot = new \ReflectionMethod($recordServices, 'zoneFileSnapshot');
+
+        $this->assertNull($snapshot->invoke($recordServices, 5, 'rpz.example'));
+    }
+
+    public function testDeletionSnapshotOfAMarkedZoneReadsNothingEvenBeforePowerDns5(): void
+    {
+        $backend = $this->createMock(\Poweradmin\Domain\Port\DnsBackendProviderInterface::class);
+        $backend->method('isZoneTooLarge')->willReturn(true);
+        $records = $this->createMock(\Poweradmin\Domain\Repository\RecordRepositoryInterface::class);
+        $records->expects($this->never())->method('getRecordsFromDomainId');
+        $services = $this->createMock(ControllerServiceFactory::class);
+        $services->method('dnsBackendProvider')->willReturn($backend);
+        $services->method('recordRepository')->willReturn($records);
+        $recordServices = new \Poweradmin\Application\Service\Factory\RecordServices(
+            $this->createMock(PDO::class),
+            new FakeConfiguration([]),
+            new \Psr\Log\NullLogger(),
+            $services
+        );
+
+        $this->assertNull((new \ReflectionMethod($recordServices, 'zoneFileSnapshot'))->invoke($recordServices, 5, 'rpz.example'));
+    }
 }

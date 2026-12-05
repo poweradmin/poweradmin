@@ -52,6 +52,9 @@ class ApiNameLookupTest extends TestCase
 
     private bool $serveFullZone = false;
 
+    /** @var list<array<string, mixed>> */
+    private array $searchResults = [];
+
     private PDO $db;
     private ArraySession $session;
 
@@ -80,6 +83,9 @@ class ApiNameLookupTest extends TestCase
             $this->requests[] = $method . ' ' . $endpoint;
             if ($method === 'PATCH') {
                 return ['responseCode' => 204, 'data' => []];
+            }
+            if (str_contains($endpoint, '/search-data')) {
+                return ['responseCode' => 200, 'data' => $this->searchResults];
             }
             if ($endpoint === self::ZONE_PATH) {
                 if ($timeoutOnFullRead) {
@@ -301,5 +307,39 @@ class ApiNameLookupTest extends TestCase
 
         $this->assertSame('bad1.com.rpz.example', $result['name']);
         $this->assertSame(1, $result['total']);
+    }
+
+    private function cappedSearch(): void
+    {
+        $this->searchResults = array_fill(0, 10000, [
+            'object_type' => 'record', 'zone_id' => 'rpz.example.', 'name' => 'x.rpz.example.', 'type' => 'A',
+            'content' => '192.0.2.1', 'disabled' => false, 'ttl' => 60,
+        ]);
+    }
+
+    public function testACnameCheckInAZoneListedByNameSaysItCannotBeCompletedInsteadOfReadingTheZone(): void
+    {
+        $this->cappedSearch();
+        $provider = $this->provider('5.2.0', ['large_zones' => ['rpz.example']]);
+
+        $this->assertNull($provider->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertNotContains('GET ' . self::ZONE_PATH, $this->requests);
+    }
+
+    public function testACnameCheckInAMarkedZoneSaysItCannotBeCompletedEvenBeforePowerDns5(): void
+    {
+        $this->cappedSearch();
+        $this->provider('4.9.12', [], true)->getZoneRecords(1, 'rpz.example');
+
+        $this->assertNull($this->provider('4.9.12')->findZoneRecordsByContent(1, 'target.example'));
+    }
+
+    public function testACnameCheckInAnOrdinaryZoneStillFallsBackToTheZone(): void
+    {
+        $this->cappedSearch();
+        $this->serveFullZone = true;
+
+        $this->assertSame([], $this->provider('5.2.0')->findZoneRecordsByContent(1, 'target.example'));
+        $this->assertContains('GET ' . self::ZONE_PATH, $this->requests);
     }
 }

@@ -1228,7 +1228,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $complete ? $records : null;
     }
 
-    public function findZoneRecordsByContent(int $domainId, string $content, ?string $type = null): array
+    public function findZoneRecordsByContent(int $domainId, string $content, ?string $type = null): ?array
     {
         // The bounded search answers when it saw every match; a capped search or a
         // wildcard it cannot ask for exactly sends this to the zone itself
@@ -1241,6 +1241,12 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
                     fn(array $r): bool => strcasecmp((string)($r['zone_name'] ?? ''), $zoneName) === 0
                 ));
             }
+        }
+
+        // A zone listed by name only is never read in full, so a capped search cannot be completed
+        // and the caller must say so; content with a wildcard never matches MX or NS content
+        if ($this->isZoneTooLarge($domainId) || $this->nameLookupReason($domainId) !== null) {
+            return strpbrk($content, '*?') === false ? null : [];
         }
 
         return array_values(array_filter(

@@ -259,6 +259,12 @@ final class RecordServices
      */
     private function zoneFileSnapshot(int $zoneId, string $zoneName): ?string
     {
+        // A zone listed by name only holds far more than the stored size allows, so reading it only to drop it
+        $backend = $this->services->dnsBackendProvider();
+        if ($backend->isZoneTooLarge($zoneId) || $backend->nameLookupReason($zoneId) !== null) {
+            return null;
+        }
+
         $records = $this->services->recordRepository()->getRecordsFromDomainId($zoneId);
         if ($records === []) {
             return null;
