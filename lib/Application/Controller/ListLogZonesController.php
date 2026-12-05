@@ -179,7 +179,7 @@ class ListLogZonesController extends BaseController
             'is_reverse_zone' => $is_reverse_zone,
             'operations' => $this->dbZoneLogger->getDistinctOperations(),
             'users' => $applyOwnerFilter
-                ? $this->dbZoneLogger->getDistinctUsersForZones($ownedZoneIds ?? [])
+                ? $this->dbZoneLogger->getDistinctUsersForZones($ownedZoneIds)
                 : $this->dbZoneLogger->getDistinctUsers(),
             'data' => $logs,
             'selected_page' => $selected_page,
