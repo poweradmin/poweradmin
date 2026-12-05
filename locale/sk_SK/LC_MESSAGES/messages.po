@@ -3076,7 +3076,7 @@ msgstr "Protokol CDNSKEY musí byť 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
 msgid "CDNSKEY algorithm must be a number between 1 and 254."
-msgstr "Algoritmus CDNSKEY musí byť medzi 1 a 254."
+msgstr "Algoritmus CDNSKEY musí byť číslo medzi 1 a 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3156,7 +3156,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:170
 msgid "CDS key tag must be a number between 0 and 65535."
-msgstr "Značka kľúča CDS musí byť medzi 0 a 65535."
+msgstr "Značka kľúča CDS musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
 msgid "CDS algorithm must be a number between 1 and 254."
@@ -3251,7 +3251,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/CERTRecordValidator.php:198
 msgid "CERT key tag must be a number between 0 and 65535."
-msgstr "Značka kľúča CERT musí byť medzi 0 a 65535."
+msgstr "Značka kľúča CERT musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/CERTRecordValidator.php:222
 msgid "CERT algorithm must be a number between 0 and 255 or a valid mnemonic."
@@ -3618,7 +3618,7 @@ msgstr "Neplatný formát DLV. Má obsahovať presne 4 časti."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:158
 msgid "Invalid key tag. Must be a number between 1 and 65535."
-msgstr "Neplatná značka kľúča. Musí byť 1-65535."
+msgstr "Neplatná značka kľúča. Musí byť číslo medzi 1 a 65535."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:162
 msgid ""
@@ -3892,7 +3892,7 @@ msgstr "Protokol DNSKEY musí byť 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
 msgid "DNSKEY algorithm must be a number between 1 and 254."
-msgstr "Algoritmus DNSKEY musí byť medzi 1 a 254."
+msgstr "Algoritmus DNSKEY musí byť číslo medzi 1 a 254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4331,7 +4331,7 @@ msgstr "Záznam HTTPS musí obsahovať aspoň prioritu a cieľ."
 
 #: lib/Domain/Service/DnsValidation/HTTPSRecordValidator.php:134
 msgid "HTTPS record priority must be a number between 0 and 65535."
-msgstr "Priorita HTTPS záznamu musí byť medzi 0 a 65535."
+msgstr "Priorita HTTPS záznamu musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/HTTPSRecordValidator.php:143
 msgid ""
@@ -4384,7 +4384,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/SVCBRecordValidator.php:256
 msgid "Port value must be a number between 1 and 65535."
-msgstr "Hodnota portu musí byť medzi 1 a 65535."
+msgstr "Hodnota portu musí byť číslo medzi 1 a 65535."
 
 #: lib/Domain/Service/DnsValidation/SVCBRecordValidator.php:265
 #, php-format
@@ -4595,7 +4595,7 @@ msgstr "IPSECKEY: precedence, gateway type, algoritmus, gateway, kľúč."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:169
 msgid "IPSECKEY precedence must be a number between 0 and 255."
-msgstr "Precedencia IPSECKEY musí byť medzi 0 a 255."
+msgstr "Precedencia IPSECKEY musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:175
 msgid ""
@@ -4607,7 +4607,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:181
 msgid "IPSECKEY algorithm must be a number between 0 and 255."
-msgstr "Algoritmus IPSECKEY musí byť medzi 0 a 255."
+msgstr "Algoritmus IPSECKEY musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/IPSECKEYRecordValidator.php:188
 msgid "For gateway type 0 (No gateway), gateway must be \".\"."
@@ -4692,7 +4692,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:191
 msgid "KEY flags must be a number between 0 and 65535."
-msgstr "Príznaky KEY musia byť medzi 0 a 65535."
+msgstr "Príznaky KEY musia byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:198
 msgid ""
@@ -4704,7 +4704,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:203
 msgid "KEY protocol must be a number between 0 and 255."
-msgstr "Protokol KEY musí byť medzi 0 a 255."
+msgstr "Protokol KEY musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:209
 msgid ""
@@ -4715,7 +4715,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:214
 msgid "KEY algorithm must be a number between 0 and 255."
-msgstr "Algoritmus KEY musí byť medzi 0 a 255."
+msgstr "Algoritmus KEY musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/KEYRecordValidator.php:225
 msgid "KEY public key is required."
@@ -4807,7 +4807,7 @@ msgstr "Záznam L32 musí obsahovať preferenciu a lokátor oddelené medzerou."
 
 #: lib/Domain/Service/DnsValidation/L32RecordValidator.php:158
 msgid "L32 preference must be a number between 0 and 65535."
-msgstr "Preferencia L32 musí byť medzi 0 a 65535."
+msgstr "Preferencia L32 musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/L32RecordValidator.php:164
 msgid "L32 locator must be a valid IPv4 address."
@@ -4873,7 +4873,7 @@ msgstr "Záznam L64 musí obsahovať preferenciu a locator64 oddelené medzerou.
 
 #: lib/Domain/Service/DnsValidation/L64RecordValidator.php:155
 msgid "L64 preference must be a number between 0 and 65535."
-msgstr "Preferencia L64 musí byť medzi 0 a 65535."
+msgstr "Preferencia L64 musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/L64RecordValidator.php:160
 msgid ""
@@ -5039,7 +5039,7 @@ msgstr "Záznam LP musí obsahovať preferenciu a FQDN oddelené medzerou."
 
 #: lib/Domain/Service/DnsValidation/LPRecordValidator.php:159
 msgid "LP preference must be a number between 0 and 65535."
-msgstr "Preferencia LP musí byť medzi 0 a 65535."
+msgstr "Preferencia LP musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/LPRecordValidator.php:165
 msgid "LP FQDN must be a valid fully qualified domain name."
@@ -5323,11 +5323,11 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/NAPTRRecordValidator.php:202
 msgid "NAPTR record order must be a number between 0 and 65535."
-msgstr "Poradie záznamu NAPTR musí byť medzi 0 a 65535."
+msgstr "Poradie záznamu NAPTR musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/NAPTRRecordValidator.php:207
 msgid "NAPTR record preference must be a number between 0 and 65535."
-msgstr "Preferencia NAPTR musí byť medzi 0 a 65535."
+msgstr "Preferencia NAPTR musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/NAPTRRecordValidator.php:213
 msgid "NAPTR record flags must be a quoted string."
@@ -6704,7 +6704,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/SMIMEARecordValidator.php:200
 msgid "SMIMEA usage field must be a number between 0 and 3."
-msgstr "Pole použitia SMIMEA musí byť medzi 0 a 3."
+msgstr "Pole použitia SMIMEA musí byť číslo medzi 0 a 3."
 
 #: lib/Domain/Service/DnsValidation/SMIMEARecordValidator.php:206
 msgid ""
@@ -7149,7 +7149,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:173
 msgid "SSHFP algorithm must be a number between 1 and 255."
-msgstr "Algoritmus SSHFP musí byť medzi 1 a 255."
+msgstr "Algoritmus SSHFP musí byť číslo medzi 1 a 255."
 
 #: lib/Domain/Service/DnsValidation/SSHFPRecordValidator.php:181
 msgid ""
@@ -7543,7 +7543,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/TLSARecordValidator.php:237
 msgid "TLSA usage field must be a number between 0 and 3."
-msgstr "Pole použitia TLSA musí byť medzi 0 a 3."
+msgstr "Pole použitia TLSA musí byť číslo medzi 0 a 3."
 
 #: lib/Domain/Service/DnsValidation/TLSARecordValidator.php:243
 msgid ""
@@ -7708,7 +7708,7 @@ msgstr "TSIG MAC je krátky. RFC 8945 odporúča min 16 oktetov."
 
 #: lib/Domain/Service/DnsValidation/TSIGRecordValidator.php:231
 msgid "TSIG original ID must be a number between 0 and 65535."
-msgstr "Pôvodné ID TSIG musí byť medzi 0 a 65535."
+msgstr "Pôvodné ID TSIG musí byť číslo medzi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/TSIGRecordValidator.php:237
 msgid "TSIG error must be a valid DNS RCODE number between 0 and 23."
@@ -8090,7 +8090,7 @@ msgstr ""
 
 #: lib/Domain/Service/DnsValidation/ZONEMDRecordValidator.php:173
 msgid "ZONEMD scheme must be a number between 0 and 255."
-msgstr "Schéma ZONEMD musí byť medzi 0 a 255."
+msgstr "Schéma ZONEMD musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/ZONEMDRecordValidator.php:180
 msgid ""
@@ -8106,7 +8106,7 @@ msgstr "Schéma ZONEMD 0 je rezervovaná a nie je určená na štandardné použ
 
 #: lib/Domain/Service/DnsValidation/ZONEMDRecordValidator.php:198
 msgid "ZONEMD hash algorithm must be a number between 0 and 255."
-msgstr "Hash algoritmus ZONEMD musí byť medzi 0 a 255."
+msgstr "Hash algoritmus ZONEMD musí byť číslo medzi 0 a 255."
 
 #: lib/Domain/Service/DnsValidation/ZONEMDRecordValidator.php:205
 msgid "ZONEMD hash algorithm 0 is reserved and not for standard use."
