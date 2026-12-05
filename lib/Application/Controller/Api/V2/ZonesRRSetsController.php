@@ -36,6 +36,7 @@ namespace Poweradmin\Application\Controller\Api\V2;
 
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Domain\Service\ApiPermissionService;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
@@ -45,6 +46,7 @@ use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Database\DbCompat;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Domain\Service\DnsBackendProvider;
@@ -548,6 +550,12 @@ class ZonesRRSetsController extends PublicApiController
                     return $this->returnApiError('No valid records to create', 400);
                 }
 
+                // No transaction in API mode: a record PowerDNS refuses after the deletes loses the stored RRset
+                $refusal = $this->backendProvider->isApiBackend() ? self::apiReplaceRefusal($type, $validatedRecords) : null;
+                if ($refusal !== null) {
+                    return $this->returnApiError($refusal['message'], $refusal['status']);
+                }
+
                 // All validation passed - now safe to delete existing records
                 $existingRecords = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
                 foreach ($existingRecords as $record) {
@@ -766,6 +774,30 @@ class ZonesRRSetsController extends PublicApiController
         } catch (\Throwable $e) {
             return $this->returnApiError('Failed to delete RRSet: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * Why PowerDNS would refuse this replace body in API backend mode, or null: a record
+     * listed twice (in any spelling PowerDNS stores as one) or a second SOA or DNAME.
+     *
+     * @param array<int, array{content: string, priority: int|string}> $records
+     * @return array{message: string, status: int}|null
+     */
+    private static function apiReplaceRefusal(string $type, array $records): ?array
+    {
+        if (count($records) > 1 && in_array($type, [RecordType::SOA, RecordType::DNAME], true)) {
+            return ['message' => sprintf('A %s RRSet holds exactly one record', $type), 'status' => 400];
+        }
+        $records = array_values($records);
+        foreach ($records as $i => $record) {
+            foreach (array_slice($records, $i + 1) as $other) {
+                if (ApiDnsBackendProvider::sameStoredRecord($type, $record['content'], (int)$record['priority'], $other['content'], (int)$other['priority'])) {
+                    return ['message' => 'A record with this hostname, type, and content already exists', 'status' => 409];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

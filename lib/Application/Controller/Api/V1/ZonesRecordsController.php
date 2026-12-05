@@ -45,6 +45,7 @@ use Poweradmin\Domain\Utility\RecordIdHelper;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Infrastructure\Service\DnsServiceFactory;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Database\DbCompat;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Domain\Service\DnsBackendProvider;
@@ -499,6 +500,11 @@ class ZonesRecordsController extends PublicApiController
             $storedContent = DnsFormatter::quoteEch($type, $validatedData['content'] ?? $content);
             $storedTtl = $validatedData['ttl'] ?? $ttl;
             $storedPriority = $validatedData['prio'] ?? $priority;
+            // Only in API mode, where no transaction is open
+            if ($this->apiCopiesStoredRecord($zoneId, $normalizedName, $type, $storedContent, (int)$storedPriority)) {
+                return $this->returnApiError('A record with this hostname, type, and content already exists', 409);
+            }
+
             $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $storedContent, $storedTtl, $storedPriority, $disabled);
 
             if ($newRecordId === null) {
@@ -844,6 +850,25 @@ class ZonesRecordsController extends PublicApiController
         } catch (Exception $e) {
             return $this->returnApiError('Failed to delete record: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * API mode only: whether PowerDNS already holds this record in a form it treats as
+     * the same. It refuses such a copy, which used to surface as a 500.
+     */
+    private function apiCopiesStoredRecord(int $zoneId, string $name, string $type, string $content, int $prio): bool
+    {
+        if (!$this->backendProvider->isApiBackend()) {
+            return false;
+        }
+        // One RRset, not the whole zone (#1812)
+        foreach ($this->backendProvider->getRecordsByName($zoneId, strtolower($name), $type) as $record) {
+            if (ApiDnsBackendProvider::sameStoredRecord($type, $content, $prio, (string)($record['content'] ?? ''), (int)($record['prio'] ?? 0))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
