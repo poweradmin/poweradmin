@@ -32,22 +32,22 @@
               {% endif %}
 
               <div class="d-flex flex-column gap-2">
-                <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-flex gap-2">
+                <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-flex flex-wrap align-items-start gap-2">
                   {{ macros.csrf_field() }}
-                  <input type="text" class="form-control form-control-sm w-auto" name="mfa_code" autocomplete="one-time-code" maxlength="64"
+                  <input type="text" class="form-control form-control-sm flex-grow-1" style="max-width: 14rem" name="mfa_code" autocomplete="one-time-code" maxlength="64"
                          placeholder="{{ 'Enter verification code'|trans }}" aria-label="{{ 'Enter verification code'|trans }}"
                          data-testid="regenerate-codes-mfa-code"{% if mfa_type == 'app' %} required{% endif %}>
-                  <button type="submit" name="regenerate_codes" class="btn btn-sm btn-secondary">
+                  <button type="submit" name="regenerate_codes" class="btn btn-sm btn-secondary text-nowrap">
                     <i class="bi bi-key text-white"></i> {% trans %}Regenerate Recovery Codes{% endtrans %}
                   </button>
                 </form>
                 {% if not mfa_enforced %}
-                <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-flex gap-2">
+                <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-flex flex-wrap align-items-start gap-2">
                   {{ macros.csrf_field() }}
-                  <input type="text" class="form-control form-control-sm w-auto" name="mfa_code" autocomplete="one-time-code" maxlength="64"
+                  <input type="text" class="form-control form-control-sm flex-grow-1" style="max-width: 14rem" name="mfa_code" autocomplete="one-time-code" maxlength="64"
                          placeholder="{{ 'Enter verification code'|trans }}" aria-label="{{ 'Enter verification code'|trans }}"
                          data-testid="disable-mfa-code"{% if mfa_type == 'app' %} required{% endif %}>
-                  <button type="submit" name="disable_mfa" class="btn btn-sm btn-danger">
+                  <button type="submit" name="disable_mfa" class="btn btn-sm btn-danger text-nowrap">
                     {% trans %}Disable MFA{% endtrans %}
                   </button>
                 </form>
