@@ -157,14 +157,16 @@ class PowerdnsApiClientTest extends TestCase
 
     public function testCreateZoneKeyPostsTheKeyAndReturnsWhatPowerDnsCreated(): void
     {
-        $this->mockHttpClient->expects($this->once())->method('makeRequest')
-            ->with('POST', '/api/v1/servers/localhost/zones/0=2F26.1.168.192.in-addr.arpa./cryptokeys', [
-                'keytype' => 'ksk', 'bits' => 256, 'algorithm' => 'ecdsa256', 'active' => true,
-            ])
-            ->willReturn(['responseCode' => 201, 'data' => [
-                'id' => 9, 'keytype' => 'ksk', 'bits' => 256, 'algorithm' => 'ECDSAP256SHA256',
-                'active' => true, 'dnskey' => '257 3 13 BBBB', 'ds' => ['2 13 2 CD'], 'privatekey' => 'secret',
-            ]]);
+        $calls = [];
+        $this->mockHttpClient->method('makeRequest')->willReturnCallback(function (string $method, string $url, array $data = []) use (&$calls): array {
+            $calls[] = [$method, $url, $data];
+            return $method === 'POST'
+                ? ['responseCode' => 201, 'data' => [
+                    'id' => 9, 'keytype' => 'ksk', 'bits' => 256, 'algorithm' => 'ECDSAP256SHA256',
+                    'active' => true, 'dnskey' => '257 3 13 BBBB', 'ds' => ['2 13 2 CD'], 'privatekey' => 'secret',
+                ]]
+                : ['responseCode' => 200, 'data' => ['result' => 'Rectified']];
+        });
 
         $created = $this->apiClient->createZoneKey(new Zone('0/26.1.168.192.in-addr.arpa.'), new CryptoKey(null, 'ksk', 256, 'ecdsa256'), true);
 
@@ -172,6 +174,43 @@ class PowerdnsApiClientTest extends TestCase
         $this->assertSame(9, $created->getId());
         $this->assertTrue($created->isActive());
         $this->assertSame('257 3 13 BBBB', $created->getDnskey());
+        $this->assertSame(['POST', '/api/v1/servers/localhost/zones/0=2F26.1.168.192.in-addr.arpa./cryptokeys', [
+            'keytype' => 'ksk', 'bits' => 256, 'algorithm' => 'ecdsa256', 'active' => true,
+        ]], $calls[0]);
+        // PowerDNS does not rectify on a cryptokey change (#1812)
+        $this->assertSame('PUT', $calls[1][0]);
+        $this->assertStringEndsWith('/rectify', $calls[1][1]);
+    }
+
+    public function testAnInactiveKeyDoesNotRectify(): void
+    {
+        $this->mockHttpClient->expects($this->once())->method('makeRequest')
+            ->with('POST')
+            ->willReturn(['responseCode' => 201, 'data' => ['id' => 9, 'keytype' => 'zsk', 'bits' => 256, 'algorithm' => 'ECDSAP256SHA256', 'active' => false, 'dnskey' => '256 3 13 AAAA', 'ds' => []]]);
+
+        $this->assertNotNull($this->apiClient->createZoneKey(new Zone('example.com.'), new CryptoKey(null, 'zsk', 256, 'ecdsa256'), false));
+    }
+
+    public function testActivatingAKeyRectifiesTheZone(): void
+    {
+        $calls = [];
+        $this->mockHttpClient->method('makeRequest')->willReturnCallback(function (string $method, string $url) use (&$calls): array {
+            $calls[] = $method . ' ' . $url;
+            return str_ends_with($url, '/rectify') ? ['responseCode' => 200, 'data' => ['result' => 'Rectified']] : ['responseCode' => 204, 'data' => []];
+        });
+
+        $this->assertTrue($this->apiClient->activateZoneKey(new Zone('example.com.'), new CryptoKey(5)));
+        $this->assertSame([
+            'PUT /api/v1/servers/localhost/zones/example.com./cryptokeys/5',
+            'PUT /api/v1/servers/localhost/zones/example.com./rectify',
+        ], $calls);
+    }
+
+    public function testAFailedActivationDoesNotRectify(): void
+    {
+        $this->mockHttpClient->expects($this->once())->method('makeRequest')->willReturn(['responseCode' => 422, 'data' => ['error' => 'no']]);
+
+        $this->assertFalse($this->apiClient->activateZoneKey(new Zone('example.com.'), new CryptoKey(5)));
     }
 
     public function testImportingAKeySendsOnlyTheKeyTypeAndThePrivateKey(): void

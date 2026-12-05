@@ -199,7 +199,7 @@ class ReverseRecordCreator
                         if ($this->config->get('dnssec', 'enabled')) {
                             $zone_name = $this->domainRepository->getDomainNameById($zoneRevId);
                             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-                            $dnssecProvider->rectifyZone($zone_name);
+                            DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
                         }
                         return true;
                     }
@@ -236,7 +236,7 @@ class ReverseRecordCreator
                 if ($this->config->get('dnssec', 'enabled')) {
                     $zone_name = $this->domainRepository->getDomainNameById($domainId);
                     $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-                    $dnssecProvider->rectifyZone($zone_name);
+                    DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
                 }
 
                 return true;
@@ -329,7 +329,7 @@ class ReverseRecordCreator
                         if ($this->config->get('dnssec', 'enabled') && !empty($domainId)) {
                             $zone_name = $this->domainRepository->getDomainNameById($domainId);
                             $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-                            $dnssecProvider->rectifyZone($zone_name);
+                            DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
                         }
                         return true;
                     }
@@ -362,7 +362,7 @@ class ReverseRecordCreator
                 if ($this->config->get('dnssec', 'enabled')) {
                     $zone_name = $this->domainRepository->getDomainNameById($domainId);
                     $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-                    $dnssecProvider->rectifyZone($zone_name);
+                    DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
                 }
 
                 return true;
@@ -440,7 +440,7 @@ class ReverseRecordCreator
 
             if ($this->config->get('dnssec', 'enabled')) {
                 $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
-                $dnssecProvider->rectifyZone($this->domainRepository->getDomainNameById((int)$zone_rev_id));
+                DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $this->domainRepository->getDomainNameById((int)$zone_rev_id));
             }
 
             return true;

@@ -426,7 +426,9 @@ class PowerdnsApiClient
     }
 
     /**
-     * Add a DNSSEC key and return the key PowerDNS created.
+     * Add a DNSSEC key and return the key PowerDNS created. An active key rectifies the zone: PowerDNS
+     * does not rectify on a cryptokey change, and records written while the zone was unsigned (the
+     * post-write rectify skips those) may lack ordername and auth data.
      *
      * @return CryptoKey|null The created key, or null when PowerDNS refused or could not be asked
      */
@@ -443,6 +445,7 @@ class PowerdnsApiClient
             $response = $this->request('POST', $endpoint, $data);
 
             if ($response && $response['responseCode'] === 201 && is_array($response['data']) && isset($response['data']['id'])) {
+                $active && $this->rectifyZone($zone);
                 return $this->cryptoKeyFromData($response['data']);
             }
 
@@ -511,7 +514,12 @@ class PowerdnsApiClient
             $data = ['active' => true];
             $response = $this->request('PUT', $endpoint, $data);
 
-            return $response && $response['responseCode'] === 204;
+            if (!$response || $response['responseCode'] !== 204) {
+                return false;
+            }
+            $this->rectifyZone($zone);
+
+            return true;
         } catch (ApiErrorException $e) {
             $this->logger->error('Failed to activate key {keyId} for zone {zone}: {error}', ['keyId' => $key->getId(), 'zone' => $zone->getName(), 'error' => $e->getMessage()]);
             return false;

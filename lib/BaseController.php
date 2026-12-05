@@ -26,6 +26,7 @@ use InvalidArgumentException;
 use Poweradmin\Application\Http\RequestContext;
 use Poweradmin\Application\Service\AuditService;
 use Poweradmin\Application\Service\ControllerServiceFactory;
+use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Application\Service\RequestValidator;
 use Poweradmin\Application\Service\CsrfTokenService;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
@@ -620,7 +621,7 @@ abstract class BaseController
         }
 
         try {
-            if (!$this->createDnssecProvider()->rectifyZone($zoneName)) {
+            if (!DnssecProviderFactory::rectifyWrittenZone($this->createDnssecProvider(), $this->config, $zoneName)) {
                 $this->logger->warning('Failed to rectify zone {zone}', ['zone' => $zoneName]);
             }
         } catch (\Throwable $e) {

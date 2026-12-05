@@ -692,7 +692,7 @@ class BatchReverseRecordCreator
                 if ($isDnssecEnabled) {
                     $dnssecProvider = DnssecProviderFactory::create($this->db, $this->config);
                     $zone_name = $this->domainRepository->getDomainNameById($zone_rev_id);
-                    $dnssecProvider->rectifyZone($zone_name);
+                    DnssecProviderFactory::rectifyWrittenZone($dnssecProvider, $this->config, $zone_name);
                 }
 
                 return true;

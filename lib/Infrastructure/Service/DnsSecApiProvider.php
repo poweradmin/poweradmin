@@ -124,6 +124,12 @@ class DnsSecApiProvider implements DnssecProvider
         return $result;
     }
 
+    /** True only when PowerDNS answered that the zone is unsigned; an unknown state is not unsigned. */
+    public function isZoneUnsigned(string $zoneName): bool
+    {
+        return $this->client->fetchZoneSecured(new Zone($zoneName)) === false;
+    }
+
     public function activateZoneKey(string $zoneName, int $keyId): bool
     {
         $zone = new Zone($zoneName);
