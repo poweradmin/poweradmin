@@ -20,7 +20,7 @@
         "symfony/intl": "^5.4|^6.4|^7.0|^8.0"
     },
     "require-dev": {
-        "symfony/phpunit-bridge": "^6.4|^7.0"
+        "symfony/phpunit-bridge": "^7.4|^8.0"
     },
     "autoload": {
         "psr-4" : { "Twig\\Extra\\Intl\\" : "" },
