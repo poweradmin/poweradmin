@@ -28,6 +28,8 @@ Please include:
 
 Reports from automated scanners are welcome only with a working reproduction.
 
+Good-faith research that follows this policy is welcome. Test only against an installation you run yourself, and we won't take action against you for it.
+
 ## One Vulnerability per Report
 
 Please file one report for each vulnerability. A vulnerability here means one flaw that can be fixed on its own. If the same mistake shows up in several places that each need their own fix, such as a web path and an API path with the same missing permission check, file a separate report for each and mention the related reports in each one.
