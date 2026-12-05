@@ -55,23 +55,21 @@
             </div>
           </div>
           
-          <div class="d-flex gap-2 justify-content-between">
-            <div>
-              <a href="{{ base_url_prefix }}/mfa/setup" class="btn btn-sm btn-outline-secondary">{% trans %}Back to MFA Settings{% endtrans %}</a>
-            </div>
-            <div>
-              <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-inline-flex gap-2 me-2">
-                {{ macros.csrf_field() }}
-                <input type="text" class="form-control form-control-sm w-auto" name="mfa_code" autocomplete="one-time-code" maxlength="64"
-                       placeholder="{{ 'Enter verification code'|trans }}" aria-label="{{ 'Enter verification code'|trans }}"
-                       data-testid="disable-mfa-code"{% if mfa_type == 'app' %} required{% endif %}>
-                <button type="submit" name="disable_mfa" class="btn btn-sm btn-outline-danger">
-                  {% trans %}Disable MFA{% endtrans %}
-                </button>
-              </form>
-              <a href="{{ base_url_prefix }}/" class="btn btn-sm btn-primary">{% trans %}Continue to Dashboard{% endtrans %}</a>
-            </div>
+          <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 justify-content-between align-items-sm-start">
+            <a href="{{ base_url_prefix }}/mfa/setup" class="btn btn-sm btn-outline-secondary text-nowrap">{% trans %}Back to MFA Settings{% endtrans %}</a>
+            <a href="{{ base_url_prefix }}/" class="btn btn-sm btn-primary text-nowrap">{% trans %}Continue to Dashboard{% endtrans %}</a>
           </div>
+
+          <hr>
+          <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="d-flex flex-wrap align-items-start gap-2">
+            {{ macros.csrf_field() }}
+            <input type="text" class="form-control form-control-sm flex-grow-1" style="max-width: 14rem" name="mfa_code" autocomplete="one-time-code" maxlength="64"
+                   placeholder="{{ 'Enter verification code'|trans }}" aria-label="{{ 'Enter verification code'|trans }}"
+                   data-testid="disable-mfa-code"{% if mfa_type == 'app' %} required{% endif %}>
+            <button type="submit" name="disable_mfa" class="btn btn-sm btn-outline-danger text-nowrap">
+              {% trans %}Disable MFA{% endtrans %}
+            </button>
+          </form>
         </div>
       </div>
     </div>
