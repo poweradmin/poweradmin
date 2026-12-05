@@ -540,6 +540,28 @@ class DnsDataServiceTest extends TestCase
         $this->assertTrue($result['failed']);
     }
 
+    public function testAFailedFullReadOnALaterPageIsReportedToo(): void
+    {
+        $this->mockBackend->method('isApiBackend')->willReturn(true);
+        $this->mockBackend->method('getZoneNameById')->willReturn('example.com');
+        $this->mockBackend->method('getZoneRecords')->willReturn([]);
+        $this->mockBackend->method('countZoneRecords')->willReturn(1846862);
+        $this->mockBackend->method('zoneHasRecords')->willReturn(true);
+
+        $this->assertTrue($this->createService()->getZoneRecords(1, 'example.com', 20, 10, 'name', 'ASC')['failed']);
+    }
+
+    public function testAFailedFullReadOnALaterPageIsReportedBeforePowerDns52TooWhereNothingCountsTheZone(): void
+    {
+        $this->mockBackend->method('isApiBackend')->willReturn(true);
+        $this->mockBackend->method('getZoneNameById')->willReturn('example.com');
+        $this->mockBackend->method('getZoneRecords')->willReturn([]);
+        $this->mockBackend->method('countZoneRecords')->willReturn(null);
+        $this->mockBackend->method('zoneHasRecords')->willReturn(true);
+
+        $this->assertTrue($this->createService()->getZoneRecords(1, 'example.com', 20, 10, 'name', 'ASC')['failed']);
+    }
+
     public function testAnEmptyZoneIsNotAFailedRead(): void
     {
         $this->mockBackend->method('isApiBackend')->willReturn(true);

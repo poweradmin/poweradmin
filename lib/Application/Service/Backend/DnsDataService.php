@@ -482,7 +482,8 @@ class DnsDataService
             // The API backend counts only from a body it already holds, which a page of records implies
             $total = $recordRepository->countZoneRecords($zoneId) ?? count($records);
             // PowerDNS 5.2 counts without a body, so a failed read would otherwise show a total over no rows
-            $failed = $records === [] && $rowStart === 0 && $this->backendProvider->isApiBackend()
+            // An empty page past the end of a listed zone has a total no larger than its offset
+            $failed = $records === [] && !($total > 0 && $total <= $rowStart) && $this->backendProvider->isApiBackend()
                 && $this->backendProvider->zoneHasRecords($zoneId);
             if ($failed) {
                 $total = 0;
