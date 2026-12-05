@@ -118,6 +118,21 @@ class BindZoneFileGeneratorTest extends TestCase
         $this->assertStringContainsString('host.example.com. 3600 IN RP admin.example.com. .', $output);
     }
 
+    public function testAfsdbIsWrittenWithItsSubtypeAndATrailingDot(): void
+    {
+        $records = [
+            ['name' => 'afs.example.com', 'type' => 'AFSDB', 'content' => '2 db1.example.com', 'ttl' => 3600, 'prio' => 0],
+            ['name' => 'old.example.com', 'type' => 'AFSDB', 'content' => 'db2.example.com', 'ttl' => 3600, 'prio' => 2],
+            ['name' => 'zero.example.com', 'type' => 'AFSDB', 'content' => 'db3.example.com', 'ttl' => 3600, 'prio' => 0],
+        ];
+
+        $output = $this->generator->generate('example.com', $records);
+
+        $this->assertStringContainsString('afs.example.com. 3600 IN AFSDB 2 db1.example.com.', $output);
+        $this->assertStringContainsString('old.example.com. 3600 IN AFSDB 2 db2.example.com.', $output);
+        $this->assertStringContainsString('zero.example.com. 3600 IN AFSDB 1 db3.example.com.', $output);
+    }
+
     public function testGenerateRecordTypeGrouping(): void
     {
         $records = [

@@ -199,7 +199,7 @@ ZONE;
             ['NS', '@', 'example.org'],
             ['PTR', '@', 'example.org'],
             ['DNAME', '@', 'example.org'],
-            ['AFSDB', '@', 'example.org'],
+            ['AFSDB', '1 @', '1 example.org'],
             ['SRV', '5 5060 @', '5 5060 example.org'],
             ['SOA', '@ @ 1 2 3 4 5', 'example.org example.org 1 2 3 4 5'],
             ['NAPTR', '10 10 "s" "SIP+D2U" "" @', '10 10 "s" "SIP+D2U" "" example.org'],
@@ -1316,7 +1316,30 @@ ZONE;
 
         $this->assertEquals('AFSDB', $records[0]->type);
         $this->assertEquals(0, $records[0]->priority);
-        $this->assertEquals('hostname.example.com', $records[0]->content);
+        $this->assertEquals('0 hostname.example.com', $records[0]->content);
+    }
+
+    public function testAfsdbKeepsItsSubtypeInTheContentAndQualifiesTheHostname(): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.com.\nafs IN AFSDB 2 db1\n")->getRecords()[0];
+
+        $this->assertSame('2 db1.example.com', $parsed->content);
+        $this->assertSame(0, $parsed->priority);
+        $this->assertSame('2 db1.example.com', BindZoneFileParser::resolveKeptOrigin('AFSDB', '2 db1.@', 'example.com'));
+    }
+
+    public function testOldExportTwoPartAfsdbKeepsItsHostnameAsWritten(): void
+    {
+        $content = ";; Zone: example.com.\n;; Exported: 2026-01-01 10:00:00\n\$ORIGIN example.com.\nafs 3600 IN AFSDB 2 afs.cell.example.net\n";
+
+        $this->assertSame('2 afs.cell.example.net', $this->parser->parse($content)->getRecords()[0]->content);
+    }
+
+    public function testOldExportAfsdbHostnameAloneGetsSubtypeOneAndStaysAsWritten(): void
+    {
+        $content = ";; Zone: example.com.\n;; Exported: 2026-01-01 10:00:00\n\$ORIGIN example.com.\nafs 3600 IN AFSDB afs.cell.example.net\n";
+
+        $this->assertSame('1 afs.cell.example.net', $this->parser->parse($content)->getRecords()[0]->content);
     }
 
     // --- KX records (example2.db) ---

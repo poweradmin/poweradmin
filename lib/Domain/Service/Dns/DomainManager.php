@@ -26,6 +26,7 @@ use PDO;
 use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\UserManager;
 use Poweradmin\Domain\Model\ZoneTemplate;
 use Poweradmin\Domain\Model\ZoneType;
@@ -275,6 +276,11 @@ class DomainManager implements DomainManagerInterface
                                         $content = DnsFormatter::quoteEch($recordType, $zoneTemplate->parseTemplateValue($r["content"], $domain));
                                         $ttl = $r["ttl"];
                                         $prio = intval($r["prio"]);
+                                        // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                                        if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                                            $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
+                                            $prio = 0;
+                                        }
 
                                         if (!$ttl) {
                                             $ttl = $dns_ttl;
@@ -876,6 +882,11 @@ class DomainManager implements DomainManagerInterface
 
                             $ttl = $r["ttl"];
                             $prio = intval($r["prio"]);
+                            // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
+                            if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                                $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
+                                $prio = 0;
+                            }
 
                             if (!$ttl) {
                                 $ttl = $dns_ttl;

@@ -82,12 +82,12 @@ class DnsIdnService
 
     private const DOMAIN_CONTENT_TYPES = [
         'CNAME', 'DNAME', 'ALIAS', 'NS', 'PTR', 'MR',
-        'MX', 'KX', 'AFSDB',
+        'MX', 'KX',
     ];
 
     private const COMPOUND_CONTENT_TYPES = [
         'SRV', 'NAPTR', 'RP', 'MINFO',
-        'HTTPS', 'SVCB', 'LP',
+        'HTTPS', 'SVCB', 'LP', 'AFSDB',
     ];
 
     /**
@@ -119,6 +119,8 @@ class DnsIdnService
             'SRV', 'NAPTR' => self::convertLastPartToPunycode($parts),
             'RP', 'MINFO' => self::convertAllPartsToPunycode($parts),
             'HTTPS', 'SVCB', 'LP' => self::convertSecondPartToPunycode($parts),
+            // A bare hostname still arrives from callers that send the subtype as priority
+            'AFSDB' => count($parts) === 1 ? self::toPunycode($parts[0]) : self::convertSecondPartToPunycode($parts),
         };
     }
 
