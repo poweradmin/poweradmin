@@ -4089,7 +4089,6 @@ msgstr "Ключовият етикет трябва да бъде номер м
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "Алгоритъмът DS трябва да бъде число между 1 и 254."
-"Алгоритъмът трябва да е един от: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

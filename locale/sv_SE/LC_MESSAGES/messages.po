@@ -4021,7 +4021,6 @@ msgstr "Nyckeltaggen måste vara ett tal mellan 1 och 65535"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DS-algoritm måste vara ett tal mellan 1 och 254."
-"Algoritmen måste vara en av: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

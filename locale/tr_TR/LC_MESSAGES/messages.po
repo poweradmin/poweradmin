@@ -4026,8 +4026,6 @@ msgstr "Anahtar etiketi 1 ile 65535 arasında bir sayı olmalıdır"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DS algoritması 1 ile 254 arasında bir sayı olmalıdır."
-"Algoritma şunlardan biri olmalıdır: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, "
-"16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

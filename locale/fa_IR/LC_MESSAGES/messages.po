@@ -3969,8 +3969,6 @@ msgstr "برچسب کلید باید عددی بین 1 تا 65535 باشد"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "الگوریتم DS باید بین 1 تا 254 عدد باشد."
-"الگوریتم باید یکی از این موارد باشد: 1، 2، 3، 5، 6، 7، 8، 10، 12، 13، 14، "
-"15، 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

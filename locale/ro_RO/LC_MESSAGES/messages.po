@@ -4185,8 +4185,6 @@ msgstr "Eticheta cheii trebuie să fie un număr între 1 și 65535"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "Algoritmul DS trebuie să fie un număr între 1 și 254."
-"Algoritmul trebuie să fie unul dintre: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, "
-"15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

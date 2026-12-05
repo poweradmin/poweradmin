@@ -4162,7 +4162,6 @@ msgstr "Key-Tag muss eine Zahl zwischen 1 und 65535 sein"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DS-Algorithmus muss eine Zahl zwischen 1 und 254 sein."
-"Algorithmus muss einer von: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16 sein"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

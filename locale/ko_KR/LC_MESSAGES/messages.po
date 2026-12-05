@@ -3977,8 +3977,6 @@ msgstr "키 태그는 1에서 65535 사이의 숫자여야 합니다"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DS algorithm은 1에서 254 사이의 숫자여야 합니다."
-"알고리즘은 다음 중 하나여야 합니다: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, "
-"16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

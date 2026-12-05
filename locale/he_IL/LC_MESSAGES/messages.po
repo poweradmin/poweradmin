@@ -3898,7 +3898,6 @@ msgstr "תג מפתח חייב להיות מספר בין 1 ל 65535"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "אלגוריתם DS חייב להיות מספר בין 1 ל 254."
-"האלגוריתם חייב להיות אחד מ: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

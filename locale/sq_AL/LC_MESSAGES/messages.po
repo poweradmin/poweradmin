@@ -4131,7 +4131,6 @@ msgstr "Etiketa e çelësit duhet të jetë një numër midis 1 dhe 65535"
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "Algoritmi DS duhet të jetë një numër midis 1 dhe 254."
-"Algoritmi duhet të jetë një nga: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

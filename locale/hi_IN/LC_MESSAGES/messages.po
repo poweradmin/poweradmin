@@ -3949,7 +3949,6 @@ msgstr "कुंजी टैग 1 और 65535 के बीच एक नं�
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DS एल्गोरिदम 1 और 254 के बीच एक संख्या होना चाहिए।"
-"एल्गोरिथ्म में से एक होना चाहिए: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

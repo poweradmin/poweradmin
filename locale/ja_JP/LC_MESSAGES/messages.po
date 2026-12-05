@@ -4014,8 +4014,6 @@ msgstr "キータグは1から65535の間の数値である必要があります
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
 msgid "DS algorithm must be a number between 1 and 254."
 msgstr "DSアルゴリズムは1から254の間の数値である必要があります。"
-"アルゴリズムは次のいずれかである必要があります：1, 2, 3, 5, 6, 7, 8, 10, 12, "
-"13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format
