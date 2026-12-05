@@ -1051,3 +1051,9 @@ a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visib
     .narrow-min-w-10 { min-width: 10rem; }
     .narrow-min-w-14 { min-width: 14rem; }
 }
+
+/* Bootstrap rounds a flush list only as a direct card child; info cards wrap it in card-body p-0 */
+.card > .card-body.p-0:last-child > .list-group-flush > .list-group-item:last-child {
+    border-bottom-left-radius: var(--bs-card-inner-border-radius);
+    border-bottom-right-radius: var(--bs-card-inner-border-radius);
+}
