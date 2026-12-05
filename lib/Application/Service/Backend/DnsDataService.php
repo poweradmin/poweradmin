@@ -255,7 +255,8 @@ class DnsDataService
      * @param string $searchTerm Search in name/content
      * @param string $typeFilter Exact type match
      * @param string $contentFilter Content substring search
-     * @return array{records: array, total: int}
+     * @return array{records: array, total: int, failed: bool} `failed` is set when the zone holds
+     *         records but none could be read (API backend), in which case the total is 0
      */
     public function getZoneRecords(
         int $zoneId,
@@ -379,7 +380,7 @@ class DnsDataService
     /**
      * Get filtered records for a zone using the repository.
      *
-     * @return array{records: array, total: int}
+     * @return array{records: array, total: int, failed: bool}
      */
     private function getFilteredRecordsForZone(
         int $zoneId,
@@ -394,6 +395,7 @@ class DnsDataService
     ): array {
         $recordRepository = $this->repositoryFactory->createRecordRepository();
         $hasFilters = !empty($searchTerm) || !empty($typeFilter) || !empty($contentFilter);
+        $failed = false;
 
         if ($hasFilters) {
             $records = $recordRepository->getFilteredRecords(
@@ -427,8 +429,14 @@ class DnsDataService
             );
             // The API backend counts only from a body it already holds, which a page of records implies
             $total = $recordRepository->countZoneRecords($zoneId) ?? count($records);
+            // PowerDNS 5.2 counts without a body, so a failed read would otherwise show a total over no rows
+            $failed = $records === [] && $rowStart === 0 && $this->backendProvider->isApiBackend()
+                && $this->backendProvider->zoneHasRecords($zoneId);
+            if ($failed) {
+                $total = 0;
+            }
         }
 
-        return ['records' => $records, 'total' => $total];
+        return ['records' => $records, 'total' => $total, 'failed' => $failed];
     }
 }

@@ -16826,3 +16826,8 @@ msgstr "Zona ini terlalu besar untuk dimuat melalui PowerDNS API, sehingga rekam
 #, php-format, auto-english-fallback
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Application/Controller/Zone/EditController.php:289
+#, auto-english-fallback
+msgid "The records of this zone could not be loaded from the PowerDNS API."
+msgstr "The records of this zone could not be loaded from the PowerDNS API."

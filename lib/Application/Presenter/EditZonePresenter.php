@@ -132,6 +132,7 @@ final class EditZonePresenter
         private readonly array $exportFormats,
         private readonly bool $importEnabled,
         private readonly bool $catalogLocked = false,
+        private readonly bool $listingFailed = false,
     ) {
     }
 
@@ -213,6 +214,7 @@ final class EditZonePresenter
             'zone_template_details' => $this->zoneTemplateDetails,
             'record_count' => $this->recordCount,
             'filtered_record_count' => $this->filteredRecordCount,
+            'listing_failed' => $this->listingFailed,
             'records' => $records,
             // Only the LMDB backend fills modified_at; elsewhere the column would be all dashes
             'records_have_timestamps' => array_filter($records, static fn($r): bool => !empty($r['modified_at'])) !== [],

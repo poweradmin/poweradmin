@@ -16575,3 +16575,7 @@ msgstr "This zone is too large to load through the PowerDNS API, so its records 
 #, php-format
 msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
+
+#: lib/Application/Controller/Zone/EditController.php:289
+msgid "The records of this zone could not be loaded from the PowerDNS API."
+msgstr "The records of this zone could not be loaded from the PowerDNS API."

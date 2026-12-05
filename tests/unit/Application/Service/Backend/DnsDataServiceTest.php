@@ -524,6 +524,53 @@ class DnsDataServiceTest extends TestCase
         $this->assertCount(4, $result['records']);
     }
 
+    public function testAFailedFullReadIsReportedInsteadOfACountOverNoRows(): void
+    {
+        $this->mockBackend->method('isApiBackend')->willReturn(true);
+        $this->mockBackend->method('getZoneNameById')->willReturn('example.com');
+        $this->mockBackend->method('getZoneRecords')->willReturn([]);
+        // PowerDNS 5.2 counts without a body, so the count survives the failed read
+        $this->mockBackend->method('countZoneRecords')->willReturn(1846862);
+        $this->mockBackend->method('zoneHasRecords')->willReturn(true);
+
+        $result = $this->createService()->getZoneRecords(1, 'example.com', 0, 10, 'name', 'ASC');
+
+        $this->assertSame([], $result['records']);
+        $this->assertSame(0, $result['total']);
+        $this->assertTrue($result['failed']);
+    }
+
+    public function testAnEmptyZoneIsNotAFailedRead(): void
+    {
+        $this->mockBackend->method('isApiBackend')->willReturn(true);
+        $this->mockBackend->method('getZoneNameById')->willReturn('example.com');
+        $this->mockBackend->method('getZoneRecords')->willReturn([]);
+        $this->mockBackend->method('countZoneRecords')->willReturn(0);
+        $this->mockBackend->method('zoneHasRecords')->willReturn(false);
+
+        $result = $this->createService()->getZoneRecords(1, 'example.com', 0, 10, 'name', 'ASC');
+
+        $this->assertSame(0, $result['total']);
+        $this->assertFalse($result['failed']);
+    }
+
+    public function testAnEmptyLaterPageIsNotAFailedRead(): void
+    {
+        $this->mockBackend->method('isApiBackend')->willReturn(true);
+        $this->mockBackend->method('getZoneNameById')->willReturn('example.com');
+        $this->mockBackend->method('getZoneRecords')->willReturn([
+            ['id' => 1, 'domain_id' => 1, 'name' => 'example.com', 'type' => 'SOA', 'content' => 'x', 'ttl' => 3600, 'prio' => 0, 'disabled' => 0],
+        ]);
+        $this->mockBackend->method('countZoneRecords')->willReturn(1);
+        $this->mockBackend->method('zoneHasRecords')->willReturn(true);
+
+        $result = $this->createService()->getZoneRecords(1, 'example.com', 50, 10, 'name', 'ASC');
+
+        $this->assertSame([], $result['records']);
+        $this->assertFalse($result['failed']);
+        $this->assertSame(1, $result['total']);
+    }
+
     public function testGetZoneRecordsApiModeWithTypeFilter(): void
     {
         $this->mockBackend->method('isApiBackend')->willReturn(true);

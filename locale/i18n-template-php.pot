@@ -15031,3 +15031,7 @@ msgstr ""
 #, php-format
 msgid "Skipped, too large to check: %s"
 msgstr ""
+
+#: lib/Application/Controller/Zone/EditController.php:289
+msgid "The records of this zone could not be loaded from the PowerDNS API."
+msgstr ""

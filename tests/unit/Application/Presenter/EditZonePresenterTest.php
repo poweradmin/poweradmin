@@ -409,7 +409,7 @@ class EditZonePresenterTest extends TestCase
             'zone_comment_conflict', 'zone_comment_restored', 'stored_zone_comment', 'domain_type', 'slave_master', 'zone_types',
             'zone_replicates_from_primary', 'can_notify_zone', 'can_retrieve_zone', 'zone_type_change_allowed', 'catalog_members_view',
             'catalog_selector_view', 'catalog_producers', 'catalog_producer_id', 'catalog_name', 'catalog_locked', 'zone_templates',
-            'zone_template_id', 'zone_template_details', 'record_count', 'filtered_record_count', 'records',
+            'zone_template_id', 'zone_template_details', 'record_count', 'filtered_record_count', 'listing_failed', 'records',
             'records_have_timestamps', 'stale_form_dropped', 'perm_view', 'perm_edit', 'perm_edit_ns_subzone', 'perm_meta_edit', 'meta_edit',
             'metadata_view', 'ownership_view', 'zone_is_read_only', 'user_can_edit_zone', 'zone_is_editable',
             'can_edit_records', 'edit_mode', 'require_change_comment', 'pending_change_requests',

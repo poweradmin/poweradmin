@@ -282,8 +282,11 @@ class EditController extends BaseController
             $contentFilter
         );
         $total_filtered_count = $recordResult['total'];
+        $listing_failed = $recordResult['failed'];
         if ($recordResult['records'] === [] && $this->services()->dnsBackendProvider()->isZoneTooLarge($zone_id)) {
             $this->addSystemMessage('error', _('This zone is too large to load through the PowerDNS API, so its records cannot be listed.'));
+        } elseif ($listing_failed) {
+            $this->addSystemMessage('error', _('The records of this zone could not be loaded from the PowerDNS API.'));
         }
 
         $isDnsSecEnabled = $this->config->get('dnssec', 'enabled', false);
@@ -324,7 +327,7 @@ class EditController extends BaseController
             zoneTemplates: $this->services()->zoneTemplateService()->getListZoneTempl($userId),
             zoneTemplateId: $zone_template_id,
             zoneTemplateDetails: $this->services()->zoneTemplateRepository()->getZoneTemplateDetails($zone_template_id) ?: [],
-            recordCount: $this->recordRepository()->countZoneRecords($zone_id),
+            recordCount: $listing_failed ? null : $this->recordRepository()->countZoneRecords($zone_id),
             filteredRecordCount: $total_filtered_count,
             records: $displayRecords,
             rejectedRecords: $this->rejectedRecords,
@@ -395,6 +398,7 @@ class EditController extends BaseController
             exportFormats: $this->moduleCapabilityData(ModuleInterface::CAP_ZONE_EXPORT, ['zone_id' => $zone_id]),
             importEnabled: $this->moduleProvides(ModuleInterface::CAP_ZONE_IMPORT),
             catalogLocked: $catalog_locked,
+            listingFailed: $listing_failed,
         );
 
         $this->render('edit.html', $presenter->toTemplateVariables() + [
