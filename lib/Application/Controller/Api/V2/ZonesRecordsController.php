@@ -833,8 +833,9 @@ class ZonesRecordsController extends PublicApiController
                     'auth' => isset($updatedRecord['auth']) ? (bool)DbCompat::boolFromDb($updatedRecord['auth']) : true
                 ];
             } else {
+                $newRecordId = $this->liveRecordId($zoneId, $recordData, $recordId);
                 $formattedRecord = [
-                    'id' => $this->formatRecordId($recordId),
+                    'id' => $this->formatRecordId($newRecordId),
                     'zone_id' => $zoneId,
                     'name' => DnsHelper::stripZoneSuffix($recordData['name'], $zoneName),
                     'type' => $recordData['type'],
@@ -998,6 +999,25 @@ class ZonesRecordsController extends PublicApiController
     private function formatRecordId(mixed $id): int|string
     {
         return RecordIdHelper::normalizeId($id);
+    }
+
+    /**
+     * API backend ids change with the content, so find the id the edited record has now,
+     * matching the form PowerDNS stores and, for MX and SRV, the priority.
+     */
+    private function liveRecordId(int $zoneId, array $recordData, int|string $recordId): int|string
+    {
+        if (!$this->backendProvider->isApiBackend()) {
+            return $recordId;
+        }
+        $type = (string)$recordData['type'];
+        foreach ($this->backendProvider->getRecordsByName($zoneId, (string)$recordData['name'], $type) as $record) {
+            if (ApiDnsBackendProvider::sameStoredRecord($type, (string)$record['content'], (int)($record['prio'] ?? 0), (string)$recordData['content'], (int)$recordData['prio'])) {
+                return $record['id'] ?? $recordId;
+            }
+        }
+
+        return $recordId;
     }
 
     /**
