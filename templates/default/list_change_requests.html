@@ -55,20 +55,20 @@
             <table class="table table-sm table-hover align-middle" data-testid="change-requests-table">
                 <thead class="table-light">
                 <tr>
-                    <th>{% trans %}ID{% endtrans %}</th>
-                    <th>{% trans %}Zone{% endtrans %}</th>
+                    <th class="narrow-nowrap">{% trans %}ID{% endtrans %}</th>
+                    <th class="narrow-min-w-9">{% trans %}Zone{% endtrans %}</th>
                     <th>{% trans %}Kind{% endtrans %}</th>
-                    <th>{% trans %}Requester{% endtrans %}</th>
+                    <th class="narrow-min-w-14">{% trans %}Requester{% endtrans %}</th>
                     <th>{% trans %}Filed{% endtrans %}</th>
-                    <th>{% trans %}Status{% endtrans %}</th>
+                    <th class="narrow-min-w-9">{% trans %}Status{% endtrans %}</th>
                     <th>{% trans %}Changes{% endtrans %}</th>
-                    <th class="text-end"></th>
+                    <th class="text-end narrow-min-w-9"></th>
                 </tr>
                 </thead>
                 <tbody>
                 {% for request in requests %}
                 <tr data-testid="change-request-row-{{ request.id }}">
-                    <td class="small">#{{ request.id }}</td>
+                    <td class="small narrow-nowrap">#{{ request.id }}</td>
                     <td class="small">{{ request.zone_name }}</td>
                     <td>
                         {% if request.kind == 'zone_delete' %}
@@ -77,8 +77,8 @@
                         <span class="badge bg-secondary">{% trans %}Records{% endtrans %}</span>
                         {% endif %}
                     </td>
-                    <td class="small">{{ request.requester_name }}{{ macros.change_reason(request.request_comment) }}</td>
-                    <td class="small" title="{{ macros.log_timestamp(request.created_at) }}">{{ request.age }}</td>
+                    <td class="small narrow-min-w-14">{{ request.requester_name }}{{ macros.change_reason(request.request_comment) }}</td>
+                    <td class="small narrow-nowrap" title="{{ macros.log_timestamp(request.created_at) }}">{{ request.age }}</td>
                     <td>
                         <span class="badge {% if request.status == 'pending' %}bg-warning text-dark{% elseif request.status == 'approved' %}bg-success{% elseif request.status == 'rejected' or request.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %}">{{ request.status }}</span>
                         {% if request.no_other_reviewer %}
@@ -89,7 +89,7 @@
                         {% endif %}
                     </td>
                     <td class="small">{{ request.action_count }}</td>
-                    <td class="text-end">
+                    <td class="text-end narrow-nowrap">
                         <a href="{{ base_url_prefix }}/zones/requests/{{ request.id }}" class="btn btn-outline-primary btn-sm" data-testid="change-request-link-{{ request.id }}">
                             <i class="bi bi-eye me-1"></i>{% if request.is_pending %}{% trans %}Review{% endtrans %}{% else %}{% trans %}View{% endtrans %}{% endif %}
                         </a>

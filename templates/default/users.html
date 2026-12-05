@@ -66,12 +66,12 @@
                 <table class="table table-striped table-hover table-sm mb-0 users-table">
                     <thead class="table-light">
                     <tr>
-                        <th class="text-nowrap">{% trans %}Username{% endtrans %}</th>
-                        <th class="text-nowrap">{% trans %}Fullname{% endtrans %}</th>
-                        <th class="text-nowrap">{% trans %}Email address{% endtrans %}</th>
-                        {% if show_user_access_templates %}<th class="text-nowrap" style="min-width: 9rem">{% trans %}Template{% endtrans %}</th>{% endif %}
+                        <th>{% trans %}Username{% endtrans %}</th>
+                        <th>{% trans %}Fullname{% endtrans %}</th>
+                        <th>{% trans %}Email address{% endtrans %}</th>
+                        {% if show_user_access_templates %}<th class="text-nowrap" style="min-width: 10.5rem">{% trans %}Template{% endtrans %}</th>{% endif %}
                         {% if show_group_access_templates %}<th class="text-nowrap" style="min-width: 10rem">{% trans %}Groups{% endtrans %}</th>{% endif %}
-                        <th class="text-center text-nowrap">{% trans %}Auth Type{% endtrans %}</th>
+                        <th class="text-center">{% trans %}Auth Type{% endtrans %}</th>
                         {% if show_zone_limit %}<th class="text-center text-nowrap">{% trans %}Zones{% endtrans %}</th>{% endif %}
                         {% if mfa_enabled %}
                         <th class="text-center">{% trans %}MFA{% endtrans %}</th>
@@ -100,7 +100,7 @@
                         {% if show_user_access_templates %}
                         <td>
                             {% if user['can_change_template'] %}
-                            <select class="form-select form-select-sm" style="min-width: 9rem" name="user[{{ user['uid'] }}][templ_id]">
+                            <select class="form-select form-select-sm" style="min-width: 10.5rem" name="user[{{ user['uid'] }}][templ_id]">
                                 {% for template in perm_templates %}
                                 {% if template['id'] == user['tpl_id'] %}
                                 {% set selected = 'selected' %}

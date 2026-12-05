@@ -662,10 +662,10 @@
 
 {% if (can_edit_records and not iface_edit_save_changes_top) or (dblog_use and can_view_zone_logs) %}
 <div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
         {% if zone_is_editable and not iface_edit_save_changes_top %}
         {% if edit_mode == 'request' %}
-        <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
+        <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%; min-width: 0" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
         {% endif %}
         <button class="btn btn-primary btn-sm" type="submit" name="commit" data-busy-text="{% trans %}Saving...{% endtrans %}" data-testid="save-changes-button">
             <i class="bi bi-check-circle me-1 text-white"></i>{% if edit_mode == 'request' %}{% trans %}Submit for approval{% endtrans %}{% else %}{% trans %}Save changes{% endtrans %}{% endif %}
@@ -754,11 +754,11 @@
             <thead class="table-light">
             <tr>
                 <th>{% trans %}Request{% endtrans %}</th>
-                <th>{% trans %}Requester{% endtrans %}</th>
+                <th class="narrow-min-w-9">{% trans %}Requester{% endtrans %}</th>
                 <th>{% trans %}Filed{% endtrans %}</th>
                 <th>{% trans %}Changes{% endtrans %}</th>
-                <th>{% trans %}Reason{% endtrans %}</th>
-                <th class="text-end"></th>
+                <th class="narrow-min-w-14">{% trans %}Reason{% endtrans %}</th>
+                <th class="text-end narrow-min-w-9"></th>
             </tr>
             </thead>
             <tbody>
@@ -766,10 +766,10 @@
             <tr>
                 <td class="small">#{{ request.id }}{% if request.kind == 'zone_delete' %} <span class="badge bg-danger">{% trans %}Delete zone{% endtrans %}</span>{% endif %}</td>
                 <td class="small">{{ request.requester_name }}</td>
-                <td class="small" title="{{ macros.log_timestamp(request.created_at) }}">{{ request.age }}</td>
+                <td class="small narrow-nowrap" title="{{ macros.log_timestamp(request.created_at) }}">{{ request.age }}</td>
                 <td class="small">{{ request.action_count }}</td>
                 <td class="small text-muted">{{ request.request_comment ?: '-' }}</td>
-                <td class="text-end">
+                <td class="text-end narrow-nowrap">
                     <a href="{{ base_url_prefix }}/zones/requests/{{ request.id }}" class="btn btn-outline-{{ can_review_change_requests ? 'primary' : 'secondary' }} btn-sm" data-testid="change-request-link-{{ request.id }}">
                         <i class="bi bi-{{ can_review_change_requests ? 'check2-square' : 'eye' }} me-1"></i>{% if can_review_change_requests %}{% trans %}Review{% endtrans %}{% else %}{% trans %}View{% endtrans %}{% endif %}
                     </a>
