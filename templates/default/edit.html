@@ -315,7 +315,7 @@
         {% elseif lookup_done and not records %}
         <div class="alert alert-info py-2 small" data-testid="name-lookup-empty">
             <i class="bi bi-info-circle me-2"></i>
-            {% trans %}No records found at{% endtrans %} <code>{{ lookup_full_name }}</code>
+            {% trans %}No records found for this name:{% endtrans %} <code>{{ lookup_full_name }}</code>
         </div>
         {% endif %}
         {% endif %}

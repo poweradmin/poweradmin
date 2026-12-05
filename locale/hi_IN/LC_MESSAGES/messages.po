@@ -2,7 +2,6 @@
 # Copyright (C) 2025 Poweradmin Development Team
 # This file is distributed under the same license as the Poweradmin package.
 # Automatically generated, 2025.
-#
 msgid ""
 msgstr ""
 "Project-Id-Version: Poweradmin 4.0.0\n"
@@ -16393,46 +16392,37 @@ msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
 
 #: templates/default/edit.html:271
-#, auto-english-fallback
 msgid "The records of this zone could not be loaded from the PowerDNS API."
-msgstr "The records of this zone could not be loaded from the PowerDNS API."
+msgstr "इस ज़ोन के रिकॉर्ड PowerDNS API से लोड नहीं किए जा सके।"
 
 #: templates/default/edit.html:273
-#, auto-english-fallback
 msgid "This zone is too large to list in full."
-msgstr "This zone is too large to list in full."
+msgstr "यह ज़ोन पूरा सूचीबद्ध करने के लिए बहुत बड़ा है।"
 
 #: templates/default/edit.html:275
-#, auto-english-fallback
 msgid "Its records are looked up by name below."
-msgstr "Its records are looked up by name below."
+msgstr "इसके रिकॉर्ड नीचे नाम से खोजे जाते हैं।"
 
 #: templates/default/edit.html:277
-#, auto-english-fallback
 msgid "This applies whatever the large zone settings say."
-msgstr "This applies whatever the large zone settings say."
+msgstr "यह बड़े ज़ोन की सेटिंग्स चाहे जो हों, लागू होता है।"
 
 #: templates/default/edit.html:285
-#, auto-english-fallback
 msgid "Look up:"
-msgstr "Look up:"
+msgstr "खोजें:"
 
 #: templates/default/edit.html:289
-#, auto-english-fallback
 msgid "Record name, relative to the zone or complete"
-msgstr "Record name, relative to the zone or complete"
+msgstr "रिकॉर्ड नाम, ज़ोन के सापेक्ष या पूर्ण"
 
 #: templates/default/edit.html:285
-#, auto-english-fallback
 msgid "Look up"
-msgstr "Look up"
+msgstr "खोजें"
 
 #: templates/default/edit.html:313
-#, auto-english-fallback
-msgid "No records found at"
-msgstr "No records found at"
+msgid "No records found for this name:"
+msgstr "इस नाम के लिए कोई रिकॉर्ड नहीं मिला:"
 
 #: templates/default/edit.html:313
-#, auto-english-fallback
 msgid "The lookup failed. PowerDNS did not answer."
-msgstr "The lookup failed. PowerDNS did not answer."
+msgstr "खोज विफल रही। PowerDNS ने उत्तर नहीं दिया।"

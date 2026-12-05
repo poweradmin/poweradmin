@@ -2,7 +2,6 @@
 # Copyright (C) 2025 Poweradmin Development Team
 # This file is distributed under the same license as the Poweradmin package.
 # Automatically generated, 2025.
-#
 msgid ""
 msgstr ""
 "Project-Id-Version: Poweradmin 4.0.0\n"
@@ -16735,46 +16734,37 @@ msgid "Skipped, too large to check: %s"
 msgstr "Skipped, too large to check: %s"
 
 #: templates/default/edit.html:271
-#, auto-english-fallback
 msgid "The records of this zone could not be loaded from the PowerDNS API."
-msgstr "The records of this zone could not be loaded from the PowerDNS API."
+msgstr "Zapisov te cone ni bilo mogoče naložiti iz PowerDNS API-ja."
 
 #: templates/default/edit.html:273
-#, auto-english-fallback
 msgid "This zone is too large to list in full."
-msgstr "This zone is too large to list in full."
+msgstr "Ta cona je prevelika, da bi jo prikazali v celoti."
 
 #: templates/default/edit.html:275
-#, auto-english-fallback
 msgid "Its records are looked up by name below."
-msgstr "Its records are looked up by name below."
+msgstr "Njeni zapisi se spodaj iščejo po imenu."
 
 #: templates/default/edit.html:277
-#, auto-english-fallback
 msgid "This applies whatever the large zone settings say."
-msgstr "This applies whatever the large zone settings say."
+msgstr "To velja ne glede na nastavitve velikih con."
 
 #: templates/default/edit.html:285
-#, auto-english-fallback
 msgid "Look up:"
-msgstr "Look up:"
+msgstr "Poišči:"
 
 #: templates/default/edit.html:289
-#, auto-english-fallback
 msgid "Record name, relative to the zone or complete"
-msgstr "Record name, relative to the zone or complete"
+msgstr "Ime zapisa, relativno glede na cono ali polno"
 
 #: templates/default/edit.html:285
-#, auto-english-fallback
 msgid "Look up"
-msgstr "Look up"
+msgstr "Poišči"
 
 #: templates/default/edit.html:313
-#, auto-english-fallback
-msgid "No records found at"
-msgstr "No records found at"
+msgid "No records found for this name:"
+msgstr "Za to ime ni bilo najdenih zapisov:"
 
 #: templates/default/edit.html:313
-#, auto-english-fallback
 msgid "The lookup failed. PowerDNS did not answer."
-msgstr "The lookup failed. PowerDNS did not answer."
+msgstr "Iskanje ni uspelo. PowerDNS se ni odzval."

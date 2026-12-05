@@ -124,7 +124,7 @@ class EditNameLookupRenderTest extends TestCase
     {
         $html = $this->render(['lookup_name' => 'nope', 'lookup_done' => true, 'lookup_full_name' => 'nope.rpz.example']);
 
-        $this->assertStringContainsString('No records found at <code>nope.rpz.example</code>', $html);
+        $this->assertStringContainsString('No records found for this name: <code>nope.rpz.example</code>', $html);
         $this->assertStringContainsString('value="nope"', $html);
     }
 

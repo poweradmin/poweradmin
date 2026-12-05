@@ -2,7 +2,6 @@
 # Copyright (C) 2025 Poweradmin Development Team
 # This file is distributed under the same license as the Poweradmin package.
 # Automatically generated, 2025.
-#
 msgid ""
 msgstr ""
 "Project-Id-Version: Poweradmin 4.0.0\n"
@@ -16605,8 +16604,8 @@ msgid "Look up"
 msgstr "Look up"
 
 #: templates/default/edit.html:313
-msgid "No records found at"
-msgstr "No records found at"
+msgid "No records found for this name:"
+msgstr "No records found for this name:"
 
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."

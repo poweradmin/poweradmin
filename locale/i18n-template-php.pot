@@ -15061,7 +15061,7 @@ msgid "Look up"
 msgstr ""
 
 #: templates/default/edit.html:313
-msgid "No records found at"
+msgid "No records found for this name:"
 msgstr ""
 
 #: templates/default/edit.html:313
