@@ -3170,8 +3170,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "CDNSKEY-Protokoll muss 3 sein."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "CDNSKEY-Algorithmus muss eine Zahl zwischen 1 und 16 sein."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "CDNSKEY-Algorithmus muss eine Zahl zwischen 1 und 254 sein."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3255,8 +3255,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "CDS-Key-Tag muss eine Zahl zwischen 0 und 65535 sein."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "CDS-Algorithmus muss eine Zahl zwischen 1 und 16 sein."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "CDS-Algorithmus muss eine Zahl zwischen 1 und 254 sein."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -4014,8 +4014,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "DNSKEY-Protokoll muss 3 sein."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "DNSKEY-Algorithmus muss eine Zahl zwischen 1 und 16 sein."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "DNSKEY-Algorithmus muss eine Zahl zwischen 1 und 254 sein."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4160,8 +4160,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "Key-Tag muss eine Zahl zwischen 1 und 65535 sein"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "DS-Algorithmus muss eine Zahl zwischen 1 und 254 sein."
 "Algorithmus muss einer von: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16 sein"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222

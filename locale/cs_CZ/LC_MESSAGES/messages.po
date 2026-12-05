@@ -3074,8 +3074,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "CDNSKEY protokol musí být 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "CDNSKEY algoritmus musí být číslo mezi 1 a 16."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "CDNSKEY algoritmus musí být číslo mezi 1 a 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3158,8 +3158,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "Klíčový tag CDS musí být číslo mezi 0 a 65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "Algoritmus CDS musí být číslo mezi 1 a 16."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "Algoritmus CDS musí být číslo mezi 1 a 254."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3887,8 +3887,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "DNSKEY protokol musí být 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "DNSKEY algoritmus musí být číslo mezi 1 a 16."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "DNSKEY algoritmus musí být číslo mezi 1 a 254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4030,8 +4030,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "Klíčový tag musí být číslo mezi 1 a 65535"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "Algoritmus DS musí být číslo mezi 1 a 254."
 "Algoritmus musí být jeden z: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222

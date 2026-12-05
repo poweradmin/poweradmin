@@ -3114,8 +3114,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "Protokolli CDNSKEY duhet të jetë 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "Algoritmi CDNSKEY duhet të jetë një numër midis 1 dhe 16."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "Algoritmi CDNSKEY duhet të jetë një numër midis 1 dhe 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3202,8 +3202,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "Etiketa e çelësit CDS duhet të jetë një numër midis 0 dhe 65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "Algoritmi CDS duhet të jetë një numër midis 1 dhe 16."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "Algoritmi CDS duhet të jetë një numër midis 1 dhe 254."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3982,8 +3982,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "Protokolli DNSKEY duhet të jetë 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "Algoritmi DNSKEY duhet të jetë një numër midis 1 dhe 16."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "Algoritmi DNSKEY duhet të jetë një numër midis 1 dhe 254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4129,8 +4129,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "Etiketa e çelësit duhet të jetë një numër midis 1 dhe 65535"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "Algoritmi DS duhet të jetë një numër midis 1 dhe 254."
 "Algoritmi duhet të jetë një nga: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222

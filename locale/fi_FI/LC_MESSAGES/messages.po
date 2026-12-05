@@ -3040,8 +3040,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "CDNSKEY-protokollan on oltava 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "CDNSKEY-algoritmin on oltava numero välillä 1-16."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "CDNSKEY-algoritmin on oltava numero välillä 1-254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3125,8 +3125,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "CDS-avaintunnisteen on oltava numero välillä 0-65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "CDS-algoritmin on oltava numero välillä 1-16."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "CDS-algoritmin on oltava numero välillä 1-254."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3860,8 +3860,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "DNSKEY-protokollan on oltava 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "DNSKEY-algoritmin on oltava numero välillä 1-16."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "DNSKEY-algoritmin on oltava numero välillä 1-254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -3996,8 +3996,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "Avaintunnisteen on oltava numero välillä 1-65535"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr "Algoritmin on oltava: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "DS-algoritmin on oltava numero välillä 1-254."
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

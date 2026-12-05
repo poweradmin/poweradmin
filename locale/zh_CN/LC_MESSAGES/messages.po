@@ -2912,8 +2912,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "CDNSKEY 协议必须是 3。"
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "CDNSKEY 算法必须是 1 到 16 之间的数字。"
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "CDNSKEY 算法必须是 1 到 254 之间的数字。"
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -2986,8 +2986,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "CDS 密钥标签必须是 0 到 65535 之间的数字。"
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "CDS 算法必须是 1 到 16 之间的数字。"
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "CDS 算法必须是 1 到 254 之间的数字。"
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3641,8 +3641,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "DNSKEY 协议必须为 3。"
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "DNSKEY 算法必须是 1 到 16 之间的数字。"
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "DNSKEY 算法必须是 1 到 254 之间的数字。"
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -3762,8 +3762,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "密钥标签必须是 1 到 65535 之间的数字"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr "算法必须是以下之一：1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "DS 算法必须是 1 到 254 之间的数字。"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
 #, php-format

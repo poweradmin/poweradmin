@@ -3010,8 +3010,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "CDNSKEY protocol은 3이어야 합니다."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "CDNSKEY algorithm은 1에서 16 사이의 숫자여야 합니다."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "CDNSKEY algorithm은 1에서 254 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3094,8 +3094,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "CDS key tag는 0에서 65535 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "CDS algorithm은 1에서 16 사이의 숫자여야 합니다."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "CDS algorithm은 1에서 254 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3830,8 +3830,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "DNSKEY protocol은 3이어야 합니다."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "DNSKEY algorithm은 1에서 16 사이의 숫자여야 합니다."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "DNSKEY algorithm은 1에서 254 사이의 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -3975,8 +3975,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "키 태그는 1에서 65535 사이의 숫자여야 합니다"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "DS algorithm은 1에서 254 사이의 숫자여야 합니다."
 "알고리즘은 다음 중 하나여야 합니다: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, "
 "16"
 

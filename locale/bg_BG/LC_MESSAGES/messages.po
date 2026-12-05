@@ -3099,8 +3099,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "Протокол CDNSKEY трябва да бъде 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "Алгоритъмът CDNSKEY трябва да бъде число между 1 и 16."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "Алгоритъмът CDNSKEY трябва да бъде число между 1 и 254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3185,8 +3185,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "Ключовият етикет на CDS трябва да бъде число между 0 и 65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "Алгоритъмът CDS трябва да бъде число между 1 и 16."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "Алгоритъмът CDS трябва да бъде число между 1 и 254."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3944,8 +3944,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "Протокол DNSKEY трябва да бъде 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "Алгоритъмът DNSKEY трябва да бъде число между 1 и 16."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "Алгоритъмът DNSKEY трябва да бъде число между 1 и 254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4087,8 +4087,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "Ключовият етикет трябва да бъде номер между 1 и 65535"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "Алгоритъмът DS трябва да бъде число между 1 и 254."
 "Алгоритъмът трябва да е един от: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222

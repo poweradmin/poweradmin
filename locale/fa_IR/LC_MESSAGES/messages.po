@@ -3017,8 +3017,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "پروتکل CDNSKEY باید 3 باشد."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "الگوریتم CDNSKEY باید عددی بین 1 تا 16 باشد."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "الگوریتم CDNSKEY باید عددی بین 1 تا 254 باشد."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3101,8 +3101,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "تگ کلید CDS باید عددی بین 0 تا 65535 باشد."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "الگوریتم CDS باید بین 1 تا 16 عدد باشد."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "الگوریتم CDS باید بین 1 تا 254 عدد باشد."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3830,8 +3830,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "پروتکل DNSKEY باید 3 باشد."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "الگوریتم DNSKEY باید بین 1 تا 16 عدد باشد."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "الگوریتم DNSKEY باید بین 1 تا 254 عدد باشد."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -3967,8 +3967,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "برچسب کلید باید عددی بین 1 تا 65535 باشد"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "الگوریتم DS باید بین 1 تا 254 عدد باشد."
 "الگوریتم باید یکی از این موارد باشد: 1، 2، 3، 5، 6، 7، 8، 10، 12، 13، 14، "
 "15، 16"
 

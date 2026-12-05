@@ -3066,8 +3066,8 @@ msgid "CDNSKEY protocol must be 3."
 msgstr "يجب أن يكون بروتوكول CDNSKEY هو 3."
 
 #: lib/Domain/Service/DnsValidation/CDNSKEYRecordValidator.php:196
-msgid "CDNSKEY algorithm must be a number between 1 and 16."
-msgstr "يجب أن تكون خوارزمية CDNSKEY رقمًا بين 1 و16."
+msgid "CDNSKEY algorithm must be a number between 1 and 254."
+msgstr "يجب أن تكون خوارزمية CDNSKEY رقمًا بين 1 و254."
 
 #: lib/Domain/Service/DnsValidation/DLVRecordValidator.php:190
 msgid "Algorithm "
@@ -3149,8 +3149,8 @@ msgid "CDS key tag must be a number between 0 and 65535."
 msgstr "يجب أن يكون وسم مفتاح CDS رقمًا بين 0 و65535."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:176
-msgid "CDS algorithm must be a number between 1 and 16."
-msgstr "يجب أن تكون خوارزمية CDS رقمًا بين 1 و16."
+msgid "CDS algorithm must be a number between 1 and 254."
+msgstr "يجب أن تكون خوارزمية CDS رقمًا بين 1 و254."
 
 #: lib/Domain/Service/DnsValidation/CDSRecordValidator.php:212
 msgid "CDS digest type must be 1 (SHA-1), 2 (SHA-256), or 4 (SHA-384)."
@@ -3865,8 +3865,8 @@ msgid "DNSKEY protocol must be 3."
 msgstr "بروتوكول DNSKEY يجب أن يكون 3."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:176
-msgid "DNSKEY algorithm must be a number between 1 and 16."
-msgstr "يجب أن يكون خوارزمية DNSKEY رقما بين 1 و 16."
+msgid "DNSKEY algorithm must be a number between 1 and 254."
+msgstr "يجب أن يكون خوارزمية DNSKEY رقما بين 1 و 254."
 
 #: lib/Domain/Service/DnsValidation/DNSKEYRecordValidator.php:210
 msgid ""
@@ -4000,8 +4000,8 @@ msgid "Key tag must be a number between 1 and 65535"
 msgstr "يجب أن يكون وسم المفتاح (key tag) رقماً بين 1 و 65535"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:213
-msgid "Algorithm must be one of: 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16"
-msgstr ""
+msgid "DS algorithm must be a number between 1 and 254."
+msgstr "يجب أن تكون خوارزمية DS رقمًا بين 1 و254."
 "يجب أن تكون الخوارزمية واحدة من: 1، 2، 3، 5، 6، 7، 8، 10، 12، 13، 14، 15، 16"
 
 #: lib/Domain/Service/DnsValidation/DSRecordValidator.php:222
