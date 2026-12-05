@@ -204,17 +204,18 @@ readonly class DynamicDnsUpdateService
 
         $best = null;
         $bestLength = -1;
+        $bestIsView = false;
         foreach ($userZones as $zoneId => $zoneName) {
             $zone = strtolower($zoneName);
             $isMatch = DnsHelper::isWithinZone($fqdn, $zone);
             $apexLength = strlen(DnsHelper::zoneApexName($zone));
             // On an equal apex the base zone wins over its view variant (DDNS has no view context)
             $beatsBest = $apexLength > $bestLength
-                || ($apexLength === $bestLength && $best !== null
-                    && DnsHelper::isViewVariant($best[1]) && !DnsHelper::isViewVariant($zoneName));
+                || ($apexLength === $bestLength && $bestIsView && !DnsHelper::isViewVariant($zoneName));
             if ($isMatch && $beatsBest) {
                 $best = [$zoneId, $zoneName];
                 $bestLength = $apexLength;
+                $bestIsView = DnsHelper::isViewVariant($zoneName);
             }
         }
 
