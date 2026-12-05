@@ -67,6 +67,17 @@ class LargeZoneRegistry
         $this->session->set(self::SESSION_KEY, array_slice($entries, -self::MAX_ENTRIES, null, true));
     }
 
+    /** Moves a remembered zone to a new state without renewing its retry window. */
+    public function carry(string $zoneName, string $state): void
+    {
+        $entries = $this->entries();
+        if (!isset($entries[$zoneName])) {
+            return;
+        }
+        $entries[$zoneName]['state'] = $state;
+        $this->session->set(self::SESSION_KEY, $entries);
+    }
+
     public function forget(string $zoneName): void
     {
         $entries = $this->entries();

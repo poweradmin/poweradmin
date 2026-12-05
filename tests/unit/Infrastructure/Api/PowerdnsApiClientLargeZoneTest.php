@@ -40,6 +40,7 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
     private int $serial = 10;
     private bool $fullReadFails = true;
     private bool $oversize = false;
+    private bool $writeTimesOut = false;
 
     /** @var list<string> */
     private array $requests = [];
@@ -49,6 +50,15 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
         $http = $this->createMock(HttpClient::class);
         $http->method('getTimeout')->willReturn($timeout);
         $http->method('makeRequest')->willReturnCallback(function (string $method, string $endpoint): array {
+            if ($method === 'PATCH') {
+                // PowerDNS moves the serial on a write, even one the caller gave up waiting for
+                $this->serial++;
+                if ($this->writeTimesOut) {
+                    throw new ApiErrorException('slow', 0, null, [HttpClient::DETAIL_TIMED_OUT => true]);
+                }
+
+                return ['responseCode' => 204, 'data' => []];
+            }
             $this->requests[] = $endpoint;
             if (str_ends_with($endpoint, 'rrsets=false')) {
                 return ['responseCode' => 200, 'data' => ['name' => 'big.example.', 'serial' => $this->serial]];
@@ -106,6 +116,58 @@ class PowerdnsApiClientLargeZoneTest extends TestCase
 
         $this->assertNotNull($client->getZone('big.example.'));
         $this->assertSame(2, $this->fullReads());
+        $this->assertFalse($this->client($session)->isZoneTooLarge('big.example.'));
+    }
+
+    public function testAWriteCarriesTheMarkerToTheNewSerialSoThePageDoesNotReadTheZoneAgain(): void
+    {
+        $session = new ArraySession();
+        $this->client($session)->getZone('big.example.');
+        $this->requests = [];
+
+        $writer = $this->client($session);
+        $this->assertTrue($writer->patchZoneRRsets('big.example.', [['name' => 'a.big.example.', 'type' => 'A', 'changetype' => 'REPLACE', 'records' => []]]));
+
+        $next = $this->client($session);
+        $this->assertTrue($next->isZoneTooLarge('big.example.'));
+        $this->assertNull($next->getZone('big.example.'));
+        $this->assertSame(0, $this->fullReads());
+    }
+
+    public function testAWriteThatTimedOutStillCarriesTheMarkerBecauseItMayHaveLanded(): void
+    {
+        $session = new ArraySession();
+        $this->client($session)->getZone('big.example.');
+        $this->requests = [];
+
+        $this->writeTimesOut = true;
+        $this->assertFalse($this->client($session)->patchZoneRRsets('big.example.', []));
+
+        $next = $this->client($session);
+        $this->assertTrue($next->isZoneTooLarge('big.example.'));
+        $this->assertNull($next->getZone('big.example.'));
+        $this->assertSame(0, $this->fullReads());
+    }
+
+    public function testCarryingTheMarkerDoesNotRenewItsRetryWindow(): void
+    {
+        $session = new ArraySession();
+        $this->client($session)->getZone('big.example.');
+        $entries = $session->get('pdns_api_large_zones');
+        $entries['big.example.']['at'] = time() - LargeZoneRegistry::RETRY_AFTER + 5;
+        $session->set('pdns_api_large_zones', $entries);
+
+        $this->client($session)->patchZoneRRsets('big.example.', []);
+
+        $this->assertSame($entries['big.example.']['at'], $session->get('pdns_api_large_zones')['big.example.']['at']);
+    }
+
+    public function testAWriteToAZoneThatWasNeverMarkedLeavesItUnmarked(): void
+    {
+        $session = new ArraySession();
+        $this->fullReadFails = false;
+        $this->client($session)->patchZoneRRsets('big.example.', []);
+
         $this->assertFalse($this->client($session)->isZoneTooLarge('big.example.'));
     }
 

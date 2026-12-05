@@ -1068,6 +1068,12 @@ class PowerdnsApiClient
         return $this->recordCountSupported;
     }
 
+    /** Whether one RRset can be read without the server sending the whole zone (PowerDNS 5.0 and later). */
+    public function readsSingleRrsets(): bool
+    {
+        return $this->rrsetFilterKeepsDisabledRecords();
+    }
+
     /**
      * PowerDNS 5.0 routes filtered zone reads through APILookup, which returns
      * disabled records; older servers use the resolver lookup, which does not.
@@ -1227,7 +1233,7 @@ class PowerdnsApiClient
         }
         // The serial was unreadable when the zone was marked and now answers: still the same zone
         if ($this->largeZones->matches($zoneName, '?/' . $this->httpClient->getTimeout())) {
-            $this->largeZones->remember($zoneName, $state);
+            $this->largeZones->carry($zoneName, $state);
             return true;
         }
 
@@ -1376,13 +1382,24 @@ class PowerdnsApiClient
         try {
             $endpoint = $this->buildZoneEndpoint($zoneName);
             $data = ['rrsets' => $rrsets];
+            // A write moves the serial, which would lift the marker and send the next page view into
+            // another multi-gigabyte read; the marker follows the zone to its new state instead
+            $marked = $this->largeZones !== null && $this->largeZones->knows($zoneName);
             $this->logger->debug('patchZoneRRsets: endpoint={endpoint}, data={data}', ['endpoint' => $endpoint, 'data' => json_encode($data)]);
             $response = $this->request('PATCH', $endpoint, $data);
             $this->logger->debug('patchZoneRRsets: response={response}', ['response' => json_encode($response)]);
+            $written = self::isWriteSuccess($response);
+            if ($written && $marked) {
+                $this->largeZones?->carry($zoneName, $this->largeZoneState($zoneName));
+            }
 
-            return self::isWriteSuccess($response);
+            return $written;
         } catch (ApiErrorException $e) {
             $this->logger->error('Failed to patch RRsets for zone {zone}: {error}', ['zone' => $zoneName, 'error' => $e->getMessage()]);
+            // A timed-out write may still land and move the serial; the next probe settles the state
+            if (HttpClient::isTimeoutOrOversize($e) && $this->largeZones?->knows($zoneName)) {
+                $this->largeZones->carry($zoneName, '?/' . $this->httpClient->getTimeout());
+            }
             $this->lastWriteRejection = self::rejectionReason($e);
             $this->lastWriteRejectionStatus = $this->lastWriteRejection === null ? null : $e->getDetail('http_code');
             return false;
