@@ -641,10 +641,10 @@
             {% if iface_zone_comments %}
             <div class="mt-3 mb-3">
                 <label class="form-label"><strong>{% trans %}Comments{% endtrans %}:</strong></label>
-                <div class="d-flex gap-2 align-items-start">
-                    <textarea class="form-control form-control-sm" rows="5" name="zone_comment" id="zone-comment"{% if zone_comment_restored %} data-restored="1"{% endif %}>{{ zone_comment }}</textarea>
+                <div class="d-flex flex-column flex-sm-row gap-2 align-items-start">
+                    <textarea class="form-control form-control-sm flex-grow-1" rows="5" name="zone_comment" id="zone-comment"{% if zone_comment_restored %} data-restored="1"{% endif %}>{{ zone_comment }}</textarea>
                     {% if can_edit_records and edit_mode != 'request' %}
-                    <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone_id }}/comment/edit">
+                    <a class="btn btn-outline-primary btn-sm flex-shrink-0 text-nowrap" href="{{ base_url_prefix }}/zones/{{ zone_id }}/comment/edit">
                         <i class="bi bi-pencil-square text-primary"></i> {% trans %}Edit comment{% endtrans %}</a>
                     {% endif %}
                 </div>

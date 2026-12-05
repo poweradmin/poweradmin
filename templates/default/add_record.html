@@ -46,7 +46,7 @@
                             <th>
                                 {% trans %}Name{% endtrans %}
                                 {% if display_hostname_only %}
-                                <small class="text-muted">(.{{ zone_name }})</small>
+                                <small class="d-block text-muted text-break fw-normal">(.{{ zone_name }})</small>
                                 {% endif %}
                             </th>
                             <th>{% trans %}Type{% endtrans %}</th>
@@ -57,10 +57,10 @@
                                 <th>{% trans %}Comment{% endtrans %}</th>
                             {% endif %}
                             {% if not is_reverse_zone and iface_add_reverse_record %}
-                                <th class="text-center">{% trans %}Add PTR{% endtrans %}</th>
+                                <th class="text-center text-nowrap">{% trans %}Add PTR{% endtrans %}</th>
                             {% endif %}
                             {% if is_reverse_zone and iface_add_domain_record %}
-                                <th class="text-center">{% trans %}Add A/AAAA{% endtrans %}</th>
+                                <th class="text-center text-nowrap">{% trans %}Add A/AAAA{% endtrans %}</th>
                             {% endif %}
                             <th></th>
                         </tr>

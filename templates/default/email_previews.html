@@ -26,7 +26,7 @@
             {% trans %}Custom templates are active and override the default templates. These are the templates currently used when sending emails.{% endtrans %}
         </div>
         {% else %}
-        <div class="alert alert-primary py-1 mb-2">
+        <div class="alert alert-primary py-1 mb-3">
             <i class="bi bi-info-circle me-2"></i>
             {% trans %}Standard templates are active. These are the default templates used when sending emails.{% endtrans %}
         </div>
@@ -69,7 +69,7 @@
         
         <!-- Information Section -->
         {% if using_custom %}
-        <div class="alert alert-warning mt-4">
+        <div class="alert alert-warning mt-0">
             <h6><i class="bi bi-exclamation-triangle me-2"></i>{% trans %}Template Override Information{% endtrans %}</h6>
             <p class="mb-2">{% trans %}The following standard templates are currently overridden by custom templates:{% endtrans %}</p>
             <ul class="mb-0">
@@ -80,7 +80,7 @@
             <p class="mt-2 mb-0"><small>{% trans %}To revert to standard templates, remove or rename the custom template files in <code>templates/emails/custom/</code>.{% endtrans %}</small></p>
         </div>
         {% else %}
-        <div class="alert alert-secondary mt-4">
+        <div class="alert alert-secondary mt-0">
             <h6><i class="bi bi-lightbulb me-2"></i>{% trans %}Custom Templates{% endtrans %}</h6>
             <p class="mb-0">{% trans %}You can create custom email templates by placing them in <code>templates/emails/custom/</code> to override these standard templates with your own designs.{% endtrans %}</p>
         </div>

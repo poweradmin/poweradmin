@@ -14,7 +14,7 @@
             {{ macros.csrf_field() }}
 
             <div class="row mb-3">
-                <div class="col-md-4">
+                <div class="col-md-8 col-lg-6">
                     <div class="input-group input-group-sm">
                     <input type="text" class="form-control form-control-sm" id="domain" name="domain" placeholder="{% trans %}Enter domain name{% endtrans %}" value="{{ utf8_domain ?: domain }}">
                     <button type="submit" class="btn btn-sm btn-primary">

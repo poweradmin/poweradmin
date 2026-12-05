@@ -33,7 +33,7 @@
                         <small class="form-text text-muted d-block">{{ 'Priority and TTL are optional (defaults: priority=0, ttl=' | trans }}{{ default_ttl }})</small>
                         <small class="form-text text-muted d-block">{% trans %}Comment is optional{% endtrans %}</small>
                         {% if display_hostname_only %}
-                        <small class="form-text text-warning d-block"><i class="bi bi-info-circle"></i> {% trans %}Enter hostnames only - the zone name will be added automatically{% endtrans %}</small>
+                        <small class="form-text text-muted d-block"><i class="bi bi-info-circle"></i> {% trans %}Enter hostnames only - the zone name will be added automatically{% endtrans %}</small>
                         {% endif %}
                     </div>
 
