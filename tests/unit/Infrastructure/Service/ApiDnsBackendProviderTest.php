@@ -1239,9 +1239,11 @@ class ApiDnsBackendProviderTest extends TestCase
     public function testEditRecordWithEmptyCommentClearsRRsetComments(): void
     {
         $encodedId = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.168.1.1', 0);
+        $stored = $this->rrset('www.example.com.', 'A', [['content' => '192.168.1.1', 'disabled' => false]]);
+        $stored['comments'] = [['content' => 'old note', 'account' => 'admin', 'modified_at' => 1]];
         $this->mockClient->method('getZoneRrset')
             ->with('example.com.')
-            ->willReturn(['rrsets' => [$this->rrset('www.example.com.', 'A', [['content' => '192.168.1.1', 'disabled' => false]])]]);
+            ->willReturn(['rrsets' => [$stored]]);
 
         $this->mockClient->expects($this->once())
             ->method('patchZoneRRsets')
@@ -1252,6 +1254,29 @@ class ApiDnsBackendProviderTest extends TestCase
             ->willReturn(true);
 
         $this->assertTrue($this->provider->editRecord($encodedId, 'www.example.com', 'A', '192.168.1.1', 3600, 0, 0, [
+            'content' => '',
+            'account' => 'admin',
+        ]));
+    }
+
+    // Any comments key makes PowerDNS edit comments, which a backend without comment
+    // support refuses, so an empty comment with nothing stored to clear sends no key
+    public function testEditRecordWithEmptyCommentAndNoStoredCommentSendsNoCommentsKey(): void
+    {
+        $encodedId = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.168.1.1', 0);
+        $this->mockClient->method('getZoneRrset')
+            ->with('example.com.')
+            ->willReturn(['rrsets' => [$this->rrset('www.example.com.', 'A', [['content' => '192.168.1.1', 'disabled' => false]])]]);
+
+        $this->mockClient->expects($this->once())
+            ->method('patchZoneRRsets')
+            ->with('example.com.', $this->callback(function (array $rrsets): bool {
+                $this->assertArrayNotHasKey('comments', $rrsets[0]);
+                return true;
+            }))
+            ->willReturn(true);
+
+        $this->assertTrue($this->provider->editRecord($encodedId, 'www.example.com', 'A', '10.0.0.1', 3600, 0, 0, [
             'content' => '',
             'account' => 'admin',
         ]));

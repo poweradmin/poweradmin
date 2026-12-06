@@ -684,6 +684,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
                 return false;
             }
 
+            $targetHasComment = $newRRsetData['comments'] !== [];
             $newRecords = $newRRsetData['records'];
             $newRecords[] = [
                 'content' => $this->formatRecordContent($type, $content, $prio),
@@ -701,6 +702,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
                 return false;
             }
 
+            $targetHasComment = $rrsetData['comments'] !== [];
             $records = [];
             $found = false;
             foreach ($rrsetData['records'] as $r) {
@@ -733,8 +735,10 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             'records' => $targetRecords,
         ];
         // Carry the comment in the same PATCH: a second comments-only PATCH would
-        // make PowerDNS bump the SOA serial twice under SOA-EDIT-API
-        if ($comment !== null) {
+        // make PowerDNS bump the SOA serial twice under SOA-EDIT-API. Any comments key makes
+        // PowerDNS edit comments, which backends without comment support refuse, so an empty
+        // comment is sent only to clear one that is there.
+        if ($comment !== null && ($comment['content'] !== '' || $targetHasComment)) {
             $target['comments'] = self::rrsetComments($comment);
         }
         $rrsets[] = $target;
@@ -1679,7 +1683,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
     /**
      * Get the current records for an RRset directly from the PowerDNS API.
      *
-     * @return array{records: array, ttl: int}|null null on API failure
+     * @return array{records: array, ttl: int, comments: array}|null null on API failure
      */
     private function getRRsetFromApi(string $apiZoneName, string $apiRecordName, string $type): ?array
     {
@@ -1700,10 +1704,11 @@ class ApiDnsBackendProvider implements DnsBackendProvider
                 return [
                     'records' => $records,
                     'ttl' => $rrset['ttl'] ?? 3600,
+                    'comments' => $rrset['comments'] ?? [],
                 ];
             }
         }
 
-        return ['records' => [], 'ttl' => 3600];
+        return ['records' => [], 'ttl' => 3600, 'comments' => []];
     }
 }
