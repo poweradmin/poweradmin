@@ -212,6 +212,30 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function anUndottedSvcbTargetIsACopyOfTheDottedOneTheApiBackendStores(): void
+    {
+        $this->rrset = [$this->row(self::RECORD_ID, '1 a.example.test. alpn=h2', 'SVCB'), $this->row(self::SIBLING_ID, '1 svc.example.test. alpn=h2', 'SVCB')];
+        $manager = $this->manager();
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->never())->method('editRecord');
+
+        $result = $manager->editRecord($this->edit('SVCB', '1 svc.example.test alpn=h2'), true, null, true);
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function sqlModeKeepsAnUndottedSvcbTargetApartFromADottedOne(): void
+    {
+        $this->rrset = [$this->row(self::RECORD_ID, '1 a.example.test. alpn=h2', 'SVCB'), $this->row(self::SIBLING_ID, '1 svc.example.test. alpn=h2', 'SVCB')];
+        $manager = $this->manager();
+        $this->backend->method('isApiBackend')->willReturn(false);
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $this->assertTrue($manager->editRecord($this->edit('SVCB', '1 svc.example.test alpn=h2'))->success);
+    }
+
+    #[Test]
     public function aGenuineChangeIsWritten(): void
     {
         $this->rrset = [$this->row(self::RECORD_ID, '192.0.2.1'), $this->row(self::SIBLING_ID, '192.0.2.2')];

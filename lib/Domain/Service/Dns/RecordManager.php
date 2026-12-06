@@ -194,6 +194,10 @@ class RecordManager implements RecordManagerInterface
             if (self::sameContent($type, $content, $stored)) {
                 return true;
             }
+            // The API backend writes an SVCB or HTTPS target dotted, so both spellings are one record there
+            if ($this->backendProvider->isApiBackend() && self::sameContent($type, self::apiStoredForm($type, $content), self::apiStoredForm($type, $stored))) {
+                return true;
+            }
             // An older NID or AFSDB row kept its number only in prio
             $folded = RecordType::contentWithPreference($type, $stored, (int)($sibling['prio'] ?? 0));
             if ($folded !== $stored && self::sameContent($type, $content, $folded)) {
@@ -211,6 +215,12 @@ class RecordManager implements RecordManagerInterface
     public static function vacatedForm(string $type, string $content, int $prio): string
     {
         return RecordType::hasPriority(strtoupper($type)) ? $prio . ' ' . $content : $content;
+    }
+
+    /** The content as the API backend writes and reads it back: SVCB/HTTPS target dotted, hostname dots off */
+    private static function apiStoredForm(string $type, string $content): string
+    {
+        return DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, $content));
     }
 
     /** Types whose whole content is one or more domain names */
