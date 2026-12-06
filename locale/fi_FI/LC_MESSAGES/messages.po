@@ -16547,3 +16547,22 @@ msgstr "Tälle nimelle ei löytynyt tietueita:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Haku epäonnistui. PowerDNS ei vastannut."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Tämä on Secondary- tai Consumer-alue; DNSSECiä hallitaan ensisijaisella palvelimella."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Nämä tietueet jätettiin pois mallista, koska ne eivät ole kelvollisia: %s"
+
+msgid "Toggle theme"
+msgstr "Vaihda teemaa"
+
+msgid "Pagination"
+msgstr "Sivutus"
+
+msgid "Show password"
+msgstr "Näytä salasana"
+
+msgid "Operation"
+msgstr "Toiminto"

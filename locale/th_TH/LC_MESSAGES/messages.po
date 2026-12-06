@@ -15977,3 +15977,22 @@ msgstr "ไม่พบเรกคอร์ดสำหรับชื่อน
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "การค้นหาล้มเหลว PowerDNS ไม่ตอบกลับ"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "นี่คือโซนรองหรือโซนผู้บริโภค DNSSEC ถูกจัดการที่เซิร์ฟเวอร์หลัก"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "บันทึกเหล่านี้ถูกละเว้นจากแม่แบบเนื่องจากไม่ถูกต้อง: %s"
+
+msgid "Toggle theme"
+msgstr "สลับธีม"
+
+msgid "Pagination"
+msgstr "การแบ่งหน้า"
+
+msgid "Show password"
+msgstr "แสดงรหัสผ่าน"
+
+msgid "Operation"
+msgstr "การดำเนินการ"

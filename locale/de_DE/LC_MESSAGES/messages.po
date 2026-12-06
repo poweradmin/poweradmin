@@ -17112,3 +17112,22 @@ msgstr "Keine Einträge für diesen Namen gefunden:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Die Abfrage ist fehlgeschlagen. PowerDNS hat nicht geantwortet."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Dies ist eine Secondary- oder Consumer-Zone; DNSSEC wird auf dem primären Server verwaltet."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Diese Einträge wurden aus der Vorlage ausgelassen, weil sie ungültig sind: %s"
+
+msgid "Toggle theme"
+msgstr "Design umschalten"
+
+msgid "Pagination"
+msgstr "Seitennavigation"
+
+msgid "Show password"
+msgstr "Passwort anzeigen"
+
+msgid "Operation"
+msgstr "Vorgang"

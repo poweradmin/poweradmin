@@ -16936,3 +16936,22 @@ msgstr "Geen records gevonden voor deze naam:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Het opzoeken is mislukt. PowerDNS gaf geen antwoord."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Dit is een Secondary- of Consumer-zone; DNSSEC wordt beheerd op de primaire server."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Deze records zijn weggelaten uit het sjabloon omdat ze ongeldig zijn: %s"
+
+msgid "Toggle theme"
+msgstr "Thema wisselen"
+
+msgid "Pagination"
+msgstr "Paginering"
+
+msgid "Show password"
+msgstr "Wachtwoord tonen"
+
+msgid "Operation"
+msgstr "Bewerking"

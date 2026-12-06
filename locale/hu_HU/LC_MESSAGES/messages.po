@@ -16917,3 +16917,22 @@ msgstr "Ehhez a névhez nem található rekord:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "A keresés sikertelen. A PowerDNS nem válaszolt."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ez egy Secondary vagy Consumer zóna; a DNSSEC-et az elsődleges kiszolgálón kezelik."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ezek a rekordok kimaradtak a sablonból, mert érvénytelenek: %s"
+
+msgid "Toggle theme"
+msgstr "Téma váltása"
+
+msgid "Pagination"
+msgstr "Lapozás"
+
+msgid "Show password"
+msgstr "Jelszó megjelenítése"
+
+msgid "Operation"
+msgstr "Művelet"

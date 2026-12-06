@@ -16639,3 +16639,22 @@ msgstr "Không tìm thấy bản ghi nào cho tên này:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Tra cứu thất bại. PowerDNS không phản hồi."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Đây là vùng Secondary hoặc Consumer; DNSSEC được quản lý trên máy chủ chính."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Các bản ghi này đã bị loại khỏi mẫu vì không hợp lệ: %s"
+
+msgid "Toggle theme"
+msgstr "Chuyển đổi giao diện"
+
+msgid "Pagination"
+msgstr "Phân trang"
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "Operation"
+msgstr "Thao tác"

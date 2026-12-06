@@ -16441,3 +16441,22 @@ msgstr "इस नाम के लिए कोई रिकॉर्ड नह
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "खोज विफल रही। PowerDNS ने उत्तर नहीं दिया।"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "यह एक माध्यमिक या उपभोक्ता ज़ोन है; DNSSEC प्राथमिक सर्वर पर प्रबंधित किया जाता है।"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "ये रिकॉर्ड टेम्पलेट से हटा दिए गए क्योंकि वे मान्य नहीं हैं: %s"
+
+msgid "Toggle theme"
+msgstr "थीम बदलें"
+
+msgid "Pagination"
+msgstr "पृष्ठ क्रमांकन"
+
+msgid "Show password"
+msgstr "पासवर्ड दिखाएँ"
+
+msgid "Operation"
+msgstr "ऑपरेशन"

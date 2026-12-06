@@ -16448,3 +16448,22 @@ msgstr "لم يتم العثور على سجلات لهذا الاسم:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "فشل البحث. لم يستجب PowerDNS."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "هذه منطقة ثانوية أو منطقة مستهلك؛ تتم إدارة DNSSEC على الخادم الأساسي."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "تم استبعاد هذه السجلات من النموذج لأنها غير صالحة: %s"
+
+msgid "Toggle theme"
+msgstr "تبديل السمة"
+
+msgid "Pagination"
+msgstr "ترقيم الصفحات"
+
+msgid "Show password"
+msgstr "إظهار كلمة السر"
+
+msgid "Operation"
+msgstr "العملية"

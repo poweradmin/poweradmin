@@ -16766,3 +16766,22 @@ msgstr "Bu ad için kayıt bulunamadı:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Arama başarısız oldu. PowerDNS yanıt vermedi."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Bu bir Secondary veya Consumer bölgesidir; DNSSEC birincil sunucuda yönetilir."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Bu kayıtlar geçerli olmadıkları için şablondan çıkarıldı: %s"
+
+msgid "Toggle theme"
+msgstr "Temayı değiştir"
+
+msgid "Pagination"
+msgstr "Sayfalama"
+
+msgid "Show password"
+msgstr "Şifreyi göster"
+
+msgid "Operation"
+msgstr "İşlem"

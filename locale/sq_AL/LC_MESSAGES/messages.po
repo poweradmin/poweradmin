@@ -17061,3 +17061,22 @@ msgstr "Nuk u gjet asnjë regjistrim për këtë emër:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Kërkimi dështoi. PowerDNS nuk u përgjigj."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Kjo është zonë sekondare ose zonë konsumatori; DNSSEC administrohet te serveri primar."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Këto regjistrime u lanë jashtë modelit sepse nuk janë të vlefshme: %s"
+
+msgid "Toggle theme"
+msgstr "Ndrysho temën"
+
+msgid "Pagination"
+msgstr "Faqosja"
+
+msgid "Show password"
+msgstr "Shfaq fjalëkalimin"
+
+msgid "Operation"
+msgstr "Operacioni"

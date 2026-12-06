@@ -16423,3 +16423,22 @@ msgstr "Selle nime kohta ei leitud ühtegi kirjet:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Otsing ebaõnnestus. PowerDNS ei vastanud."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "See on Secondary- või Consumer-tsoon; DNSSEC-i hallatakse primaarserveris."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Need kirjed jäeti mallist välja, kuna need ei ole kehtivad: %s"
+
+msgid "Toggle theme"
+msgstr "Vaheta teemat"
+
+msgid "Pagination"
+msgstr "Lehekülgede loend"
+
+msgid "Show password"
+msgstr "Näita parooli"
+
+msgid "Operation"
+msgstr "Toiming"

@@ -16888,3 +16888,22 @@ msgstr "Nie znaleziono rekordów dla tej nazwy:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Wyszukiwanie nie powiodło się. PowerDNS nie odpowiedział."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "To jest strefa Secondary lub Consumer; DNSSEC jest zarządzany na serwerze podstawowym."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Te rekordy zostały pominięte w szablonie, ponieważ są nieprawidłowe: %s"
+
+msgid "Toggle theme"
+msgstr "Przełącz motyw"
+
+msgid "Pagination"
+msgstr "Paginacja"
+
+msgid "Show password"
+msgstr "Pokaż hasło"
+
+msgid "Operation"
+msgstr "Operacja"

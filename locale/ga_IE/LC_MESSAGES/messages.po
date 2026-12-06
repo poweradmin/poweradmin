@@ -17190,3 +17190,22 @@ msgstr "Níor aimsíodh aon taifead don ainm seo:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Theip ar an gcuardach. Níor fhreagair PowerDNS."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Is crios Tánaisteach nó Consumer é seo; déantar DNSSEC a bhainistiú ar an bhfreastalaí príomhúil."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Fágadh na taifid seo amach as an teimpléad toisc nach bhfuil siad bailí: %s"
+
+msgid "Toggle theme"
+msgstr "Scoránaigh an téama"
+
+msgid "Pagination"
+msgstr "Leathanú"
+
+msgid "Show password"
+msgstr "Taispeáin an pasfhocal"
+
+msgid "Operation"
+msgstr "Oibríocht"

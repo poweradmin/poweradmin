@@ -16527,3 +16527,22 @@ msgstr "Нису пронађени записи за ово име:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Претрага није успела. PowerDNS није одговорио."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ово је зона типа Secondary или Consumer; DNSSEC се управља на примарном серверу."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ови записи су изостављени из шаблона јер нису ваљани: %s"
+
+msgid "Toggle theme"
+msgstr "Промени тему"
+
+msgid "Pagination"
+msgstr "Страничење"
+
+msgid "Show password"
+msgstr "Прикажи лозинку"
+
+msgid "Operation"
+msgstr "Операција"

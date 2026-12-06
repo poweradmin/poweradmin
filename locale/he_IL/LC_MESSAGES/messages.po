@@ -16247,3 +16247,22 @@ msgstr "לא נמצאו רשומות עבור שם זה:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "החיפוש נכשל. PowerDNS לא הגיב."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "זהו אזור משני או אזור צרכן; DNSSEC מנוהל בשרת העיקרי."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "רשומות אלה הושמטו מהתבנית מפני שאינן תקינות: %s"
+
+msgid "Toggle theme"
+msgstr "החלף ערכת נושא"
+
+msgid "Pagination"
+msgstr "ניווט בין עמודים"
+
+msgid "Show password"
+msgstr "הצג סיסמה"
+
+msgid "Operation"
+msgstr "פעולה"

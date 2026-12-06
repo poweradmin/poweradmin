@@ -16978,3 +16978,22 @@ msgstr "Nenhum registo encontrado para este nome:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "A pesquisa falhou. O PowerDNS não respondeu."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Esta é uma zona Secondary ou Consumer; o DNSSEC é gerido no servidor primário."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Estes registos foram omitidos do modelo porque não são válidos: %s"
+
+msgid "Toggle theme"
+msgstr "Alternar tema"
+
+msgid "Pagination"
+msgstr "Paginação"
+
+msgid "Show password"
+msgstr "Mostrar palavra-passe"
+
+msgid "Operation"
+msgstr "Operação"

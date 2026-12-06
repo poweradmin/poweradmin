@@ -16831,3 +16831,22 @@ msgstr "Записів для цього імені не знайдено:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Пошук не вдався. PowerDNS не відповів."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Це зона Secondary або Consumer; DNSSEC керується на первинному сервері."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ці записи пропущено в шаблоні, оскільки вони недійсні: %s"
+
+msgid "Toggle theme"
+msgstr "Перемкнути тему"
+
+msgid "Pagination"
+msgstr "Посторінкова навігація"
+
+msgid "Show password"
+msgstr "Показати пароль"
+
+msgid "Operation"
+msgstr "Операція"

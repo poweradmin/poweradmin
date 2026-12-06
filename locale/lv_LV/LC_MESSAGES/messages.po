@@ -16485,3 +16485,22 @@ msgstr "Šim nosaukumam ieraksti nav atrasti:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Meklēšana neizdevās. PowerDNS neatbildēja."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Šī ir Secondary vai Consumer zona; DNSSEC tiek pārvaldīts primārajā serverī."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Šie ieraksti tika izlaisti no veidnes, jo tie nav derīgi: %s"
+
+msgid "Toggle theme"
+msgstr "Pārslēgt motīvu"
+
+msgid "Pagination"
+msgstr "Lappušu numerācija"
+
+msgid "Show password"
+msgstr "Rādīt paroli"
+
+msgid "Operation"
+msgstr "Darbība"

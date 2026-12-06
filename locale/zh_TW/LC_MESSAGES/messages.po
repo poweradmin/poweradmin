@@ -15650,3 +15650,22 @@ msgstr "找不到此名稱的記錄:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "查找失敗。PowerDNS 沒有回應。"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "這是 Secondary 或 Consumer 區域；DNSSEC 於主要伺服器上管理。"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "下列記錄無效，已從範本中排除：%s"
+
+msgid "Toggle theme"
+msgstr "切換佈景主題"
+
+msgid "Pagination"
+msgstr "分頁"
+
+msgid "Show password"
+msgstr "顯示密碼"
+
+msgid "Operation"
+msgstr "操作"

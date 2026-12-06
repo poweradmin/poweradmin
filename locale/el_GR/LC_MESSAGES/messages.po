@@ -17288,3 +17288,22 @@ msgstr "Δεν βρέθηκαν εγγραφές για αυτό το όνομα
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Η αναζήτηση απέτυχε. Το PowerDNS δεν απάντησε."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Αυτή είναι δευτερεύουσα ζώνη ή ζώνη καταναλωτή· το DNSSEC διαχειρίζεται στον πρωτεύοντα διακομιστή."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Αυτές οι εγγραφές παραλείφθηκαν από το πρότυπο επειδή δεν είναι έγκυρες: %s"
+
+msgid "Toggle theme"
+msgstr "Εναλλαγή θέματος"
+
+msgid "Pagination"
+msgstr "Σελιδοποίηση"
+
+msgid "Show password"
+msgstr "Εμφάνιση κωδικού πρόσβασης"
+
+msgid "Operation"
+msgstr "Ενέργεια"

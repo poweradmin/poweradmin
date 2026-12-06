@@ -16706,3 +16706,22 @@ msgstr "この名前のレコードは見つかりませんでした:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "検索に失敗しました。PowerDNS から応答がありませんでした。"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "これはSecondaryまたはConsumerゾーンです。DNSSECはプライマリサーバーで管理されます。"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "これらのレコードは無効なためテンプレートから除外されました: %s"
+
+msgid "Toggle theme"
+msgstr "テーマを切り替え"
+
+msgid "Pagination"
+msgstr "ページネーション"
+
+msgid "Show password"
+msgstr "パスワードを表示"
+
+msgid "Operation"
+msgstr "操作"

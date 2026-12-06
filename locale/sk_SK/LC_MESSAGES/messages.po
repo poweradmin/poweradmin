@@ -16660,3 +16660,22 @@ msgstr "Pre tento názov sa nenašli žiadne záznamy:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Vyhľadávanie zlyhalo. PowerDNS neodpovedal."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Toto je zóna Secondary alebo Consumer; DNSSEC sa spravuje na primárnom serveri."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Tieto záznamy boli zo šablóny vynechané, pretože nie sú platné: %s"
+
+msgid "Toggle theme"
+msgstr "Prepnúť motív"
+
+msgid "Pagination"
+msgstr "Stránkovanie"
+
+msgid "Show password"
+msgstr "Zobraziť heslo"
+
+msgid "Operation"
+msgstr "Operácia"

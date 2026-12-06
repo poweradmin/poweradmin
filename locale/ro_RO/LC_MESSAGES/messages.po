@@ -17226,3 +17226,22 @@ msgstr "Nu s-au găsit înregistrări pentru acest nume:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Căutarea a eșuat. PowerDNS nu a răspuns."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Aceasta este o zonă Secondary sau Consumer; DNSSEC este gestionat pe serverul primar."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Aceste înregistrări au fost omise din șablon deoarece nu sunt valide: %s"
+
+msgid "Toggle theme"
+msgstr "Comută tema"
+
+msgid "Pagination"
+msgstr "Paginare"
+
+msgid "Show password"
+msgstr "Afișează parola"
+
+msgid "Operation"
+msgstr "Operațiune"

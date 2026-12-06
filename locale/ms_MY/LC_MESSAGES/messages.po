@@ -16853,3 +16853,22 @@ msgstr "Tiada rekod ditemui untuk nama ini:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "Carian gagal. PowerDNS tidak menjawab."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ini ialah zon Secondary atau Consumer; DNSSEC diurus pada pelayan utama."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Rekod ini ditinggalkan daripada templat kerana tidak sah: %s"
+
+msgid "Toggle theme"
+msgstr "Tukar tema"
+
+msgid "Pagination"
+msgstr "Penomboran halaman"
+
+msgid "Show password"
+msgstr "Tunjukkan kata laluan"
+
+msgid "Operation"
+msgstr "Operasi"

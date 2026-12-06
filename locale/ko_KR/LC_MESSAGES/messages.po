@@ -16486,3 +16486,22 @@ msgstr "이 이름에 대한 레코드를 찾을 수 없습니다:"
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr "조회에 실패했습니다. PowerDNS가 응답하지 않았습니다."
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "이 존은 Secondary 또는 Consumer 존입니다. DNSSEC는 프라이머리 서버에서 관리됩니다."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "다음 레코드는 유효하지 않아 템플릿에서 제외되었습니다: %s"
+
+msgid "Toggle theme"
+msgstr "테마 전환"
+
+msgid "Pagination"
+msgstr "페이지 이동"
+
+msgid "Show password"
+msgstr "비밀번호 표시"
+
+msgid "Operation"
+msgstr "작업"
