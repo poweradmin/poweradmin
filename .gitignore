@@ -32,18 +32,12 @@ Thumbs.db
 # Generated API docs and class reference
 /docs
 
-/.phive
-
 # Local maintainer notes
 /notes
 
 # PHPUnit
 /.phpunit.cache
 /.phpunit.result.cache
-
-# Devcontainer
-/.devcontainer/scripts/pdns
-/.ddev
 
 # Dependency directories
 /node_modules/
@@ -73,8 +67,6 @@ locale/**/*.po.backup.*
 /test-results/
 *.trace.zip
 /blob-report/
-/playwright-sweep-logs/
-/playwright/.auth/
 /.playwright-mcp/
 
 # PHP tools
@@ -86,9 +78,6 @@ locale/**/*.po.backup.*
 
 # Node.js version manager
 /.nvmrc
-
-# Test plans are versioned but excluded from production packages
-# See tests/plans/ directory
 
 # API test environment files
 .env.api-test
