@@ -263,7 +263,7 @@
 
             {% if total_zones > zone_rowamount %}
             <div class="card-footer py-2 d-print-none">
-                {% include '_partials/pagination.html' with {items: zones_pagination_items, js_handler: 'do_search_with_zones_page'} only %}
+                {% include '_partials/pagination.html' with {items: zones_pagination_items, nav_label: ('Pagination'|trans) ~ ' (' ~ ('Zones'|trans) ~ ')', js_handler: 'do_search_with_zones_page'} only %}
             </div>
             {% endif %}
 
@@ -403,7 +403,7 @@
 
             {% if total_records > record_rowamount %}
             <div class="card-footer py-2 d-print-none">
-                {% include '_partials/pagination.html' with {items: records_pagination_items, js_handler: 'do_search_with_records_page'} only %}
+                {% include '_partials/pagination.html' with {items: records_pagination_items, nav_label: ('Pagination'|trans) ~ ' (' ~ ('Records'|trans) ~ ')', js_handler: 'do_search_with_records_page'} only %}
             </div>
             {% endif %}
 

@@ -79,7 +79,7 @@
                         {% endif %}
                         {% endif %}
                     </th>
-                    <th></th>
+                    <th><span class="visually-hidden">{% trans %}Actions{% endtrans %}</span></th>
                 </tr>
                 <tr>
                     <td class="col-sm-2">
@@ -622,7 +622,7 @@
 
             <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
                 <div>
-                    {% include '_partials/pagination.html' with {items: pagination_items} only %}
+                    {% include '_partials/pagination.html' with {items: pagination_items, nav_label: ('Pagination'|trans) ~ ' (' ~ ('Bottom'|trans) ~ ')'} only %}
                 </div>
                 <div class="d-flex gap-2 d-print-none">
                     {% if zone_is_editable %}
@@ -760,7 +760,7 @@
                 <th>{% trans %}Filed{% endtrans %}</th>
                 <th>{% trans %}Changes{% endtrans %}</th>
                 <th class="narrow-min-w-14">{% trans %}Reason{% endtrans %}</th>
-                <th class="text-end narrow-min-w-9"></th>
+                <th class="text-end narrow-min-w-9"><span class="visually-hidden">{% trans %}Actions{% endtrans %}</span></th>
             </tr>
             </thead>
             <tbody>
@@ -857,7 +857,7 @@
                         {% endif %}
                         {% endif %}
                     </th>
-                    <th></th>
+                    <th><span class="visually-hidden">{% trans %}Actions{% endtrans %}</span></th>
                 </tr>
                 <tr>
                     <td class="col-sm-2">

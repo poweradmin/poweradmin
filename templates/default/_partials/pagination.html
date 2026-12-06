@@ -1,8 +1,9 @@
 {# Page-number list built from PaginationPresenter::items(). Pass `items`; set
-   `js_handler` to a JS function name to link pages as javascript:handler(page). #}
+   `js_handler` to a JS function name to link pages as javascript:handler(page), and `nav_label`
+   when a page shows two lists. #}
 {%- set js_handler = js_handler|default('') -%}
 {%- if items is not empty -%}
-<nav aria-label="{{ 'Pagination'|trans }}"><ul class="pagination pagination-sm d-flex flex-wrap">
+<nav aria-label="{{ nav_label ?? 'Pagination'|trans }}"><ul class="pagination pagination-sm d-flex flex-wrap">
 {%- for item in items -%}
     {%- if item.ellipsis -%}
         <li class="page-item disabled"><span class="page-link">{{ item.label }}</span></li>

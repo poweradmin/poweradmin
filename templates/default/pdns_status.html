@@ -96,7 +96,7 @@
                     </div>
                     <div class="card-body">
                         <p class="small text-muted mb-3">{{ autoprimaries_label('connectivity_help') }}</p>
-                        <div class="table-responsive"><table class="table table-hover">
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ autoprimaries_label('plural') }}"><table class="table table-hover">
                             <thead>
                                 <tr>
                                     <th scope="col">{% trans %}Server IP{% endtrans %}</th>
@@ -295,7 +295,7 @@
                         
                         <!-- Metrics Navigator -->
                         <div class="card shadow-sm mb-4">
-                            <div class="card-header bg-light">
+                            <div class="card-header bg-light d-flex flex-wrap align-items-center gap-2">
                                 <ul class="nav nav-tabs card-header-tabs" id="metricsTab" role="tablist">
                                     {% set first_tab = true %}
                                     {% if server_status.metric_categories is defined %}
@@ -317,20 +317,18 @@
                                             {% endif %}
                                         {% endfor %}
                                     {% endif %}
-                                    <li class="nav-item ms-auto" role="presentation">
-                                        <div class="d-flex">
-                                            <button class="btn btn-sm btn-outline-secondary me-2" id="viewToggle">
-                                                <i class="bi bi-grid-3x3 text-secondary"></i> {% trans %}Toggle View{% endtrans %}
-                                            </button>
-                                            <form method="POST" action="{{ base_url_prefix }}/tools/pdns-status">
-                                                {{ macros.csrf_field() }}
-                                                <button type="submit" class="btn btn-sm btn-primary">
-                                                    <i class="bi bi-arrow-clockwise me-1 text-white"></i>{% trans %}Reload{% endtrans %}
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </li>
                                 </ul>
+                                <div class="d-flex ms-auto">
+                                    <button class="btn btn-sm btn-outline-secondary me-2" id="viewToggle">
+                                        <i class="bi bi-grid-3x3 text-secondary"></i> {% trans %}Toggle View{% endtrans %}
+                                    </button>
+                                    <form method="POST" action="{{ base_url_prefix }}/tools/pdns-status">
+                                        {{ macros.csrf_field() }}
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-arrow-clockwise me-1 text-white"></i>{% trans %}Reload{% endtrans %}
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                             <div class="card-body pb-0">
                                 <div class="tab-content" id="metricsTabContent">
