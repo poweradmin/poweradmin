@@ -683,9 +683,12 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             'ttl' => $ttl,
             'changetype' => 'REPLACE',
             'records' => $apiRecords,
-            // Deleting the old set took its comment along; the replace keeps that behaviour
-            'comments' => [],
         ];
+        // Deleting the old set took its comment along. Any comments key makes PowerDNS edit comments,
+        // which a backend without comment support refuses, so clear only a comment that is there.
+        if ($this->storedRrsetHasComment($zoneName, $name, $type)) {
+            $rrset['comments'] = [];
+        }
 
         if (!$this->client->patchZoneRRsets(self::ensureTrailingDot($zoneName), [$rrset])) {
             $this->lastWriteRejection = $this->client->getLastWriteRejection();
@@ -694,6 +697,14 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         }
 
         return $ids;
+    }
+
+    private function storedRrsetHasComment(string $zoneName, string $name, string $type): bool
+    {
+        $zoneData = $this->client->getZoneRrset(self::ensureTrailingDot($zoneName), self::ensureTrailingDot($name), $type);
+        $rrset = $zoneData === null ? null : PowerdnsApiClient::findRrset($zoneData, self::ensureTrailingDot($name), $type);
+
+        return !empty($rrset['comments']);
     }
 
     public function editRecord(int|string $recordId, string $name, string $type, string $content, int $ttl, int $prio, int $disabled, ?array $comment = null): bool

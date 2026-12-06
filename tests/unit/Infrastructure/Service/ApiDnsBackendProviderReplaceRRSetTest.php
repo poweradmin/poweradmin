@@ -62,7 +62,6 @@ class ApiDnsBackendProviderReplaceRRSetTest extends TestCase
                 ['content' => '10 mail.example.com.', 'disabled' => false],
                 ['content' => '20 backup.example.com.', 'disabled' => true],
             ],
-            'comments' => [],
         ]]]], $this->patches);
         $this->assertNotNull($ids);
         $this->assertSame(['zone_name' => 'example.com', 'name' => 'www.example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 10], RecordIdentifier::decode((string)$ids[0]));
@@ -104,6 +103,18 @@ class ApiDnsBackendProviderReplaceRRSetTest extends TestCase
         $this->assertNull($this->provider()->replaceRRSet(1, 'www.example.com', 'A', 300, [['content' => '192.0.2.1', 'prio' => 0, 'disabled' => 0]], 0));
         $this->assertSame([], $this->patches);
         $this->assertNotNull($this->provider()->replaceRRSet(1, 'www.example.com', 'A', 300, [['content' => '192.0.2.1', 'prio' => 0, 'disabled' => 0]], 1));
+    }
+
+    public function testAStoredCommentIsClearedAndNoCommentsKeyIsSentWithoutOne(): void
+    {
+        // Any comments key makes PowerDNS edit comments, which backends without comment support refuse
+        $this->storedRrsets = [['name' => 'www.example.com.', 'type' => 'A', 'ttl' => 300, 'records' => [['content' => '192.0.2.7', 'disabled' => false]], 'comments' => []]];
+        $this->provider()->replaceRRSet(1, 'www.example.com', 'A', 300, [['content' => '192.0.2.1', 'prio' => 0, 'disabled' => 0]], 1);
+        $this->assertArrayNotHasKey('comments', $this->patches[0][1][0]);
+
+        $this->storedRrsets[0]['comments'] = [['content' => 'old note', 'account' => '', 'modified_at' => 1]];
+        $this->provider()->replaceRRSet(1, 'www.example.com', 'A', 300, [['content' => '192.0.2.1', 'prio' => 0, 'disabled' => 0]], 1);
+        $this->assertSame([], $this->patches[1][1][0]['comments']);
     }
 
     private function provider(): ApiDnsBackendProvider
