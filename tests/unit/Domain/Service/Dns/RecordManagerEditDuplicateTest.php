@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Domain\Port\BackendCapabilitiesInterface;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
 use Poweradmin\Domain\Port\RecordWriteBackendInterface;
@@ -235,6 +236,48 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
         $this->backend->expects($this->never())->method('editRecord');
 
         $result = $manager->editRecord($this->edit('SVCB', '1 svc.example.test alpn=h2'), true, null, true);
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function anApiIdSpelledWithAnotherNameCaseIsNotACopyOfItsOwnRecord(): void
+    {
+        // The posted id resolves to the stored record, but its string differs from the listed one
+        $stored = RecordIdentifier::encode('example.test', 'www.example.test', 'SVCB', '1 a.example.test. alpn=h2', 0);
+        $posted = RecordIdentifier::encode('example.test', 'WWW.example.test', 'SVCB', '1 a.example.test alpn=h2', 0);
+        $this->rrset = [$this->row($stored, '1 a.example.test. alpn=h2', 'SVCB')];
+        $manager = $this->manager($stored);
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $this->assertTrue($manager->editRecord(['rid' => $posted] + $this->edit('SVCB', '1 a.example.test alpn=h2'))->success);
+    }
+
+    #[Test]
+    public function aKxIdFromBeforeThePreferenceMovedIntoContentIsTheRecordItself(): void
+    {
+        $stored = RecordIdentifier::encode('example.test', 'www.example.test', 'KX', '0 kx.example.test', 0);
+        $posted = RecordIdentifier::encode('example.test', 'www.example.test', 'KX', 'kx.example.test', 0);
+        $this->rrset = [$this->row($stored, '0 kx.example.test', 'KX')];
+        $manager = $this->manager($stored);
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $this->assertTrue($manager->editRecord(['rid' => $posted] + $this->edit('KX', '0 kx.example.test.'))->success);
+    }
+
+    #[Test]
+    public function anApiIdOfAnotherRecordStillFindsTheCopy(): void
+    {
+        $own = RecordIdentifier::encode('example.test', 'www.example.test', 'SVCB', '1 a.example.test. alpn=h2', 0);
+        $sibling = RecordIdentifier::encode('example.test', 'www.example.test', 'SVCB', '1 svc.example.test. alpn=h2', 0);
+        $this->rrset = [$this->row($own, '1 a.example.test. alpn=h2', 'SVCB'), $this->row($sibling, '1 svc.example.test. alpn=h2', 'SVCB')];
+        $manager = $this->manager($own);
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->never())->method('editRecord');
+
+        $result = $manager->editRecord(['rid' => $own] + $this->edit('SVCB', '1 svc.example.test alpn=h2'), true, null, true);
 
         $this->assertSame(Refusal::CONFLICT, $result->refusal);
     }

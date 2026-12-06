@@ -26,6 +26,7 @@ use Closure;
 use Exception;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\RecordType;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
@@ -181,7 +182,7 @@ class RecordManager implements RecordManagerInterface
         foreach ($recordRepository->getRRSetRecords($zoneId, $name, $type) as $sibling) {
             $siblingId = (string)($sibling['id'] ?? '');
             $stored = (string)($sibling['content'] ?? '');
-            if ($recordId !== null && $siblingId === (string)$recordId) {
+            if ($recordId !== null && ($siblingId === (string)$recordId || $this->sameApiRecordId($type, $siblingId, (string)$recordId))) {
                 continue;
             }
             if (RecordType::hasPriority($type) && (int)($sibling['prio'] ?? 0) !== $prio) {
@@ -206,6 +207,26 @@ class RecordManager implements RecordManagerInterface
         }
 
         return false;
+    }
+
+    /**
+     * Whether two API backend ids name the same record: an id built with another name case
+     * or an undotted target still resolves to the stored record, so it must not count as a copy.
+     */
+    private function sameApiRecordId(string $type, string $a, string $b): bool
+    {
+        if (!$this->backendProvider->isApiBackend() || !RecordIdentifier::isEncoded($a) || !RecordIdentifier::isEncoded($b)) {
+            return false;
+        }
+        // An id from before KX kept its preference in prio; fold it as the resolver does
+        $x = RecordIdentifier::decode(RecordIdentifier::withPreferenceInContent($a) ?? $a);
+        $y = RecordIdentifier::decode(RecordIdentifier::withPreferenceInContent($b) ?? $b);
+
+        return strcasecmp(rtrim((string)$x['zone_name'], '.'), rtrim((string)$y['zone_name'], '.')) === 0
+            && strcasecmp(rtrim((string)$x['name'], '.'), rtrim((string)$y['name'], '.')) === 0
+            && strcasecmp((string)$x['type'], (string)$y['type']) === 0
+            && (int)$x['prio'] === (int)$y['prio']
+            && self::sameContent($type, self::apiStoredForm($type, (string)$x['content']), self::apiStoredForm($type, (string)$y['content']));
     }
 
     /**
