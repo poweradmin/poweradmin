@@ -12,14 +12,14 @@
     <div class="col-md-12">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                <strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">
                     <i class="bi bi-key me-2"></i>
                     {% if idn_zone_name %}
                     {% trans %}DNSSEC public records for zone{% endtrans %} "{{ idn_zone_name }}" ({{ domain_name }})
                     {% else %}
                     {% trans %}DNSSEC public records for zone{% endtrans %} "{{ domain_name }}"
                     {% endif %}
-                </strong>
+                </h2>
                 <div>
                     {% if can_manage_dnssec %}
                     <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec" class="btn btn-secondary btn-sm text-nowrap">
@@ -35,7 +35,7 @@
             <div class="card-body">
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                        <h5 class="mb-0"><i class="bi bi-key-fill me-2"></i>{% trans %}DNSKEY Records{% endtrans %}</h5>
+                        <h3 class="h5 mb-0"><i class="bi bi-key-fill me-2"></i>{% trans %}DNSKEY Records{% endtrans %}</h3>
                         <button type="button" class="btn btn-sm btn-secondary copy-block"
                                 data-target="dnskey-block"
                                 title="{% trans %}Copy all DNSKEY records to clipboard{% endtrans %}">
@@ -50,7 +50,7 @@
 
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-                        <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>{% trans %}DS Records{% endtrans %}</h5>
+                        <h3 class="h5 mb-0"><i class="bi bi-shield-check me-2"></i>{% trans %}DS Records{% endtrans %}</h3>
                         <button type="button" class="btn btn-sm btn-secondary copy-block"
                                 data-target="ds-block"
                                 title="{% trans %}Copy all DS records to clipboard{% endtrans %}">

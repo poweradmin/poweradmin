@@ -36,7 +36,7 @@
                                 <i class="bi bi-list text-secondary"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                <li><h6 class="dropdown-header">{% trans %}Select from existing reverse zones{% endtrans %}</h6></li>
+                                <li><h3 class="h6 dropdown-header">{% trans %}Select from existing reverse zones{% endtrans %}</h3></li>
                                 <li><hr class="dropdown-divider"></li>
                                 {% for zone in reverse_zones %}
                                     {% if zone.type == 'ipv4' %}
@@ -117,7 +117,7 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Important Information{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Important Information{% endtrans %}</h3>
                         <p class="small mb-1">{% trans %}This tool creates PTR records in bulk. Two modes are available:{% endtrans %}</p>
                         <ul class="mb-1 ps-4 small">
                             <li><strong>{% trans %}All IPs{% endtrans %}:</strong> {% trans %}Creates PTR records for every IP in the network range{% endtrans %}</li>
@@ -139,7 +139,7 @@
                         </ul>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-clipboard-check text-primary me-2"></i>{% trans %}Requirements{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-clipboard-check text-primary me-2"></i>{% trans %}Requirements{% endtrans %}</h3>
                         <p class="small mb-1">{% trans %}You must have the appropriate reverse zone already created in PowerDNS before using this feature.{% endtrans %}</p>
                         <p class="small mb-1">{% trans %}For example:{% endtrans %}</p>
                         <ul class="mb-0 ps-4 small">

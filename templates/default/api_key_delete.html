@@ -8,7 +8,7 @@
     {{ macros.card_header('bi-trash', 'Delete API Key'|trans, 'text-danger') }}
     <div class="card-body">
         <div class="alert alert-danger bg-danger bg-opacity-10">
-            <h5 class="alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+            <h3 class="h5 alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
             <p>{% trans %}You are about to delete the API key{% endtrans %}: <strong>"{{ api_key.name }}"</strong></p>
             <p>{% trans %}This action cannot be undone. Are you sure you want to proceed?{% endtrans %}</p>
             <p class="mb-0 fw-bold">{% trans %}If you delete this API key, any applications using it will no longer be able to authenticate.{% endtrans %}</p>
@@ -16,7 +16,7 @@
 
         <div class="card mb-4">
             <div class="card-header py-2 bg-light">
-                <strong>{% trans %}API Key Details{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}API Key Details{% endtrans %}</h2>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">

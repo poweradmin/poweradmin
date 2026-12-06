@@ -494,7 +494,7 @@ table tfoot tr td,
     border-bottom: 1px solid var(--border-dark) !important;
 }
 
-.card-header h5 {
+.card-header h5, .card-header .h5 {
     font-weight: 600;
     color: var(--text-light);
 }
@@ -1092,7 +1092,7 @@ input[type=number]::-webkit-outer-spin-button {
     background-color: transparent;
 }
 
-.wizard-card h5 {
+.wizard-card h5, .wizard-card .h5 {
     color: var(--text-light);
 }
 
@@ -1100,7 +1100,7 @@ input[type=number]::-webkit-outer-spin-button {
     color: var(--text-secondary);
 }
 
-#wizardFields h6 {
+#wizardFields h6, #wizardFields .h6 {
     color: var(--primary-blue);
 }
 
@@ -1117,7 +1117,7 @@ input[type=number]::-webkit-outer-spin-button {
     border: 1px solid var(--border-dark);
 }
 
-#wizardPreview h6 {
+#wizardPreview h6, #wizardPreview .h6 {
     color: var(--text-light);
 }
 
@@ -1527,4 +1527,9 @@ footer, footer a, footer a:hover, footer a:focus {
     .sidebar {
         transition: none !important;
     }
+}
+
+/* Small card titles that were bold text keep the bright header colour */
+.card .card-header-title {
+    color: var(--text-light) !important;
 }

@@ -6,11 +6,11 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong><i class="bi bi-arrow-repeat me-2 text-warning"></i>{% trans %}Regenerate API Key{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-arrow-repeat me-2 text-warning"></i>{% trans %}Regenerate API Key{% endtrans %}</h2>
     </div>
     <div class="card-body">
         <div class="alert alert-warning bg-warning bg-opacity-10">
-            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+            <h3 class="h5 alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
             <p>{% trans %}You are about to regenerate the API key{% endtrans %}: <strong>"{{ api_key.name }}"</strong></p>
             <p>{% trans %}This action will invalidate the existing key!{% endtrans %}</p>
             <p class="mb-0 fw-bold">{% trans %}If you regenerate this API key, any applications using it will no longer be able to authenticate until updated with the new key.{% endtrans %}</p>
@@ -19,7 +19,7 @@
 
         <div class="card mb-4 mt-4">
             <div class="card-header py-2 bg-light">
-                <strong>{% trans %}API Key Details{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}API Key Details{% endtrans %}</h2>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">

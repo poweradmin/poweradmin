@@ -11,14 +11,14 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0">
             <i class="bi bi-pencil-square me-2"></i>
             {% if idn_zone_name %}
             {% trans %}Edit record in zone{% endtrans %} "{{ idn_zone_name }}" ({{ zone_name }})
             {% else %}
             {% trans %}Edit record in zone{% endtrans %} "{{ zone_name }}"
             {% endif %}
-        </strong>
+        </h2>
     </div>
 
     <div class="card-body">
@@ -153,7 +153,7 @@
                                 <div class="row g-4">
                                     <div class="col-lg-5">
                                         <div class="d-flex justify-content-between align-items-baseline mb-3">
-                                            <h6 class="small text-uppercase text-muted fw-semibold mb-0">{% trans %}Zone authority{% endtrans %}</h6>
+                                            <h3 class="h6 small text-uppercase text-muted fw-semibold mb-0">{% trans %}Zone authority{% endtrans %}</h3>
                                             <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-soa-text-button="1" disabled><i class="bi bi-input-cursor-text me-1"></i>{% trans %}Edit as text{% endtrans %}</button>
                                         </div>
                                         <div class="mb-3">
@@ -173,7 +173,7 @@
                                     </div>
                                     <div class="col-lg-7">
                                         <div class="d-flex justify-content-between align-items-baseline mb-3">
-                                            <h6 class="small text-uppercase text-muted fw-semibold mb-0">{% trans %}Timers{% endtrans %}</h6>
+                                            <h3 class="h6 small text-uppercase text-muted fw-semibold mb-0">{% trans %}Timers{% endtrans %}</h3>
                                             <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-soa-defaults-button="1" disabled><i class="bi bi-arrow-counterclockwise me-1"></i>{% trans %}Use defaults{% endtrans %}</button>
                                         </div>
                                         {% set soa_timers = {

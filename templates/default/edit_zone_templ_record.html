@@ -20,7 +20,7 @@
         <!-- Edit Record Card -->
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-pencil-square me-2"></i>{% trans %}Edit record in zone template{% endtrans %}: "<bdi>{{ templ_details['name'] }}</bdi>"</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-pencil-square me-2"></i>{% trans %}Edit record in zone template{% endtrans %}: "<bdi>{{ templ_details['name'] }}</bdi>"</h2>
             </div>
             <div class="card-body">
                 <p class="small text-muted mb-3">{% trans %}Modify the record for this zone template{% endtrans %}</p>
@@ -175,14 +175,14 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item">
-                        <h6 class="mb-1">{% trans %}Name Examples{% endtrans %}:</h6>
+                        <h3 class="h6 mb-1">{% trans %}Name Examples{% endtrans %}:</h3>
                         <ul class="small ps-4 mb-2">
                             <li>{% trans %}For a subdomain: <code>subdomain.[ZONE]</code>{% endtrans %}</li>
                             <li>{% trans %}For a wildcard record: <code>*.[ZONE]</code>{% endtrans %}</li>
                             <li>{% trans %}For the domain itself: <code>[ZONE]</code>{% endtrans %}</li>
                         </ul>
                         
-                        <h6 class="mb-1">{% trans %}Content Examples{% endtrans %}:</h6>
+                        <h3 class="h6 mb-1">{% trans %}Content Examples{% endtrans %}:</h3>
                         <ul class="small ps-4 mb-0">
                             <li>{% trans %}SOA: <code>[NS1] [HOSTMASTER] [SERIAL] 28800 7200 604800 86400</code>{% endtrans %}</li>
                             <li>{% trans %}MX for Microsoft 365: <code>[DOMAIN]-[TLD].mail.protection.outlook.com</code>{% endtrans %}</li>

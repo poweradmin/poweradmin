@@ -23,7 +23,7 @@
 <!-- Template Records Card -->
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong><i class="bi bi-file-earmark-text me-2"></i>{% trans %}Template Records{% endtrans %}: "{{templ_details['name']}}"</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-file-earmark-text me-2"></i>{% trans %}Template Records{% endtrans %}: "{{templ_details['name']}}"</h2>
     </div>
     <div id="soaWarning" class="alert alert-warning alert-sm mx-3 mt-3 mb-0 py-2 px-3 small" style="display: none;">
         <i class="bi bi-exclamation-triangle-fill me-1"></i>
@@ -338,9 +338,9 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-warning">
-                <h5 class="modal-title" id="soaWarningModalLabel">
+                <h2 class="modal-title h5" id="soaWarningModalLabel">
                     <i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning: Missing SOA Record{% endtrans %}
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

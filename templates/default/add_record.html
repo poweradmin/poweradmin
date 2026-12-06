@@ -9,14 +9,14 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0">
             <i class="bi bi-plus-circle me-2"></i>
             {% if idn_zone_name %}
             {% trans %}Add record to zone{% endtrans %} "{{ idn_zone_name }}" ({{ zone_name }})
             {% else %}
             {% trans %}Add record to zone{% endtrans %} "{{ zone_name }}"
             {% endif %}
-        </strong>
+        </h2>
     </div>
 
     <div class="card-body">

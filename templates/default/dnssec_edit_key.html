@@ -8,25 +8,25 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0">
             {% if key_info[5] %}
             <i class="bi bi-pause-circle me-2 text-warning"></i>{% trans %}Deactivate DNSSEC Key{% endtrans %}
             {% else %}
             <i class="bi bi-play-circle me-2 text-success"></i>{% trans %}Activate DNSSEC Key{% endtrans %}
             {% endif %}
-        </strong>
+        </h2>
     </div>
             <div class="card-body">
                 {% if key_info[5] %}
                 <div class="alert alert-warning bg-warning bg-opacity-10">
-                    <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+                    <h3 class="h5 alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
                     <p>{% trans %}You are about to deactivate a DNSSEC key (ID{% endtrans %}: <strong>{{ key_info[0] }}</strong>)</p>
                     <p>{% trans %}Deactivating an active key will affect the security of your zone and may cause validation failures.{% endtrans %}</p>
                     <p class="mb-0">{% trans %}Are you sure you want to proceed?{% endtrans %}</p>
                 </div>
                 {% else %}
                 <div class="alert alert-info bg-info bg-opacity-10">
-                    <h5 class="alert-heading text-info"><i class="bi bi-info-circle-fill me-2"></i>{% trans %}Information{% endtrans %}</h5>
+                    <h3 class="h5 alert-heading text-info"><i class="bi bi-info-circle-fill me-2"></i>{% trans %}Information{% endtrans %}</h3>
                     <p>{% trans %}You are about to activate a DNSSEC key (ID{% endtrans %}: <strong>{{ key_info[0] }}</strong>)</p>
                     <p>{% trans %}Activating this key will make it part of the active DNSSEC signing chain for this zone.{% endtrans %}</p>
                     <p class="mb-0">{% trans %}Are you sure you want to proceed?{% endtrans %}</p>
@@ -35,7 +35,7 @@
                 
                 <div class="card mb-4">
                     <div class="card-header py-2">
-                        <strong>{% trans %}Key Details{% endtrans %}</strong>
+                        <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}Key Details{% endtrans %}</h2>
                     </div>
                     <div class="card-body">
                         <div class="row mb-2">

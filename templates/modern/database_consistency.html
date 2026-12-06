@@ -5,7 +5,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h6 class="modal-title" id="deleteConfirmModalLabel">{% trans %}Confirm Delete{% endtrans %}</h6>
+                <h2 class="modal-title h6" id="deleteConfirmModalLabel">{% trans %}Confirm Delete{% endtrans %}</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -28,11 +28,11 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong><i class="bi bi-database-check me-2"></i>{{ page_title }}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-database-check me-2"></i>{{ page_title }}</h2>
     </div>
     <div class="card-body">
         <div class="alert {% if error_count > 0 %}alert-danger{% elseif warning_count > 0 %}alert-warning{% else %}alert-success{% endif %} mb-4">
-            <h6 class="alert-heading">{% trans %}Summary{% endtrans %}</h6>
+            <h3 class="h6 alert-heading">{% trans %}Summary{% endtrans %}</h3>
             <p class="mb-1 small text-body">{% trans %}Total Issues Found{% endtrans %}: <strong>{{ total_issues }}</strong></p>
             <p class="mb-1 small text-body">{% trans %}Errors{% endtrans %}: <strong>{{ error_count }}</strong></p>
             <p class="mb-0 small text-body">{% trans %}Warnings{% endtrans %}: <strong>{{ warning_count }}</strong></p>
@@ -41,7 +41,7 @@
         <!-- Check 1: Zones without owners -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zones Without Owners{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zones Without Owners{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.zones_have_owners.status == 'success' %}alert-success{% elseif results.zones_have_owners.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -101,7 +101,7 @@
         <!-- Check: Zones without a canonical ID -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zones Without A Canonical ID{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zones Without A Canonical ID{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.zones_have_canonical_ids.status == 'success' %}alert-success{% elseif results.zones_have_canonical_ids.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -156,7 +156,7 @@
         <!-- Check: Zones without a stored name (SQL backend) -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zones Without A Stored Name{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zones Without A Stored Name{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.zones_have_names.status == 'success' %}alert-success{% elseif results.zones_have_names.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -211,7 +211,7 @@
         <!-- Check: Zone IDs shared by two zones -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zone IDs Shared By Two Zones{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zone IDs Shared By Two Zones{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.shared_zone_ids.status == 'success' %}alert-success{% elseif results.shared_zone_ids.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -248,7 +248,7 @@
         <!-- Check: Zone names differing only in letter case -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zone Names Differing Only In Letter Case{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zone Names Differing Only In Letter Case{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.zone_names_differing_in_case.status == 'success' %}alert-success{% elseif results.zone_names_differing_in_case.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -280,7 +280,7 @@
         <!-- Check: Record names stored with uppercase letters (SQL backend) -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Record Names With Uppercase Letters{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Record Names With Uppercase Letters{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.record_names_in_lowercase.status == 'success' %}alert-success{% elseif results.record_names_in_lowercase.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -339,7 +339,7 @@
         <!-- Check: Group assignments stored under a zone row ID -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Group Assignments Under A Zone Row ID{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Group Assignments Under A Zone Row ID{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.group_grants_on_row_ids.status == 'success' %}alert-success{% elseif results.group_grants_on_row_ids.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -374,7 +374,7 @@
         <!-- Check: API key restrictions on deleted zones (SQL backend) -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}API Key Restrictions On Deleted Zones{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}API Key Restrictions On Deleted Zones{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.api_key_scopes_name_zones.status == 'success' %}alert-success{% elseif results.api_key_scopes_name_zones.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -430,7 +430,7 @@
         <!-- Check: group assignments and memberships of deleted groups -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Assignments And Memberships Of Deleted Groups{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Assignments And Memberships Of Deleted Groups{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.group_rows_of_deleted_groups.status == 'success' %}alert-success{% elseif results.group_rows_of_deleted_groups.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -488,7 +488,7 @@
         <!-- Check 2: Slave zones without master IPs -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Slave Zones Without Master IP Addresses{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Slave Zones Without Master IP Addresses{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.slave_zones_have_masters.status == 'success' %}alert-success{% elseif results.slave_zones_have_masters.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -538,7 +538,7 @@
         <!-- Check 3: Orphaned records -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Records Not Belonging to Any Zone{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Records Not Belonging to Any Zone{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.records_belong_to_zones.status == 'success' %}alert-success{% elseif results.records_belong_to_zones.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -589,7 +589,7 @@
         <!-- Check 4: Duplicate SOA records -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zones with Duplicate SOA Records{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zones with Duplicate SOA Records{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.duplicate_soa_records.status == 'success' %}alert-success{% elseif results.duplicate_soa_records.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">
@@ -638,7 +638,7 @@
         <!-- Check 5: Zones without SOA records -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong class="small">{% trans %}Zones Without SOA Records{% endtrans %}</strong>
+                <h2 class="d-inline fw-bold lh-base m-0 small">{% trans %}Zones Without SOA Records{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="alert {% if results.zones_without_soa.status == 'success' %}alert-success{% elseif results.zones_without_soa.status == 'warning' %}alert-warning{% else %}alert-danger{% endif %} mb-0 py-2">

@@ -1,5 +1,5 @@
 <div class="mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <h5 class="mb-0">{% trans %}Welcome{% endtrans %} {{ user_name }}</h5>
+    <h2 class="h5 mb-0">{% trans %}Welcome{% endtrans %} {{ user_name }}</h2>
     {% if dashboard_stats %}
     <div class="d-flex flex-wrap column-gap-3 row-gap-1">
         {% if dashboard_stats.zones is not null %}<span class="text-muted small"><i class="bi bi-globe2 me-1"></i>{{ dashboard_stats.zones }} {% trans %}zones{% endtrans %}</span>{% endif %}

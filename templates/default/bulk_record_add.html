@@ -70,7 +70,7 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-file-text text-primary me-2"></i>{% trans %}Input Format{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-file-text text-primary me-2"></i>{% trans %}Input Format{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li>{% trans %}Enter one record per line using CSV format{% endtrans %}</li>
                             <li>{% trans %}Required fields: name, type, content{% endtrans %}</li>
@@ -79,7 +79,7 @@
                         </ul>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-shield-check text-success me-2"></i>{% trans %}Best Practices{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-shield-check text-success me-2"></i>{% trans %}Best Practices{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li>{% trans %}For CNAME, MX, SRV records, make sure content ends with a dot (.){% endtrans %}</li>
                             <li>{% trans %}Use @ for records at the zone apex (root domain){% endtrans %}</li>
@@ -95,7 +95,7 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-globe text-info me-2"></i>{% trans %}Common Records{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-globe text-info me-2"></i>{% trans %}Common Records{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li><code>www,A,192.168.1.1</code></li>
                             <li><code>www,AAAA,2001:db8::1</code></li>
@@ -104,7 +104,7 @@
                         </ul>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-shield-lock text-warning me-2"></i>{% trans %}Advanced Records{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-shield-lock text-warning me-2"></i>{% trans %}Advanced Records{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li><code>_acme,TXT,"verification=12345"</code></li>
                             <li><code>@,TXT,"v=spf1 mx a ip4:192.168.0.0/24 ~all"</code></li>

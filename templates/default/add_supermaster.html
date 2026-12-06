@@ -60,15 +60,15 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-diagram-3 text-primary me-2"></i>{{ autoprimaries_label('about_question') }}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-diagram-3 text-primary me-2"></i>{{ autoprimaries_label('about_question') }}</h3>
                         <p class="mb-1 small">{% trans %}A supermaster is a PowerDNS authoritative server that automatically pushes new zones to its slaves.{% endtrans %}</p>
                     </div>
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-arrow-repeat text-success me-2"></i>{% trans %}How it works{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-arrow-repeat text-success me-2"></i>{% trans %}How it works{% endtrans %}</h3>
                         <p class="mb-1 small">{% trans %}When a slave receives a notification from a supermaster, it adds the domain and sets the supermaster's IP address as the master address.{% endtrans %}</p>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Important Notes{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Important Notes{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li>{% trans %}The hostname must match exactly what appears in the NS record of the zone.{% endtrans %}</li>
                             <li>{% trans %}Ensure your firewall allows DNS notifications between masters and slaves.{% endtrans %}</li>

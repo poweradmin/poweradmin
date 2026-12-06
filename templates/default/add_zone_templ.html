@@ -13,7 +13,7 @@
     <div class="col-md-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-file-earmark-text me-2"></i>{% trans %}Add zone template for{% endtrans %} {{ user_name }}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-file-earmark-text me-2"></i>{% trans %}Add zone template for{% endtrans %} {{ user_name }}</h2>
             </div>
             <div class="card-body">
                 <form class="needs-validation" method="post" action="{{ base_url_prefix }}/zones/templates/add" novalidate>
@@ -74,12 +74,12 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-diagram-3 text-primary me-2"></i>{% trans %}About Templates{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-diagram-3 text-primary me-2"></i>{% trans %}About Templates{% endtrans %}</h3>
                         <p class="small mb-1">{% trans %}Zone templates allow you to create predefined sets of DNS records that can be quickly applied when creating new zones.{% endtrans %}</p>
                         <p class="small mb-0">{% trans %}After creating a template, you can add record templates to it.{% endtrans %}</p>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-lightbulb text-warning me-2"></i>{% trans %}Template Usage{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-lightbulb text-warning me-2"></i>{% trans %}Template Usage{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             <li>{% trans %}Apply consistent configurations to multiple zones{% endtrans %}</li>
                             <li>{% trans %}Save time when creating new domains{% endtrans %}</li>

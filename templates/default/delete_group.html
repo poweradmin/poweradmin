@@ -8,14 +8,14 @@
     {{ macros.card_header('bi-trash', 'Delete group'|trans, 'text-danger') }}
     <div class="card-body">
         <div class="alert alert-danger bg-danger bg-opacity-10">
-            <h5 class="alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+            <h3 class="h5 alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
             <p>{% trans %}You are about to delete the group{% endtrans %}: <strong>"{{ group.name }}"</strong></p>
             <p class="mb-0">{% trans %}This action cannot be undone. Are you sure you want to proceed?{% endtrans %}</p>
         </div>
 
         <div class="card mb-3">
             <div class="card-header py-2">
-                <strong>{% trans %}Deletion Impact{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}Deletion Impact{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <ul class="mb-0">
@@ -42,7 +42,7 @@
         {% if zones_sample is not empty %}
         <div class="card mb-3 overflow-hidden">
             <div class="card-header py-2">
-                <strong>{% trans %}Affected Zones{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}Affected Zones{% endtrans %}</h2>
                 {% if show_more_zones %}
                 <small class="text-muted">({% trans %}showing first 20{% endtrans %})</small>
                 {% endif %}
@@ -69,7 +69,7 @@
         {% endif %}
 
         <div class="alert alert-warning bg-warning bg-opacity-10">
-            <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
+            <h3 class="h5 alert-heading"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h3>
             <p class="mb-0">{% trans %}Members will lose access to all zones owned by this group. Zones without any remaining owners will still exist but will be inaccessible to regular users.{% endtrans %}</p>
         </div>
 

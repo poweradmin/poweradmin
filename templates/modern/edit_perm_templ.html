@@ -15,7 +15,7 @@
         <div class="col-md-6">
             <div class="card shadow-sm h-100">
                 <div class="card-header py-3">
-                    <strong><i class="bi bi-shield-check me-2"></i>{% trans %}Edit Permission Template{% endtrans %}: "{{ templ['name'] }}"</strong>
+                    <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-shield-check me-2"></i>{% trans %}Edit Permission Template{% endtrans %}: "{{ templ['name'] }}"</h2>
                 </div>
                 <div class="card-body">
                     
@@ -64,21 +64,21 @@
         <div class="col-md-6">
             <div class="card shadow-sm h-100">
                 <div class="card-header py-3">
-                    <strong><i class="bi bi-info-circle me-2"></i>{% trans %}Template Usage Information{% endtrans %}</strong>
+                    <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-info-circle me-2"></i>{% trans %}Template Usage Information{% endtrans %}</h2>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
                         <div class="list-group-item border-bottom">
-                            <h6 class="mb-1"><i class="bi bi-person-check text-success me-2"></i>{% trans %}Template Assignment{% endtrans %}</h6>
+                            <h3 class="h6 mb-1"><i class="bi bi-person-check text-success me-2"></i>{% trans %}Template Assignment{% endtrans %}</h3>
                             <p class="small mb-1">{% trans %}This template can be assigned to users and groups to quickly apply its set of permissions. Changes made here will affect all users and groups who have this template assigned.{% endtrans %}</p>
                         </div>
                         <div class="list-group-item border-bottom">
-                            <h6 class="mb-1"><i class="bi bi-info-circle text-info me-2"></i>{% trans %}Users vs Groups{% endtrans %}</h6>
+                            <h3 class="h6 mb-1"><i class="bi bi-info-circle text-info me-2"></i>{% trans %}Users vs Groups{% endtrans %}</h3>
                             <p class="small mb-1">{% trans %}When assigned to <strong>users</strong>: Permissions apply globally across the system.{% endtrans %}</p>
                             <p class="small mb-0">{% trans %}When assigned to <strong>groups</strong>: Permissions apply only to zones owned by that group.{% endtrans %}</p>
                         </div>
                         <div class="list-group-item border-bottom">
-                            <h6 class="mb-1"><i class="bi bi-shield-check text-primary me-2"></i>{% trans %}Permission Groups{% endtrans %}</h6>
+                            <h3 class="h6 mb-1"><i class="bi bi-shield-check text-primary me-2"></i>{% trans %}Permission Groups{% endtrans %}</h3>
                             <p class="small mb-1">{% trans %}Permissions are organized into groups below for easier management. Use the search feature to quickly find specific permissions.{% endtrans %}</p>
                         </div>
                     </div>
@@ -91,7 +91,7 @@
     <div class="card shadow-sm mb-4">
         <div class="card-header py-2">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <strong>{% trans %}Available Permissions{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}Available Permissions{% endtrans %}</h2>
                 <div class="d-flex align-items-center flex-wrap gap-2 flex-grow-1 justify-content-end">
                     <div class="input-group input-group-sm flex-grow-1" style="max-width: 200px; min-width: 0;">
                         <input type="text" id="permission-search" class="form-control form-control-sm" placeholder="{% trans %}Search permissions...{% endtrans %}">
@@ -108,11 +108,11 @@
             <div class="accordion" id="permissionsAccordion">
                 <!-- Zone Permissions -->
                 <div class="accordion-item border-0">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#zonePermissions" aria-expanded="true" aria-controls="zonePermissions">
                             <i class="bi bi-globe me-2"></i><strong>{% trans %}Zone Permissions{% endtrans %}</strong>
                         </button>
-                    </h2>
+                    </h3>
                     <div id="zonePermissions" class="accordion-collapse collapse show" data-bs-parent="#permissionsAccordion">
                         <div class="accordion-body p-0">
                             <div class="table-responsive">
@@ -154,11 +154,11 @@
                 
                 <!-- User Permissions -->
                 <div class="accordion-item border-0">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#userPermissions" aria-expanded="false" aria-controls="userPermissions">
                             <i class="bi bi-people me-2"></i><strong>{% trans %}User Permissions{% endtrans %}</strong>
                         </button>
-                    </h2>
+                    </h3>
                     <div id="userPermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
                         <div class="accordion-body p-0">
                             <div class="table-responsive">
@@ -200,11 +200,11 @@
                 
                 <!-- Template Permissions -->
                 <div class="accordion-item border-0">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#templatePermissions" aria-expanded="false" aria-controls="templatePermissions">
                             <i class="bi bi-file-earmark-text me-2"></i><strong>{% trans %}Template Permissions{% endtrans %}</strong>
                         </button>
-                    </h2>
+                    </h3>
                     <div id="templatePermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
                         <div class="accordion-body p-0">
                             <div class="table-responsive">
@@ -246,11 +246,11 @@
                 
                 <!-- Other Permissions -->
                 <div class="accordion-item border-0">
-                    <h2 class="accordion-header">
+                    <h3 class="accordion-header">
                         <button class="accordion-button collapsed shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#otherPermissions" aria-expanded="false" aria-controls="otherPermissions">
                             <i class="bi bi-gear me-2"></i><strong>{% trans %}Other Permissions{% endtrans %}</strong>
                         </button>
-                    </h2>
+                    </h3>
                     <div id="otherPermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
                         <div class="accordion-body p-0">
                             <div class="table-responsive">

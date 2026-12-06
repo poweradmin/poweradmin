@@ -51,7 +51,7 @@
    Rich headers (badges, buttons, collapse toggles) stay hand-written. #}
 {% macro card_header(icon, title, icon_class = '') %}
 <div class="card-header py-3">
-    <strong><i class="bi {{ icon }} me-2{% if icon_class %} {{ icon_class }}{% endif %}"></i>{{ title }}</strong>
+    <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi {{ icon }} me-2{% if icon_class %} {{ icon_class }}{% endif %}"></i>{{ title }}</h2>
 </div>
 {% endmacro %}
 

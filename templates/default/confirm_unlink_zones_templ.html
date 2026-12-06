@@ -9,7 +9,7 @@
     {{ macros.card_header('bi-link-45deg', 'Unlink Zones from Template'|trans, 'text-danger') }}
     <div class="card-body">
         <div class="alert alert-danger bg-danger bg-opacity-10">
-            <h5 class="alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h5>
+            <h3 class="h5 alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
             <p>
                 {% if zone_count == 1 %}
                     {% trans %}You are about to unlink 1 zone from template{% endtrans %}
@@ -23,7 +23,7 @@
 
         <div class="card mb-4">
             <div class="card-header py-2">
-                <strong>{% trans %}Zones to be unlinked{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">{% trans %}Zones to be unlinked{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
@@ -48,7 +48,7 @@
         </div>
 
         <div class="alert alert-info bg-info bg-opacity-10">
-            <h5 class="alert-heading text-info"><i class="bi bi-info-circle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h5>
+            <h3 class="h5 alert-heading text-info"><i class="bi bi-info-circle-fill me-2"></i>{% trans %}Important Note{% endtrans %}</h3>
             <p class="mb-0">{% trans %}Unlinking the zones from their template will not delete any records. The zones will no longer receive updates when the template is modified.{% endtrans %}</p>
         </div>
 

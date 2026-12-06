@@ -12,7 +12,7 @@
 {% if zone_is_editable and iface_edit_add_record_top and iface_show_add_record_form %}
 <div class="card shadow-sm mb-4 d-print-none">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</h2>
         <div>
             {% if edit_mode != 'request' %}
             {% if dns_wizard_actions is defined and dns_wizard_actions|length > 0 and not is_reverse_zone %}
@@ -179,14 +179,14 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0">
             <i class="bi bi-pencil-square me-2"></i>
             {% if idn_zone_name %}
             {% trans %}Edit zone{% endtrans %} "{{ idn_zone_name }}" ({{ zone_name_to_display }})
             {% else %}
             {% trans %}Edit zone{% endtrans %} "{{ zone_name_to_display }}"
             {% endif %}
-        </strong>
+        </h2>
         <div class="d-print-none">
             {% if zone_is_editable and iface_edit_save_changes_top %}
             {% if edit_mode == 'request' %}
@@ -747,7 +747,7 @@
 {% if pending_change_requests %}
 <div class="card shadow-sm mb-4" data-testid="pending-change-requests-card">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong><i class="bi bi-inbox me-2"></i>{% trans %}Pending change requests{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-inbox me-2"></i>{% trans %}Pending change requests{% endtrans %}</h2>
         <span class="badge bg-warning text-dark">{{ pending_change_requests|length }}</span>
     </div>
     <div class="card-body p-0">
@@ -789,7 +789,7 @@
 {% if not zone_is_read_only and not iface_edit_add_record_top and iface_show_add_record_form %}
 <div class="card shadow-sm mb-4 d-print-none">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</h2>
         <div>
             {% if edit_mode != 'request' %}
             {% if dns_wizard_actions is defined and dns_wizard_actions|length > 0 and not is_reverse_zone %}
@@ -961,14 +961,14 @@
     <div class="col-12">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-2 d-flex align-items-center">
-                <strong><i class="bi bi-gear me-2"></i>{% trans %}Zone Configuration{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-gear me-2"></i>{% trans %}Zone Configuration{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="row">
                     {% if metadata_view %}
                     <!-- Zone Type -->
                     <div class="col-lg-4 col-md-12 mb-3">
-                        <h6 class="text-muted mb-3">{% trans %}Type{% endtrans %}</h6>
+                        <h3 class="h6 text-muted mb-3">{% trans %}Type{% endtrans %}</h3>
                         {% if meta_edit and zone_type_change_allowed %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
@@ -1003,7 +1003,7 @@
                     <!-- Primary IP, for zone kinds that replicate from one -->
                     {% if zone_replicates_from_primary %}
                     <div class="col-lg-4 col-md-12 mb-3">
-                        <h6 class="text-muted mb-3">{% trans %}IP address of master NS{% endtrans %}</h6>
+                        <h3 class="h6 text-muted mb-3">{% trans %}IP address of master NS{% endtrans %}</h3>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
@@ -1030,7 +1030,7 @@
 
                     <!-- Template -->
                     <div class="col-lg-4 col-md-12 mb-3">
-                        <h6 class="text-muted mb-3">{% trans %}Template{% endtrans %}</h6>
+                        <h3 class="h6 text-muted mb-3">{% trans %}Template{% endtrans %}</h3>
                         {# Applying a template writes records directly, so requesters only see the current one #}
                         {% if meta_edit and edit_mode != 'request' %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
@@ -1066,7 +1066,7 @@
                     <!-- Catalog, for zone kinds PowerDNS publishes from one -->
                     {% if catalog_selector_view %}
                     <div class="col-lg-4 col-md-12 mb-3">
-                        <h6 class="text-muted mb-3">{% trans %}Catalog{% endtrans %}</h6>
+                        <h3 class="h6 text-muted mb-3">{% trans %}Catalog{% endtrans %}</h3>
                         {% if meta_edit %}
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
@@ -1102,7 +1102,7 @@
                     <!-- DNSSEC -->
                     {% if pdnssec_use %}
                     <div class="col-lg-4 col-md-12 mb-3">
-                        <h6 class="text-muted mb-3">{% trans %}DNSSEC{% endtrans %}</h6>
+                        <h3 class="h6 text-muted mb-3">{% trans %}DNSSEC{% endtrans %}</h3>
                         {% if is_secured %}
                         {% if can_manage_dnssec %}
                         <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec" class="btn btn-outline-primary btn-sm">

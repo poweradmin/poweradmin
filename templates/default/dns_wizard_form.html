@@ -8,10 +8,10 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <h5 class="mb-0">
+        <h2 class="h5 mb-0">
             <i class="bi bi-magic me-2"></i>
             {{ wizard.name }} {% trans %}Wizard{% endtrans %}
-        </h5>
+        </h2>
     </div>
 
     <div class="card-body">
@@ -43,9 +43,9 @@
                 {% for section in wizard.schema.sections %}
                     {% if section.type == 'info' or section.type == 'warning' %}
                         {% if section.title %}
-                        <h6 class="mb-2">
+                        <h3 class="h6 mb-2">
                             <i class="bi bi-{{ section.type == 'info' ? 'info-circle' : 'exclamation-triangle' }} me-1"></i>{{ section.title }}
-                        </h6>
+                        </h3>
                         {% endif %}
                         <div class="alert alert-{{ section.type == 'info' ? 'info' : 'warning' }} py-2 mb-3">
                             {{ section.content|default(section.description)|raw }}
@@ -53,9 +53,9 @@
                     {% elseif section.fields %}
                         {% if section.title %}
                         <div class="mb-2 {% if loop.index > 1 %}mt-4 pt-3 border-top{% endif %}">
-                            <h6 class="text-muted mb-0">
+                            <h3 class="h6 text-muted mb-0">
                                 <i class="bi bi-gear me-1"></i>{{ section.title }}
-                            </h6>
+                            </h3>
                         </div>
                         {% endif %}
 

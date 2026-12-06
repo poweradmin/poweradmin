@@ -7,7 +7,7 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-2">
-        <strong><i class="bi bi-search me-2"></i>{% trans %}DNS Search{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-search me-2"></i>{% trans %}DNS Search{% endtrans %}</h2>
     </div>
     <div class="card-body py-2">
         <form class="needs-validation" name="search_form" action="{{ base_url_prefix }}/search" method="POST" onsubmit="checkQueryChange(this);" novalidate>
@@ -426,7 +426,7 @@
 <div class="card shadow-sm mb-4">
     <div class="card-body text-center py-5">
         <i class="bi bi-search fs-1 text-muted mb-3"></i>
-        <h5>{% trans %}No results found{% endtrans %}</h5>
+        <h2 class="h5">{% trans %}No results found{% endtrans %}</h2>
         <p class="text-muted mb-0">{% trans %}Try different search terms or filters{% endtrans %}</p>
     </div>
 </div>
@@ -589,9 +589,9 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="deleteZonesModalLabel">
+                <h2 class="modal-title h5" id="deleteZonesModalLabel">
                     <i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Confirm Zone Deletion{% endtrans %}
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -615,9 +615,9 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="deleteRecordsModalLabel">
+                <h2 class="modal-title h5" id="deleteRecordsModalLabel">
                     <i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Confirm Record Deletion{% endtrans %}
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

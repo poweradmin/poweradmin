@@ -8,7 +8,7 @@
     <div class="col-lg-8">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Add API Key{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-plus-circle me-2"></i>{% trans %}Add API Key{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <form class="needs-validation" method="post" action="{{ base_url_prefix }}/settings/api-keys/add" novalidate>
@@ -28,7 +28,7 @@
                     </div>
 
                     <hr>
-                    <h6 class="mb-3">{% trans %}Permissions{% endtrans %}</h6>
+                    <h3 class="h6 mb-3">{% trans %}Permissions{% endtrans %}</h3>
 
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="is_readonly" name="is_readonly">
@@ -78,7 +78,7 @@
     <div class="col-lg-4">
         <div class="card shadow-sm mb-4 border-warning">
             <div class="card-header bg-warning bg-opacity-10 py-3">
-                <strong><i class="bi bi-exclamation-triangle me-2"></i>{% trans %}Important Information{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-exclamation-triangle me-2"></i>{% trans %}Important Information{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <p>{% trans %}When you create a new API key, you will be shown the key only ONCE. Make sure to save it in a secure place, as you won't be able to retrieve it later.{% endtrans %}</p>

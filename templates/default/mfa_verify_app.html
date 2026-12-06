@@ -12,7 +12,7 @@
         <div class="card-body">
           <div class="row">
             <div class="col-md-6">
-              <h6 class="fs-6">{% trans %}Step 1: Scan QR Code{% endtrans %}</h6>
+              <h3 class="fs-6">{% trans %}Step 1: Scan QR Code{% endtrans %}</h3>
               <p class="small">{% trans %}Scan this QR code with your authenticator app{% endtrans %}</p>
               
               <div class="text-center my-4">
@@ -29,7 +29,7 @@
             </div>
             
             <div class="col-md-6">
-              <h6 class="fs-6">{% trans %}Step 2: Verify Setup{% endtrans %}</h6>
+              <h3 class="fs-6">{% trans %}Step 2: Verify Setup{% endtrans %}</h3>
               <p class="small">{% trans %}Enter the 6-digit code from your authenticator app{% endtrans %}</p>
               
               <form method="post" action="{{ base_url_prefix }}/mfa/setup" class="needs-validation" novalidate>
@@ -60,7 +60,7 @@
           </div>
           
           <div class="mt-4">
-            <h6 class="fs-6 text-muted">{% trans %}Recommended Authenticator Apps{% endtrans %}</h6>
+            <h3 class="fs-6 text-muted">{% trans %}Recommended Authenticator Apps{% endtrans %}</h3>
             <div class="row g-2 mt-1">
               <div class="col-md-4">
                 <div class="card card-body p-2 bg-light">

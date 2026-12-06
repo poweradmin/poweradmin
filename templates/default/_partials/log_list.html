@@ -14,7 +14,7 @@
 {% block pre_card %}{% endblock %}
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong><i class="bi {{ header_icon|default('bi-journal-text') }} me-2"></i>{% block title %}{% endblock %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi {{ header_icon|default('bi-journal-text') }} me-2"></i>{% block title %}{% endblock %}</h2>
         <div>
             <span class="badge bg-secondary">{{ number_of_logs }}</span>
             <span class="ms-1 small text-muted">{% trans %}Total logs{% endtrans %}</span>
@@ -122,7 +122,7 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-download me-2"></i>{% trans %}Export Logs{% endtrans %}</h5>
+                        <h2 class="modal-title h5"><i class="bi bi-download me-2"></i>{% trans %}Export Logs{% endtrans %}</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
@@ -167,7 +167,7 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-info-circle me-2"></i>{% trans %}Log Details{% endtrans %}</h5>
+                        <h2 class="modal-title h5"><i class="bi bi-info-circle me-2"></i>{% trans %}Log Details{% endtrans %}</h2>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
@@ -209,7 +209,7 @@
         {% else %}
         <div class="text-center py-5">
             <i class="bi bi-journal-x fs-1 text-muted mb-3"></i>
-            <h5>{% trans %}No logs found{% endtrans %}</h5>
+            <h2 class="h5">{% trans %}No logs found{% endtrans %}</h2>
             <p class="text-muted mb-0">{% trans %}Try different search criteria or check back later{% endtrans %}</p>
         </div>
         {% endif %}

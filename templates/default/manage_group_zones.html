@@ -15,7 +15,7 @@
     <div class="col-md-6 d-flex">
         <div class="card shadow-sm mb-4 w-100 d-flex flex-column">
             <div class="card-header py-2 bg-primary bg-opacity-10 text-primary">
-                <strong><i class="bi bi-hdd-stack-fill me-2 text-primary"></i>{% trans %}Owned Zones{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-hdd-stack-fill me-2 text-primary"></i>{% trans %}Owned Zones{% endtrans %}</h2>
                 <span class="badge bg-primary ms-2">{{ owned_zones|length }}</span>
             </div>
             <div class="card-body">
@@ -67,7 +67,7 @@
     <div class="col-md-6 d-flex">
         <div class="card shadow-sm mb-4 w-100 d-flex flex-column">
             <div class="card-header py-2 bg-success bg-opacity-10 text-success">
-                <strong><i class="bi bi-plus-circle-fill me-2 text-success"></i>{% trans %}Available Zones{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-plus-circle-fill me-2 text-success"></i>{% trans %}Available Zones{% endtrans %}</h2>
                 <span class="badge bg-success ms-2">{{ available_zones|length }}</span>
             </div>
             <div class="card-body">
@@ -224,9 +224,9 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="removeZonesModalLabel">
+                <h2 class="modal-title h5" id="removeZonesModalLabel">
                     <i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Confirm Removal{% endtrans %}
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

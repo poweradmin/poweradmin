@@ -10,7 +10,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="unsignZoneModalLabel">{% trans %}Confirm Unsign Zone{% endtrans %}</h5>
+                <h2 class="modal-title h5" id="unsignZoneModalLabel">{% trans %}Confirm Unsign Zone{% endtrans %}</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -57,14 +57,14 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0">
             <i class="bi bi-shield-lock me-2"></i>
             {% if idn_zone_name %}
             {% trans %}DNSSEC keys for zone{% endtrans %} "{{ idn_zone_name }}" ({{ domain_name }})
             {% else %}
             {% trans %}DNSSEC keys for zone{% endtrans %} "{{ domain_name }}"
             {% endif %}
-        </strong>
+        </h2>
         <div class="d-print-none">
             {% if can_change_keys %}
             <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/add" class="btn btn-primary btn-sm">

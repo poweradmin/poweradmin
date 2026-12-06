@@ -148,7 +148,7 @@
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-shield-lock text-primary me-2"></i>{% trans %}Password Requirements{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-shield-lock text-primary me-2"></i>{% trans %}Password Requirements{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             {% if password_policy.enabled %}
                                 {% if password_policy.min_length %}
@@ -175,7 +175,7 @@
                         </ul>
                     </div>
                     <div class="list-group-item">
-                        <h6 class="mb-1"><i class="bi bi-key text-warning me-2"></i>{% trans %}User Permissions{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-key text-warning me-2"></i>{% trans %}User Permissions{% endtrans %}</h3>
                         <p class="small mb-0">
                             {% trans %}When creating a new user, they will receive permissions based on the selected template. You can modify these permissions later by editing the user.{% endtrans %}
                         </p>
@@ -188,7 +188,7 @@
         <div class="card shadow-sm mb-4">
             {{ macros.card_header('bi-people', 'Group Memberships'|trans) }}
             <div class="card-body">
-                <h6 class="text-muted mb-2">{% trans %}Add to Groups{% endtrans %}</h6>
+                <h3 class="h6 text-muted mb-2">{% trans %}Add to Groups{% endtrans %}</h3>
                 <p class="small text-muted mb-3">{% trans %}Select groups to add the new user to upon creation.{% endtrans %}</p>
 
                 <div class="mb-2">

@@ -8,7 +8,7 @@
 {# Import results #}
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong><i class="bi bi-check-circle me-2"></i>{% trans %}Import Results{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-check-circle me-2"></i>{% trans %}Import Results{% endtrans %}</h2>
     </div>
     <div class="card-body">
         {% if fail_count == 0 and (skip_count is not defined or skip_count == 0) %}
@@ -49,7 +49,7 @@
 {# Preview step #}
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3">
-        <strong><i class="bi bi-eye me-2"></i>{% trans %}Import Preview{% endtrans %}</strong>
+        <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-eye me-2"></i>{% trans %}Import Preview{% endtrans %}</h2>
         <span class="badge bg-primary ms-2">{{ record_count }} {% trans %}records{% endtrans %}</span>
         {% if comment_count is defined and comment_count > 0 %}
         <span class="badge bg-secondary ms-2">{% trans %}Comments{% endtrans %}: {{ comment_count }}</span>
@@ -193,7 +193,7 @@
     <div class="col-md-8">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-cloud-arrow-down me-2"></i>{% trans %}Import Zone File{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-cloud-arrow-down me-2"></i>{% trans %}Import Zone File{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <form method="post" action="{{ base_url_prefix }}/tools/zone-import" enctype="multipart/form-data">
@@ -227,7 +227,7 @@
     <div class="col-md-4">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-info-circle me-2"></i>{% trans %}Supported formats{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-info-circle me-2"></i>{% trans %}Supported formats{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <ul class="list-unstyled mb-0">

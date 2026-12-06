@@ -10,14 +10,14 @@
     <div class="col-md-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0">
                     <i class="bi bi-key me-2"></i>
                     {% if idn_zone_name %}
                     {% trans %}Add key for zone{% endtrans %} "{{ idn_zone_name }}" ({{ domain_name }})
                     {% else %}
                     {% trans %}Add key for zone{% endtrans %} "{{ domain_name }}"
                     {% endif %}
-                </strong>
+                </h2>
             </div>
             <div class="card-body">
                 {% if pdns_caps and pdns_caps.isKnown and not pdns_caps.supportsDefaultCsk %}
@@ -148,7 +148,7 @@
             {{ macros.card_header('bi-info-circle', 'About DNSSEC Key Types'|trans) }}
             <div class="card-body">
                 <div class="mb-3">
-                    <h6>{% trans %}Key Types Explained{% endtrans %}</h6>
+                    <h3 class="h6">{% trans %}Key Types Explained{% endtrans %}</h3>
                     <ul class="list-unstyled">
                         <li><strong>CSK</strong> - {% trans %}Combined Signing Key - serves as both KSK and ZSK (recommended for PowerDNS 4.0+){% endtrans %}</li>
                         <li><strong>KSK</strong> - {% trans %}Key Signing Key - signs the DNSKEY records in the zone{% endtrans %}</li>
@@ -158,7 +158,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <h6>{% trans %}Recommended Settings{% endtrans %}</h6>
+                    <h3 class="h6">{% trans %}Recommended Settings{% endtrans %}</h3>
                     <p>{% trans %}For modern deployments, ECDSA (algorithm 13, ECDSAP256SHA256) with 256 bits provides strong security with better performance.{% endtrans %}</p>
                 </div>
             </div>

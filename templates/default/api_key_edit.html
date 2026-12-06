@@ -8,7 +8,7 @@
     <div class="col-lg-7">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans %}Edit API Key{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-pencil-square me-2 text-primary"></i>{% trans %}Edit API Key{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <form class="needs-validation" method="post" action="{{ base_url_prefix }}/settings/api-keys/{{ api_key.id }}/edit" novalidate>
@@ -36,7 +36,7 @@
                     </div>
 
                     <hr>
-                    <h6 class="mb-3">{% trans %}Permissions{% endtrans %}</h6>
+                    <h3 class="h6 mb-3">{% trans %}Permissions{% endtrans %}</h3>
 
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="is_readonly" name="is_readonly" {% if api_key.isReadonly %}checked{% endif %}>
@@ -88,7 +88,7 @@
     <div class="col-lg-5">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-info-circle me-2"></i>{% trans %}API Key Information{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-info-circle me-2"></i>{% trans %}API Key Information{% endtrans %}</h2>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -136,7 +136,7 @@
         
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-gear me-2"></i>{% trans %}Additional Actions{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-gear me-2"></i>{% trans %}Additional Actions{% endtrans %}</h2>
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">

@@ -14,7 +14,7 @@
     <div class="col-md-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3">
-                <strong><i class="bi bi-pencil-square me-2"></i>{% trans %}Edit User{% endtrans %}: "{{ name }}"</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-pencil-square me-2"></i>{% trans %}Edit User{% endtrans %}: "{{ name }}"</h2>
             </div>
             <div class="card-body">
                 <form class="needs-validation" method="post" action="" novalidate>
@@ -181,14 +181,14 @@
     <div class="col-md-6">
         <div class="card shadow-sm mb-4">
             <div class="card-header py-3" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#accountInfoBody" role="button" aria-expanded="true">
-                <strong><i class="bi bi-info-circle me-2"></i>{% trans %}Account Information{% endtrans %}</strong>
+                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-info-circle me-2"></i>{% trans %}Account Information{% endtrans %}</h2>
                 <i class="bi bi-chevron-down float-end"></i>
             </div>
             <div class="collapse show" id="accountInfoBody">
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <div class="list-group-item border-bottom">
-                        <h6 class="mb-1"><i class="bi bi-shield-lock text-primary me-2"></i>{% trans %}Password Requirements{% endtrans %}</h6>
+                        <h3 class="h6 mb-1"><i class="bi bi-shield-lock text-primary me-2"></i>{% trans %}Password Requirements{% endtrans %}</h3>
                         <ul class="mb-0 ps-4 small">
                             {% if password_policy.enabled %}
                                 {% if password_policy.min_length %}
@@ -216,12 +216,12 @@
                     </div>
                     {% if show_user_access_templates %}
                     <div class="list-group-item">
-                        <h6 class="mb-1">
+                        <h3 class="h6 mb-1">
                             <button type="button" class="btn btn-link p-0 border-0 w-100 text-start text-reset text-decoration-none" style="font: inherit;" data-bs-toggle="collapse" data-bs-target="#permissionsBody" aria-expanded="false" aria-controls="permissionsBody">
                                 <i class="bi bi-key text-warning me-2"></i>{% trans %}User Permissions{% endtrans %}
                                 <i class="bi bi-chevron-down float-end"></i>
                             </button>
-                        </h6>
+                        </h3>
                         <div class="collapse" id="permissionsBody">
                         <p class="mb-2 small mt-2">
                             {% trans %}This user has been assigned the permission template{% endtrans %}: <strong>"{{ user['tpl_name'] }}"</strong>
@@ -258,16 +258,16 @@
             {{ macros.card_header('bi-people', 'Group Memberships'|trans) }}
             <div class="card-body">
                 <!-- Current Memberships -->
-                <h6 class="text-muted mb-2">{% trans %}Current Memberships{% endtrans %}</h6>
+                <h3 class="h6 text-muted mb-2">{% trans %}Current Memberships{% endtrans %}</h3>
                 {% if user_groups is not empty %}
                 <div class="list-group mb-3">
                     {% for group in user_groups %}
                     <div class="list-group-item">
                         <div class="d-flex w-100 justify-content-between align-items-start">
                             <div>
-                                <h6 class="mb-1">
+                                <h4 class="h6 mb-1">
                                     <i class="bi bi-people-fill me-1 text-primary"></i>{{ group.name }}
-                                </h6>
+                                </h4>
                                 {% if group.description %}
                                 <p class="mb-0 small text-muted">{{ group.description }}</p>
                                 {% endif %}
@@ -293,7 +293,7 @@
                 <!-- Add to Groups Section (Admin Only) -->
                 {% if perm_is_godlike and available_groups is not empty %}
                 <hr class="my-3">
-                <h6 class="text-muted mb-2">{% trans %}Add to Groups{% endtrans %}</h6>
+                <h3 class="h6 text-muted mb-2">{% trans %}Add to Groups{% endtrans %}</h3>
                 <p class="small text-muted mb-3">{% trans %}Select one or more groups and click "Add Selected Groups" button.{% endtrans %}</p>
 
                 <form method="post" action="{{ base_url_prefix }}/users/{{ edit_id }}/edit" id="addGroupsForm">
@@ -356,9 +356,9 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="removeGroupModalLabel">
+                <h2 class="modal-title h5" id="removeGroupModalLabel">
                     <i class="bi bi-exclamation-triangle text-warning me-2"></i>{% trans %}Confirm Removal{% endtrans %}
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
