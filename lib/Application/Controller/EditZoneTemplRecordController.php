@@ -33,6 +33,7 @@ namespace Poweradmin\Application\Controller;
 
 use Poweradmin\BaseController;
 use Poweradmin\Domain\Model\UserManager;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\ZoneTemplate;
 use Poweradmin\Domain\Service\RecordTypeService;
 use Poweradmin\Domain\Service\UserContextService;
@@ -96,6 +97,8 @@ class EditZoneTemplRecordController extends BaseController
         if (!$record || (int)$record['zone_templ_id'] !== $zone_templ_id) {
             $this->showError(_('Invalid or unexpected input given.'));
         }
+        // Showing an older KX or AFSDB row's number in the content keeps it when the form hides prio
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)($record['prio'] ?? 0));
 
         // Get count of zones using this template
         $zoneTemplate = new ZoneTemplate($this->db, $this->getConfig(), $this->createDnsBackendProvider());

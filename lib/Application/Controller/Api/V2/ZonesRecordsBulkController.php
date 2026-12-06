@@ -38,6 +38,7 @@ use Exception;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Error\ApiErrorException;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
@@ -476,6 +477,8 @@ class ZonesRecordsBulkController extends PublicApiController
             throw new ApiErrorException('Invalid field types in request body', 400);
         }
         $content = $this->updatedContent($operation, $content);
+        // A KX or AFSDB keeps its number in the content, so a lone priority or bare value updates that
+        [$content, $prio] = RecordType::mergePreferenceUpdate($type, $existingRecord, $content, $prio, array_key_exists('content', $operation), array_key_exists('priority', $operation));
         $recordData = [
             'rid' => $recordId,
             'zid' => $zoneId,
