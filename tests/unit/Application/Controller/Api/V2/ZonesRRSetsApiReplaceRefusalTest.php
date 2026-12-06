@@ -85,6 +85,15 @@ class ZonesRRSetsApiReplaceRefusalTest extends TestCase
         $this->assertNull($this->refusal('DNAME', ['a.example.org']));
     }
 
+    public function testRefusesASecondCname(): void
+    {
+        $this->assertSame(
+            ['message' => 'A CNAME RRSet holds exactly one record', 'status' => 400],
+            $this->refusal('CNAME', ['a.example.org', 'b.example.org'])
+        );
+        $this->assertNull($this->refusal('CNAME', ['a.example.org']));
+    }
+
     public function testAcceptsDistinctRecords(): void
     {
         $this->assertNull($this->refusal('AAAA', ['2001:db8::1', '2001:db8::2']));
