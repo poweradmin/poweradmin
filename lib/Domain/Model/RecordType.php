@@ -172,9 +172,13 @@ class RecordType
     ];
 
     // Types PowerDNS reads a leading number from the content for, never from prio:
-    // the AFSDB subtype. Older rows kept it only in prio.
+    // the AFSDB subtype and the KX preference. Older rows kept it only in prio.
+    /** The KX preference given when none is: RFC 2230 sets none, and 10 matches the MX habit */
+    public const KX_DEFAULT_PREFERENCE = 10;
+
     public const PREFERENCE_IN_CONTENT = [
         self::AFSDB,
+        self::KX,
     ];
 
     /**
@@ -187,12 +191,41 @@ class RecordType
             return $content;
         }
         $value = trim($content);
-        // AFSDB subtype 0 is undefined; the forms send prio 0 for "not given", which means subtype 1
+        // The forms send prio 0 for a type without a priority field, which means "not given": AFSDB
+        // subtype 0 is undefined (default 1), and a KX preference 0 must be written in the content
         if (strtoupper($type) === self::AFSDB && $prio < 1) {
             $prio = 1;
+        } elseif (strtoupper($type) === self::KX && $prio < 1) {
+            $prio = self::KX_DEFAULT_PREFERENCE;
         }
 
         return $value !== '' && preg_match('/\s/', $value) !== 1 ? $prio . ' ' . $value : $content;
+    }
+
+    /**
+     * A partial update of a PREFERENCE_IN_CONTENT record: a priority sent without content replaces
+     * the stored content's leading number, and a bare value sent without a priority keeps it.
+     *
+     * @param array<string, mixed> $stored The stored record
+     * @return array{0: string, 1: int} The content and priority to write
+     */
+    public static function mergePreferenceUpdate(string $type, array $stored, string $content, int $prio, bool $contentGiven, bool $prioGiven): array
+    {
+        $type = strtoupper($type);
+        if (!in_array($type, self::PREFERENCE_IN_CONTENT, true) || strtoupper((string)($stored['type'] ?? '')) !== $type || $contentGiven === $prioGiven) {
+            return [$content, $prio];
+        }
+        $storedParts = preg_split('/\s+/', trim(self::contentWithPreference($type, (string)($stored['content'] ?? ''), (int)($stored['prio'] ?? 0))), 2);
+        if (count($storedParts) !== 2) {
+            return [$content, $prio];
+        }
+        if ($prioGiven) {
+            // A lone 0 is "not given" for AFSDB and KX, as beside a bare value, so the stored number stays
+            return [($prio < 1 ? $storedParts[0] : $prio) . ' ' . $storedParts[1], 0];
+        }
+
+        $value = trim($content);
+        return $value !== '' && preg_match('/\s/', $value) !== 1 ? [$storedParts[0] . ' ' . $value, 0] : [$content, $prio];
     }
 
     // Private constructor to prevent instantiation

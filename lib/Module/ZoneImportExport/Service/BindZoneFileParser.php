@@ -322,13 +322,20 @@ class BindZoneFileParser
 
         switch ($type) {
             case 'MX':
-            case 'KX':
                 if (count($rdataTokens) < 2) {
                     return null;
                 }
                 $priority = (int)$rdataTokens[0];
                 $target = $this->makeAbsolute($rdataTokens[1], $origin);
                 $content = $target;
+                break;
+
+            case 'KX':
+                // PowerDNS reads the KX preference from the content
+                if (count($rdataTokens) < 2) {
+                    return null;
+                }
+                $content = $rdataTokens[0] . ' ' . $this->makeAbsolute($rdataTokens[1], $origin);
                 break;
 
             case 'SRV':

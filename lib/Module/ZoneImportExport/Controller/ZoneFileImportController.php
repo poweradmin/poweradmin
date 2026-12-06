@@ -23,6 +23,7 @@
 namespace Poweradmin\Module\ZoneImportExport\Controller;
 
 use Poweradmin\BaseController;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\UserManager;
@@ -359,6 +360,10 @@ class ZoneFileImportController extends BaseController
         foreach ($records as $record) {
             if ($importMode === 'existing' && $conflictStrategy !== 'add_all') {
                 $exists = $recordRepository->recordExists($zone_id, $record->name, $record->type, $record->content);
+                // An older AFSDB or KX row kept its number only in prio; folded, it is the same record
+                if (!$exists && $conflictStrategy === 'skip' && in_array(strtoupper((string)$record->type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                    $exists = self::storedRowsHoldContent((string)$record->type, (string)$record->content, $recordRepository->getRRSetRecords($zone_id, $record->name, $record->type));
+                }
 
                 if ($exists && $conflictStrategy === 'skip') {
                     $skipCount++;
@@ -407,6 +412,21 @@ class ZoneFileImportController extends BaseController
             'zone_id' => $zone_id,
             'zone_name' => $zoneName ?: $origin,
         ]);
+    }
+
+    /**
+     * Whether a stored row, read with the number an older row kept in prio, has the given content.
+     *
+     * @param array<int, array<string, mixed>> $storedRows
+     */
+    private static function storedRowsHoldContent(string $type, string $content, array $storedRows): bool
+    {
+        foreach ($storedRows as $stored) {
+            if (RecordType::contentWithPreference($type, (string)($stored['content'] ?? ''), (int)($stored['prio'] ?? 0)) === $content) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function formatBytes(int $bytes): string

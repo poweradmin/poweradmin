@@ -1065,9 +1065,10 @@ ZONE;
         $result = $this->parser->parse($content);
         $records = $result->getRecords();
 
+        // PowerDNS reads the KX preference from the content, never from the prio column
         $this->assertEquals('KX', $records[0]->type);
-        $this->assertEquals(10, $records[0]->priority);
-        $this->assertEquals('kdc.example.com', $records[0]->content);
+        $this->assertEquals(0, $records[0]->priority);
+        $this->assertEquals('10 kdc.example.com', $records[0]->content);
     }
 
     // --- NAPTR records (example2.db) ---
