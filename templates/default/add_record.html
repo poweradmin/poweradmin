@@ -68,10 +68,10 @@
                     <tbody id="recordsTableBody">
                         <tr class="record-row">
                             <td>
-                                <input class="form-control form-control-sm name-field" type="text" name="records[0][name]" value="{{ name }}"{% if is_reverse_zone %} placeholder="{% trans %}Name or IP address{% endtrans %}"{% endif %}>
+                                <input class="form-control form-control-sm name-field" type="text" name="records[0][name]" aria-label="{{ 'Name'|trans }}" value="{{ name }}"{% if is_reverse_zone %} placeholder="{% trans %}Name or IP address{% endtrans %}"{% endif %}>
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[0][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" name="records[0][type]" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     {% set add = '' %}
                                     {% if type == record_type %}
@@ -85,7 +85,7 @@
                             </td>
                             <td>
                                 <div class="content-container">
-                                    <input class="form-control form-control-sm record-content" type="text" name="records[0][content]" value="{{ content }}" required>
+                                    <input class="form-control form-control-sm record-content" type="text" name="records[0][content]" aria-label="{{ 'Content'|trans }}" value="{{ content }}" required>
                                 </div>
                                 <div class="invalid-feedback">{% trans %}Provide content{% endtrans %}</div>
                                 <div class="cname-root-warning alert alert-warning mt-1 py-1 px-2 small" style="display: none;">
@@ -96,28 +96,28 @@
                                 </div>
                             </td>
                             <td>
-                                <input class="form-control form-control-sm" type="number" name="records[0][prio]" value="{{ prio }}" min="0" max="65535" pattern="[0-9]*">
+                                <input class="form-control form-control-sm" type="number" name="records[0][prio]" aria-label="{{ 'Priority'|trans }}" value="{{ prio }}" min="0" max="65535" pattern="[0-9]*">
                             </td>
                             <td>
-                                <input class="form-control form-control-sm ttl-input" type="number" name="records[0][ttl]" value="{{ ttl }}" min="0" max="2147483647" pattern="[0-9]*" required>
+                                <input class="form-control form-control-sm ttl-input" type="number" name="records[0][ttl]" aria-label="{{ 'TTL'|trans }}" value="{{ ttl }}" min="0" max="2147483647" pattern="[0-9]*" required>
                             </td>
                             {% if iface_record_comments %}
                                 <td>
-                                    <input class="form-control form-control-sm" type="text" name="records[0][comment]" value="{{ form_data.comment | default('') }}">
+                                    <input class="form-control form-control-sm" type="text" name="records[0][comment]" aria-label="{{ 'Comment'|trans }}" value="{{ form_data.comment | default('') }}">
                                 </td>
                             {% endif %}
                             {% if not is_reverse_zone and iface_add_reverse_record %}
                                 <td class="text-center ptr-checkbox-cell">
-                                    <input class="form-check-input ptr-checkbox" type="checkbox" name="records[0][reverse]" style="visibility: hidden;"{% if saved_records is defined and saved_records[0].reverse is defined and saved_records[0].reverse %} checked{% endif %}>
+                                    <input class="form-check-input ptr-checkbox" type="checkbox" name="records[0][reverse]" aria-label="{{ 'Add PTR'|trans }}" style="visibility: hidden;"{% if saved_records is defined and saved_records[0].reverse is defined and saved_records[0].reverse %} checked{% endif %}>
                                 </td>
                             {% endif %}
                             {% if is_reverse_zone and iface_add_domain_record %}
                                 <td class="text-center">
-                                    <input class="form-check-input" type="checkbox" name="records[0][create_domain_record]"{% if saved_records is defined and saved_records[0].create_domain_record is defined and saved_records[0].create_domain_record %} checked{% endif %}>
+                                    <input class="form-check-input" type="checkbox" name="records[0][create_domain_record]" aria-label="{{ 'Add A/AAAA'|trans }}"{% if saved_records is defined and saved_records[0].create_domain_record is defined and saved_records[0].create_domain_record %} checked{% endif %}>
                                 </td>
                             {% endif %}
                             <td>
-                                <button type="button" class="btn btn-danger btn-sm remove-record" onclick="removeRecord(this)">
+                                <button type="button" class="btn btn-danger btn-sm remove-record" onclick="removeRecord(this)" aria-label="{{ 'Remove'|trans }}">
                                     <i class="bi bi-trash text-white"></i>
                                 </button>
                             </td>
@@ -126,10 +126,10 @@
                         {% for rec in saved_records|slice(1) %}
                         <tr class="record-row">
                             <td>
-                                <input class="form-control form-control-sm name-field" type="text" name="records[{{ loop.index }}][name]" value="{{ rec.name | default('') }}"{% if is_reverse_zone %} placeholder="{% trans %}Name or IP address{% endtrans %}"{% endif %}>
+                                <input class="form-control form-control-sm name-field" type="text" name="records[{{ loop.index }}][name]" aria-label="{{ 'Name'|trans }}" value="{{ rec.name | default('') }}"{% if is_reverse_zone %} placeholder="{% trans %}Name or IP address{% endtrans %}"{% endif %}>
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[{{ loop.index }}][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" name="records[{{ loop.index }}][type]" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     <option {% if rec.type | default('') == record_type %}selected{% endif %} value="{{ record_type }}">{{ record_type }}{% if record_type in deprecated_types %} ({% trans %}deprecated{% endtrans %}){% endif %}</option>
                                     {% endfor %}
@@ -137,7 +137,7 @@
                             </td>
                             <td>
                                 <div class="content-container">
-                                    <input class="form-control form-control-sm record-content" type="text" name="records[{{ loop.index }}][content]" value="{{ rec.content | default('') }}" required>
+                                    <input class="form-control form-control-sm record-content" type="text" name="records[{{ loop.index }}][content]" aria-label="{{ 'Content'|trans }}" value="{{ rec.content | default('') }}" required>
                                 </div>
                                 <div class="invalid-feedback">{% trans %}Provide content{% endtrans %}</div>
                                 <div class="cname-root-warning alert alert-warning mt-1 py-1 px-2 small" style="display: none;">
@@ -148,28 +148,28 @@
                                 </div>
                             </td>
                             <td>
-                                <input class="form-control form-control-sm" type="number" name="records[{{ loop.index }}][prio]" value="{{ rec.prio | default(0) }}" min="0" max="65535" pattern="[0-9]*">
+                                <input class="form-control form-control-sm" type="number" name="records[{{ loop.index }}][prio]" aria-label="{{ 'Priority'|trans }}" value="{{ rec.prio | default(0) }}" min="0" max="65535" pattern="[0-9]*">
                             </td>
                             <td>
-                                <input class="form-control form-control-sm ttl-input" type="number" name="records[{{ loop.index }}][ttl]" value="{{ rec.ttl | default(ttl) }}" min="0" max="2147483647" pattern="[0-9]*" required>
+                                <input class="form-control form-control-sm ttl-input" type="number" name="records[{{ loop.index }}][ttl]" aria-label="{{ 'TTL'|trans }}" value="{{ rec.ttl | default(ttl) }}" min="0" max="2147483647" pattern="[0-9]*" required>
                             </td>
                             {% if iface_record_comments %}
                                 <td>
-                                    <input class="form-control form-control-sm" type="text" name="records[{{ loop.index }}][comment]" value="{{ rec.comment | default('') }}">
+                                    <input class="form-control form-control-sm" type="text" name="records[{{ loop.index }}][comment]" aria-label="{{ 'Comment'|trans }}" value="{{ rec.comment | default('') }}">
                                 </td>
                             {% endif %}
                             {% if not is_reverse_zone and iface_add_reverse_record %}
                                 <td class="text-center ptr-checkbox-cell">
-                                    <input class="form-check-input ptr-checkbox" type="checkbox" name="records[{{ loop.index }}][reverse]" style="visibility: hidden;"{% if rec.reverse is defined and rec.reverse %} checked{% endif %}>
+                                    <input class="form-check-input ptr-checkbox" type="checkbox" name="records[{{ loop.index }}][reverse]" aria-label="{{ 'Add PTR'|trans }}" style="visibility: hidden;"{% if rec.reverse is defined and rec.reverse %} checked{% endif %}>
                                 </td>
                             {% endif %}
                             {% if is_reverse_zone and iface_add_domain_record %}
                                 <td class="text-center">
-                                    <input class="form-check-input" type="checkbox" name="records[{{ loop.index }}][create_domain_record]"{% if rec.create_domain_record is defined and rec.create_domain_record %} checked{% endif %}>
+                                    <input class="form-check-input" type="checkbox" name="records[{{ loop.index }}][create_domain_record]" aria-label="{{ 'Add A/AAAA'|trans }}"{% if rec.create_domain_record is defined and rec.create_domain_record %} checked{% endif %}>
                                 </td>
                             {% endif %}
                             <td>
-                                <button type="button" class="btn btn-danger btn-sm remove-record" onclick="removeRecord(this)">
+                                <button type="button" class="btn btn-danger btn-sm remove-record" onclick="removeRecord(this)" aria-label="{{ 'Remove'|trans }}">
                                     <i class="bi bi-trash text-white"></i>
                                 </button>
                             </td>

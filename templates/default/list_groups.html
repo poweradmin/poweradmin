@@ -4,7 +4,7 @@
 <div class="card shadow-sm mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-people-fill me-2"></i>{% trans %}Group Management{% endtrans %} <span class="badge bg-secondary ms-2">{{ groups|length }}</span></strong>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 d-print-none">
             {% if (perm_is_godlike or perm_group_logs_view) and dblog_use %}
             <a href="{{ base_url_prefix }}/groups/logs" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-journal-text me-1 text-secondary"></i>{% trans %}Group logs{% endtrans %}
@@ -24,10 +24,10 @@
             <p class="mt-2">{% trans %}No groups found{% endtrans %}</p>
         </div>
         {% else %}
-        <div class="px-3 py-3">
+        <div class="px-3 py-3 d-print-none">
             <div class="input-group input-group-sm" style="max-width: 300px;">
                 <input type="text" id="group-search" class="form-control form-control-sm" placeholder="{% trans %}Search groups...{% endtrans %}">
-                <button class="btn btn-outline-secondary" type="button" id="clear-group-search">
+                <button class="btn btn-outline-secondary" type="button" id="clear-group-search" aria-label="{{ 'Clear search'|trans }}">
                     <i class="bi bi-x-circle text-secondary"></i>
                 </button>
             </div>

@@ -10,7 +10,7 @@
 {% endif %}
 
 {% if zone_is_editable and iface_edit_add_record_top and iface_show_add_record_form %}
-<div class="card shadow-sm mb-4">
+<div class="card shadow-sm mb-4 d-print-none">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</strong>
         <div>
@@ -84,14 +84,14 @@
                 <tr>
                     <td class="col-sm-2">
                         <input class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'name' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
-                               type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input"
+                               type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input" aria-label="{{ 'Name'|trans }}"
                                placeholder="{% if is_reverse_zone %}{% trans %}Name or IP address{% endtrans %}{% endif %}">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'name' %}
                         <div class="invalid-feedback">{% trans %}Invalid hostname format{% endtrans %}</div>
                         {% endif %}
                     </td>
                     <td class="col-sm-2">
-                        <select id="recordTypeSelectTop" class="form-select form-select-sm" name="type" onchange="updateContentInput('recordTypeSelectTop', 'contentInputContainerTop', 'recordContentTop'); updatePriorityFieldState(this, 'priorityFieldTop'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
+                        <select id="recordTypeSelectTop" class="form-select form-select-sm" name="type" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput('recordTypeSelectTop', 'contentInputContainerTop', 'recordContentTop'); updatePriorityFieldState(this, 'priorityFieldTop'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
                             {% set rev = false %}
                             {% for record_type in record_types %}
                             {% set add = "" %}
@@ -110,7 +110,7 @@
                     <td>
                         <div id="contentInputContainerTop">
                             <input id="recordContentTop" class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'content' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}"
-                                   type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" required>
+                                   type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" aria-label="{{ 'Content'|trans }}" required>
                         </div>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'content' %}
                         <div class="invalid-feedback">{{ form_data.errorMessage }}</div>
@@ -125,14 +125,14 @@
                     </td>
                     <td>
                         <input id="priorityFieldTop" class="form-control form-control-sm {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}is-invalid{% endif %}" 
-                               type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*">
+                               type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*" aria-label="{{ 'Priority'|trans }}">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}
                         <div class="invalid-feedback">{% trans %}Invalid priority{% endtrans %}</div>
                         {% endif %}
                     </td>
                     <td>
                         <input class="form-control form-control-sm ttl-input {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}is-invalid{% endif %}"
-                               type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" required>
+                               type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" aria-label="{{ 'TTL'|trans }}" required>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}
                         <div class="invalid-feedback">{% trans %}Invalid TTL value{% endtrans %}</div>
                         {% else %}
@@ -140,7 +140,7 @@
                         {% endif %}
                     </td>
                     {% if iface_record_comments %}
-                    <td><input class="form-control form-control-sm" type="text" name="comment" value="{{ form_data.comment|default('') }}"></td>
+                    <td><input class="form-control form-control-sm" type="text" name="comment" value="{{ form_data.comment|default('') }}" aria-label="{{ 'Comment'|trans }}"></td>
                     {% endif %}
                     <td class="col-sm-1 text-center">
                         {% if edit_mode == 'request' %}
@@ -149,12 +149,12 @@
                         {% else %}
                         {% if not is_reverse_zone and iface_add_reverse_record %}
                         <span class="align-middle">
-                            <input class="form-check-input" type="checkbox" name="reverse" data-testid="add-reverse-record-checkbox">
+                            <input class="form-check-input" type="checkbox" name="reverse" data-testid="add-reverse-record-checkbox" aria-label="{{ 'Add PTR'|trans }}">
                         </span>
                         {% endif %}
                         {% if is_reverse_zone and iface_add_domain_record %}
                         <span class="align-middle">
-                            <input class="form-check-input" type="checkbox" name="create_domain_record" data-testid="add-domain-record-checkbox">
+                            <input class="form-check-input" type="checkbox" name="create_domain_record" data-testid="add-domain-record-checkbox" aria-label="{{ 'Add A/AAAA'|trans }}">
                         </span>
                         {% endif %}
                         {% endif %}
@@ -187,7 +187,7 @@
             {% trans %}Edit zone{% endtrans %} "{{ zone_name_to_display }}"
             {% endif %}
         </strong>
-        <div>
+        <div class="d-print-none">
             {% if zone_is_editable and iface_edit_save_changes_top %}
             {% if edit_mode == 'request' %}
             <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%" form="edit-zone-form" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
@@ -277,7 +277,7 @@
                 {% trans %}This applies whatever the large zone settings say.{% endtrans %}
             {% endif %}
         </div>
-        <div class="mb-3">
+        <div class="mb-3 d-print-none">
             <form id="record-lookup-form" method="get" action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit">
                 <div class="d-flex flex-wrap align-items-center gap-2 py-2 px-3 border rounded">
                     <div class="me-2">
@@ -285,11 +285,11 @@
                         <strong>{% trans %}Look up:{% endtrans %}</strong>
                     </div>
                     <div class="me-2" style="min-width: 260px;">
-                        <input type="text" class="form-control form-control-sm" id="lookup" name="lookup" value="{{ lookup_name }}"
+                        <input type="text" class="form-control form-control-sm" id="lookup" name="lookup" value="{{ lookup_name }}" aria-label="{{ 'Look up:'|trans }}"
                                placeholder="{% trans %}Record name, relative to the zone or complete{% endtrans %}" required data-testid="record-lookup-name">
                     </div>
                     <div class="me-2" style="min-width: 140px;">
-                        <select class="form-select form-select-sm" id="lookup_type" name="lookup_type" data-testid="record-lookup-type">
+                        <select class="form-select form-select-sm" id="lookup_type" name="lookup_type" data-testid="record-lookup-type" aria-label="{{ 'Type'|trans }}">
                             <option value="">{% trans %}All Types{% endtrans %}</option>
                             {% for record_type in record_types %}
                             <option value="{{ record_type }}" {{ lookup_type == record_type ? 'selected' : '' }}>{{ record_type }}</option>
@@ -339,7 +339,7 @@
 
         {% if not name_lookup_reason %}
         <!-- Record filtering section (single line) -->
-        <div class="mb-3">
+        <div class="mb-3 d-print-none">
             <form id="record-filter-form" method="get" action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit">
                 
                 <div class="d-flex flex-wrap align-items-center gap-2 py-2 px-3 {% if search_term or record_type_filter or content_filter %}border-primary{% endif %} border rounded">
@@ -350,13 +350,13 @@
                     
                     <!-- Search term (filters name or content) -->
                     <div class="me-2" style="min-width: 220px;">
-                        <input type="text" class="form-control form-control-sm {% if search_term %}border-primary{% endif %}" id="search" name="search" 
+                        <input type="text" class="form-control form-control-sm {% if search_term %}border-primary{% endif %}" id="search" name="search" aria-label="{{ 'Search'|trans }}"
                                value="{{ search_term }}" placeholder="{% trans %}Search by name or content{% endtrans %}">
                     </div>
                     
                     <!-- Record type filter -->
                     <div class="me-2" style="min-width: 140px;">
-                        <select class="form-select form-select-sm {% if record_type_filter %}border-primary{% endif %}" id="record_type" name="record_type">
+                        <select class="form-select form-select-sm {% if record_type_filter %}border-primary{% endif %}" id="record_type" name="record_type" aria-label="{{ 'Type'|trans }}">
                             <option value="">{% trans %}All Types{% endtrans %}</option>
                             {% for record_type in record_types %}
                             <option value="{{ record_type }}" {{ record_type_filter == record_type ? 'selected' : '' }}>{{ record_type }}</option>
@@ -366,7 +366,7 @@
                     
                     <!-- Content filter -->
                     <div class="me-2" style="min-width: 180px;">
-                        <input type="text" class="form-control form-control-sm {% if content_filter %}border-primary{% endif %}" id="content" name="content" 
+                        <input type="text" class="form-control form-control-sm {% if content_filter %}border-primary{% endif %}" id="content" name="content" aria-label="{{ 'Content'|trans }}"
                                value="{{ content_filter }}" placeholder="{% trans %}Filter by content{% endtrans %}">
                     </div>
                     
@@ -390,7 +390,7 @@
         </div>
         {% endif %}
 
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
             <div>
                 {% include '_partials/pagination.html' with {items: pagination_items} only %}
             </div>
@@ -425,7 +425,7 @@
                     <thead class="table-light">
                     <tr>
                         <th class="text-center" style="width: 40px;">
-                            <input type="checkbox" class="form-check-input" id="select_edit_records" onClick="toggleEditRecordCheckboxes()">
+                            <input type="checkbox" class="form-check-input" id="select_edit_records" onClick="toggleEditRecordCheckboxes()" aria-label="{{ 'Select All'|trans }}">
                         </th>
                         {% if iface_edit_show_id %}
                         <th>
@@ -508,11 +508,11 @@
         <tr style="font-size: 14px;"{% if r['unsaved_edit'] %} class="table-warning"{% endif %}>
             <td class="text-center">
                 {% if not r['record_locked'] %}
-                <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ r['id'] }}"
+                <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ r['id'] }}" aria-label="{{ r['type'] }} {{ r['editable_name'] }}"
                        {% if not iface_show_record_edit_button %}data-edit-url="{{ record_url_base }}/edit"{% endif %}>
                 {% endif %}
                 {% if r['stored_summary'] %}
-                <i class="bi bi-exclamation-triangle text-warning" data-bs-toggle="tooltip" data-bs-placement="top"
+                <i role="img" class="bi bi-exclamation-triangle text-warning" data-bs-toggle="tooltip" data-bs-placement="top"
                    title="{{ r['stored_summary'] }}"></i>
                 {% endif %}
             </td>
@@ -529,7 +529,7 @@
             <td>
                 {{ r['comment'] ?? '-' }}
                 {% if r['comment'] and r['comment_modified_at'] %}
-                <i class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-placement="top"
+                <i role="img" class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-placement="top"
                    title="{{ 'Last edited by %account% on %date%'|trans({'%account%': r['comment_account'] ?: '-', '%date%': r['comment_modified_at']|date('Y-m-d H:i')}) }}"></i>
                 {% endif %}
             </td>
@@ -545,39 +545,41 @@
             </td>
             {% endif %}
             {% else %}
-            <td><input class="form-control form-control-sm" type="text"
-                                        name="record[{{ r['id'] }}][name]" value="{{ r['editable_name'] }}" title="{{ r['editable_name'] }}">{% if r['reverse_address'] ?? null %}<div class="small text-muted" data-testid="record-reverse-address">{{ r['reverse_address'] }}</div>{% endif %}</td>
+            <td><input class="form-control form-control-sm d-print-none" type="text"
+                                        name="record[{{ r['id'] }}][name]" value="{{ r['editable_name'] }}" title="{{ r['editable_name'] }}" aria-label="{{ 'Name'|trans }}"><span class="d-none d-print-inline">{{ r['editable_name'] }}</span>{% if r['reverse_address'] ?? null %}<div class="small text-muted" data-testid="record-reverse-address">{{ r['reverse_address'] }}</div>{% endif %}</td>
             <td class="text-center">
                 <input type="hidden" name="record[{{ r['id'] }}][type]" value="{{ r['type'] }}">
                 <span class="badge {{ record_type_class(r['type']) }}">{{ r['type'] }}</span>
             </td>
             <td>
                 <div id="contentInputContainer{{ r['id'] }}">
-                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm" type="text" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}" title="{{ r['content'] }}">
+                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm d-print-none" type="text" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}" title="{{ r['content'] }}" aria-label="{{ 'Content'|trans }}">
                 </div>
+                <span class="d-none d-print-inline">{{ r['content'] }}</span>
                 {% if r['soa_fields'] %}<details class="mt-1"><summary class="text-muted small">{% trans %}Details{% endtrans %}</summary>{{ macros.soa_breakdown(r['soa_fields'], 'recordContent' ~ r['id'], r['soa_durations'] ?? {}) }}</details>{% endif %}
             </td>
-            <td><input class="form-control form-control-sm record-priority-field" type="number"
+            <td><input class="form-control form-control-sm record-priority-field d-print-none" type="number"
                                         id="priority_field_{{ r['id'] }}" name="record[{{ r['id'] }}][prio]"
                                         data-record-type="{{ r['type'] }}"
-                                        min="0" max="65535" pattern="[0-9]*" value="{{ r['prio'] }}"></td>
-            <td><input class="form-control form-control-sm" type="text"
+                                        min="0" max="65535" pattern="[0-9]*" value="{{ r['prio'] }}" aria-label="{{ 'Priority'|trans }}"><span class="d-none d-print-inline">{{ r['prio'] }}</span></td>
+            <td><input class="form-control form-control-sm d-print-none" type="text"
                                         min="0" max="2147483647" pattern="[0-9]*" name="record[{{ r['id'] }}][ttl]"
-                                        value="{{ r['ttl'] }}"></td>
+                                        value="{{ r['ttl'] }}" aria-label="{{ 'TTL'|trans }}"><span class="d-none d-print-inline">{{ r['ttl'] }}</span></td>
             {% if iface_record_comments %}
             <td>
                 <div class="input-group input-group-sm">
-                    <input class="form-control form-control-sm" type="text" name="record[{{ r['id'] }}][comment]"
-                           value="{{ r['comment'] }}" title="{{ r['comment'] }}">
+                    <input class="form-control form-control-sm d-print-none" type="text" name="record[{{ r['id'] }}][comment]"
+                           value="{{ r['comment'] }}" title="{{ r['comment'] }}" aria-label="{{ 'Comment'|trans }}">
                     {% if r['comment'] and r['comment_modified_at'] %}
-                    <span class="input-group-text" data-bs-toggle="tooltip" data-bs-placement="top"
+                    <span class="input-group-text" role="img" data-bs-toggle="tooltip" data-bs-placement="top"
                           title="{{ 'Last edited by %account% on %date%'|trans({'%account%': r['comment_account'] ?: '-', '%date%': r['comment_modified_at']|date('Y-m-d H:i')}) }}"><i class="bi bi-info-circle"></i></span>
                     {% endif %}
                 </div>
+                <span class="d-none d-print-inline">{{ r['comment'] }}</span>
             </td>
             {% endif %}
             <td class="text-center">
-                <input class="form-check-input" type="checkbox" name="record[{{ r['id'] }}][disabled]" {% if r['disabled'] == 1 %}checked{% endif %}>
+                <input class="form-check-input" type="checkbox" name="record[{{ r['id'] }}][disabled]" {% if r['disabled'] == 1 %}checked{% endif %} aria-label="{{ 'Disabled'|trans }}">
                 {# Row-complete marker; dropped first if max_input_vars truncates the POST. #}
                 <input type="hidden" name="record[{{ r['id'] }}][_complete]" value="1">
             </td>
@@ -601,11 +603,11 @@
                 <td class="text-center" style="width: 100px;">
                     <div class="d-flex gap-1 justify-content-center">
                         {% if iface_show_record_edit_button %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ record_url_base }}/edit">
+                        <a class="btn btn-outline-primary btn-sm" href="{{ record_url_base }}/edit" aria-label="{{ 'Edit record'|trans }}: {{ r['editable_name'] }}">
                             <i class="bi bi-pencil-square text-primary"></i></a>
                         {% endif %}
                         {% if iface_show_record_delete_button %}
-                        <a class="btn btn-outline-danger btn-sm" href="{{ record_url_base }}/delete">
+                        <a class="btn btn-outline-danger btn-sm" href="{{ record_url_base }}/delete" aria-label="{{ 'Delete'|trans }}: {{ r['editable_name'] }}">
                             <i class="bi bi-trash text-danger"></i></a>
                         {% endif %}
                     </div>
@@ -618,11 +620,11 @@
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
                 <div>
                     {% include '_partials/pagination.html' with {items: pagination_items} only %}
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 d-print-none">
                     {% if zone_is_editable %}
                         {% if not iface_show_record_edit_button %}
                         <button type="button" class="btn btn-primary btn-sm" id="edit-selected-record" disabled onclick="editSelectedRecord()">
@@ -661,7 +663,7 @@
     {% endif %}
 
 {% if (can_edit_records and not iface_edit_save_changes_top) or (dblog_use and can_view_zone_logs) %}
-<div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 d-print-none">
     <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
         {% if zone_is_editable and not iface_edit_save_changes_top %}
         {% if edit_mode == 'request' %}
@@ -785,7 +787,7 @@
 
 {% if user_can_edit_zone %}
 {% if not zone_is_read_only and not iface_edit_add_record_top and iface_show_add_record_form %}
-<div class="card shadow-sm mb-4">
+<div class="card shadow-sm mb-4 d-print-none">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Add new record{% endtrans %}</strong>
         <div>
@@ -860,14 +862,14 @@
                 <tr>
                     <td class="col-sm-2">
                         <input class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'name' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
-                               type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input"
+                               type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input" aria-label="{{ 'Name'|trans }}"
                                placeholder="{% if is_reverse_zone %}{% trans %}Name or IP address{% endtrans %}{% endif %}">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'name' %}
                         <div class="invalid-feedback">{% trans %}Invalid hostname format{% endtrans %}</div>
                         {% endif %}
                     </td>
                     <td class="col-sm-2">
-                        <select id="recordTypeSelectBottom" class="form-select form-select-sm" name="type" onchange="updateContentInput('recordTypeSelectBottom', 'contentInputContainerBottom', 'recordContentBottom'); updatePriorityFieldState(this, 'priorityFieldBottom'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
+                        <select id="recordTypeSelectBottom" class="form-select form-select-sm" name="type" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput('recordTypeSelectBottom', 'contentInputContainerBottom', 'recordContentBottom'); updatePriorityFieldState(this, 'priorityFieldBottom'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
                             {% set rev = false %}
                             {% for record_type in record_types %}
                             {% set add = "" %}
@@ -886,7 +888,7 @@
                     <td>
                         <div id="contentInputContainerBottom">
                             <input id="recordContentBottom" class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'content' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
-                                   type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" required>
+                                   type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" aria-label="{{ 'Content'|trans }}" required>
                         </div>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'content' %}
                         <div class="invalid-feedback">{{ form_data.errorMessage }}</div>
@@ -901,14 +903,14 @@
                     </td>
                     <td>
                         <input id="priorityFieldBottom" class="form-control form-control-sm {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}is-invalid{% endif %}" 
-                               type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*">
+                               type="number" name="prio" value="{{ form_data.prio|default('0') }}" min="0" max="65535" pattern="[0-9]*" aria-label="{{ 'Priority'|trans }}">
                         {% if form_data.fieldError is defined and form_data.fieldError == 'prio' %}
                         <div class="invalid-feedback">{% trans %}Invalid priority{% endtrans %}</div>
                         {% endif %}
                     </td>
                     <td>
                         <input class="form-control form-control-sm ttl-input {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}is-invalid{% endif %}"
-                               type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" required>
+                               type="number" name="ttl" min="0" max="2147483647" pattern="[0-9]*" value="{{ form_data.ttl|default(dns_ttl) }}" aria-label="{{ 'TTL'|trans }}" required>
                         {% if form_data.fieldError is defined and form_data.fieldError == 'ttl' %}
                         <div class="invalid-feedback">{% trans %}Invalid TTL value{% endtrans %}</div>
                         {% else %}
@@ -916,7 +918,7 @@
                         {% endif %}
                     </td>
                     {% if iface_record_comments %}
-                        <td><input class="form-control form-control-sm" type="text" name="comment" value="{{ form_data.comment|default('') }}"></td>
+                        <td><input class="form-control form-control-sm" type="text" name="comment" value="{{ form_data.comment|default('') }}" aria-label="{{ 'Comment'|trans }}"></td>
                     {% endif %}
                     <td class="col-sm-1 text-center">
                         {% if edit_mode == 'request' %}
@@ -925,12 +927,12 @@
                         {% else %}
                         {% if not is_reverse_zone and iface_add_reverse_record %}
                         <span class="align-middle">
-                            <input class="form-check-input" type="checkbox" name="reverse" data-testid="add-reverse-record-checkbox">
+                            <input class="form-check-input" type="checkbox" name="reverse" data-testid="add-reverse-record-checkbox" aria-label="{{ 'Add PTR'|trans }}">
                         </span>
                         {% endif %}
                         {% if is_reverse_zone and iface_add_domain_record %}
                         <span class="align-middle">
-                            <input class="form-check-input" type="checkbox" name="create_domain_record" data-testid="add-domain-record-checkbox">
+                            <input class="form-check-input" type="checkbox" name="create_domain_record" data-testid="add-domain-record-checkbox" aria-label="{{ 'Add A/AAAA'|trans }}">
                         </span>
                         {% endif %}
                         {% endif %}
@@ -971,7 +973,7 @@
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
                             <div class="input-group input-group-sm">
-                                <select class="form-select form-select-sm" name="newtype">
+                                <select class="form-select form-select-sm" name="newtype" aria-label="{{ 'Type'|trans }}">
                                     {% for type in zone_types %}
                                     {% set add = '' %}
                                     {% if type == domain_type %}
@@ -1006,7 +1008,7 @@
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
                             <div class="input-group input-group-sm">
-                                <input class="form-control form-control-sm" type="text" name="new_master" value="{{ slave_master }}">
+                                <input class="form-control form-control-sm" type="text" name="new_master" value="{{ slave_master }}" aria-label="{{ 'IP address of master NS'|trans }}">
                                 <button class="btn btn-outline-secondary btn-sm" type="submit" name="slave_master_change">
                                     <i class="bi bi-arrow-repeat text-secondary"></i> {% trans %}Change{% endtrans %}
                                 </button>
@@ -1035,7 +1037,7 @@
                             {{ macros.csrf_field() }}
                             <input type="hidden" name="current_zone_template" value="{{ zone_template_id }}">
                             <div class="input-group input-group-sm">
-                                <select class="form-select form-select-sm" name="zone_template">
+                                <select class="form-select form-select-sm" name="zone_template" aria-label="{{ 'Template'|trans }}">
                                     <option value="none">none</option>
                                     {% for zone_template in zone_templates %}
                                     {% set add = '' %}
@@ -1069,7 +1071,7 @@
                         <form action="{{ base_url_prefix }}/zones/{{ zone_id }}/edit" method="post">
                             {{ macros.csrf_field() }}
                             <div class="input-group input-group-sm">
-                                <select class="form-select form-select-sm" name="new_catalog" data-testid="zone-catalog-select">
+                                <select class="form-select form-select-sm" name="new_catalog" data-testid="zone-catalog-select" aria-label="{{ 'Catalog'|trans }}">
                                     <option value="">none</option>
                                     {% set catalog_keep = catalog_name and (catalog_locked or not catalog_producer_id) %}
                                     {% if catalog_keep %}

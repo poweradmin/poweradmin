@@ -49,7 +49,7 @@ class PaginationPresenterTest extends TestCase
 
     public function testFirstPageOfShortListHasNoPreviousLinkAndNoEllipsis(): void
     {
-        $expected = '<nav><ul class="pagination pagination-sm d-flex flex-wrap">'
+        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
             . $this->link(1, '1', true) . $this->link(2, '2') . $this->link(3, '3')
             . $this->link(2, 'Next')
             . '</ul></nav>';
@@ -59,7 +59,7 @@ class PaginationPresenterTest extends TestCase
 
     public function testMiddlePageShowsFirstAndLastWithEllipsesAroundTheWindow(): void
     {
-        $expected = '<nav><ul class="pagination pagination-sm d-flex flex-wrap">'
+        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
             . $this->link(14, 'Previous')
             . $this->link(1, '1') . self::ELLIPSIS;
         for ($i = 11; $i <= 18; $i++) {
@@ -74,7 +74,7 @@ class PaginationPresenterTest extends TestCase
 
     public function testLastPageHasNoNextLinkAndNoTrailingEllipsis(): void
     {
-        $expected = '<nav><ul class="pagination pagination-sm d-flex flex-wrap">'
+        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
             . $this->link(29, 'Previous')
             . $this->link(1, '1') . self::ELLIPSIS;
         for ($i = 26; $i <= 30; $i++) {

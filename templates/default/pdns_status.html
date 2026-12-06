@@ -215,7 +215,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-primary" role="progressbar" style="width: 100%"></div>
+                                                        <div class="progress-bar bg-primary" role="progressbar" aria-label="{{ 'UDP Queries'|trans }}" style="width: 100%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% set udp_queries_raw = server_status.metrics['udp-queries'] ?? server_status.metrics['pdns_auth_udp_queries'] ?? 0 %}
@@ -233,7 +233,7 @@
                                                 
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-info" role="progressbar" style="width: 100%"></div>
+                                                        <div class="progress-bar bg-info" role="progressbar" aria-label="{{ 'TCP Queries'|trans }}" style="width: 100%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% set tcp_queries_raw = server_status.metrics['tcp-queries'] ?? server_status.metrics['pdns_auth_tcp_queries'] ?? 0 %}
@@ -253,7 +253,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                                                        <div class="progress-bar bg-success" role="progressbar" aria-label="{{ 'Cache Hits'|trans }}" style="width: 100%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% set cache_hits_raw = server_status.metrics['packetcache-hit'] ?? 0 %}
@@ -271,7 +271,7 @@
                                                 
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-warning" role="progressbar" style="width: 100%"></div>
+                                                        <div class="progress-bar bg-warning" role="progressbar" aria-label="{{ 'Cache Misses'|trans }}" style="width: 100%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% set cache_misses_raw = server_status.metrics['packetcache-miss'] ?? 0 %}
@@ -317,7 +317,7 @@
                                             {% endif %}
                                         {% endfor %}
                                     {% endif %}
-                                    <li class="nav-item ms-auto">
+                                    <li class="nav-item ms-auto" role="presentation">
                                         <div class="d-flex">
                                             <button class="btn btn-sm btn-outline-secondary me-2" id="viewToggle">
                                                 <i class="bi bi-grid-3x3 text-secondary"></i> {% trans %}Toggle View{% endtrans %}
@@ -353,7 +353,7 @@
                                                                             <div class="d-flex justify-content-between align-items-start mb-2">
                                                                                 <span class="small text-muted text-truncate">{{ metric_name }}</span>
                                                                                 {% if server_status.metric_info is defined and server_status.metric_info[metric_name] is defined %}
-                                                                                    <span class="badge bg-light text-secondary rounded-pill"
+                                                                                    <span class="badge bg-light text-secondary rounded-pill" role="img" aria-label="{{ server_status.metric_info[metric_name].description }}"
                                                                                           data-bs-toggle="tooltip"
                                                                                           data-bs-placement="top"
                                                                                           title="{{ server_status.metric_info[metric_name].description }}">

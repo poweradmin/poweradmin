@@ -5,16 +5,16 @@
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <strong><i class="bi bi-file-earmark-text me-2"></i>{% trans %}Zone templates for{% endtrans %} "{{ user_name }}"</strong>
         {% if perm_zone_templ_add or perm_is_godlike %}
-        <a class="btn btn-primary btn-sm" href="{{ base_url_prefix }}/zones/templates/add">
+        <a class="btn btn-primary btn-sm d-print-none" href="{{ base_url_prefix }}/zones/templates/add">
             <i class="bi bi-plus-circle-fill me-1 text-white"></i>{% trans %}Add zone template{% endtrans %}
         </a>
         {% endif %}
     </div>
     {% if zone_templates %}
-    <div class="px-3 py-2">
+    <div class="px-3 py-2 d-print-none">
         <div class="input-group input-group-sm" style="max-width: 300px;">
             <input type="text" id="template-search" class="form-control form-control-sm" placeholder="{% trans %}Search templates...{% endtrans %}">
-            <button class="btn btn-outline-secondary" type="button" id="clear-template-search">
+            <button class="btn btn-outline-secondary" type="button" id="clear-template-search" aria-label="{{ 'Clear search'|trans }}">
                 <i class="bi bi-x-circle text-secondary"></i>
             </button>
         </div>
@@ -58,7 +58,7 @@
                             {% if template['descr']|length > 30 %}
                                 <div class="d-flex align-items-center">
                                     <span class="text-truncate" style="min-width: 0; flex: 1 1 auto" title="{{ template['descr']|e('html_attr') }}">{{ template['descr'] }}</span>
-                                    <i class="bi bi-info-circle text-secondary ms-1 flex-shrink-0"
+                                    <i role="img" class="bi bi-info-circle text-secondary ms-1 flex-shrink-0"
                                        data-bs-toggle="tooltip"
                                        data-bs-placement="top"
                                        title="{{ template['descr']|e('html_attr') }}"></i>

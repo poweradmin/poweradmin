@@ -29,7 +29,7 @@
                         <input type="text" class="form-control form-control-sm" id="query" name="query" value="{{ query }}" 
                                placeholder="{% trans %}Enter domain name, hostname or IP (e.g., example.com type:txt content:spf){% endtrans %}" required>
                         <button type="submit" class="btn btn-sm btn-primary" name="do_search">{% trans %}Search{% endtrans %}</button>
-                        <a href="javascript:void(0)" onclick="clearSearch()" class="btn btn-sm btn-outline-secondary">
+                        <a href="javascript:void(0)" onclick="clearSearch()" class="btn btn-sm btn-outline-secondary" aria-label="{{ 'Clear'|trans }}">
                             <i class="bi bi-x-circle text-secondary"></i>
                         </a>
                     </div>
@@ -138,7 +138,7 @@
                     <tr>
                         <th>
                             {% if can_bulk_delete_zones %}
-                            <input type="checkbox" class="form-check-input" id="select_search_zones" onClick="toggleSearchZoneCheckboxes()"/>
+                            <input type="checkbox" class="form-check-input" id="select_search_zones" onClick="toggleSearchZoneCheckboxes()" aria-label="{{ 'Select All'|trans }}"/>
                             {% endif %}
                         </th>
                         <th class="narrow-min-w-10">
@@ -198,7 +198,7 @@
                     <tr>
                         <td>
                             {% if user_can_delete_zone %}
-                            <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}">
+                            <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}" aria-label="{{ zone['name'] }}">
                             {% endif %}
                         </td>
                         <td>{{ zone['name'] }}{% if zone['punycode_name']|default('') != '' and zone['punycode_name'] != zone['name'] %} <small class="text-muted">({{ zone['punycode_name'] }})</small>{% endif %}</td>
@@ -228,7 +228,7 @@
                                 {% if whois_action_patterns is defined and whois_action_patterns|length > 0 %}
                                 {% for action in whois_action_patterns %}
                                 <a class="btn btn-sm btn-outline-secondary"
-                                href="{{ base_url_prefix }}{{ action.url_pattern|replace({'{id}': zone['id']}) }}" data-testid="whois-zone-{{ zone['id'] }}">
+                                href="{{ base_url_prefix }}{{ action.url_pattern|replace({'{id}': zone['id']}) }}" data-testid="whois-zone-{{ zone['id'] }}" aria-label="{{ action.label }}: {{ zone['name'] }}">
                                     <i class="bi bi-{{ action.icon }} text-secondary"></i>
                                 </a>
                                 {% endfor %}
@@ -236,20 +236,20 @@
                                 {% if rdap_action_patterns is defined and rdap_action_patterns|length > 0 %}
                                 {% for action in rdap_action_patterns %}
                                 <a class="btn btn-sm btn-outline-secondary"
-                                href="{{ base_url_prefix }}{{ action.url_pattern|replace({'{id}': zone['id']}) }}" data-testid="rdap-zone-{{ zone['id'] }}">
+                                href="{{ base_url_prefix }}{{ action.url_pattern|replace({'{id}': zone['id']}) }}" data-testid="rdap-zone-{{ zone['id'] }}" aria-label="{{ action.label }}: {{ zone['name'] }}">
                                     <i class="bi bi-{{ action.icon }} text-secondary"></i>
                                 </a>
                                 {% endfor %}
                                 {% endif %}
                                 {% if user_can_edit_zone %}
                                 <a class="btn btn-sm btn-outline-primary"
-                                href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit">
+                                href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" aria-label="{{ 'Edit zone'|trans }}: {{ zone['name'] }}">
                                     <i class="bi bi-pencil-square text-primary"></i>
                                 </a>
                                 {% endif %}
                                 {% if user_can_delete_zone %}
                                 <a class="btn btn-sm btn-outline-danger"
-                                href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/delete">
+                                href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/delete" aria-label="{{ 'Delete zone'|trans }}: {{ zone['name'] }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </a>
                                 {% endif %}
@@ -262,14 +262,14 @@
             </div>
 
             {% if total_zones > zone_rowamount %}
-            <div class="card-footer py-2">
+            <div class="card-footer py-2 d-print-none">
                 {% include '_partials/pagination.html' with {items: zones_pagination_items, js_handler: 'do_search_with_zones_page'} only %}
             </div>
             {% endif %}
 
             {% if can_bulk_delete_zones %}
             {% if total_zones > 0 %}
-            <div class="card-footer py-3">
+            <div class="card-footer py-3 d-print-none">
                 <button type="button" name="commit" class="btn btn-danger btn-sm" id="delete-zones-button" disabled
                         onclick="showDeleteZonesModal()">
                     <i class="bi bi-trash me-1 text-white"></i>{% trans %}Delete zone(s){% endtrans %}
@@ -304,7 +304,7 @@
                     <tr>
                         <th>
                             {% if can_bulk_delete_records %}
-                            <input type="checkbox" class="form-check-input" id="select_records" onClick="toggleRecordCheckboxes()"/>
+                            <input type="checkbox" class="form-check-input" id="select_records" onClick="toggleRecordCheckboxes()" aria-label="{{ 'Select All'|trans }}"/>
                             {% endif %}
                         </th>
                         <th class="narrow-min-w-10">
@@ -369,7 +369,7 @@
                     <tr>
                         <td>
                             {% if user_can_edit_record %}
-                            <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ record['id'] }}">
+                            <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ record['id'] }}" aria-label="{{ record['type'] }} {{ record['display_name'] }}">
                             {% endif %}
                         </td>
                         <td>{{ record['display_name'] }}{% if record['punycode_name']|default('') != '' and record['punycode_name'] != record['name'] %} <small class="text-muted">({{ record['punycode_name'] }})</small>{% endif %}</td>
@@ -385,11 +385,11 @@
                             {% if user_can_edit_record %}
                             <div class="d-flex gap-2 justify-content-end">
                                 <a class="btn btn-sm btn-outline-primary"
-                                href="{{ base_url_prefix }}/zones/{{ record['domain_id'] }}/records/{{ record['id'] }}/edit{% if search_return %}?{{ {search_return: search_return}|url_encode }}{% endif %}">
+                                href="{{ base_url_prefix }}/zones/{{ record['domain_id'] }}/records/{{ record['id'] }}/edit{% if search_return %}?{{ {search_return: search_return}|url_encode }}{% endif %}" aria-label="{{ 'Edit record'|trans }}: {{ record['display_name'] }}">
                                     <i class="bi bi-pencil-square text-primary"></i>
                                 </a>
                                 <a class="btn btn-sm btn-outline-danger"
-                                href="{{ base_url_prefix }}/zones/{{ record['domain_id'] }}/records/{{ record['id'] }}/delete">
+                                href="{{ base_url_prefix }}/zones/{{ record['domain_id'] }}/records/{{ record['id'] }}/delete" aria-label="{{ 'Delete'|trans }}: {{ record['display_name'] }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </a>
                             </div>
@@ -402,14 +402,14 @@
             </div>
 
             {% if total_records > record_rowamount %}
-            <div class="card-footer py-2">
+            <div class="card-footer py-2 d-print-none">
                 {% include '_partials/pagination.html' with {items: records_pagination_items, js_handler: 'do_search_with_records_page'} only %}
             </div>
             {% endif %}
 
             {% if can_bulk_delete_records %}
             {% if total_records > 0 %}
-            <div class="card-footer py-3">
+            <div class="card-footer py-3 d-print-none">
                 <button type="button" name="commit" class="btn btn-danger btn-sm" id="delete-records-button" disabled
                         onclick="showDeleteRecordsModal()">
                     <i class="bi bi-trash me-1 text-white"></i>{% trans %}Delete record(s){% endtrans %}

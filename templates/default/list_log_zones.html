@@ -42,7 +42,7 @@
         </div>
         {% endif %}
         <div class="col-md-2">
-            <select name="operation" class="form-select form-select-sm">
+            <select name="operation" class="form-select form-select-sm" aria-label="{{ 'Operation'|trans }}">
                 <option value="">{% trans %}All operations{% endtrans %}</option>
                 {% for op in operations %}
                 <option value="{{ op }}" {% if operation == op %}selected{% endif %}>{{ op }}</option>
@@ -50,7 +50,7 @@
             </select>
         </div>
         <div class="col-md-2">
-            <select name="user" class="form-select form-select-sm">
+            <select name="user" class="form-select form-select-sm" aria-label="{{ 'User'|trans }}">
                 <option value="">{% trans %}All users{% endtrans %}</option>
                 {% for u in users %}
                 <option value="{{ u }}" {% if user_filter == u %}selected{% endif %}>{{ u }}</option>

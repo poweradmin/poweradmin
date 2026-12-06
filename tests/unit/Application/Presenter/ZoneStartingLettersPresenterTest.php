@@ -27,7 +27,7 @@ use Poweradmin\Application\Presenter\ZoneStartingLettersPresenter;
 
 class ZoneStartingLettersPresenterTest extends TestCase
 {
-    private const HEADING = '<span class="text-secondary">Show zones beginning with</span><br><nav><ul class="pagination pagination-sm d-flex flex-wrap">';
+    private const HEADING = '<span class="text-secondary">Show zones beginning with</span><br><nav aria-label="Show zones beginning with"><ul class="pagination pagination-sm d-flex flex-wrap">';
 
     private function active(string $label): string
     {

@@ -1,5 +1,5 @@
 {# Forward zone letter filter built from ZoneStartingLettersPresenter::items(). Pass `items`. #}
-<span class="text-secondary">{% trans %}Show zones beginning with{% endtrans %}</span><br><nav><ul class="pagination pagination-sm d-flex flex-wrap">
+<span class="text-secondary">{% trans %}Show zones beginning with{% endtrans %}</span><br><nav aria-label="{{ 'Show zones beginning with'|trans }}"><ul class="pagination pagination-sm d-flex flex-wrap">
 {%- for item in items -%}
     {%- if item.active -%}
         <li class="page-item active"><span class="page-link" {% if item.letter == 'all' %}href="#"{% else %}tabindex="-1"{% endif %}>{{ item.label }}</span></li>

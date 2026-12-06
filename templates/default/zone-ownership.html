@@ -28,7 +28,7 @@
                             <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership" class="d-inline">
                                 {{ macros.csrf_field() }}
                                 <input type="hidden" name="delete_owner" value="{{ owner['id'] }}">
-                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{{ 'Remove'|trans }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </button>
                             </form>
@@ -102,7 +102,7 @@
                             <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership" class="d-inline">
                                 {{ macros.csrf_field() }}
                                 <input type="hidden" name="delete_group" value="{{ group.id }}">
-                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="{{ 'Remove'|trans }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </button>
                             </form>

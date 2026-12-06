@@ -12,7 +12,7 @@
                 <i class="bi bi-arrow-right me-1 text-secondary"></i>{% trans %}Reverse Zones{% endtrans %}
             </a>
         </div>
-        <div>
+        <div class="d-print-none">
             {% if is_api_backend and perm_is_godlike %}
             <form action="{{ base_url_prefix }}/zones/forward" method="post" class="d-inline">
                 {{ macros.csrf_field() }}
@@ -39,7 +39,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
             <div class="text-secondary">{% trans %}Total number of zones:{% endtrans %} {{ count_zones_all_letterstart }} / {{ count_zones_view }}</div>
 
-            <div class="d-flex align-items-center">
+            <div class="d-flex align-items-center d-print-none">
                 <label for="rows-per-page" class="me-2 text-secondary">{% trans %}Rows per page:{% endtrans %}</label>
                 <select id="rows-per-page" class="form-select form-select-sm" style="width: auto;" onchange="changeRowsPerPage(this.value)">
                     {{ macros.rows_per_page_options(iface_rowamount, rows_per_page_options) }}
@@ -48,7 +48,7 @@
         </div>
 
         {% if count_zones_view > iface_rowamount %}
-        <div class="mb-3">
+        <div class="mb-3 d-print-none">
             {% include '_partials/letters.html' with {items: letters_items} only %}
         </div>
         {% endif %}
@@ -65,7 +65,7 @@
                     <tr>
                         {% if can_bulk_delete_zones %}
                         <th>
-                            <input type="checkbox" class="form-check-input" id="select_zones" onClick="toggleZoneCheckboxes()"/>
+                            <input type="checkbox" class="form-check-input" id="select_zones" onClick="toggleZoneCheckboxes()" aria-label="{{ 'Select All'|trans }}"/>
                         </th>
                         {% endif %}
                         <th class="narrow-min-w-14">
@@ -148,7 +148,7 @@
                         {% if can_bulk_delete_zones %}
                         <td>
                             {% if count_zones_delete > 0 and user_can_delete_zone %}
-                            <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}">
+                            <input class="form-check-input" type="checkbox" name="zone_id[]" value="{{ zone['id'] }}" aria-label="{{ zone['utf8_name']|default(zone['name']) }}">
                             {% endif %}
                         </td>
                         {% endif %}
@@ -215,9 +215,9 @@
                             {{ zone["serial"] }}
                             {% if is_api_backend and zone["notified_serial"] is defined %}
                                 {% if zone["notify_pending"] %}
-                                <i class="bi bi-cloud text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY pending: serial %serial% not yet acknowledged'|trans({'%serial%': zone['serial']}) }}"></i>
+                                <i role="img" class="bi bi-cloud text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY pending: serial %serial% not yet acknowledged'|trans({'%serial%': zone['serial']}) }}"></i>
                                 {% else %}
-                                <i class="bi bi-cloud-check text-success ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY sent at serial %serial%'|trans({'%serial%': zone['notified_serial']}) }}"></i>
+                                <i role="img" class="bi bi-cloud-check text-success ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY sent at serial %serial%'|trans({'%serial%': zone['notified_serial']}) }}"></i>
                                 {% endif %}
                             {% endif %}
                         </td>
@@ -246,11 +246,11 @@
                                     <span class="d-none d-xxl-inline">{% trans %}PTR{% endtrans %}</span>
                                 </a>
                                 {% endif %}
-                                <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}">
+                                <a class="btn btn-outline-primary btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/edit" data-testid="edit-zone-{{ zone['id'] }}" aria-label="{{ 'Edit zone'|trans }}: {{ zone['utf8_name']|default(zone['name']) }}">
                                     <i class="bi bi-pencil-square text-primary"></i>
                                 </a>
                                 {% if user_can_delete_zone %}
-                                <a class="btn btn-outline-danger btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/delete" data-testid="delete-zone-{{ zone['id'] }}">
+                                <a class="btn btn-outline-danger btn-sm" href="{{ base_url_prefix }}/zones/{{ zone['id'] }}/delete" data-testid="delete-zone-{{ zone['id'] }}" aria-label="{{ 'Delete zone'|trans }}: {{ zone['utf8_name']|default(zone['name']) }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </a>
                                 {% endif %}
@@ -265,7 +265,7 @@
             {# The API backend paginates even for 'all', so the links must show
                whenever the page holds fewer zones than the filter matched #}
             {% if letter_start != 'all' or count_zones_all_letterstart > zones|length %}
-            <div class="py-3">
+            <div class="py-3 d-print-none">
                 {% include '_partials/pagination.html' with {items: pagination_items} only %}
             </div>
             {% endif %}
@@ -274,7 +274,7 @@
     </div>
     
     {% if can_bulk_delete_zones %}
-    <div class="card-footer py-3">
+    <div class="card-footer py-3 d-print-none">
         <button type="submit" name="commit" form="delete-zones-form" class="btn btn-danger btn-sm" id="delete-zones-btn" disabled>
             <i class="bi bi-trash me-1 text-white"></i>{% trans %}Delete zone(s){% endtrans %}
         </button>

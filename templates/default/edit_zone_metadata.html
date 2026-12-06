@@ -47,7 +47,7 @@
                         {% for row in metadata_rows %}
                         <tr>
                             <td class="align-top">
-                                <select class="form-select form-select-sm metadata-kind-select" {{ not can_edit_metadata ? 'disabled' : '' }}>
+                                <select class="form-select form-select-sm metadata-kind-select" aria-label="{{ 'Kind'|trans }}" {{ not can_edit_metadata ? 'disabled' : '' }}>
                                     {% for definition in metadata_definitions %}
                                     <option value="{{ definition.kind }}"
                                         {{ row.kind_key == definition.kind ? 'selected' : '' }}
@@ -56,12 +56,12 @@
                                     <option value="__CUSTOM__" {{ row.kind_key == '__CUSTOM__' ? 'selected' : '' }}>{% trans %}Custom{% endtrans %}</option>
                                 </select>
                                 <div class="mt-2 metadata-custom-kind-wrapper {{ row.kind_key == '__CUSTOM__' ? '' : 'd-none' }}">
-                                    <input type="text" class="form-control form-control-sm font-monospace metadata-custom-kind" maxlength="32" value="{{ row.custom_kind }}" placeholder="CUSTOM-KIND" {{ not can_edit_metadata ? 'disabled' : '' }}>
+                                    <input type="text" class="form-control form-control-sm font-monospace metadata-custom-kind" maxlength="32" aria-label="{{ 'Kind'|trans }}" value="{{ row.custom_kind }}" placeholder="CUSTOM-KIND" {{ not can_edit_metadata ? 'disabled' : '' }}>
                                 </div>
                             </td>
                             <td class="align-top">
                                 <input type="text" class="form-control form-control-sm font-monospace metadata-content" value="{{ row.content }}" placeholder="{{ row.kind_placeholder ?: ('Value'|trans) }}" {{ not can_edit_metadata ? 'readonly' : '' }}>
-                                <select class="form-select form-select-sm font-monospace metadata-content-select d-none" {{ not can_edit_metadata ? 'disabled' : '' }}></select>
+                                <select class="form-select form-select-sm font-monospace metadata-content-select d-none" aria-label="{{ 'Value'|trans }}" {{ not can_edit_metadata ? 'disabled' : '' }}></select>
                                 <div class="metadata-kind-hint small text-muted mt-2">
                                     {% if row.kind_help %}
                                     {{ row.kind_help }}
@@ -77,7 +77,7 @@
                             </td>
                             {% if can_edit_metadata %}
                             <td class="text-end align-top">
-                                <button type="button" class="btn btn-outline-danger btn-sm metadata-remove-row">
+                                <button type="button" class="btn btn-outline-danger btn-sm metadata-remove-row" aria-label="{{ 'Remove'|trans }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </button>
                             </td>
@@ -88,7 +88,7 @@
                 </table>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 mt-3">
+            <div class="d-flex flex-wrap gap-2 mt-3 d-print-none">
                 {% if can_edit_metadata %}
                 <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" id="add-metadata-row">
                     <i class="bi bi-plus-circle me-1 text-primary"></i>{% trans %}Add metadata row{% endtrans %}
@@ -109,24 +109,24 @@
 <template id="metadata-row-template">
     <tr>
         <td class="align-top">
-            <select class="form-select form-select-sm metadata-kind-select">
+            <select class="form-select form-select-sm metadata-kind-select" aria-label="{{ 'Kind'|trans }}">
                 {% for definition in metadata_definitions %}
                 <option value="{{ definition.kind }}" {{ definition.disabled ? 'disabled' : '' }}>{{ definition.label }}{% if definition.disabled and definition.min_version %} ({% trans %}requires{% endtrans %} {{ definition.min_version }}+){% endif %}</option>
                 {% endfor %}
                 <option value="__CUSTOM__">{% trans %}Custom{% endtrans %}</option>
             </select>
             <div class="mt-2 metadata-custom-kind-wrapper d-none">
-                <input type="text" class="form-control form-control-sm font-monospace metadata-custom-kind" maxlength="32" placeholder="CUSTOM-KIND">
+                <input type="text" class="form-control form-control-sm font-monospace metadata-custom-kind" maxlength="32" aria-label="{{ 'Kind'|trans }}" placeholder="CUSTOM-KIND">
             </div>
         </td>
         <td class="align-top">
             <input type="text" class="form-control form-control-sm font-monospace metadata-content" placeholder="Value">
-            <select class="form-select form-select-sm font-monospace metadata-content-select d-none"></select>
+            <select class="form-select form-select-sm font-monospace metadata-content-select d-none" aria-label="{{ 'Value'|trans }}"></select>
             <div class="metadata-kind-hint small text-muted mt-2"></div>
             <div class="metadata-kind-badges mt-2 d-flex flex-wrap gap-1"></div>
         </td>
         <td class="text-end align-top">
-            <button type="button" class="btn btn-outline-danger btn-sm metadata-remove-row">
+            <button type="button" class="btn btn-outline-danger btn-sm metadata-remove-row" aria-label="{{ 'Remove'|trans }}">
                 <i class="bi bi-trash text-danger"></i>
             </button>
         </td>

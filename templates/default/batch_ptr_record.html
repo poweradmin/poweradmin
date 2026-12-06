@@ -32,7 +32,7 @@
                         <div class="input-group has-validation">
                             <input type="text" id="network_prefix" name="network_prefix" value="{{ network_prefix }}" class="form-control form-control-sm" required>
                             {% if reverse_zones %}
-                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'Select from existing reverse zones'|trans }}">
                                 <i class="bi bi-list text-secondary"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">

@@ -35,7 +35,7 @@
                         <label for="password" class="form-label">{% trans %}Password{% endtrans %} <span class="text-danger">*</span></label>
                         <div class="input-group input-group-sm">
                             <input class="form-control form-control-sm" type="password" id="password" name="password" value="" {% if not ldap_use and not remote_user_use %}required{% endif %} autocomplete="new-password">
-                            <button class="btn btn-sm btn-outline-secondary" type="button" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
                             {% if not ldap_use and not remote_user_use %}<div class="invalid-feedback">{% trans %}Provide user password{% endtrans %}</div>{% endif %}
                         </div>
                     </div>
@@ -45,7 +45,7 @@
                             <input class="form-check-input" id="auto_generate" type="checkbox" name="auto_generate_password" value="1"
                                    onclick="togglePasswordField(); disablePasswordField(); toggleEmailOption();">
                             <label class="form-check-label" for="auto_generate">{% trans %}Auto-generate password{% endtrans %}</label>
-                            <i class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
+                            <i role="img" class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
                                title="{% trans %}Generate a secure password that meets all requirements{% endtrans %}"></i>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                         <div class="form-check d-flex align-items-center gap-2">
                             <input class="form-check-input" id="send_email" type="checkbox" name="send_email" value="1" checked>
                             <label class="form-check-label" for="send_email">{% trans %}Send password by email{% endtrans %}</label>
-                            <i class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
+                            <i role="img" class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
                                title="{% trans %}Send login credentials to user's email address{% endtrans %}"></i>
                         </div>
                     </div>
@@ -194,7 +194,7 @@
                 <div class="mb-2">
                     <div class="input-group input-group-sm">
                         <input type="text" class="form-control form-control-sm" id="available_groups_search" placeholder="{% trans %}Search available groups...{% endtrans %}" autocomplete="off">
-                        <button class="btn btn-outline-secondary" type="button" id="clear_available_groups_search" title="{% trans %}Clear search{% endtrans %}">
+                        <button class="btn btn-outline-secondary" type="button" id="clear_available_groups_search" title="{% trans %}Clear search{% endtrans %}" aria-label="{{ 'Clear search'|trans }}">
                             <i class="bi bi-x-circle text-secondary"></i>
                         </button>
                     </div>

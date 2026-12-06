@@ -32,7 +32,7 @@
                             {{ macros.csrf_field() }}
                             <input type="hidden" name="member_zone_id" value="{{ member['id'] }}">
                             <button type="submit" name="remove_member" value="1" class="btn btn-outline-danger btn-sm"
-                                    data-testid="catalog-remove-member">
+                                    data-testid="catalog-remove-member" aria-label="{{ 'Remove'|trans }}">
                                 <i class="bi bi-trash text-danger"></i>
                             </button>
                         </form>

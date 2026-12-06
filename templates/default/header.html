@@ -34,11 +34,11 @@
 
 {% if current_page == 'mfa_verify' %}
 <!-- MFA Verification - Simplified header with no navigation -->
-<header class="mb-4">
+<header class="mb-4 d-print-none">
     <div class="container">
         <div class="d-flex flex-wrap align-items-center justify-content-start">
             <a class="py-4 d-flex align-items-center my-2 my-lg-0 me-lg-auto text-decoration-none">
-                <img class="me-2" src="{{ iface_logo }}" height="32">
+                <img class="me-2" src="{{ iface_logo }}" alt="" height="32">
                 <span class="fs-4">{{ iface_title }}</span>
             </a>
             <!-- No navigation menu intentionally -->
@@ -47,7 +47,7 @@
 </header>
 {% else %}
 <!-- Regular header with navigation -->
-<header class="mb-4">
+<header class="mb-4 d-print-none">
     <div class="container">
         <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-lg-start">
             <a class="py-4 d-flex align-items-center my-2 my-lg-0 me-lg-auto text-decoration-none"
@@ -55,7 +55,7 @@
                 {% if custom_header %}
                 {% include ('custom/header.html') %}
                 {% else %}
-                <img class="me-2" src="{{ iface_logo }}" height="32">
+                <img class="me-2" src="{{ iface_logo }}" alt="" height="32">
                 <span class="fs-4">{{ iface_title }}</span>
                 {% endif %}
             </a>
@@ -95,19 +95,19 @@
                 <i class="bi bi-list"></i>
             </button>
             {% endif %}
-            <div id="mainNav" class="{{ user_logged_in ? 'collapse d-md-block ' : '' }}col-12 col-lg-auto">
+            <div id="mainNav" class="d-print-none {{ user_logged_in ? 'collapse d-md-block ' : '' }}col-12 col-lg-auto">
             <ul class="nav my-2 justify-content-center my-md-0 text-small">
                 {% if user_logged_in %}
                 {% if nav.search %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/search" class="nav-link text-{{ current_page == 'search' ? 'primary' : 'secondary' }}"><i class="bi bi-search fs-5"></i></a>
-                    <a href="{{ base_url_prefix }}/search" class="text-{{ current_page == 'search' ? 'primary' : 'secondary' }} text-decoration-none">{% trans %}Search{% endtrans %}</a>
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/search" class="nav-link text-{{ current_page == 'search' ? 'primary' : 'secondary' }}"><i class="bi bi-search fs-5"></i></a>
+                    <a href="{{ base_url_prefix }}/search" class="text-{{ current_page == 'search' ? 'primary' : 'secondary' }} text-decoration-none"{% if current_page == 'search' %} aria-current="page"{% endif %}>{% trans %}Search{% endtrans %}</a>
                 </li>
                 {% endif %}
                 {% if nav.zones %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/zones/forward" class="nav-link text-{{ current_page in ['list_forward_zones', 'list_reverse_zones', 'add_zone_master', 'add_zone_slave', 'bulk_registration', 'batch_ptr_record', 'list_log_zones', 'list_change_requests', 'change_request', 'edit'] or current_page starts with 'module_dns_wizard' ? 'primary' : 'secondary' }}" data-testid="list-zones-link"><i class="bi bi-diagram-3 fs-5"></i></a>
-                    <a class="text-{{ current_page in ['list_forward_zones', 'list_reverse_zones', 'add_zone_master', 'add_zone_slave', 'bulk_registration', 'batch_ptr_record', 'list_log_zones', 'list_change_requests', 'change_request', 'edit'] or current_page starts with 'module_dns_wizard' ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/zones/forward" class="nav-link text-{{ current_page in ['list_forward_zones', 'list_reverse_zones', 'add_zone_master', 'add_zone_slave', 'bulk_registration', 'batch_ptr_record', 'list_log_zones', 'list_change_requests', 'change_request', 'edit'] or current_page starts with 'module_dns_wizard' ? 'primary' : 'secondary' }}" data-testid="list-zones-link"><i class="bi bi-diagram-3 fs-5"></i></a>
+                    <a class="text-{{ current_page in ['list_forward_zones', 'list_reverse_zones', 'add_zone_master', 'add_zone_slave', 'bulk_registration', 'batch_ptr_record', 'list_log_zones', 'list_change_requests', 'change_request', 'edit'] or current_page starts with 'module_dns_wizard' ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['list_forward_zones', 'list_reverse_zones', 'add_zone_master', 'add_zone_slave', 'bulk_registration', 'batch_ptr_record', 'list_log_zones', 'list_change_requests', 'change_request', 'edit'] or current_page starts with 'module_dns_wizard' %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Zones{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -156,8 +156,8 @@
                 {% endif %}
                 {% if nav.users %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/users" class="nav-link text-{{ current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) ? 'primary' : 'secondary' }}"><i class="bi bi-people fs-5"></i></a>
-                    <a class="text-{{ current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/users" class="nav-link text-{{ current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) ? 'primary' : 'secondary' }}"><i class="bi bi-people fs-5"></i></a>
+                    <a class="text-{{ current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['users', 'add_user', 'list_log_users'] or (current_page == 'edit_user' and request.id != session_userid) %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Users{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -179,8 +179,8 @@
                 {% endif %}
                 {% if nav.groups %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/groups" class="nav-link text-{{ current_page in ['list_groups', 'add_group', 'edit_group', 'manage_group_members', 'manage_group_zones', 'list_log_groups'] ? 'primary' : 'secondary' }}"><i class="bi bi-people-fill fs-5"></i></a>
-                    <a class="text-{{ current_page in ['list_groups', 'add_group', 'edit_group', 'manage_group_members', 'manage_group_zones', 'list_log_groups'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/groups" class="nav-link text-{{ current_page in ['list_groups', 'add_group', 'edit_group', 'manage_group_members', 'manage_group_zones', 'list_log_groups'] ? 'primary' : 'secondary' }}"><i class="bi bi-people-fill fs-5"></i></a>
+                    <a class="text-{{ current_page in ['list_groups', 'add_group', 'edit_group', 'manage_group_members', 'manage_group_zones', 'list_log_groups'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['list_groups', 'add_group', 'edit_group', 'manage_group_members', 'manage_group_zones', 'list_log_groups'] %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Groups{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -200,8 +200,8 @@
                 {% endif %}
                 {% if nav.permissions %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/permissions/templates" class="nav-link text-{{ current_page in ['list_perm_templ', 'add_perm_templ', 'edit_perm_templ'] ? 'primary' : 'secondary' }} text-center"><i class="bi bi-shield-lock fs-5"></i></a>
-                    <a class="text-{{ current_page in ['list_perm_templ', 'add_perm_templ', 'edit_perm_templ'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/permissions/templates" class="nav-link text-{{ current_page in ['list_perm_templ', 'add_perm_templ', 'edit_perm_templ'] ? 'primary' : 'secondary' }} text-center"><i class="bi bi-shield-lock fs-5"></i></a>
+                    <a class="text-{{ current_page in ['list_perm_templ', 'add_perm_templ', 'edit_perm_templ'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['list_perm_templ', 'add_perm_templ', 'edit_perm_templ'] %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Permissions{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -216,9 +216,9 @@
                 {% endif %}
                 {% if nav.templates %}
                 <li class="p-2">
-                    <a href="{{ base_url_prefix }}/zones/templates" class="nav-link text-{{ current_page in ['list_zone_templ', 'add_zone_templ', 'edit_zone_templ', 'list_template_zones'] ? 'primary' : 'secondary' }} text-center"><i
+                    <a aria-hidden="true" tabindex="-1" href="{{ base_url_prefix }}/zones/templates" class="nav-link text-{{ current_page in ['list_zone_templ', 'add_zone_templ', 'edit_zone_templ', 'list_template_zones'] ? 'primary' : 'secondary' }} text-center"><i
                             class="bi bi-files fs-5"></i></a>
-                    <a class="text-{{ current_page in ['list_zone_templ', 'add_zone_templ', 'edit_zone_templ', 'list_template_zones'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a class="text-{{ current_page in ['list_zone_templ', 'add_zone_templ', 'edit_zone_templ', 'list_template_zones'] ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['list_zone_templ', 'add_zone_templ', 'edit_zone_templ', 'list_template_zones'] %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Templates{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -233,8 +233,8 @@
                 {% endif %}
                 {% if nav.tools %}
                 <li class="p-2">
-                    <a href="#" class="nav-link text-{{ current_page in ['api_keys', 'list_log_api', 'database_consistency', 'record_type_defaults'] or (current_page starts with 'module_' and not current_page starts with 'module_dns_wizard') ? 'primary' : 'secondary' }} text-center"><i class="bi bi-tools fs-5"></i></a>
-                    <a class="text-{{ current_page in ['api_keys', 'list_log_api', 'database_consistency', 'record_type_defaults'] or (current_page starts with 'module_' and not current_page starts with 'module_dns_wizard') ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a aria-hidden="true" tabindex="-1" href="#" class="nav-link text-{{ current_page in ['api_keys', 'list_log_api', 'database_consistency', 'record_type_defaults'] or (current_page starts with 'module_' and not current_page starts with 'module_dns_wizard') ? 'primary' : 'secondary' }} text-center"><i class="bi bi-tools fs-5"></i></a>
+                    <a class="text-{{ current_page in ['api_keys', 'list_log_api', 'database_consistency', 'record_type_defaults'] or (current_page starts with 'module_' and not current_page starts with 'module_dns_wizard') ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['api_keys', 'list_log_api', 'database_consistency', 'record_type_defaults'] or (current_page starts with 'module_' and not current_page starts with 'module_dns_wizard') %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                         href="#"
                         role="button">{% trans %}Tools{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -276,14 +276,14 @@
                 </li>
                 {% endif %}
                 <li class="p-2">
-                    <a href="#" class="nav-link text-{{ current_page in ['change_password', 'mfa_setup', 'logout', 'user_preferences'] or (current_page == 'edit_user' and request.id == session_userid) ? 'primary' : 'secondary' }}">
+                    <a aria-hidden="true" tabindex="-1" href="#" class="nav-link text-{{ current_page in ['change_password', 'mfa_setup', 'logout', 'user_preferences'] or (current_page == 'edit_user' and request.id == session_userid) ? 'primary' : 'secondary' }}">
                         {% if user_avatar_url %}
                             <img src="{{ user_avatar_url }}" alt="User Avatar" class="rounded-circle" width="30" height="30" style="object-fit: cover;">
                         {% else %}
                             <i class="bi bi-person-circle fs-5"></i>
                         {% endif %}
                     </a>
-                    <a class="text-{{ current_page in ['change_password', 'mfa_setup', 'logout', 'user_preferences'] or (current_page == 'edit_user' and request.id == session_userid) ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle" data-bs-toggle="dropdown"
+                    <a class="text-{{ current_page in ['change_password', 'mfa_setup', 'logout', 'user_preferences'] or (current_page == 'edit_user' and request.id == session_userid) ? 'primary' : 'secondary' }} text-decoration-none dropdown-toggle"{% if current_page in ['change_password', 'mfa_setup', 'logout', 'user_preferences'] or (current_page == 'edit_user' and request.id == session_userid) %} aria-current="page"{% endif %} data-bs-toggle="dropdown"
                        href="#"
                        role="button">{% trans %}Account{% endtrans %}</a>
                     <ul class="dropdown-menu">
@@ -336,6 +336,7 @@
 {% endif %}
 
 <main class="container pb-3 flex-grow-1">
+<h1 class="visually-hidden">{{ page_title|default(iface_title|default('Poweradmin')) }}</h1>
 {% for message in (system_messages ?? [])|merge(script_messages ?? []) %}{% include 'message_alert.html' with {message: message} only %}{% endfor %}
 
 {% if api_error %}

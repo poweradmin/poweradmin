@@ -77,8 +77,9 @@ final class ZoneStartingLettersPresenter
 
     public function present(array $availableChars, bool $digitsAvailable, string $letterStart, string $baseUrlPrefix = '', ?int $rowsPerPage = null): string
     {
-        $html = '<span class="text-secondary">' . _('Show zones beginning with') . '</span><br>';
-        $html .= '<nav><ul class="pagination pagination-sm d-flex flex-wrap">';
+        $heading = _('Show zones beginning with');
+        $html = '<span class="text-secondary">' . $heading . '</span><br>';
+        $html .= '<nav aria-label="' . htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') . '"><ul class="pagination pagination-sm d-flex flex-wrap">';
 
         foreach ($this->items($availableChars, $digitsAvailable, $letterStart, $baseUrlPrefix, $rowsPerPage) as $item) {
             $label = htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8');

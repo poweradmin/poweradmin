@@ -15,7 +15,7 @@
 {% endif %}
 
 {% if pagination %}
-<div class="mb-3">
+<div class="mb-3 d-print-none">
     {% include '_partials/pagination.html' with {items: pagination_items} only %}
 </div>
 {% endif %}
@@ -69,11 +69,11 @@
                             <input type="hidden" name="record[{{record['id']}}][rid]" value="{{record['id']}}">
                             <div class="gap-2">
                                 <a class="btn btn-sm btn-outline-primary"
-                                   href="{{ base_url_prefix }}/zones/templates/{{ zone_templ_id }}/records/{{ record['id'] }}/edit">
+                                   href="{{ base_url_prefix }}/zones/templates/{{ zone_templ_id }}/records/{{ record['id'] }}/edit" aria-label="{{ 'Edit'|trans }}">
                                     <i class="bi bi-pencil-square text-primary"></i>
                                 </a>
                                 <a class="btn btn-sm btn-outline-danger"
-                                   href="{{ base_url_prefix }}/zones/templates/{{ zone_templ_id }}/records/{{ record['id'] }}/delete">
+                                   href="{{ base_url_prefix }}/zones/templates/{{ zone_templ_id }}/records/{{ record['id'] }}/delete" aria-label="{{ 'Delete'|trans }}">
                                     <i class="bi bi-trash text-danger"></i>
                                 </a>
                             </div>

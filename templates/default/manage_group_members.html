@@ -5,7 +5,7 @@
     {label: 'Manage members'|trans},
 ]) }}
 
-<div class="mb-3">
+<div class="mb-3 d-print-none">
     <a href="{{ base_url_prefix }}/groups/{{ group.id }}/edit" class="btn btn-sm btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i>{% trans %}Back to Group{% endtrans %}
     </a>
@@ -33,7 +33,7 @@
                         <table class="table table-sm table-hover mb-0">
                             <thead class="table-light">
                             <tr>
-                                <th width="30"><input type="checkbox" id="select-all-current" class="form-check-input"></th>
+                                <th width="30"><input type="checkbox" id="select-all-current" class="form-check-input" aria-label="{{ 'Select All'|trans }}"></th>
                                 <th>{% trans %}Username{% endtrans %}</th>
                                 <th>{% trans %}Name{% endtrans %}</th>
                             </tr>
@@ -41,7 +41,7 @@
                             <tbody>
                             {% for member in current_members %}
                             <tr>
-                                <td><input type="checkbox" name="user_ids[]" value="{{ member.id }}" class="form-check-input member-checkbox"></td>
+                                <td><input type="checkbox" name="user_ids[]" value="{{ member.id }}" class="form-check-input member-checkbox" aria-label="{{ member.username }}"></td>
                                 <td>{{ member.username }}</td>
                                 <td>{{ member.fullname|default('-') }}</td>
                             </tr>
@@ -50,7 +50,7 @@
                         </table>
                     </div>
 
-                    <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <div class="mt-3 d-flex justify-content-between align-items-center d-print-none">
                         <span class="badge bg-secondary" id="member-remove-count">0 {% trans %}selected{% endtrans %}</span>
                         <button type="button" class="btn btn-danger btn-sm" id="remove-btn" onclick="showRemoveMembersModal()" disabled>
                             <i class="bi bi-person-dash-fill me-1 text-white"></i>{% trans %}Remove Selected{% endtrans %}
@@ -79,10 +79,10 @@
                     {{ macros.csrf_field() }}
                     <input type="hidden" name="action" value="add">
 
-                    <div class="mb-3">
+                    <div class="mb-3 d-print-none">
                         <div class="input-group input-group-sm">
                             <input type="text" id="search-available" class="form-control form-control-sm" placeholder="{% trans %}Search users...{% endtrans %}">
-                            <button class="btn btn-outline-secondary" type="button" id="clear-search-available" title="{% trans %}Clear search{% endtrans %}">
+                            <button class="btn btn-outline-secondary" type="button" id="clear-search-available" title="{% trans %}Clear search{% endtrans %}" aria-label="{{ 'Clear search'|trans }}">
                                 <i class="bi bi-x-circle text-secondary"></i>
                             </button>
                         </div>
@@ -92,7 +92,7 @@
                         <table class="table table-sm table-hover mb-0">
                             <thead class="table-light sticky-top">
                             <tr>
-                                <th width="30"><input type="checkbox" id="select-all-available" class="form-check-input"></th>
+                                <th width="30"><input type="checkbox" id="select-all-available" class="form-check-input" aria-label="{{ 'Select All'|trans }}"></th>
                                 <th>{% trans %}Username{% endtrans %}</th>
                                 <th>{% trans %}Name{% endtrans %}</th>
                             </tr>
@@ -100,7 +100,7 @@
                             <tbody id="available-users-body">
                             {% for user in available_users %}
                             <tr class="user-row" data-username="{{ user['username']|lower }}" data-fullname="{{ user['fullname']|default('')|lower }}">
-                                <td><input type="checkbox" name="user_ids[]" value="{{ user['uid'] }}" class="form-check-input available-checkbox"></td>
+                                <td><input type="checkbox" name="user_ids[]" value="{{ user['uid'] }}" class="form-check-input available-checkbox" aria-label="{{ user['username'] }}"></td>
                                 <td>{{ user['username'] }}</td>
                                 <td>{{ user['fullname']|default('-') }}</td>
                             </tr>
@@ -109,7 +109,7 @@
                         </table>
                     </div>
 
-                    <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <div class="mt-3 d-flex justify-content-between align-items-center d-print-none">
                         <span class="badge bg-secondary" id="member-add-count">0 {% trans %}selected{% endtrans %}</span>
                         <button type="submit" class="btn btn-success btn-sm" id="add-btn" disabled>
                             <i class="bi bi-person-plus-fill me-1 text-white"></i>{% trans %}Add Selected{% endtrans %}

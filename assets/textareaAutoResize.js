@@ -26,13 +26,15 @@ function updateContentInput(selectId, containerId, contentId) {
     const currentClasses = currentInput ? currentInput.classList.toString() : '';
     const currentValue = currentInput ? currentInput.value : '';
     const currentName = currentInput ? currentInput.name : 'content';
+    const currentLabel = currentInput ? currentInput.getAttribute('aria-label') : null;
+    const labelAttr = currentLabel ? ` aria-label="${escapeHtml(currentLabel)}"` : '';
     const isTextarea = textareaTypes.has(elements.select.value);
 
     const escapedValue = escapeHtml(currentValue);
 
     elements.container.innerHTML = isTextarea
-        ? `<textarea id="${contentId}" class="${currentClasses}" name="${currentName}" rows="1" required>${escapedValue}</textarea>`
-        : `<input id="${contentId}" class="${currentClasses}" type="text" name="${currentName}" value="${escapedValue}" data-testid="record-content-input" required>`;
+        ? `<textarea id="${contentId}" class="${currentClasses}" name="${currentName}"${labelAttr} rows="1" required>${escapedValue}</textarea>`
+        : `<input id="${contentId}" class="${currentClasses}" type="text" name="${currentName}" value="${escapedValue}"${labelAttr} data-testid="record-content-input" required>`;
 
     if (isTextarea) {
         const textarea = document.getElementById(contentId);

@@ -1,5 +1,5 @@
 </main>
-<footer class="footer py-3">
+<footer class="footer py-3 d-print-none">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center">
             <div>
@@ -14,7 +14,7 @@
                 {% endif %}
             </div>
             {% if show_style_switcher %}
-            <button class="btn btn-outline-secondary btn-sm" id="style-switcher">
+            <button class="btn btn-outline-secondary btn-sm d-print-none" id="style-switcher" aria-label="{{ 'Toggle theme'|trans }}">
                 <i class="bi" id="style-icon"></i>
             </button>
             {% endif %}

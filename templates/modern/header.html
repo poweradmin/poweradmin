@@ -38,7 +38,7 @@
     <div class="container">
         <div class="d-flex flex-wrap align-items-center justify-content-start">
             <a class="py-4 d-flex align-items-center my-2 my-lg-0 me-lg-auto text-decoration-none">
-                <img class="me-2" src="{{ iface_logo }}" height="32">
+                <img class="me-2" src="{{ iface_logo }}" alt="" height="32">
                 <span class="fs-4">{{ iface_title }}</span>
             </a>
             <!-- No navigation menu intentionally -->
@@ -54,7 +54,7 @@
                 {% if custom_header %}
                 {% include ('custom/header.html') %}
                 {% else %}
-                <img class="me-2" src="{{ iface_logo }}" height="32">
+                <img class="me-2" src="{{ iface_logo }}" alt="" height="32">
                 <span class="fs-4">{{ iface_title }}</span>
                 {% endif %}
             </a>
@@ -99,13 +99,13 @@
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     
     <!-- Left Sidebar -->
-    <nav class="sidebar bg-light border-end" id="sidebarNav">
+    <nav class="sidebar bg-light border-end d-print-none" id="sidebarNav">
         <div class="sidebar-header p-3 border-bottom d-flex align-items-center justify-content-between">
             <a href="{{ base_url_prefix }}/" class="d-flex align-items-center text-decoration-none">
                 {% if custom_header %}
                 {% include ('custom/header.html') %}
                 {% else %}
-                <img class="me-2" src="{{ iface_logo }}" height="24">
+                <img class="me-2" src="{{ iface_logo }}" alt="" height="24">
                 <span class="fs-5">{{ iface_title }}</span>
                 {% endif %}
             </a>
@@ -120,7 +120,7 @@
                 <ul class="nav nav-pills flex-column mb-auto">
                     <!-- Dashboard -->
                     <li class="nav-item">
-                        <a href="{{ base_url_prefix }}/" class="nav-link {{ current_page in ['home', 'index'] ? 'active' : '' }}">
+                        <a href="{{ base_url_prefix }}/" class="nav-link {{ current_page in ['home', 'index'] ? 'active' : '' }}"{% if current_page in ['home', 'index'] %} aria-current="page"{% endif %}>
                             <i class="bi bi-speedometer2 me-2"></i>Dashboard
                         </a>
                     </li>
@@ -128,7 +128,7 @@
                     {% if nav.search %}
                     <!-- Search -->
                     <li class="nav-item">
-                        <a href="{{ base_url_prefix }}/search" class="nav-link {{ current_page == 'search' ? 'active' : '' }}">
+                        <a href="{{ base_url_prefix }}/search" class="nav-link {{ current_page == 'search' ? 'active' : '' }}"{% if current_page == 'search' %} aria-current="page"{% endif %}>
                             <i class="bi bi-search me-2"></i>{% trans %}Search{% endtrans %}
                         </a>
                     </li>
@@ -145,53 +145,53 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ zones_active ? 'show' : '' }}" id="navZones">
                             {% if nav.zone_list %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_forward_zones' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/forward">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_forward_zones' ? 'active' : '' }}"{% if current_page == 'list_forward_zones' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/forward">
                                     <i class="bi bi-arrow-right me-2"></i>{% trans %}Forward Zones{% endtrans %}
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_reverse_zones' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/reverse">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_reverse_zones' ? 'active' : '' }}"{% if current_page == 'list_reverse_zones' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/reverse">
                                     <i class="bi bi-arrow-left me-2"></i>{% trans %}Reverse Zones{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.zone_add_master %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_master' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/add/master">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_master' ? 'active' : '' }}"{% if current_page == 'add_zone_master' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/add/master">
                                     <i class="bi bi-plus-circle me-2"></i>{% trans %}Add master zone{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.zone_add_slave %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_slave' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/add/slave">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_slave' ? 'active' : '' }}"{% if current_page == 'add_zone_slave' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/add/slave">
                                     <i class="bi bi-plus-circle-dotted me-2"></i>{% trans %}Add slave zone{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.bulk_registration %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'bulk_registration' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/bulk-registration">
+                                <a class="nav-link nav-link-sm {{ current_page == 'bulk_registration' ? 'active' : '' }}"{% if current_page == 'bulk_registration' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/bulk-registration">
                                     <i class="bi bi-collection me-2"></i>{% trans %}Bulk Registration{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.batch_ptr %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'batch_ptr_record' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/batch-ptr">
+                                <a class="nav-link nav-link-sm {{ current_page == 'batch_ptr_record' ? 'active' : '' }}"{% if current_page == 'batch_ptr_record' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/batch-ptr">
                                     <i class="bi bi-arrow-repeat me-2"></i>{% trans %}Batch PTR Records{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.zone_logs %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_zones' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/logs">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_zones' ? 'active' : '' }}"{% if current_page == 'list_log_zones' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/logs">
                                     <i class="bi bi-list-ul me-2"></i>{% trans %}Zone logs{% endtrans %}
                                 </a>
                             </li>
                             {% if nav.record_changes %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_record_changes' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/changes">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_record_changes' ? 'active' : '' }}"{% if current_page == 'list_record_changes' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/changes">
                                     <i class="bi bi-clock-history me-2"></i>{% trans %}Record Change Log{% endtrans %}
                                 </a>
                             </li>
@@ -199,7 +199,7 @@
                             {% endif %}
                             {% if nav.change_requests %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page in ['list_change_requests', 'change_request'] ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/requests" data-testid="change-requests-link">
+                                <a class="nav-link nav-link-sm {{ current_page in ['list_change_requests', 'change_request'] ? 'active' : '' }}"{% if current_page in ['list_change_requests', 'change_request'] %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/requests" data-testid="change-requests-link">
                                     <i class="bi bi-inbox me-2"></i>{% trans %}Change requests{% endtrans %}{% if pending_change_requests > 0 %} <span class="badge bg-warning text-dark ms-1" data-testid="pending-change-requests-badge">{{ pending_change_requests }}</span>{% endif %}
                                 </a>
                             </li>
@@ -219,21 +219,21 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ users_active ? 'show' : '' }}" id="navUsers">
                             {% if nav.user_list %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page in ['users', 'user_delete'] ? 'active' : '' }}" href="{{ base_url_prefix }}/users">
+                                <a class="nav-link nav-link-sm {{ current_page in ['users', 'user_delete'] ? 'active' : '' }}"{% if current_page in ['users', 'user_delete'] %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/users">
                                     <i class="bi bi-person-gear me-2"></i>{% trans %}List users{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.user_add %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_user' ? 'active' : '' }}" href="{{ base_url_prefix }}/users/add">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_user' ? 'active' : '' }}"{% if current_page == 'add_user' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/users/add">
                                     <i class="bi bi-person-plus me-2"></i>{% trans %}Add user{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.user_logs %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_users' ? 'active' : '' }}" href="{{ base_url_prefix }}/users/logs">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_users' ? 'active' : '' }}"{% if current_page == 'list_log_users' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/users/logs">
                                     <i class="bi bi-journal-text me-2"></i>{% trans %}User logs{% endtrans %}
                                 </a>
                             </li>
@@ -253,19 +253,19 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ groups_active ? 'show' : '' }}" id="navGroups">
                             {% if nav.group_manage %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page in ['list_groups', 'manage_group_members', 'manage_group_zones', 'delete_group'] ? 'active' : '' }}" href="{{ base_url_prefix }}/groups">
+                                <a class="nav-link nav-link-sm {{ current_page in ['list_groups', 'manage_group_members', 'manage_group_zones', 'delete_group'] ? 'active' : '' }}"{% if current_page in ['list_groups', 'manage_group_members', 'manage_group_zones', 'delete_group'] %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/groups">
                                     <i class="bi bi-collection-fill me-2"></i>{% trans %}List groups{% endtrans %}
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_group' ? 'active' : '' }}" href="{{ base_url_prefix }}/groups/add">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_group' ? 'active' : '' }}"{% if current_page == 'add_group' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/groups/add">
                                     <i class="bi bi-plus-circle me-2"></i>{% trans %}Add group{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.group_logs %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_groups' ? 'active' : '' }}" href="{{ base_url_prefix }}/groups/logs">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_groups' ? 'active' : '' }}"{% if current_page == 'list_log_groups' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/groups/logs">
                                     <i class="bi bi-journal-text me-2"></i>{% trans %}Group logs{% endtrans %}
                                 </a>
                             </li>
@@ -284,13 +284,13 @@
                         </div>
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ access_active ? 'show' : '' }}" id="navAccess">
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_perm_templ' ? 'active' : '' }}" href="{{ base_url_prefix }}/permissions/templates">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_perm_templ' ? 'active' : '' }}"{% if current_page == 'list_perm_templ' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/permissions/templates">
                                     <i class="bi bi-shield-fill-check me-2"></i>{% trans %}List permission templates{% endtrans %}
                                 </a>
                             </li>
                             {% if nav.perm_templ_add %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_perm_templ' ? 'active' : '' }}" href="{{ base_url_prefix }}/permissions/templates/add">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_perm_templ' ? 'active' : '' }}"{% if current_page == 'add_perm_templ' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/permissions/templates/add">
                                     <i class="bi bi-shield-plus me-2"></i>{% trans %}Add permission template{% endtrans %}
                                 </a>
                             </li>
@@ -309,13 +309,13 @@
                         </div>
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ templates_active ? 'show' : '' }}" id="navTemplates">
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_zone_templ' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/templates">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_zone_templ' ? 'active' : '' }}"{% if current_page == 'list_zone_templ' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/templates">
                                     <i class="bi bi-list me-2"></i>{% trans %}List zone templates{% endtrans %}
                                 </a>
                             </li>
                             {% if nav.zone_templ_add %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_templ' ? 'active' : '' }}" href="{{ base_url_prefix }}/zones/templates/add">
+                                <a class="nav-link nav-link-sm {{ current_page == 'add_zone_templ' ? 'active' : '' }}"{% if current_page == 'add_zone_templ' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/zones/templates/add">
                                     <i class="bi bi-plus me-2"></i>{% trans %}Add zone template{% endtrans %}
                                 </a>
                             </li>
@@ -335,14 +335,14 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ tools_active ? 'show' : '' }}" id="navTools">
                             {% if nav.api_keys %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'api_keys' ? 'active' : '' }}" href="{{ base_url_prefix }}/settings/api-keys">
+                                <a class="nav-link nav-link-sm {{ current_page == 'api_keys' ? 'active' : '' }}"{% if current_page == 'api_keys' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/settings/api-keys">
                                     <i class="bi bi-key-fill me-2"></i>{% trans %}API Keys{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.api_logs %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_api' ? 'active' : '' }}" href="{{ base_url_prefix }}/settings/api/logs">
+                                <a class="nav-link nav-link-sm {{ current_page == 'list_log_api' ? 'active' : '' }}"{% if current_page == 'list_log_api' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/settings/api/logs">
                                     <i class="bi bi-journal-text me-2"></i>{% trans %}API Logs{% endtrans %}
                                 </a>
                             </li>
@@ -356,14 +356,14 @@
                             {% endif %}
                             {% if nav.database_consistency %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'database_consistency' ? 'active' : '' }}" href="{{ base_url_prefix }}/tools/database-consistency">
+                                <a class="nav-link nav-link-sm {{ current_page == 'database_consistency' ? 'active' : '' }}"{% if current_page == 'database_consistency' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/tools/database-consistency">
                                     <i class="bi bi-database-check me-2"></i>{% trans %}Database Consistency{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if nav.record_type_defaults %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'record_type_defaults' ? 'active' : '' }}" href="{{ base_url_prefix }}/tools/record-type-defaults">
+                                <a class="nav-link nav-link-sm {{ current_page == 'record_type_defaults' ? 'active' : '' }}"{% if current_page == 'record_type_defaults' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/tools/record-type-defaults">
                                     <i class="bi bi-clock-history me-2"></i>{% trans %}TTL defaults{% endtrans %}
                                 </a>
                             </li>
@@ -371,7 +371,7 @@
                             {% if module_nav_items is defined and module_nav_items|length > 0 %}
                             {% for item in module_nav_items %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == item.page_id ? 'active' : '' }}"
+                                <a class="nav-link nav-link-sm {{ current_page == item.page_id ? 'active' : '' }}"{% if current_page == item.page_id %} aria-current="page"{% endif %}
                                    href="{{ base_url_prefix }}{{ item.url }}">
                                     <i class="bi bi-{{ item.icon }} me-2"></i>{{ item.label|trans }}
                                 </a>
@@ -392,32 +392,32 @@
                         <ul class="nav nav-pills flex-column ms-3 collapse {{ account_active ? 'show' : '' }}" id="navAccount">
                             {% if can('user_edit_own') %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'edit_user' and request.id == session_userid ? 'active' : '' }}" href="{{ base_url_prefix }}/users/{{ session_userid }}/edit">
+                                <a class="nav-link nav-link-sm {{ current_page == 'edit_user' and request.id == session_userid ? 'active' : '' }}"{% if current_page == 'edit_user' and request.id == session_userid %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/users/{{ session_userid }}/edit">
                                     <i class="bi bi-person-gear me-2"></i>{% trans %}Edit profile{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'user_preferences' ? 'active' : '' }}" href="{{ base_url_prefix }}/user/preferences">
+                                <a class="nav-link nav-link-sm {{ current_page == 'user_preferences' ? 'active' : '' }}"{% if current_page == 'user_preferences' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/user/preferences">
                                     <i class="bi bi-gear me-2"></i>{% trans %}Preferences{% endtrans %}
                                 </a>
                             </li>
                             {% if can_change_password %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'change_password' ? 'active' : '' }}" href="{{ base_url_prefix }}/password/change">
+                                <a class="nav-link nav-link-sm {{ current_page == 'change_password' ? 'active' : '' }}"{% if current_page == 'change_password' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/password/change">
                                     <i class="bi bi-key me-2"></i>{% trans %}Change password{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             {% if mfa_enabled %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'mfa_setup' ? 'active' : '' }}" href="{{ base_url_prefix }}/mfa/setup">
+                                <a class="nav-link nav-link-sm {{ current_page == 'mfa_setup' ? 'active' : '' }}"{% if current_page == 'mfa_setup' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/mfa/setup">
                                     <i class="bi bi-shield-lock me-2"></i>{% trans %}Multi-Factor Authentication{% endtrans %}
                                 </a>
                             </li>
                             {% endif %}
                             <li class="nav-item">
-                                <a class="nav-link nav-link-sm {{ current_page == 'logout' ? 'active' : '' }}" href="{{ base_url_prefix }}/logout">
+                                <a class="nav-link nav-link-sm {{ current_page == 'logout' ? 'active' : '' }}"{% if current_page == 'logout' %} aria-current="page"{% endif %} href="{{ base_url_prefix }}/logout">
                                     <i class="bi bi-box-arrow-right me-2"></i>{% trans %}Logout{% endtrans %}
                                 </a>
                             </li>
@@ -442,7 +442,7 @@
     <div class="main-content flex-grow-1">
         {% if user_logged_in %}
         <!-- Top bar for logged-in users -->
-        <header class="top-bar bg-white border-bottom p-3 mb-4">
+        <header class="top-bar bg-white border-bottom p-3 mb-4 d-print-none">
             <div class="d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center top-bar-start">
                     <button class="btn btn-outline-secondary d-lg-none me-3 flex-shrink-0 sidebar-toggle" type="button" aria-label="Toggle navigation">
@@ -459,7 +459,7 @@
                         <i class="bi bi-person-circle me-2" title="{{ user_name }} ({{ user_username }})" aria-label="{{ user_name }} ({{ user_username }})" role="img"></i>
                     {% endif %}
                     <span class="me-3 text-truncate d-none d-xl-inline-block" style="max-width: 16rem" title="{{ user_name }} ({{ user_username }})">{{ user_name }} <small class="text-muted">({{ user_username }})</small></span>
-                    <button class="btn btn-outline-secondary btn-sm me-2" id="style-switcher">
+                    <button class="btn btn-outline-secondary btn-sm me-2 d-print-none" id="style-switcher" aria-label="{{ 'Toggle theme'|trans }}">
                         <i class="bi" id="style-icon"></i>
                     </button>
                     <a href="{{ base_url_prefix }}/logout" class="btn btn-outline-secondary btn-sm text-nowrap">
@@ -477,7 +477,7 @@
                         {% if custom_header %}
                         {% include ('custom/header.html') %}
                         {% else %}
-                        <img class="me-2" src="{{ iface_logo }}" height="32">
+                        <img class="me-2" src="{{ iface_logo }}" alt="" height="32">
                         <span class="fs-4">{{ iface_title }}</span>
                         {% endif %}
                     </a>
@@ -505,6 +505,9 @@
 {% endif %}
 
 <main class="container pb-3 flex-grow-1">
+{% if not user_logged_in or current_page == 'home' %}
+<h1 class="visually-hidden">{{ page_title|default(iface_title|default('Poweradmin')) }}</h1>
+{% endif %}
 {% for message in (system_messages ?? [])|merge(script_messages ?? []) %}{% include 'message_alert.html' with {message: message} only %}{% endfor %}
 
 {% if api_error %}

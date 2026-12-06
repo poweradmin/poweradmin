@@ -65,7 +65,7 @@
             {% trans %}DNSSEC keys for zone{% endtrans %} "{{ domain_name }}"
             {% endif %}
         </strong>
-        <div>
+        <div class="d-print-none">
             {% if can_change_keys %}
             <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/add" class="btn btn-primary btn-sm">
                 <i class="bi bi-plus-circle text-white me-1"></i>{% trans %}Add new key{% endtrans %}
@@ -137,7 +137,7 @@
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/{{ item[0] }}/export" title="{% trans %}Download the private key in BIND format{% endtrans %}">
                                     <i class="bi bi-download text-secondary"></i> <span class="d-none d-md-inline text-secondary">{% trans %}Export{% endtrans %}</span>
                                 </a>
-                                <a class="btn btn-sm btn-outline-danger" href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/{{ item[0] }}/delete">
+                                <a class="btn btn-sm btn-outline-danger" href="{{ base_url_prefix }}/zones/{{ zone_id }}/dnssec/keys/{{ item[0] }}/delete" aria-label="{{ 'Delete'|trans }}">
                                     <i class="bi bi-trash text-danger"></i> <span class="d-none d-md-inline text-danger">{% trans %}Delete{% endtrans %}</span>
                                 </a>
                                 {% endif %}
@@ -154,7 +154,7 @@
 </div>
 
 {% if can_change_keys and pdns_caps and pdns_caps.supportsPrivateKeyImport %}
-<div class="card shadow-sm mb-4">
+<div class="card shadow-sm mb-4 d-print-none">
     {{ macros.card_header('bi-upload', 'Import key'|trans) }}
     <div class="card-body">
         <p class="text-muted small mb-3">{% trans %}Paste a private key in BIND format (as exported here or by dnssec-keygen) or an unencrypted PEM key (RSA, ECDSA, Ed25519 or Ed448). Select the algorithm the key was made for.{% endtrans %}</p>

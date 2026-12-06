@@ -63,7 +63,7 @@
                         <div class="input-group input-group-sm">
                             <input class="form-control form-control-sm" type="password" id="password" name="password" autocomplete="new-password"
                                    {% if (not perm_passwd_edit_others and (edit_own_perm and user['uid'] != session_user_id) or is_external_auth or user['uid'] == session_user_id) %}disabled{% endif %}>
-                            <button class="btn btn-sm btn-outline-secondary" type="button" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
                         </div>
                         {% if is_external_auth %}
                         <small class="text-muted">{% trans with {'%auth_type%': auth_type_label} %}Password managed externally via %auth_type% authentication{% endtrans %}</small>
@@ -216,9 +216,11 @@
                     </div>
                     {% if show_user_access_templates %}
                     <div class="list-group-item">
-                        <h6 class="mb-1" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#permissionsBody" role="button" aria-expanded="false">
-                            <i class="bi bi-key text-warning me-2"></i>{% trans %}User Permissions{% endtrans %}
-                            <i class="bi bi-chevron-down float-end"></i>
+                        <h6 class="mb-1">
+                            <button type="button" class="btn btn-link p-0 border-0 w-100 text-start text-reset text-decoration-none" style="font: inherit;" data-bs-toggle="collapse" data-bs-target="#permissionsBody" aria-expanded="false" aria-controls="permissionsBody">
+                                <i class="bi bi-key text-warning me-2"></i>{% trans %}User Permissions{% endtrans %}
+                                <i class="bi bi-chevron-down float-end"></i>
+                            </button>
                         </h6>
                         <div class="collapse" id="permissionsBody">
                         <p class="mb-2 small mt-2">
@@ -301,7 +303,7 @@
                     <div class="mb-2">
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control form-control-sm" id="available_groups_search" placeholder="{% trans %}Search available groups...{% endtrans %}" autocomplete="off">
-                            <button class="btn btn-outline-secondary" type="button" id="clear_available_groups_search" title="{% trans %}Clear search{% endtrans %}">
+                            <button class="btn btn-outline-secondary" type="button" id="clear_available_groups_search" title="{% trans %}Clear search{% endtrans %}" aria-label="{{ 'Clear search'|trans }}">
                                 <i class="bi bi-x-circle text-secondary"></i>
                             </button>
                         </div>

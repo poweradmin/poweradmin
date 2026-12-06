@@ -101,7 +101,7 @@ class PaginationPresenter
             return '';
         }
 
-        $html = '<nav><ul class="pagination pagination-sm d-flex flex-wrap">';
+        $html = '<nav aria-label="' . htmlspecialchars(_('Pagination'), ENT_QUOTES, 'UTF-8') . '"><ul class="pagination pagination-sm d-flex flex-wrap">';
 
         foreach ($items as $item) {
             if ($item['ellipsis']) {

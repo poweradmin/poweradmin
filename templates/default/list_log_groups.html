@@ -20,7 +20,7 @@
                    {% if name %}value="{{ name }}"{% endif %}>
         </div>
         <div class="col-md-3">
-            <select name="event_type" class="form-select form-select-sm">
+            <select name="event_type" class="form-select form-select-sm" aria-label="{{ 'Event'|trans }}">
                 <option value="">{% trans %}All events{% endtrans %}</option>
                 {% for et in event_types %}
                 <option value="{{ et }}" {% if event_type == et %}selected{% endif %}>{{ et }}</option>
