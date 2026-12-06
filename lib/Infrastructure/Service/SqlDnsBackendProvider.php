@@ -27,6 +27,7 @@ use Poweradmin\Domain\Port\TransactionInterface;
 use PDO;
 use PDOException;
 use Poweradmin\Domain\Model\MetadataDefinitions;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Utility\DnsHelper;
@@ -838,14 +839,22 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         ];
     }
 
-    public function recordExists(int $domainId, string $name, string $type, string $content): bool
+    public function recordExists(int $domainId, string $name, string $type, string $content, ?int $prio = null): bool
     {
         $recordsTable = $this->tableNameService->getTable(PdnsTable::RECORDS);
+        $byPrio = $prio !== null && RecordType::hasPriority(strtoupper($type));
         $stmt = $this->db->prepare(
             "SELECT COUNT(*) FROM $recordsTable
-             WHERE domain_id = :did AND name = :name AND type = :type AND content = :content"
+             WHERE domain_id = :did AND name = :name AND type = :type AND content = :content" . ($byPrio ? " AND COALESCE(prio, 0) = :prio" : "")
         );
-        $stmt->execute([':did' => $domainId, ':name' => strtolower($name), ':type' => $type, ':content' => $content]);
+        $stmt->bindValue(':did', $domainId, PDO::PARAM_INT);
+        $stmt->bindValue(':name', strtolower($name), PDO::PARAM_STR);
+        $stmt->bindValue(':type', $type, PDO::PARAM_STR);
+        $stmt->bindValue(':content', $content, PDO::PARAM_STR);
+        if ($byPrio) {
+            $stmt->bindValue(':prio', $prio, PDO::PARAM_INT);
+        }
+        $stmt->execute();
         return (int)$stmt->fetchColumn() > 0;
     }
 

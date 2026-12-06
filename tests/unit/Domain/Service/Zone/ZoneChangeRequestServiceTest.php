@@ -376,6 +376,19 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->assertSame(Refusal::CONFLICT, $duplicate->refusal);
     }
 
+    public function testFilingAnMxTargetTheZoneHoldsAtAnotherPriorityIsNotADuplicate(): void
+    {
+        $this->records = $this->createMock(RecordRepositoryInterface::class);
+        $this->records->method('getRecordsByName')->willReturn([['id' => '9', 'content' => 'mail.example.com', 'prio' => 10]]);
+
+        $added = $this->makeService()->fileRecordAdd(self::ZONE_ID, self::ZONE, ['name' => '', 'type' => 'MX', 'content' => 'mail.example.com', 'ttl' => 300, 'prio' => 20], self::REQUESTER, 'alice');
+        $this->assertTrue($added->success);
+        $this->assertSame([], $this->makeService()->staleActions($this->repository->find($added->requestId)));
+
+        $duplicate = $this->makeService()->fileRecordAdd(self::ZONE_ID, self::ZONE, ['name' => '', 'type' => 'MX', 'content' => 'mail.example.com', 'ttl' => 300, 'prio' => 10], self::REQUESTER, 'alice');
+        $this->assertSame(Refusal::CONFLICT, $duplicate->refusal);
+    }
+
     public function testAFiledAddKeepsTheValidatedContentAndMatchesItAgainstTheZone(): void
     {
         $this->validator = $this->createMock(DnsRecordValidationServiceInterface::class);

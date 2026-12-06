@@ -1202,7 +1202,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $this->getRecordsByName($domainId, DnsHelper::zoneApexName($zoneName), 'SOA') !== [];
     }
 
-    public function recordExists(int $domainId, string $name, string $type, string $content): bool
+    public function recordExists(int $domainId, string $name, string $type, string $content, ?int $prio = null): bool
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName === null) {
@@ -1212,6 +1212,10 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         // One RRset instead of the zone body, which can be gigabytes on a large zone
         foreach ($this->getRecordsByName($domainId, $name, $type) as $r) {
             if (strcasecmp($r['name'], $name) === 0 && $r['type'] === $type && $r['content'] === $content) {
+                // MX, SRV and KX at another priority are another record
+                if ($prio !== null && RecordType::hasPriority(strtoupper($type)) && (int)($r['prio'] ?? 0) !== $prio) {
+                    continue;
+                }
                 return true;
             }
         }

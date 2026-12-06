@@ -24,6 +24,7 @@ namespace Poweradmin\Module\ZoneImportExport\Controller;
 
 use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\DnsFormatter;
@@ -479,7 +480,7 @@ class ZoneFileImportController extends BaseController
                 $this->useStoredNameDots($record, $zone_id, $recordRepository);
             }
             if ($importMode === 'existing' && $conflictStrategy !== 'add_all') {
-                $exists = $recordRepository->recordExists($zone_id, $record->name, $record->type, $record->content);
+                $exists = $recordRepository->recordExists($zone_id, $record->name, $record->type, $record->content, (int)($record->priority ?? 0));
 
                 if ($exists && $conflictStrategy === 'skip') {
                     $skipCount++;
@@ -533,7 +534,7 @@ class ZoneFileImportController extends BaseController
                 $successCount++;
                 $nonSoaAdded = $nonSoaAdded || strtoupper((string)$record->type) !== 'SOA';
                 if (isset($writtenInRrset[$rrsetKey])) {
-                    $writtenInRrset[$rrsetKey][] = (string)$record->content;
+                    $writtenInRrset[$rrsetKey][] = ['content' => (string)$record->content, 'priority' => (int)($record->priority ?? 0)];
                 }
             } elseif (isset($storedRrsets[$rrsetKey])) {
                 // A write refused after the stored RRset was deleted: put the stored rows back
@@ -590,7 +591,7 @@ class ZoneFileImportController extends BaseController
      * Whether the file already listed this record for the RRset, by the rule the
      * write's duplicate check uses. The API backend compares the form PowerDNS stores.
      *
-     * @param list<string> $written Content this import wrote for the RRset
+     * @param list<array{content: string, priority: int}> $written Records this import wrote for the RRset
      */
     private static function listedTwice(\stdClass $record, array $written, bool $apiBackend = false): bool
     {
@@ -599,8 +600,12 @@ class ZoneFileImportController extends BaseController
         $stored = static fn(string $content): string => $apiBackend
             ? DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, DnsFormatter::quoteEch($type, $content)))
             : DnsFormatter::quoteEch($type, $content);
-        foreach ($written as $content) {
-            if (RecordManager::sameContent($type, $stored((string)$record->content), $stored($content))) {
+        foreach ($written as $other) {
+            // MX, SRV and KX at another priority are another record
+            if (RecordType::hasPriority($type) && (int)($record->priority ?? 0) !== $other['priority']) {
+                continue;
+            }
+            if (RecordManager::sameContent($type, $stored((string)$record->content), $stored($other['content']))) {
                 return true;
             }
         }
@@ -658,7 +663,7 @@ class ZoneFileImportController extends BaseController
         foreach ($groups as $key => $group) {
             $vacated = [];
             foreach ($recordRepository->getRRSetRecords($zoneId, $group[0]->name, $group[0]->type) as $stored) {
-                $vacated[(string)$stored['id']] = (string)$stored['content'];
+                $vacated[(string)$stored['id']] = RecordManager::vacatedForm($group[0]->type, (string)$stored['content'], (int)($stored['prio'] ?? 0));
             }
             $replaceable[$key] = true;
             foreach ($group as $record) {

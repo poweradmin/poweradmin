@@ -59,4 +59,12 @@ class ApiRecordRepositoryDelegationTest extends TestCase
     {
         $this->assertSame($blocked, $this->hasNonDelegationRecords($types));
     }
+
+    public function testRecordExistsPassesThePriorityToTheBackend(): void
+    {
+        $provider = $this->createMock(DnsBackendProviderInterface::class);
+        $provider->expects($this->once())->method('recordExists')->with(1, 'example.com', 'MX', 'mail.example.com', 20)->willReturn(false);
+
+        $this->assertFalse((new ApiRecordRepository($provider))->recordExists(1, 'example.com', 'MX', 'mail.example.com', 20));
+    }
 }

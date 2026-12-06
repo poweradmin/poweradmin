@@ -93,6 +93,32 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         $this->assertSame(['backend', 'begin', 'link', 'commit'], $this->events);
     }
 
+    public function testAnMxTargetTheZoneHoldsAtAnotherPriorityIsStillApplied(): void
+    {
+        $domains = $this->createMock(DomainRepositoryInterface::class);
+        $domains->method('getDomainNameById')->willReturn('example.com');
+        $this->templates->method('getZoneTemplateRecords')->willReturn([
+            ['name' => '[ZONE]', 'type' => 'MX', 'content' => 'mail.example.com', 'ttl' => 300, 'prio' => 20],
+        ]);
+        $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
+        $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        // The zone holds the target at priority 10 only
+        $this->backend->method('recordExists')->willReturnCallback(
+            static fn(int $zoneId, string $name, string $type, string $content, ?int $prio = null): bool => $prio === null || $prio === 10
+        );
+        $added = [];
+        $this->backend->method('addRecordGetId')->willReturnCallback(function (...$args) use (&$added): string {
+            $added[] = $args;
+            return 'rec-1';
+        });
+        $this->links->method('listEncodedLinks')->willReturn([]);
+        $this->transaction->method('inTransaction')->willReturn(true);
+
+        $result = $this->applier($domains)->applyTemplate(1, 5, 300, true);
+        $this->assertTrue($result->success, (string)$result->message);
+        $this->assertSame([['MX', 20]], array_map(static fn(array $a): array => [$a[2], $a[5]], $added));
+    }
+
     public function testAnSvcbTargetAppliedInApiModeIsLoggedDotted(): void
     {
         $domains = $this->createMock(DomainRepositoryInterface::class);

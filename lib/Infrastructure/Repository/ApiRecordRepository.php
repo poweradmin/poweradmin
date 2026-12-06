@@ -136,9 +136,9 @@ final class ApiRecordRepository implements RecordRepositoryInterface
         return false;
     }
 
-    public function recordExists(int $domain_id, string $name, string $type, string $content): bool
+    public function recordExists(int $domain_id, string $name, string $type, string $content, ?int $prio = null): bool
     {
-        return $this->backendProvider->recordExists($domain_id, $name, $type, $content);
+        return $this->backendProvider->recordExists($domain_id, $name, $type, $content, $prio);
     }
 
     public function hasPtrRecord(int $domain_id, string $name): bool

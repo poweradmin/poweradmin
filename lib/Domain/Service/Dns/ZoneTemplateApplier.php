@@ -305,7 +305,7 @@ class ZoneTemplateApplier
                 $prio = 0;
             }
 
-            if ($this->backendProvider->recordExists($zoneId, $name, $type, $content)) {
+            if ($this->backendProvider->recordExists($zoneId, $name, $type, $content, $prio)) {
                 continue;
             }
 

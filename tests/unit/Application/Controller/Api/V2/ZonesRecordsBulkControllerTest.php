@@ -1106,6 +1106,17 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->assertSame(['Operation 1 (create): A record with this hostname, type, and content already exists.'], $body['data']['errors']);
     }
 
+    public function testAnApiBackendDryRunKeepsAnMxTargetAtTwoPrioritiesInOneBatch(): void
+    {
+        $this->localTransactions = false;
+        $this->recordManager->method('addRecordGetId')->willReturn(RecordWriteResult::ok());
+        $mx = ['type' => 'MX', 'name' => '@', 'content' => 'mx.example.com'];
+
+        $response = $this->bulk(['dry_run' => true, 'operations' => [$this->createOperation($mx + ['priority' => 10]), $this->createOperation($mx + ['priority' => 20])]]);
+
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getContent());
+    }
+
     public function testASwapTellsEachUpdateThatBothRecordsMoveAway(): void
     {
         $vacated = $this->vacatedSeenByEachUpdate(
@@ -1554,6 +1565,22 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->assertSame($dotted, $undotted);
         [$undotted, $dotted] = $key(false);
         $this->assertNotSame($dotted, $undotted);
+    }
+
+    public function testTheBatchKeyKeepsAnMxTargetAtTwoPrioritiesApartInEitherMode(): void
+    {
+        foreach ([true, false] as $apiBackend) {
+            $controller = (new \ReflectionClass(ZonesRecordsBulkController::class))->newInstanceWithoutConstructor();
+            $backend = $this->createMock(BackendCapabilitiesInterface::class);
+            $backend->method('isApiBackend')->willReturn($apiBackend);
+            $this->inject($controller, 'backendProvider', $backend);
+            $method = new \ReflectionMethod($controller, 'batchKey');
+
+            $this->assertNotSame($method->invoke($controller, 'example.com', 'MX', 'mx.example.com', 10), $method->invoke($controller, 'example.com', 'MX', 'mx.example.com', 20));
+            $this->assertSame($method->invoke($controller, 'example.com', 'MX', 'mx.example.com', 10), $method->invoke($controller, 'example.com', 'MX', 'mx.example.com', 10));
+            // A type without a priority column keeps one key whatever priority the operation carries
+            $this->assertSame($method->invoke($controller, 'example.com', 'TXT', '"a"', 0), $method->invoke($controller, 'example.com', 'TXT', '"a"', 5));
+        }
     }
 
     public function testTheSavedIdOfAnMxRecordIsNotTakenFromASiblingAtAnotherPriority(): void

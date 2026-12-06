@@ -25,6 +25,7 @@ namespace Poweradmin\Domain\Service\Zone;
 use Closure;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\RecordComment;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Model\ZoneChangeRequest;
 use Poweradmin\Domain\Model\ZoneChangeRequestRowCodec;
 use Poweradmin\Domain\Model\ZoneType;
@@ -196,7 +197,7 @@ class ZoneChangeRequestService
         if ($error !== null) {
             return ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_VALIDATION, $error, Refusal::INVALID_INPUT, [$error]);
         }
-        if ($this->zoneHolds($zoneId, $row['name'], $row['type'], $row['content'])) {
+        if ($this->zoneHolds($zoneId, $row['name'], $row['type'], $row['content'], (int)$row['prio'])) {
             $error = 'A record with this hostname, type, and content already exists.';
             return ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_VALIDATION, $error, Refusal::CONFLICT, [$error]);
         }
@@ -344,7 +345,7 @@ class ZoneChangeRequestService
             $op = $action['op'] ?? null;
             if ($op === ZoneChangeRequest::OP_ADD) {
                 $after = is_array($action['after'] ?? null) ? $action['after'] : [];
-                if ($this->zoneHolds($request->zoneId, (string)($after['name'] ?? ''), (string)($after['type'] ?? ''), (string)($after['content'] ?? ''))) {
+                if ($this->zoneHolds($request->zoneId, (string)($after['name'] ?? ''), (string)($after['type'] ?? ''), (string)($after['content'] ?? ''), (int)($after['prio'] ?? 0))) {
                     $stale[] = $index;
                 }
                 continue;
@@ -364,11 +365,15 @@ class ZoneChangeRequestService
 
     /**
      * Whether the zone already holds this record, compared the way RecordManager's duplicate
-     * checks compare it (in PHP, so a MySQL _ci collation does not decide).
+     * checks compare it (in PHP, so a MySQL _ci collation does not decide). MX, SRV and KX at
+     * another priority are another record.
      */
-    private function zoneHolds(int $zoneId, string $name, string $type, string $content): bool
+    private function zoneHolds(int $zoneId, string $name, string $type, string $content, int $prio): bool
     {
         foreach ($this->records->getRecordsByName($zoneId, $name, $type) as $stored) {
+            if (RecordType::hasPriority(strtoupper($type)) && (int)($stored['prio'] ?? 0) !== $prio) {
+                continue;
+            }
             if (RecordManager::sameContent($type, $content, (string)($stored['content'] ?? ''))) {
                 return true;
             }

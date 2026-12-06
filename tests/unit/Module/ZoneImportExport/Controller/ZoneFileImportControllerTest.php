@@ -157,9 +157,9 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
         $recordRepository = $this->createMock(RecordRepositoryInterface::class);
         // Only rows this import wrote exist; the stored RRsets are replaced, never matched
         $recordRepository->method('recordExists')->willReturnCallback(
-            fn(int $zoneId, string $name, string $type, string $content): bool => array_filter(
+            fn(int $zoneId, string $name, string $type, string $content, ?int $prio = null): bool => array_filter(
                 $this->writes,
-                fn(array $args): bool => [$args[1], $args[2], $args[3]] === [$name, $type, $content]
+                fn(array $args): bool => [$args[1], $args[2], $args[3]] === [$name, $type, $content] && ($prio === null || (int)$args[5] === $prio)
             ) !== []
         );
         $recordRepository->method('getRRSetRecords')->willReturnCallback(
@@ -633,6 +633,23 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
         $this->assertSame(['www.example.com', 'www.example.com', 'mail.example.com'], array_column($this->writes, 1));
     }
 
+    public function testAReplaceVacatesAStoredMxAtItsPriority(): void
+    {
+        // The duplicate check compares a vacated MX as "prio content"; plain content would read it as a copy
+        $this->storedRrsets['example.com|MX'] = [['id' => 12, 'content' => 'mail.example.com', 'prio' => 10]];
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$ORIGIN example.com.\n\$TTL 3600\n@ IN MX 10 mail.example.com.\n");
+        $this->makeController()->run();
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'replace']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $mxChecks = array_values(array_filter($this->dryRuns, fn(array $args): bool => $args[2] === 'MX'));
+        $this->assertCount(1, $mxChecks);
+        $this->assertSame(['12' => '10 mail.example.com'], $mxChecks[0][10]);
+    }
+
     public function testARelativeNameFromAFileWithoutAnOriginReplacesTheStoredRrset(): void
     {
         $this->storedRrsets['www.example.com|A'] = [['id' => 10, 'content' => '192.0.2.1']];
@@ -646,6 +663,20 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
 
         $this->assertSame([10], $this->deletes, 'the stored www.example.com A RRset is the one replaced');
         $this->assertSame(['www.example.com'], array_column($this->writes, 1));
+    }
+
+    public function testSkipKeepsAnMxTargetTheFileListsAtTwoPriorities(): void
+    {
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID]);
+        $this->upload("\$ORIGIN example.com.\n\$TTL 3600\n@ IN MX 10 mail.example.com.\n@ IN MX 20 mail.example.com.\n@ IN MX 20 mail.example.com.\n");
+        $this->makeController()->run();
+
+        $this->post(['import_mode' => 'existing', 'existing_zone_id' => (string)self::ZONE_ID, 'conflict_strategy' => 'skip']);
+        $_FILES = [];
+        $this->makeController()->execute();
+
+        $this->assertSame([10, 20], array_map('intval', array_column($this->writes, 5)));
+        $this->assertSame(1, $this->renderedParams()['skip_count']);
     }
 
     public function testAReplaceSkipsALineTheFileListsTwice(): void

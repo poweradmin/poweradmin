@@ -531,7 +531,7 @@ class ZonesRecordsBulkController extends PublicApiController
         $username = $this->getAuthenticatedUsername();
         $rrsetComment = $comment === '' ? null : ['content' => $comment, 'account' => $username];
         $created = $this->recordManager->addRecordGetId($zoneId, $normalizedName, $type, $content, $ttl, $priority, $disabled, false, $rrsetComment, $this->validateOnly);
-        $batchKey = $this->batchKey($normalizedName, $type, $content);
+        $batchKey = $this->batchKey($normalizedName, $type, $content, $priority);
         // A real run reads the zone after the batch's own delete or re-key, so that conflict is gone
         if ($this->validateOnly && !$created->success && $created->refusal === Refusal::CONFLICT && isset($this->batchFreedKeys[$batchKey])) {
             unset($this->batchFreedKeys[$batchKey]);
@@ -629,7 +629,7 @@ class ZonesRecordsBulkController extends PublicApiController
         $username = $this->getAuthenticatedUsername();
         $rrsetComment = $comment === null ? null : ['content' => $comment, 'account' => $username];
         $result = $this->recordManager->editRecord($recordData, false, $rrsetComment, $this->validateOnly, $this->batchVacated);
-        $newKey = $this->batchKey((string)$recordData['name'], (string)$recordData['type'], (string)$recordData['content']);
+        $newKey = $this->batchKey((string)$recordData['name'], (string)$recordData['type'], (string)$recordData['content'], (int)($recordData['prio'] ?? 0));
         // As on create: a real run applies the batch's earlier delete or re-key first
         if ($this->validateOnly && !$result->success && $result->refusal === Refusal::CONFLICT && isset($this->batchFreedKeys[$newKey])) {
             unset($this->batchFreedKeys[$newKey]);
@@ -746,8 +746,8 @@ class ZonesRecordsBulkController extends PublicApiController
      */
     private function noteRekey(int|string $recordId, array $stored, array $submitted): void
     {
-        $oldKey = $this->batchKey((string)$stored['name'], (string)$stored['type'], (string)$stored['content']);
-        $newKey = $this->batchKey((string)$submitted['name'], (string)$submitted['type'], (string)$submitted['content']);
+        $oldKey = $this->batchKey((string)$stored['name'], (string)$stored['type'], (string)$stored['content'], (int)($stored['prio'] ?? 0));
+        $newKey = $this->batchKey((string)$submitted['name'], (string)$submitted['type'], (string)$submitted['content'], (int)$submitted['prio']);
         // The id carries a priority only for the types that have one; validation sets 0 for the rest
         $prioMoves = RecordType::hasPriority((string)$submitted['type']) && (int)($stored['prio'] ?? 0) !== (int)$submitted['prio'];
         if ($oldKey === $newKey && !$prioMoves) {
@@ -791,7 +791,7 @@ class ZonesRecordsBulkController extends PublicApiController
     }
 
     /** Name, type and content as the duplicate check compares them. */
-    private function batchKey(string $name, string $type, string $content): string
+    private function batchKey(string $name, string $type, string $content, int $prio = 0): string
     {
         $type = strtoupper($type);
         // The duplicate check compares AAAA by address, so one written another way is the same key
@@ -805,7 +805,10 @@ class ZonesRecordsBulkController extends PublicApiController
             $content = DnsFormatter::withServiceTargetDot($type, $content);
         }
 
-        return strtolower($name) . "\0" . $type . "\0" . ApiDnsBackendProvider::stripTrailingDotFromContent($type, DnsFormatter::quoteEch($type, $content));
+        $key = strtolower($name) . "\0" . $type . "\0" . ApiDnsBackendProvider::stripTrailingDotFromContent($type, DnsFormatter::quoteEch($type, $content));
+
+        // MX, SRV and KX at another priority are another record, as the duplicate check sees them
+        return RecordType::hasPriority($type) ? $key . "\0" . $prio : $key;
     }
 
     /**
@@ -910,7 +913,7 @@ class ZonesRecordsBulkController extends PublicApiController
         }
         if ($this->validateOnly) {
             $this->batchGoneIds[(string)$recordId] = true;
-            $this->batchFreedKeys[$this->batchKey((string)$existingRecord['name'], (string)$recordType, (string)$existingRecord['content'])] = true;
+            $this->batchFreedKeys[$this->batchKey((string)$existingRecord['name'], (string)$recordType, (string)$existingRecord['content'], (int)($existingRecord['prio'] ?? 0))] = true;
         }
 
         return $recordType;

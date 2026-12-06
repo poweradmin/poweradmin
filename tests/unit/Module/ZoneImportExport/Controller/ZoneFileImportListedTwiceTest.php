@@ -29,11 +29,15 @@ use ReflectionMethod;
 
 final class ZoneFileImportListedTwiceTest extends TestCase
 {
-    private static function listedTwice(string $type, string $content, array $written, bool $apiBackend): bool
+    /**
+     * @param list<string|array{content: string, priority: int}> $written Bare content is written at priority 0
+     */
+    private static function listedTwice(string $type, string $content, array $written, bool $apiBackend, int $priority = 0): bool
     {
         $method = new ReflectionMethod(ZoneFileImportController::class, 'listedTwice');
+        $written = array_map(static fn($w): array => is_array($w) ? $w : ['content' => $w, 'priority' => 0], $written);
 
-        return $method->invoke(null, (object)['type' => $type, 'content' => $content], $written, $apiBackend);
+        return $method->invoke(null, (object)['type' => $type, 'content' => $content, 'priority' => $priority], $written, $apiBackend);
     }
 
     public static function twins(): array
@@ -55,6 +59,14 @@ final class ZoneFileImportListedTwiceTest extends TestCase
     public function testSqlModeStillWritesBothSpellings(string $type, string $content, array $written): void
     {
         $this->assertFalse(self::listedTwice($type, $content, $written, false));
+    }
+
+    public function testAnMxTargetAtAnotherPriorityIsAnotherRecordInEitherMode(): void
+    {
+        foreach ([true, false] as $apiBackend) {
+            $this->assertFalse(self::listedTwice('MX', 'mx.example.com', [['content' => 'mx.example.com', 'priority' => 20]], $apiBackend, 10));
+            $this->assertTrue(self::listedTwice('MX', 'mx.example.com', [['content' => 'mx.example.com', 'priority' => 10]], $apiBackend, 10));
+        }
     }
 
     public function testDifferentTargetsAreNotTwinsOnTheApiBackend(): void

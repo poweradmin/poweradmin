@@ -79,6 +79,15 @@ class ApiDnsBackendProviderServiceTargetDotTest extends TestCase
         $this->assertTrue($provider->recordExists(1, 't.example.com', 'SVCB', '1 svc.example.com alpn=h2'));
     }
 
+    public function testAnMxTargetExistsOnlyAtItsOwnPriorityWhenOneIsGiven(): void
+    {
+        $provider = $this->provider([['content' => '10 mail.example.com.', 'disabled' => false]]);
+
+        $this->assertTrue($provider->recordExists(1, 'example.com', 'MX', 'mail.example.com', 10));
+        $this->assertFalse($provider->recordExists(1, 'example.com', 'MX', 'mail.example.com', 20));
+        $this->assertTrue($provider->recordExists(1, 'example.com', 'MX', 'mail.example.com'));
+    }
+
     public function testAnEditWritesTheDottedTarget(): void
     {
         $id = RecordIdentifier::encode('example.com', 't.example.com', 'HTTPS', '1 old.example.com. alpn=h2', 0);
