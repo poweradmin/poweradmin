@@ -17245,3 +17245,6 @@ msgstr "Afișează parola"
 
 msgid "Operation"
 msgstr "Operațiune"
+
+msgid "Class"
+msgstr "Clasă"

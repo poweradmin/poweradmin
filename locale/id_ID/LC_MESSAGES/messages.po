@@ -16893,3 +16893,6 @@ msgstr "Tampilkan kata sandi"
 
 msgid "Operation"
 msgstr "Operasi"
+
+msgid "Class"
+msgstr "Kelas"

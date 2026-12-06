@@ -16850,3 +16850,6 @@ msgstr "Показати пароль"
 
 msgid "Operation"
 msgstr "Операція"
+
+msgid "Class"
+msgstr "Клас"

@@ -16907,3 +16907,6 @@ msgstr "Pokaż hasło"
 
 msgid "Operation"
 msgstr "Operacja"
+
+msgid "Class"
+msgstr "Klasa"

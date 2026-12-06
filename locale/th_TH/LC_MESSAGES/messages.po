@@ -15996,3 +15996,6 @@ msgstr "แสดงรหัสผ่าน"
 
 msgid "Operation"
 msgstr "การดำเนินการ"
+
+msgid "Class"
+msgstr "คลาส"

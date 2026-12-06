@@ -16398,3 +16398,6 @@ msgstr "Prikaži lozinku"
 
 msgid "Operation"
 msgstr "Operacija"
+
+msgid "Class"
+msgstr "Klasa"

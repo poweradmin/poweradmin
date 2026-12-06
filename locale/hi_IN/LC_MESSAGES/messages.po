@@ -16460,3 +16460,6 @@ msgstr "पासवर्ड दिखाएँ"
 
 msgid "Operation"
 msgstr "ऑपरेशन"
+
+msgid "Class"
+msgstr "क्लास"

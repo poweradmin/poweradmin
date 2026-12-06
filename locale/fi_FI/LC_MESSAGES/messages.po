@@ -16566,3 +16566,6 @@ msgstr "Näytä salasana"
 
 msgid "Operation"
 msgstr "Toiminto"
+
+msgid "Class"
+msgstr "Luokka"

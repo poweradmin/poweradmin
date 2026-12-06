@@ -15669,3 +15669,6 @@ msgstr "顯示密碼"
 
 msgid "Operation"
 msgstr "操作"
+
+msgid "Class"
+msgstr "類別"

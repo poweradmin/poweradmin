@@ -16914,3 +16914,6 @@ msgstr "Показать пароль"
 
 msgid "Operation"
 msgstr "Операция"
+
+msgid "Class"
+msgstr "Класс"

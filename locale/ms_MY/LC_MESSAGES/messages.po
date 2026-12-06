@@ -16872,3 +16872,6 @@ msgstr "Tunjukkan kata laluan"
 
 msgid "Operation"
 msgstr "Operasi"
+
+msgid "Class"
+msgstr "Kelas"

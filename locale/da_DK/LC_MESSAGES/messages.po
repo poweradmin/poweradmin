@@ -16768,3 +16768,6 @@ msgstr "Vis adgangskode"
 
 msgid "Operation"
 msgstr "Handling"
+
+msgid "Class"
+msgstr "Klasse"

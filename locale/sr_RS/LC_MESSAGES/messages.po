@@ -16546,3 +16546,6 @@ msgstr "Прикажи лозинку"
 
 msgid "Operation"
 msgstr "Операција"
+
+msgid "Class"
+msgstr "Класа"

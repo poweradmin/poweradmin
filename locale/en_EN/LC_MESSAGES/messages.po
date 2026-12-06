@@ -16642,3 +16642,6 @@ msgstr "Show password"
 
 msgid "Operation"
 msgstr "Operation"
+
+msgid "Class"
+msgstr "Class"

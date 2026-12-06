@@ -16707,3 +16707,6 @@ msgstr "Zobrazit heslo"
 
 msgid "Operation"
 msgstr "Operace"
+
+msgid "Class"
+msgstr "Třída"

@@ -16801,3 +16801,6 @@ msgstr "Pokaži geslo"
 
 msgid "Operation"
 msgstr "Operacija"
+
+msgid "Class"
+msgstr "Razred"

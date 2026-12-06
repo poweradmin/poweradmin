@@ -17336,3 +17336,6 @@ msgstr "Afficher le mot de passe"
 
 msgid "Operation"
 msgstr "Opération"
+
+msgid "Class"
+msgstr "Classe"

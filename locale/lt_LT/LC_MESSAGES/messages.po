@@ -16809,3 +16809,6 @@ msgstr "Rodyti slaptažodį"
 
 msgid "Operation"
 msgstr "Operacija"
+
+msgid "Class"
+msgstr "Klasė"

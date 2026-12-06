@@ -16467,3 +16467,6 @@ msgstr "إظهار كلمة السر"
 
 msgid "Operation"
 msgstr "العملية"
+
+msgid "Class"
+msgstr "الفئة"

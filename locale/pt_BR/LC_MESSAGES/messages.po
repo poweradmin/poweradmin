@@ -16995,3 +16995,6 @@ msgstr "Mostrar senha"
 
 msgid "Operation"
 msgstr "Operação"
+
+msgid "Class"
+msgstr "Classe"

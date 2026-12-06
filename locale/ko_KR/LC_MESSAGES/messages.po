@@ -16505,3 +16505,6 @@ msgstr "비밀번호 표시"
 
 msgid "Operation"
 msgstr "작업"
+
+msgid "Class"
+msgstr "클래스"

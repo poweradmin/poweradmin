@@ -16620,3 +16620,6 @@ msgstr "نمایش رمز عبور"
 
 msgid "Operation"
 msgstr "عملیات"
+
+msgid "Class"
+msgstr "کلاس"

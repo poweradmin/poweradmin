@@ -16785,3 +16785,6 @@ msgstr "Şifreyi göster"
 
 msgid "Operation"
 msgstr "İşlem"
+
+msgid "Class"
+msgstr "Sınıf"

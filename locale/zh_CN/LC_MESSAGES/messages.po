@@ -15650,3 +15650,6 @@ msgstr "显示密码"
 
 msgid "Operation"
 msgstr "操作"
+
+msgid "Class"
+msgstr "类别"

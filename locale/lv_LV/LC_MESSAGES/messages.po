@@ -16504,3 +16504,6 @@ msgstr "Rādīt paroli"
 
 msgid "Operation"
 msgstr "Darbība"
+
+msgid "Class"
+msgstr "Klase"

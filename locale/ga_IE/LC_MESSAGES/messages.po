@@ -17209,3 +17209,6 @@ msgstr "Taispeáin an pasfhocal"
 
 msgid "Operation"
 msgstr "Oibríocht"
+
+msgid "Class"
+msgstr "Aicme"

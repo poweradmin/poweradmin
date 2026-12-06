@@ -17080,3 +17080,6 @@ msgstr "Shfaq fjalëkalimin"
 
 msgid "Operation"
 msgstr "Operacioni"
+
+msgid "Class"
+msgstr "Klasa"

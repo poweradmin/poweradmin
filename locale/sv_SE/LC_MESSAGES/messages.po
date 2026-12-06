@@ -16741,3 +16741,6 @@ msgstr "Visa lösenord"
 
 msgid "Operation"
 msgstr "Åtgärd"
+
+msgid "Class"
+msgstr "Klass"

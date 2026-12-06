@@ -16985,3 +16985,6 @@ msgstr "Показване на паролата"
 
 msgid "Operation"
 msgstr "Операция"
+
+msgid "Class"
+msgstr "Клас"

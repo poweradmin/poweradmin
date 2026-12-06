@@ -16266,3 +16266,6 @@ msgstr "הצג סיסמה"
 
 msgid "Operation"
 msgstr "פעולה"
+
+msgid "Class"
+msgstr "מחלקה"

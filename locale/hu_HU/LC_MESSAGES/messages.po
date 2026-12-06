@@ -16936,3 +16936,6 @@ msgstr "Jelszó megjelenítése"
 
 msgid "Operation"
 msgstr "Művelet"
+
+msgid "Class"
+msgstr "Osztály"

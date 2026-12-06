@@ -16955,3 +16955,6 @@ msgstr "Wachtwoord tonen"
 
 msgid "Operation"
 msgstr "Bewerking"
+
+msgid "Class"
+msgstr "Klasse"

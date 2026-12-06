@@ -16725,3 +16725,6 @@ msgstr "パスワードを表示"
 
 msgid "Operation"
 msgstr "操作"
+
+msgid "Class"
+msgstr "クラス"

@@ -16658,3 +16658,6 @@ msgstr "Hiện mật khẩu"
 
 msgid "Operation"
 msgstr "Thao tác"
+
+msgid "Class"
+msgstr "Lớp"

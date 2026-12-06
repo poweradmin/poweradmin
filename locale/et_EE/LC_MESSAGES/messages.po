@@ -16442,3 +16442,6 @@ msgstr "Näita parooli"
 
 msgid "Operation"
 msgstr "Toiming"
+
+msgid "Class"
+msgstr "Klass"

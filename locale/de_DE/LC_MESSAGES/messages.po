@@ -17131,3 +17131,6 @@ msgstr "Passwort anzeigen"
 
 msgid "Operation"
 msgstr "Vorgang"
+
+msgid "Class"
+msgstr "Klasse"

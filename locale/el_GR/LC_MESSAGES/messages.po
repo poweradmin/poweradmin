@@ -17307,3 +17307,6 @@ msgstr "Εμφάνιση κωδικού πρόσβασης"
 
 msgid "Operation"
 msgstr "Ενέργεια"
+
+msgid "Class"
+msgstr "Κλάση"

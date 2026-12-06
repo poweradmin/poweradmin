@@ -16689,3 +16689,6 @@ msgstr "Vis passord"
 
 msgid "Operation"
 msgstr "Operasjon"
+
+msgid "Class"
+msgstr "Klasse"
