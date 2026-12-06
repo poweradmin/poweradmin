@@ -624,7 +624,10 @@ class ZonesRRSetsController extends PublicApiController
                     return $this->returnApiError($refusal['message'], $refusal['status']);
                 }
 
-                $existingRecords = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+                $existingRecords = $this->readStoredRRSet($zoneId, $fqdn, $type);
+                if ($existingRecords === null) {
+                    return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
+                }
                 if (!$this->mayReplaceRRSet($existingRecords, array_column($validatedRecords, 'content'))) {
                     if ($useTransaction) {
                         $this->db->rollBack();
@@ -920,6 +923,20 @@ class ZonesRRSetsController extends PublicApiController
         } catch (\Throwable $e) {
             return $this->returnApiError('Failed to delete RRSet: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * The stored records of the set a replace swaps out, or null when the API read fails.
+     * The listing turns a failed API read into no records, which would let the set shrink unchecked.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function readStoredRRSet(int $zoneId, string $fqdn, string $type): ?array
+    {
+        if ($this->backendProvider instanceof ApiDnsBackendProvider) {
+            return $this->backendProvider->readRecordsByName($zoneId, strtolower($fqdn), $type);
+        }
+        return $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
     }
 
     /**

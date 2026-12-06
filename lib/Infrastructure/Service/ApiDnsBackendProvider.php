@@ -1023,6 +1023,16 @@ class ApiDnsBackendProvider implements DnsBackendProvider
 
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
     {
+        return $this->readRecordsByName($domainId, $name, $type) ?? [];
+    }
+
+    /**
+     * Records at a name, like getRecordsByName(), but null when the API read fails.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): ?array
+    {
         $zoneName = $this->getZoneNameByLocalId($domainId);
         if ($zoneName === null) {
             return [];
@@ -1034,7 +1044,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             $type
         );
         if ($zoneData === null) {
-            return [];
+            return null;
         }
 
         // PowerDNS below 4.7 ignores the filter and hands back the whole zone,

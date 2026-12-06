@@ -2342,6 +2342,14 @@ class ApiDnsBackendProviderTest extends TestCase
         $this->assertSame([], $this->provider->getRecordsByName(1, 'www.example.com', 'A'));
     }
 
+    public function testReadRecordsByNameReturnsNullWhenTheApiFails(): void
+    {
+        $this->stubZoneNameLookup();
+        $this->mockClient->method('getZoneRrset')->willReturn(null);
+
+        $this->assertNull($this->provider->readRecordsByName(1, 'www.example.com', 'A'));
+    }
+
     // ---- members of a producer that goes away or changes kind ----
 
     /**
