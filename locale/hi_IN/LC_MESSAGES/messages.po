@@ -15457,3 +15457,6 @@ msgstr "यह एक माध्यमिक या उपभोक्ता �
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "ये रिकॉर्ड टेम्पलेट से हटा दिए गए क्योंकि वे मान्य नहीं हैं: %s"
+
+msgid "Skip to main content"
+msgstr "मुख्य सामग्री पर जाएँ"

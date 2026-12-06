@@ -15431,3 +15431,6 @@ msgstr "هذه منطقة ثانوية أو منطقة مستهلك؛ تتم إ�
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "تم استبعاد هذه السجلات من النموذج لأنها غير صالحة: %s"
+
+msgid "Skip to main content"
+msgstr "انتقل إلى المحتوى الرئيسي"

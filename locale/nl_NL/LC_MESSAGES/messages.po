@@ -15913,3 +15913,6 @@ msgstr "Dit is een Secondary- of Consumer-zone; DNSSEC wordt beheerd op de prima
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Deze records zijn weggelaten uit het sjabloon omdat ze ongeldig zijn: %s"
+
+msgid "Skip to main content"
+msgstr "Naar de hoofdinhoud"

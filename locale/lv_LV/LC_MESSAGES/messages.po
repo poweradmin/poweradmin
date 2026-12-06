@@ -15463,3 +15463,6 @@ msgstr "Šī ir Secondary vai Consumer zona; DNSSEC tiek pārvaldīts primāraj�
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Šie ieraksti tika izlaisti no veidnes, jo tie nav derīgi: %s"
+
+msgid "Skip to main content"
+msgstr "Pāriet uz galveno saturu"

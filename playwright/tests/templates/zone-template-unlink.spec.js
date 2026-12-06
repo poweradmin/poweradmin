@@ -99,7 +99,7 @@ test.describe('Zone Template Unlink Confirmation Page', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/templates');
 
-      const buttons = page.locator('a.btn, button.btn');
+      const buttons = page.locator('main a.btn, main button.btn');
       const hasButtons = await buttons.count() > 0;
 
       expect(hasButtons || page.url().includes('templates')).toBeTruthy();
@@ -205,7 +205,7 @@ test.describe('Zone Template Unlink Confirmation Page', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/templates');
 
-      const actionLinks = page.locator('a.btn, button.btn');
+      const actionLinks = page.locator('main a.btn, main button.btn');
       const hasActions = await actionLinks.count() > 0;
 
       expect(hasActions || page.url().includes('templates')).toBeTruthy();

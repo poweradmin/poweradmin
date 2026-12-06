@@ -14095,3 +14095,8 @@ msgstr ""
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr ""
+
+#: templates/default/header.html:34
+#: templates/modern/header.html:34
+msgid "Skip to main content"
+msgstr ""

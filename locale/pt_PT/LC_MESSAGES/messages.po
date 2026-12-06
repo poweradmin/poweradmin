@@ -15961,3 +15961,6 @@ msgstr "Esta é uma zona Secondary ou Consumer; o DNSSEC é gerido no servidor p
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Estes registos foram omitidos do modelo porque não são válidos: %s"
+
+msgid "Skip to main content"
+msgstr "Saltar para o conteúdo principal"

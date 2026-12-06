@@ -16204,3 +16204,6 @@ msgstr "Aceasta este o zonă Secondary sau Consumer; DNSSEC este gestionat pe se
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Aceste înregistrări au fost omise din șablon deoarece nu sunt valide: %s"
+
+msgid "Skip to main content"
+msgstr "Salt la conținutul principal"

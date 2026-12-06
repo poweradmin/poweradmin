@@ -15524,3 +15524,6 @@ msgstr "Tämä on Secondary- tai Consumer-alue; DNSSECiä hallitaan ensisijaisel
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Nämä tietueet jätettiin pois mallista, koska ne eivät ole kelvollisia: %s"
+
+msgid "Skip to main content"
+msgstr "Siirry pääsisältöön"

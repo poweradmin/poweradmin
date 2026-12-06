@@ -16255,3 +16255,6 @@ msgstr "Αυτή είναι δευτερεύουσα ζώνη ή ζώνη κατ
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Αυτές οι εγγραφές παραλείφθηκαν από το πρότυπο επειδή δεν είναι έγκυρες: %s"
+
+msgid "Skip to main content"
+msgstr "Μετάβαση στο κύριο περιεχόμενο"

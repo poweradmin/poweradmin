@@ -15744,3 +15744,6 @@ msgstr "Dette er en sekundær zone eller en forbrugerzone; DNSSEC administreres 
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Disse poster blev udeladt fra skabelonen, fordi de ikke er gyldige: %s"
+
+msgid "Skip to main content"
+msgstr "Spring til hovedindhold"

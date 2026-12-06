@@ -16139,3 +16139,6 @@ msgstr "Is crios Tánaisteach nó Consumer é seo; déantar DNSSEC a bhainistiú
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Fágadh na taifid seo amach as an teimpléad toisc nach bhfuil siad bailí: %s"
+
+msgid "Skip to main content"
+msgstr "Léim go dtí an príomhábhar"

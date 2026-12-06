@@ -15511,3 +15511,6 @@ msgstr "이 존은 Secondary 또는 Consumer 존입니다. DNSSEC는 프라이�
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "다음 레코드는 유효하지 않아 템플릿에서 제외되었습니다: %s"
+
+msgid "Skip to main content"
+msgstr "본문으로 건너뛰기"

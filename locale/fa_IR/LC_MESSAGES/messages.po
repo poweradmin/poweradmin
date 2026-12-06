@@ -15598,3 +15598,6 @@ msgstr "این یک منطقه ثانویه یا مصرف‌کننده است؛ 
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "این رکوردها به دلیل نامعتبر بودن از قالب حذف شدند: %s"
+
+msgid "Skip to main content"
+msgstr "رفتن به محتوای اصلی"

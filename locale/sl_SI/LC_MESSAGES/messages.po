@@ -15766,3 +15766,6 @@ msgstr "To je sekundarna cona ali cona potrošnika; DNSSEC se upravlja na primar
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Ti zapisi so bili izpuščeni iz predloge, ker niso veljavni: %s"
+
+msgid "Skip to main content"
+msgstr "Preskoči na glavno vsebino"

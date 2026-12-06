@@ -15837,3 +15837,6 @@ msgstr "Ini ialah zon Secondary atau Consumer; DNSSEC diurus pada pelayan utama.
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Rekod ini ditinggalkan daripada templat kerana tidak sah: %s"
+
+msgid "Skip to main content"
+msgstr "Langkau ke kandungan utama"
