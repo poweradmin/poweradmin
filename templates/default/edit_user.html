@@ -180,9 +180,13 @@
 
     <div class="col-md-6">
         <div class="card shadow-sm mb-4">
-            <div class="card-header py-3" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#accountInfoBody" role="button" aria-expanded="true">
-                <h2 class="d-inline fs-6 fw-bold lh-base m-0"><i class="bi bi-info-circle me-2"></i>{% trans %}Account Information{% endtrans %}</h2>
-                <i class="bi bi-chevron-down float-end"></i>
+            <div class="card-header py-3">
+                <h2 class="fs-6 fw-bold lh-base m-0">
+                    <button type="button" class="btn btn-link d-block p-0 border-0 w-100 text-start text-reset text-decoration-none" style="font: inherit;" data-bs-toggle="collapse" data-bs-target="#accountInfoBody" aria-expanded="true" aria-controls="accountInfoBody">
+                        <i class="bi bi-info-circle me-2"></i>{% trans %}Account Information{% endtrans %}
+                        <i class="bi bi-chevron-down float-end"></i>
+                    </button>
+                </h2>
             </div>
             <div class="collapse show" id="accountInfoBody">
             <div class="card-body p-0">
