@@ -142,10 +142,6 @@ We welcome contributions to Poweradmin! As the sole maintainer of this non-profi
 
 Poweradmin is independently developed and maintained. Your support helps keep the project alive and growing.
 
-[![JetBrains logo.](https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.svg)](https://jb.gg/OpenSourceSupport)
-
-JetBrains provides IDE licenses used for development of this project.
-
 ### Organizations Supporting Development
 
 <table>
