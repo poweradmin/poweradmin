@@ -15066,3 +15066,10 @@ msgstr "無効なゾーンタイプです。"
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "同じ名前の CNAME と競合するため、テンプレートのレコードをスキップしました: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "これはSecondaryまたはConsumerゾーンです。DNSSECはプライマリサーバーで管理されます。"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "これらのレコードは無効なためテンプレートから除外されました: %s"

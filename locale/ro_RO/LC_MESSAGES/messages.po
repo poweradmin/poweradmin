@@ -13748,3 +13748,10 @@ msgstr "Tip de zonă invalid."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Înregistrările șablonului au fost omise deoarece sunt în conflict cu un CNAME cu același nume: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Aceasta este o zonă Secondary sau Consumer; DNSSEC este gestionat pe serverul primar."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Aceste înregistrări au fost omise din șablon deoarece nu sunt valide: %s"

@@ -14195,3 +14195,10 @@ msgstr "Nevažeća vrsta zone."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Zapisi predloška su preskočeni jer su u sukobu s CNAME zapisom istog naziva: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ovo je zona tipa Secondary ili Consumer; DNSSEC se upravlja na primarnom poslužitelju."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ovi zapisi su izostavljeni iz predloška jer nisu valjani: %s"

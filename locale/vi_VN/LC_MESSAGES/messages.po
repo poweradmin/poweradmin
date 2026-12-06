@@ -14976,3 +14976,10 @@ msgstr "Loại vùng không hợp lệ."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Đã bỏ qua các bản ghi của mẫu vì chúng xung đột với một CNAME cùng tên: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Đây là vùng Secondary hoặc Consumer; DNSSEC được quản lý trên máy chủ chính."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Các bản ghi này đã bị loại khỏi mẫu vì không hợp lệ: %s"

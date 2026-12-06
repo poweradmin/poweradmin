@@ -15589,3 +15589,10 @@ msgstr "Type de zone non valide."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Des enregistrements du modèle ont été ignorés car ils sont en conflit avec un CNAME du même nom : %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ceci est une zone Secondary ou Consumer ; DNSSEC est géré sur le serveur primaire."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ces enregistrements ont été exclus du modèle car ils ne sont pas valides : %s"

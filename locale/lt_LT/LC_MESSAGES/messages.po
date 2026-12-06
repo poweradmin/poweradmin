@@ -15121,3 +15121,10 @@ msgstr "Netinkamas zonos tipas."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Šablono įrašai praleisti, nes jie prieštarauja to paties pavadinimo CNAME įrašui: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Tai Secondary arba Consumer zona; DNSSEC valdomas pirminiame serveryje."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Šie įrašai buvo praleisti iš šablono, nes jie neteisingi: %s"

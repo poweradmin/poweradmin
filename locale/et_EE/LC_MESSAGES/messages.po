@@ -13888,3 +13888,10 @@ msgstr "Vigane tsooni tüüp."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Malli kirjed jäeti vahele, sest need on vastuolus sama nimega CNAME-kirjega: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "See on Secondary- või Consumer-tsoon; DNSSEC-i hallatakse primaarserveris."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Need kirjed jäeti mallist välja, kuna need ei ole kehtivad: %s"

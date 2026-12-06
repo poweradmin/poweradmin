@@ -15038,3 +15038,10 @@ msgstr "Ogiltig zontyp."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Mallposter hoppades över eftersom de står i konflikt med en CNAME med samma namn: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Detta är en Secondary- eller Consumer-zon; DNSSEC hanteras på den primära servern."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Dessa poster utelämnades från mallen eftersom de inte är giltiga: %s"

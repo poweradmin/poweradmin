@@ -15025,3 +15025,10 @@ msgstr "Neplatný typ zóny."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Záznamy šablony byly přeskočeny, protože jsou v konfliktu se záznamem CNAME se stejným názvem: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Toto je zóna typu Secondary nebo Consumer; DNSSEC se spravuje na primárním serveru."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Tyto záznamy byly ze šablony vynechány, protože nejsou platné: %s"
