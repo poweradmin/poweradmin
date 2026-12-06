@@ -95,5 +95,8 @@ locale/**/*.po.backup.*
 
 # AI assistant instruction files (AGENTS.md and CLAUDE.md are tracked)
 CLAUDE.local.md
+/vendor/**/AGENTS.md
+/vendor/**/CLAUDE.md
+!/vendor/twbs/bootstrap-icons/docs/content/icons/claude.md
 GEMINI.md
 /.claude/
