@@ -55,8 +55,8 @@ class DnsCommonValidatorTest extends SqliteDnsBackendTestCase
             $this->assertContains($type, RecordType::TYPES_WITH_PRIORITY);
             $this->assertSame(10, $this->validator->validatePriority('10', $type)->getData());
         }
-        // KX validates its own preference; NAPTR carries it inside the content.
-        $this->assertContains('KX', RecordType::TYPES_WITH_PRIORITY);
+        // KX and NAPTR carry their preference inside the content, as PowerDNS reads it.
+        $this->assertNotContains('KX', RecordType::TYPES_WITH_PRIORITY);
         $this->assertNotContains('NAPTR', RecordType::TYPES_WITH_PRIORITY);
         $this->assertSame(0, $this->validator->validatePriority('10', 'NAPTR')->getData());
     }

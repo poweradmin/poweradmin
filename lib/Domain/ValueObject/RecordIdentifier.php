@@ -22,6 +22,8 @@
 
 namespace Poweradmin\Domain\ValueObject;
 
+use Poweradmin\Domain\Model\RecordType;
+
 /**
  * Encoded composite record identifier for API-mode records.
  *
@@ -67,6 +69,30 @@ class RecordIdentifier
             'content' => $data['c'],
             'prio' => (int)($data['p'] ?? 0),
         ];
+    }
+
+    /**
+     * The id a KX, AFSDB or NID record read back now gets when $encoded was made while its number
+     * sat in prio, or null when $encoded is not such an id. Links stored then still find the record.
+     */
+    public static function withPreferenceInContent(string $encoded): ?string
+    {
+        try {
+            $decoded = self::decode($encoded);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+        if (!in_array(strtoupper($decoded['type']), RecordType::PREFERENCE_IN_CONTENT, true)) {
+            return null;
+        }
+        // The prio of an id read back from PowerDNS is the stored number, so 0 here is a real preference 0
+        $value = trim($decoded['content']);
+        if ($value === '' || preg_match('/\s/', $value) === 1) {
+            return null;
+        }
+        $folded = $decoded['prio'] . ' ' . $value;
+
+        return self::encode($decoded['zone_name'], $decoded['name'], $decoded['type'], $folded, 0);
     }
 
     public static function isEncoded(int|string $id): bool

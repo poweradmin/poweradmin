@@ -89,7 +89,11 @@ class PriorityRuleTest extends TestCase
             $result = $validator->validate($content, $name, $prio, 3600, 3600);
 
             $this->assertSame($expected !== null, $result->isValid(), $type . ' ' . var_export($prio, true));
-            if ($expected !== null) {
+            if ($expected !== null && $type === 'KX') {
+                // PowerDNS reads the KX preference from the content, so it moves there; prio 0 is "not given"
+                $this->assertSame(($expected === 0 ? 10 : $expected) . ' kx.example.com', $result->getData()['content'], $type);
+                $this->assertSame(0, $result->getData()['prio'], $type);
+            } elseif ($expected !== null) {
                 $this->assertSame($expected, $result->getData()['prio'], $type);
             }
         }

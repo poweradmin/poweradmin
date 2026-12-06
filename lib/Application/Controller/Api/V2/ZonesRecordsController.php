@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\Api\V2;
 
 use Poweradmin\Application\Http\ListPaging;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Application\Http\ListSort;
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Controller\Api\V2\Resource\RecordResource;
@@ -805,6 +806,8 @@ class ZonesRecordsController extends PublicApiController
             $content = array_key_exists('content', $input)
                 ? trim($content)
                 : DnsRecordValidationService::healStoredContent($content);
+            // A KX, AFSDB or NID keeps its number in the content, so a lone priority or bare value updates that
+            [$content, $prio] = RecordType::mergePreferenceUpdate($type, $existingRecord, $content, $prio, array_key_exists('content', $input), array_key_exists('priority', $input));
 
             // Block changing the record into one the user may not manage, e.g.
             // retyping to SOA/NS or renaming a subzone NS onto the zone apex

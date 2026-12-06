@@ -365,7 +365,7 @@ class ZoneChangeRequestService
 
     /**
      * Whether the zone already holds this record, compared the way RecordManager's duplicate
-     * checks compare it (in PHP, so a MySQL _ci collation does not decide). MX, SRV and KX at
+     * checks compare it (in PHP, so a MySQL _ci collation does not decide). MX and SRV at
      * another priority are another record.
      */
     private function zoneHolds(int $zoneId, string $name, string $type, string $content, int $prio): bool
@@ -374,7 +374,13 @@ class ZoneChangeRequestService
             if (RecordType::hasPriority(strtoupper($type)) && (int)($stored['prio'] ?? 0) !== $prio) {
                 continue;
             }
-            if (RecordManager::sameContent($type, $content, (string)($stored['content'] ?? ''))) {
+            $storedContent = (string)($stored['content'] ?? '');
+            if (RecordManager::sameContent($type, $content, $storedContent)) {
+                return true;
+            }
+            // An older KX, AFSDB or NID row kept its number only in prio
+            $folded = RecordType::contentWithPreference($type, $storedContent, (int)($stored['prio'] ?? 0));
+            if ($folded !== $storedContent && RecordManager::sameContent($type, $content, $folded)) {
                 return true;
             }
         }

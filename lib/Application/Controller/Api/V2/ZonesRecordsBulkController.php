@@ -705,6 +705,8 @@ class ZonesRecordsBulkController extends PublicApiController
         }
         // Stored content may predate the control character check; heal it when it is the fallback
         $content = array_key_exists('content', $operation) ? trim($content) : DnsRecordValidationService::healStoredContent($content);
+        // A KX, AFSDB or NID keeps its number in the content, so a lone priority or bare value updates that
+        [$content, $prio] = RecordType::mergePreferenceUpdate($type, $existingRecord, $content, $prio, array_key_exists('content', $operation), array_key_exists('priority', $operation));
         // Trimmed as on create; whitespace-only becomes '' and clears the comment
         $comment = $comment === null ? null : trim($comment);
         if ($comment !== null && RecordComment::exceedsLimit($comment)) {
@@ -794,6 +796,8 @@ class ZonesRecordsBulkController extends PublicApiController
     private function batchKey(string $name, string $type, string $content, int $prio = 0): string
     {
         $type = strtoupper($type);
+        // A bare KX, AFSDB or NID value is written with its number from prio folded in, as validation stores it
+        $content = RecordType::contentWithPreference($type, $content, $prio);
         // The duplicate check compares AAAA by address, so one written another way is the same key
         $packed = $type === 'AAAA' ? @inet_pton(trim($content)) : false;
         if ($packed !== false) {
@@ -807,7 +811,7 @@ class ZonesRecordsBulkController extends PublicApiController
 
         $key = strtolower($name) . "\0" . $type . "\0" . ApiDnsBackendProvider::stripTrailingDotFromContent($type, DnsFormatter::quoteEch($type, $content));
 
-        // MX, SRV and KX at another priority are another record, as the duplicate check sees them
+        // MX and SRV at another priority are another record, as the duplicate check sees them
         return RecordType::hasPriority($type) ? $key . "\0" . $prio : $key;
     }
 
@@ -822,7 +826,9 @@ class ZonesRecordsBulkController extends PublicApiController
         $name = (string)$recordData['name'];
         $type = (string)$recordData['type'];
         if (!RecordType::hasPriority($type)) {
-            return $this->recordRepository->getNewRecordId($zoneId, $name, $type, (string)$recordData['content']);
+            // A bare KX, AFSDB or NID value was saved with its number folded in
+            $content = RecordType::contentWithPreference($type, (string)$recordData['content'], (int)($recordData['prio'] ?? 0));
+            return $this->recordRepository->getNewRecordId($zoneId, $name, $type, $content);
         }
         foreach ($this->recordRepository->getRecordsByName($zoneId, $name, $type) as $candidate) {
             // The validator and the API backend both drop a target's trailing dot

@@ -153,6 +153,18 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function aLegacyKxTwinWithItsPreferenceInPrioCanStillChangeItsTtl(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row(self::RECORD_ID, 'kx.example.test', 'KX'), ['prio' => 10] + $this->row(self::SIBLING_ID, 'kx.example.test', 'KX')];
+        $manager = $this->manager();
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $result = $manager->editRecord(['ttl' => 7200] + $this->edit('KX', '10 kx.example.test'));
+
+        $this->assertTrue($result->success, (string)$result->message);
+    }
+
+    #[Test]
     public function aLegacyNidTwinWithItsPreferenceInPrioCanStillChangeItsTtl(): void
     {
         // The validator pads a node id, so a row it wrote holds the padded form

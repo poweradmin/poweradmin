@@ -51,9 +51,10 @@ class KXRecordValidatorTest extends BaseDnsTest
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals($content, $data['content']);
+        // PowerDNS reads the preference from the content, never from the prio column
+        $this->assertEquals('10 kx.example.com', $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($prio, $data['prio']);
+        $this->assertEquals(0, $data['prio']);
         $this->assertEquals($ttl, $data['ttl']);
 
         // Check for RFC 2230 security warnings
@@ -125,7 +126,33 @@ class KXRecordValidatorTest extends BaseDnsTest
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals(10, $data['prio']);
+        $this->assertEquals('10 kx.example.com', $data['content']);
+        $this->assertEquals(0, $data['prio']);
+    }
+
+    public function testABareExchangerWithPriorityZeroGetsTheDefaultAndZeroIsWrittenInTheContent(): void
+    {
+        // The forms send prio 0 for a type without a priority field
+        $this->assertSame('10 kx.example.com', $this->validator->validate('kx.example.com', 'example.com', 0, 3600, 86400)->getData()['content']);
+        $this->assertSame('10 kx.example.com', $this->validator->validate('kx.example.com', 'example.com', '0', 3600, 86400)->getData()['content']);
+        $this->assertSame('0 kx.example.com', $this->validator->validate('0 kx.example.com', 'example.com', 0, 3600, 86400)->getData()['content']);
+    }
+
+    public function testThePreferenceInTheContentWinsOverThePriorityField(): void
+    {
+        $result = $this->validator->validate('20 kx.example.com', 'example.com', 5, 3600, 86400);
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame('20 kx.example.com', $result->getData()['content']);
+        $this->assertSame(0, $result->getData()['prio']);
+    }
+
+    public function testABadPreferenceOrExchangerInTheContentIsRefused(): void
+    {
+        $this->assertFalse($this->validator->validate('x kx.example.com', 'example.com', 0, 3600, 86400)->isValid());
+        $this->assertFalse($this->validator->validate('70000 kx.example.com', 'example.com', 0, 3600, 86400)->isValid());
+        $this->assertFalse($this->validator->validate('10 -bad-.example.com', 'example.com', 0, 3600, 86400)->isValid());
+        $this->assertFalse($this->validator->validate('10 kx.example.com extra', 'example.com', 0, 3600, 86400)->isValid());
     }
 
     public function testInvalidTTL()

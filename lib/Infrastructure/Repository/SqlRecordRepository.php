@@ -265,17 +265,26 @@ final class SqlRecordRepository implements RecordRepositoryInterface
         $records_table = $this->tableNameService->getTable(PdnsTable::RECORDS);
         $byPrio = $prio !== null && RecordType::hasPriority(strtoupper($type));
 
+        // An older KX, AFSDB or NID row holds the same record as a bare value with its number in prio
+        $legacy = RecordType::legacyPreferenceRow($type, $content);
+        $contentMatch = $legacy === null ? "content = :content" : "(content = :content OR (content = :legacy_content AND COALESCE(prio, 0) IN (:legacy_prio, :legacy_prio_alt)))";
+
         $stmt = $this->db->prepare("SELECT COUNT(*) FROM $records_table
                   WHERE domain_id = :domain_id
                   AND name = :name
                   AND type = :type
-                  AND content = :content" . ($byPrio ? " AND COALESCE(prio, 0) = :prio" : ""));
+                  AND $contentMatch" . ($byPrio ? " AND COALESCE(prio, 0) = :prio" : ""));
         $stmt->bindValue(':domain_id', $domain_id, PDO::PARAM_INT);
         $stmt->bindValue(':name', strtolower($name), PDO::PARAM_STR);
         $stmt->bindValue(':type', $type, PDO::PARAM_STR);
         $stmt->bindValue(':content', $content, PDO::PARAM_STR);
         if ($byPrio) {
             $stmt->bindValue(':prio', $prio, PDO::PARAM_INT);
+        }
+        if ($legacy !== null) {
+            $stmt->bindValue(':legacy_content', $legacy[0], PDO::PARAM_STR);
+            $stmt->bindValue(':legacy_prio', $legacy[1][0], PDO::PARAM_INT);
+            $stmt->bindValue(':legacy_prio_alt', $legacy[1][1] ?? $legacy[1][0], PDO::PARAM_INT);
         }
         $stmt->execute();
         return (int)$stmt->fetchColumn() > 0;

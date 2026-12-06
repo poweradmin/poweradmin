@@ -34,6 +34,7 @@ use Poweradmin\Domain\Port\TransactionInterface;
 use Poweradmin\Domain\Service\DnsValidation\DnsValidatorRegistry;
 use Poweradmin\Domain\Service\Template\ZoneTemplatePlaceholders;
 use Poweradmin\Domain\Utility\DnsHelper;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -229,7 +230,12 @@ class ZoneTemplateApplier
         $refused = [];
         $unlink = [];
         foreach ($links as $link) {
-            $record = $recordsByEncodedId[(string) $link['record_id']] ?? null;
+            $recordId = (string) $link['record_id'];
+            // A KX, AFSDB or NID linked while its number sat in prio is read back with it in the content
+            if (!isset($recordsByEncodedId[$recordId])) {
+                $recordId = RecordIdentifier::withPreferenceInContent($recordId) ?? $recordId;
+            }
+            $record = $recordsByEncodedId[$recordId] ?? null;
             if ($record === null) {
                 $unlink[] = (int) $link['id'];
                 continue;
@@ -237,8 +243,8 @@ class ZoneTemplateApplier
             if ($keep($record)) {
                 continue;
             }
-            if (!$this->backendProvider->deleteRecord((string) $link['record_id'])) {
-                $refused[] = (string) $link['record_id'];
+            if (!$this->backendProvider->deleteRecord($recordId)) {
+                $refused[] = $recordId;
                 continue;
             }
             $unlink[] = (int) $link['id'];
@@ -299,7 +305,7 @@ class ZoneTemplateApplier
 
             $ttl = (int) ($record['ttl'] ?: $defaultTtl);
             $prio = intval($record['prio']);
-            // A template saved before NID and AFSDB kept their number in the content still holds a bare value
+            // A template saved before NID, AFSDB and KX kept their number in the content still holds a bare value
             if (in_array(strtoupper($type), RecordType::PREFERENCE_IN_CONTENT, true)) {
                 $content = RecordType::contentWithPreference($type, $content, $prio);
                 $prio = 0;

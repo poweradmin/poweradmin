@@ -425,13 +425,20 @@ final class BindZoneFileParser
 
         switch ($type) {
             case 'MX':
-            case 'KX':
                 if (count($rdataTokens) < 2) {
                     return null;
                 }
                 $priority = (int)$rdataTokens[0];
                 $target = $this->makeAbsolute($rdataTokens[1], $origin);
                 $content = $target;
+                break;
+
+            case 'KX':
+                // PowerDNS reads the KX preference from the content
+                if (count($rdataTokens) < 2) {
+                    return null;
+                }
+                $content = $rdataTokens[0] . ' ' . $this->makeAbsolute($rdataTokens[1], $origin);
                 break;
 
             case 'SRV':
@@ -600,8 +607,8 @@ final class BindZoneFileParser
     public static function resolveKeptOrigin(string $type, string $content, string $zoneName): string
     {
         $positions = match (strtoupper($type)) {
-            'MX', 'KX', 'NS', 'CNAME', 'PTR', 'DNAME' => [0],
-            'AFSDB' => [1],
+            'MX', 'NS', 'CNAME', 'PTR', 'DNAME' => [0],
+            'AFSDB', 'KX' => [1],
             'SRV' => [2],
             'SOA' => [0, 1],
             'NAPTR' => [5],

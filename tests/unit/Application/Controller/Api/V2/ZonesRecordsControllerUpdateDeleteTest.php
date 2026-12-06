@@ -429,6 +429,21 @@ class ZonesRecordsControllerUpdateDeleteTest extends V2ControllerTestCase
         $this->assertSame(200, $response->getStatusCode());
     }
 
+    public function testALonePriorityOrBareValueUpdatesTheKxPreferenceInTheContent(): void
+    {
+        $this->records->method('getRecordById')->willReturn($this->existingRecord(['type' => 'KX', 'content' => '10 kx.example.com']));
+        $sent = [];
+        $this->recordManager->method('editRecord')->willReturnCallback(function (array $record) use (&$sent): RecordWriteResult {
+            $sent[] = [$record['content'], $record['prio']];
+            return RecordWriteResult::ok();
+        });
+
+        $this->assertSame(200, $this->update(['priority' => 20])->getStatusCode());
+        $this->assertSame(200, $this->update(['content' => 'kx.other.com'])->getStatusCode());
+
+        $this->assertSame([['20 kx.example.com', 0], ['10 kx.other.com', 0]], $sent);
+    }
+
     public function testStoredContentWithControlCharactersIsHealedWhenTheBodyOmitsContent(): void
     {
         $this->records->method('getRecordById')->willReturn($this->existingRecord(['content' => "192.0.2.1\r"]));

@@ -174,7 +174,7 @@ class RecordManager implements RecordManagerInterface
      * as strings: PDO returns them that way, and the API backend encodes them.
      *
      * @param array<int|string, string> $vacated vacatedForm() of the stored record, by id of siblings the same save moves away
-     * @param int $prio For MX, SRV and KX a sibling at another priority is another record, as PowerDNS stores it
+     * @param int $prio For MX and SRV a sibling at another priority is another record, as PowerDNS stores it
      */
     private function copiesAnotherRecord(RecordRepositoryInterface $recordRepository, int $zoneId, int|string|null $recordId, string $name, string $type, string $content, array $vacated, int $prio): bool
     {
@@ -198,7 +198,7 @@ class RecordManager implements RecordManagerInterface
             if ($this->backendProvider->isApiBackend() && self::sameContent($type, self::apiStoredForm($type, $content), self::apiStoredForm($type, $stored))) {
                 return true;
             }
-            // An older NID or AFSDB row kept its number only in prio
+            // An older NID, AFSDB or KX row kept its number only in prio
             $folded = RecordType::contentWithPreference($type, $stored, (int)($sibling['prio'] ?? 0));
             if ($folded !== $stored && self::sameContent($type, $content, $folded)) {
                 return true;
@@ -209,8 +209,8 @@ class RecordManager implements RecordManagerInterface
     }
 
     /**
-     * How a record a save moves away is held in the vacated set: its content, and for MX, SRV
-     * and KX its priority too, since a move to another priority also frees the old record.
+     * How a record a save moves away is held in the vacated set: its content, and for MX and
+     * SRV its priority too, since a move to another priority also frees the old record.
      */
     public static function vacatedForm(string $type, string $content, int $prio): string
     {
@@ -241,7 +241,7 @@ class RecordManager implements RecordManagerInterface
      */
     /**
      * The stored content as it reaches validation after an unchanged save: raw, healed and
-     * formatted as the forms and API send it, and NID or AFSDB with its number folded in.
+     * formatted as the forms and API send it, and NID, AFSDB or KX with its number folded in.
      *
      * @param array<string, mixed> $stored
      * @return list<string>
@@ -672,7 +672,7 @@ class RecordManager implements RecordManagerInterface
         $keyChanged = $name !== strtolower((string)($recordDetails['name'] ?? ''))
             || strtoupper((string)$record['type']) !== strtoupper((string)($recordDetails['type'] ?? ''))
             || (!self::sameContent($record['type'], $content, $storedContent)
-                // An older NID or AFSDB row shown with its number folded in is the same record
+                // An older NID, AFSDB or KX row shown with its number folded in is the same record
                 && !self::sameContent($record['type'], $content, RecordType::contentWithPreference($record['type'], $storedContent, (int)($recordDetails['prio'] ?? 0))));
         // A new priority can land on a sibling with the same target, which is the same record
         $prioChanged = RecordType::hasPriority($record['type']) && (int)$validatedPrio !== (int)($recordDetails['prio'] ?? 0);

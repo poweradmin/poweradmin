@@ -290,7 +290,7 @@ class ZoneTemplateWriteService
 
                 $content = (string)$record['content'];
                 $prio = (int)($record['prio'] ?? 0);
-                // Template records are applied as stored, so an older NID or AFSDB row is repaired here
+                // Template records are applied as stored, so an older NID, AFSDB or KX row is repaired here
                 if (in_array(strtoupper((string)$record['type']), RecordType::PREFERENCE_IN_CONTENT, true)) {
                     $content = RecordType::contentWithPreference((string)$record['type'], $content, $prio);
                     $prio = 0;

@@ -24,6 +24,7 @@ namespace Poweradmin\Application\Controller\Template;
 
 use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Dns\RecordTypeService;
 use Poweradmin\Domain\Service\Template\ZoneTemplateService;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -87,6 +88,8 @@ class EditZoneTemplRecordController extends BaseController
         if (!$record) {
             $this->showError(_('Invalid or unexpected input given.'));
         }
+        // Showing an older KX, AFSDB or NID row's number in the content keeps it when the form hides prio
+        $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)($record['prio'] ?? 0));
 
         // Get count of zones using this template
         $userId = $this->getUserContextService()->getLoggedInUserId();

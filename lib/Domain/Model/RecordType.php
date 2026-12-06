@@ -139,14 +139,17 @@ class RecordType
     public const TYPES_WITH_PRIORITY = [
         self::MX,
         self::SRV,
-        self::KX,
     ];
 
-    // Types PowerDNS reads a leading number from the content for, never from prio:
-    // the NID preference and the AFSDB subtype. Older rows kept it only in prio.
+    // Types PowerDNS reads a leading number from the content for, never from prio: the NID
+    // and KX preference and the AFSDB subtype. Older rows kept it only in prio.
+    /** The KX preference given when none is: RFC 2230 sets none, and 10 matches the MX habit */
+    public const KX_DEFAULT_PREFERENCE = 10;
+
     public const PREFERENCE_IN_CONTENT = [
         self::NID,
         self::AFSDB,
+        self::KX,
     ];
 
     // Deprecated, obsolete, or experimental record types
@@ -221,12 +224,64 @@ class RecordType
             return $content;
         }
         $value = trim($content);
-        // AFSDB subtype 0 is undefined; the forms send prio 0 for "not given", which means subtype 1
+        // The forms send prio 0 for a type without a priority field, which means "not given": AFSDB
+        // subtype 0 is undefined (default 1), and a KX preference 0 must be written in the content
         if (strtoupper($type) === self::AFSDB && $prio < 1) {
             $prio = 1;
+        } elseif (strtoupper($type) === self::KX && $prio < 1) {
+            $prio = self::KX_DEFAULT_PREFERENCE;
         }
 
         return $value !== '' && preg_match('/\s/', $value) !== 1 ? $prio . ' ' . $value : $content;
+    }
+
+    /**
+     * For a PREFERENCE_IN_CONTENT "<number> <value>", how an older row that kept the number only in
+     * prio holds the same record: the bare value and the prio values that fold to that number.
+     *
+     * @return array{0: string, 1: list<int>}|null Null for any other type or content
+     */
+    public static function legacyPreferenceRow(string $type, string $content): ?array
+    {
+        if (!in_array(strtoupper($type), self::PREFERENCE_IN_CONTENT, true)) {
+            return null;
+        }
+        $parts = preg_split('/\s+/', trim($content));
+        if (count($parts) !== 2 || !ctype_digit($parts[0])) {
+            return null;
+        }
+        $wanted = (int)$parts[0] . ' ' . $parts[1];
+        // prio 0 is "not given" for AFSDB and KX and folds to their default, so keep only the prios that fold to this number
+        $prios = array_values(array_filter(array_unique([(int)$parts[0], 0]), static fn(int $prio): bool => self::contentWithPreference($type, $parts[1], $prio) === $wanted));
+
+        return $prios === [] ? null : [$parts[1], $prios];
+    }
+
+    /**
+     * A partial update of a PREFERENCE_IN_CONTENT record: a priority sent without content replaces
+     * the stored content's leading number, and a bare value sent without a priority keeps it.
+     *
+     * @param array<string, mixed> $stored The stored record
+     * @return array{0: string, 1: int} The content and priority to write
+     */
+    public static function mergePreferenceUpdate(string $type, array $stored, string $content, int $prio, bool $contentGiven, bool $prioGiven): array
+    {
+        $type = strtoupper($type);
+        if (!in_array($type, self::PREFERENCE_IN_CONTENT, true) || strtoupper((string)($stored['type'] ?? '')) !== $type || $contentGiven === $prioGiven) {
+            return [$content, $prio];
+        }
+        $storedParts = preg_split('/\s+/', trim(self::contentWithPreference($type, (string)($stored['content'] ?? ''), (int)($stored['prio'] ?? 0))), 2);
+        if (count($storedParts) !== 2) {
+            return [$content, $prio];
+        }
+        if ($prioGiven) {
+            // A lone 0 is "not given" for AFSDB and KX, as beside a bare value, so the stored number stays
+            $notGiven = $prio < 1 && $type !== self::NID;
+            return [($notGiven ? $storedParts[0] : $prio) . ' ' . $storedParts[1], 0];
+        }
+
+        $value = trim($content);
+        return $value !== '' && preg_match('/\s/', $value) !== 1 ? [$storedParts[0] . ' ' . $value, 0] : [$content, $prio];
     }
 
     // Private constructor to prevent instantiation

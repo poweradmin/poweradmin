@@ -395,6 +395,21 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->assertSame(200, $response->getStatusCode());
     }
 
+    public function testABulkUpdateWithALonePriorityMovesItIntoTheKxContent(): void
+    {
+        $this->records->method('getRecordById')->willReturn([
+            'id' => 3, 'domain_id' => self::ZONE_ID, 'name' => 'example.com', 'type' => 'KX',
+            'content' => 'kx.example.com', 'ttl' => 300, 'prio' => 10, 'disabled' => 0,
+        ]);
+        $this->recordManager->expects($this->once())->method('editRecord')
+            ->with($this->callback(static fn(array $record): bool => $record['content'] === '20 kx.example.com' && $record['prio'] === 0))
+            ->willReturn(RecordWriteResult::ok(3));
+
+        $response = $this->bulk(['operations' => [['action' => 'update', 'id' => 3, 'priority' => 20]]]);
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
     public function testABulkUpdateRefusesANegativeTtl(): void
     {
         $this->records->method('getRecordById')->willReturn([
@@ -1581,6 +1596,31 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
             // A type without a priority column keeps one key whatever priority the operation carries
             $this->assertSame($method->invoke($controller, 'example.com', 'TXT', '"a"', 0), $method->invoke($controller, 'example.com', 'TXT', '"a"', 5));
         }
+    }
+
+    public function testTheBatchKeyFoldsABareKxPreferenceAsValidationStoresIt(): void
+    {
+        foreach ([true, false] as $apiBackend) {
+            $controller = (new \ReflectionClass(ZonesRecordsBulkController::class))->newInstanceWithoutConstructor();
+            $backend = $this->createMock(BackendCapabilitiesInterface::class);
+            $backend->method('isApiBackend')->willReturn($apiBackend);
+            $this->inject($controller, 'backendProvider', $backend);
+            $method = new \ReflectionMethod($controller, 'batchKey');
+
+            $this->assertSame($method->invoke($controller, 'example.com', 'KX', '20 kx.example.com', 0), $method->invoke($controller, 'example.com', 'KX', 'kx.example.com', 20));
+            $this->assertNotSame($method->invoke($controller, 'example.com', 'KX', 'kx.example.com', 10), $method->invoke($controller, 'example.com', 'KX', 'kx.example.com', 20));
+        }
+    }
+
+    public function testTheSavedIdOfABareKxIsLookedUpInTheFormItWasSavedIn(): void
+    {
+        $controller = (new \ReflectionClass(ZonesRecordsBulkController::class))->newInstanceWithoutConstructor();
+        $records = $this->createMock(RecordRepositoryInterface::class);
+        $records->expects($this->once())->method('getNewRecordId')->with(1, 'example.com', 'KX', '20 kx.example.com')->willReturn(7);
+        $this->inject($controller, 'recordRepository', $records);
+        $method = new \ReflectionMethod($controller, 'savedRecordId');
+
+        $this->assertSame(7, $method->invoke($controller, 1, ['name' => 'example.com', 'type' => 'KX', 'content' => 'kx.example.com', 'prio' => 20]));
     }
 
     public function testTheSavedIdOfAnMxRecordIsNotTakenFromASiblingAtAnotherPriority(): void

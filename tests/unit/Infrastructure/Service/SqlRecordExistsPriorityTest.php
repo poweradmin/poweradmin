@@ -29,7 +29,7 @@ use TestHelpers\FakeConfiguration;
 use TestHelpers\SqliteDnsBackendTestCase;
 
 /**
- * An MX, SRV or KX target held at one priority does not make it exist at another, as the
+ * An MX or SRV target held at one priority does not make it exist at another, as the
  * duplicate checks see it; without a priority any one counts, as before.
  */
 class SqlRecordExistsPriorityTest extends SqliteDnsBackendTestCase
@@ -47,6 +47,25 @@ class SqlRecordExistsPriorityTest extends SqliteDnsBackendTestCase
         // A legacy row without a priority counts as priority 0, as the duplicate checks read it
         $db->exec('UPDATE records SET prio = NULL');
         $this->assertTrue($provider->recordExists(10, 'example.com', 'MX', 'mail.example.com', 0));
+    }
+
+    public function testAnOlderKxRowWithItsPreferenceInPrioIsFoundInEitherForm(): void
+    {
+        $db = $this->sqliteRecordsDb([[1, 10, 'example.com', 'KX', 'kx.example.com'], [2, 10, 'example.com', 'KX', 'kx0.example.com']]);
+        $db->exec("UPDATE records SET prio = 20 WHERE id = 1");
+        $db->exec("UPDATE records SET prio = 0 WHERE id = 2");
+        $provider = new SqlDnsBackendProvider($db, new FakeConfiguration(), new NullLogger());
+        $repository = new SqlRecordRepository($db, new FakeConfiguration(['database' => ['type' => 'sqlite', 'pdns_db_name' => '']]));
+
+        foreach ([$provider, $repository] as $lookup) {
+            $this->assertTrue($lookup->recordExists(10, 'example.com', 'KX', '20 kx.example.com'));
+            $this->assertFalse($lookup->recordExists(10, 'example.com', 'KX', '30 kx.example.com'));
+            // A bare row with prio 0 is the default preference
+            $this->assertTrue($lookup->recordExists(10, 'example.com', 'KX', '10 kx0.example.com'));
+            $this->assertFalse($lookup->recordExists(10, 'example.com', 'KX', '0 kx.example.com'));
+            // The bare prio 0 row means preference 10, so it is not "0 kx0"
+            $this->assertFalse($lookup->recordExists(10, 'example.com', 'KX', '0 kx0.example.com'));
+        }
     }
 
     public function testTheRepositoryMatchesAnMxTargetOnlyAtItsOwnPriority(): void

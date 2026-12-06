@@ -201,7 +201,12 @@ class NumericTokenPlainDigitsTest extends TestCase
 
         $this->assertSame($valid, $result->isValid(), var_export($prio, true));
         if ($valid) {
-            $this->assertSame($stored, $result->getData()['prio']);
+            $this->assertSame($stored . ' kx.example.com', $result->getData()['content']);
+        }
+
+        // The same preference written in the content follows the same rule
+        if (is_string($prio) && trim($prio) === $prio) {
+            $this->assertSame($valid, $this->validatorFor('KX')->validate($prio . ' kx.example.com', 'example.com', 0, 3600, 3600)->isValid(), 'content ' . $prio);
         }
     }
 

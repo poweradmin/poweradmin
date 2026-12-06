@@ -119,6 +119,26 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         $this->assertSame([['MX', 20]], array_map(static fn(array $a): array => [$a[2], $a[5]], $added));
     }
 
+    public function testAKxLinkedWhileItsPreferenceSatInPrioIsStillRemoved(): void
+    {
+        $domains = $this->createMock(DomainRepositoryInterface::class);
+        $domains->method('getDomainNameById')->willReturn('example.com');
+        $this->templates->method('getZoneTemplateRecords')->willReturn([]);
+        $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
+        $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $oldId = \Poweradmin\Domain\ValueObject\RecordIdentifier::encode('example.com', 'example.com', 'KX', 'kx.example.com', 20);
+        $newId = \Poweradmin\Domain\ValueObject\RecordIdentifier::encode('example.com', 'example.com', 'KX', '20 kx.example.com', 0);
+        $this->links->method('listEncodedLinks')->willReturn([['id' => 3, 'record_id' => $oldId]]);
+        $this->backend->method('getRecordsByZoneId')->willReturn([
+            ['id' => $newId, 'name' => 'example.com', 'type' => 'KX', 'content' => '20 kx.example.com', 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
+        ]);
+        $this->backend->expects($this->once())->method('deleteRecord')->with($newId)->willReturn(true);
+        $this->links->expects($this->once())->method('removeEncodedLinks')->with([3]);
+        $this->transaction->method('inTransaction')->willReturn(true);
+
+        $this->assertTrue($this->applier($domains)->applyTemplate(1, 5, 300, false)->success);
+    }
+
     public function testAnSvcbTargetAppliedInApiModeIsLoggedDotted(): void
     {
         $domains = $this->createMock(DomainRepositoryInterface::class);

@@ -190,7 +190,7 @@ class EditRecordController extends BaseController
             return;
         }
 
-        // Showing an older NID or AFSDB row's number in the content lets an unchanged save repair it
+        // Showing an older NID, AFSDB or KX row's number in the content lets an unchanged save repair it
         $record['content'] = RecordType::contentWithPreference((string)$record['type'], (string)$record['content'], (int)$record['prio']);
 
         $display_hostname_only = $this->services()->userPreferenceService()->getDisplayHostnameOnly(

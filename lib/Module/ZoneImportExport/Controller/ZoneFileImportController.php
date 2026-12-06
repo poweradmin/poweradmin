@@ -601,7 +601,7 @@ class ZoneFileImportController extends BaseController
             ? DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, DnsFormatter::quoteEch($type, $content)))
             : DnsFormatter::quoteEch($type, $content);
         foreach ($written as $other) {
-            // MX, SRV and KX at another priority are another record
+            // MX and SRV at another priority are another record
             if (RecordType::hasPriority($type) && (int)($record->priority ?? 0) !== $other['priority']) {
                 continue;
             }

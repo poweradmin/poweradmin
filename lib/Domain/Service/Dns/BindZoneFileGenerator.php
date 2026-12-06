@@ -189,7 +189,6 @@ class BindZoneFileGenerator
     {
         switch ($type) {
             case 'MX':
-            case 'KX':
                 $target = $this->ensureTrailingDot($content);
                 return sprintf('%d %s', $prio, $target);
 
@@ -229,7 +228,8 @@ class BindZoneFileGenerator
                 return $this->ensureTrailingDot($content);
 
             case 'AFSDB':
-                // An older row kept the subtype only in prio
+            case 'KX':
+                // An older row kept the subtype or preference only in prio
                 $parts = preg_split('/\s+/', RecordType::contentWithPreference($type, $content, $prio));
                 if (count($parts) === 2) {
                     return $parts[0] . ' ' . $this->ensureTrailingDot($parts[1]);

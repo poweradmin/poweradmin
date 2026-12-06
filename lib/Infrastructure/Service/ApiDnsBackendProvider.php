@@ -1212,7 +1212,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         // One RRset instead of the zone body, which can be gigabytes on a large zone
         foreach ($this->getRecordsByName($domainId, $name, $type) as $r) {
             if (strcasecmp($r['name'], $name) === 0 && $r['type'] === $type && $r['content'] === $content) {
-                // MX, SRV and KX at another priority are another record
+                // MX and SRV at another priority are another record
                 if ($prio !== null && RecordType::hasPriority(strtoupper($type)) && (int)($r['prio'] ?? 0) !== $prio) {
                     continue;
                 }
@@ -2042,7 +2042,13 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             }
         }
 
-        $hostnameTypes = ['CNAME', 'NS', 'PTR', 'AFSDB', 'DNAME', 'ALIAS'];
+        // PowerDNS reads the KX preference from the content. Writes arrive with it there; an id made while it sat
+        // in prio carries the stored number, so a bare value folds literally, 0 included
+        if ($type === RecordType::KX && trim($content) !== '' && preg_match('/\s/', trim($content)) !== 1) {
+            $content = $prio . ' ' . trim($content);
+        }
+
+        $hostnameTypes = ['CNAME', 'NS', 'PTR', 'AFSDB', 'KX', 'DNAME', 'ALIAS'];
         if (in_array($type, $hostnameTypes, true)) {
             return self::ensureTrailingDot($content);
         }

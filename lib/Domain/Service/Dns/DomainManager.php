@@ -473,7 +473,7 @@ final class DomainManager implements DomainManagerInterface
             $content = $this->placeholders->parseTemplateValue($r["content"], $domain, $recordType);
             $ttl = $r["ttl"] ?: $dns_ttl;
             $prio = intval($r["prio"]);
-            // A template saved before NID and AFSDB kept their number in the content still holds a bare value
+            // A template saved before NID, AFSDB and KX kept their number in the content still holds a bare value
             if (in_array(strtoupper((string)$recordType), RecordType::PREFERENCE_IN_CONTENT, true)) {
                 $content = RecordType::contentWithPreference((string)$recordType, $content, $prio);
                 $prio = 0;

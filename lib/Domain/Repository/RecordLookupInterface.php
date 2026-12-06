@@ -80,7 +80,7 @@ interface RecordLookupInterface
      * @param string $name Record name
      * @param string $type Record type
      * @param string $content Record content
-     * @param int|null $prio For MX, SRV and KX only a record at this priority counts; null matches any
+     * @param int|null $prio For MX and SRV only a record at this priority counts; null matches any
      * @return bool True if record exists, false otherwise
      */
     public function recordExists(int $domain_id, string $name, string $type, string $content, ?int $prio = null): bool;

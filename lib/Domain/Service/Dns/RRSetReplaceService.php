@@ -191,7 +191,7 @@ class RRSetReplaceService
         }
         foreach ($contents as $i => $content) {
             for ($j = $i + 1; $j < count($contents); $j++) {
-                // MX, SRV and KX at another priority are another record
+                // MX and SRV at another priority are another record
                 if (RecordType::hasPriority($type) && (int)$records[$i]['priority'] !== (int)$records[$j]['priority']) {
                     continue;
                 }

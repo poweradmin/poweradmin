@@ -31,6 +31,19 @@ class RecordIdentifierTest extends TestCase
         $this->assertEquals(10, $decoded['prio']);
     }
 
+    public function testAnIdMadeWhileTheKxPreferenceSatInPrioMapsToTheIdReadBackNow(): void
+    {
+        $old = RecordIdentifier::encode('example.com', 'example.com', 'KX', 'kx.example.com', 20);
+
+        $this->assertSame(RecordIdentifier::encode('example.com', 'example.com', 'KX', '20 kx.example.com', 0), RecordIdentifier::withPreferenceInContent($old));
+        $this->assertNull(RecordIdentifier::withPreferenceInContent(RecordIdentifier::encode('example.com', 'example.com', 'KX', '20 kx.example.com', 0)));
+        $this->assertNull(RecordIdentifier::withPreferenceInContent(RecordIdentifier::encode('example.com', 'example.com', 'MX', 'mail.example.com', 10)));
+        $this->assertNull(RecordIdentifier::withPreferenceInContent('not-an-encoded-id-at-all'));
+        // A preference 0 read back from PowerDNS stays 0, not the default for "not given"
+        $zero = RecordIdentifier::encode('example.com', 'example.com', 'KX', 'kx.example.com', 0);
+        $this->assertSame(RecordIdentifier::encode('example.com', 'example.com', 'KX', '0 kx.example.com', 0), RecordIdentifier::withPreferenceInContent($zero));
+    }
+
     public function testIsEncodedWithInteger(): void
     {
         $this->assertFalse(RecordIdentifier::isEncoded(42));

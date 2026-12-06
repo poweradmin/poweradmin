@@ -196,6 +196,26 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
         $this->assertNotSame(Refusal::CONFLICT, $result->refusal);
     }
 
+    #[Test]
+    public function anOlderKxRowWithItsPreferenceInPrioIsStillACopy(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row('kx.example.test', 'KX')];
+
+        $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'KX', '10 kx.example.test', 3600, 0, 0, false);
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function aKxAtAnotherPreferenceThanAnOlderRowIsNotACopy(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row('kx.example.test', 'KX')];
+
+        $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'KX', '20 kx.example.test', 3600, 0, 0, false);
+
+        $this->assertNotSame(Refusal::CONFLICT, $result->refusal);
+    }
+
     /**
      * @return array<string, mixed>
      */

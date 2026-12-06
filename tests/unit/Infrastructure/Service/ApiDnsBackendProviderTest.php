@@ -994,8 +994,8 @@ class ApiDnsBackendProviderTest extends TestCase
 
     public function testAddKxRecordWritesThePreferenceInFrontOfTheExchanger(): void
     {
-        // KX stores its preference in the prio column like MX, so the API content
-        // has to carry it or PowerDNS refuses the record.
+        // PowerDNS reads the KX preference from the content, so a caller that still
+        // sends it as prio gets it written in front of the exchanger.
         $stmtZone = $this->createMock(PDOStatement::class);
         $stmtZone->method('execute');
         $stmtZone->method('fetch')->willReturn(['id' => 1, 'zone_name' => 'example.com', 'zone_type' => 'MASTER']);
@@ -1022,6 +1022,46 @@ class ApiDnsBackendProviderTest extends TestCase
             ->willReturn(true);
 
         $this->assertTrue($this->provider->addRecord(1, 'example.com', 'KX', 'kx.example.com.', 3600, 20));
+    }
+
+    public function testAddKxRecordInTheValidatedFormIsNotPrefixedTwice(): void
+    {
+        $stmtZone = $this->createMock(PDOStatement::class);
+        $stmtZone->method('execute');
+        $stmtZone->method('fetch')->willReturn(['id' => 1, 'zone_name' => 'example.com', 'zone_type' => 'MASTER']);
+        $stmtZone->method('bindValue');
+        $this->mockDb->method('prepare')->willReturn($stmtZone);
+        $this->mockClient->method('getZoneRrset')->willReturn(['rrsets' => []]);
+
+        $this->mockClient->expects($this->once())
+            ->method('patchZoneRRsets')
+            ->with('example.com.', [[
+                'name' => 'example.com.',
+                'type' => 'KX',
+                'ttl' => 3600,
+                'changetype' => 'REPLACE',
+                'records' => [['content' => '20 kx.example.com.', 'disabled' => false]],
+            ]])
+            ->willReturn(true);
+
+        $this->assertTrue($this->provider->addRecord(1, 'example.com', 'KX', '20 kx.example.com', 3600, 0));
+    }
+
+    public function testAnIdMadeWhileTheKxPreferenceSatInPrioStillFindsAPreferenceZero(): void
+    {
+        $stmtZone = $this->createMock(PDOStatement::class);
+        $stmtZone->method('execute');
+        $stmtZone->method('fetch')->willReturn(['id' => 1, 'zone_name' => 'example.com', 'zone_type' => 'MASTER']);
+        $stmtZone->method('fetchColumn')->willReturn(1);
+        $this->mockDb->method('prepare')->willReturn($stmtZone);
+        $this->mockClient->method('getZoneRrset')->willReturn(['rrsets' => [[
+            'name' => 'example.com.', 'type' => 'KX', 'ttl' => 3600,
+            'records' => [['content' => '0 kx.example.com.', 'disabled' => false]],
+        ]]]);
+
+        $oldId = \Poweradmin\Domain\ValueObject\RecordIdentifier::encode('example.com', 'example.com', 'KX', 'kx.example.com', 0);
+
+        $this->assertNotNull($this->provider->getRecordById($oldId));
     }
 
     public function testAddMxRecordWithZeroPriority(): void
@@ -2225,10 +2265,10 @@ class ApiDnsBackendProviderTest extends TestCase
         $this->assertEquals('mail.example.com', $records[0]['content']);
     }
 
-    public function testGetZoneRecordsNormalisesKxLikeMx(): void
+    public function testGetZoneRecordsKeepsTheKxPreferenceInTheContent(): void
     {
-        // The read side must produce the same content the write side encoded
-        // into the record id, or template-driven deletes cannot find the row.
+        // KX carries its preference in the content, as the validator stores it, so the
+        // read side encodes the same record id the write side did.
         $this->mockClient->method('getZone')
             ->with('example.com.')
             ->willReturn([
@@ -2247,8 +2287,8 @@ class ApiDnsBackendProviderTest extends TestCase
         $records = $this->provider->getZoneRecords(1, 'example.com');
 
         $this->assertCount(1, $records);
-        $this->assertEquals(20, $records[0]['prio']);
-        $this->assertEquals('kx.example.com', $records[0]['content']);
+        $this->assertEquals(0, $records[0]['prio']);
+        $this->assertEquals('20 kx.example.com', $records[0]['content']);
     }
 
     // ---------------------------------------------------------------
