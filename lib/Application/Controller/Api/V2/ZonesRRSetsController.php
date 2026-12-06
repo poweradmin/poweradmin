@@ -894,14 +894,14 @@ class ZonesRRSetsController extends PublicApiController
 
     /**
      * Why PowerDNS would refuse this replace body in API backend mode, or null: a record
-     * listed twice (in any spelling PowerDNS stores as one) or a second SOA or DNAME.
+     * listed twice (in any spelling PowerDNS stores as one) or a second SOA, CNAME or DNAME.
      *
      * @param array<int, array{content: string, priority: int|string}> $records
      * @return array{message: string, status: int}|null
      */
     private static function apiReplaceRefusal(string $type, array $records): ?array
     {
-        if (count($records) > 1 && in_array($type, [RecordType::SOA, RecordType::DNAME], true)) {
+        if (count($records) > 1 && in_array($type, [RecordType::SOA, RecordType::CNAME, RecordType::DNAME], true)) {
             return ['message' => sprintf('A %s RRSet holds exactly one record', $type), 'status' => 400];
         }
         $records = array_values($records);
