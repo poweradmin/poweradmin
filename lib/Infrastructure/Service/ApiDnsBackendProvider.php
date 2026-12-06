@@ -780,6 +780,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             }
 
             $targetName = $newRRsetData['name'];
+            $targetHasComment = $newRRsetData['comments'] !== [];
             $newRecords = $newRRsetData['records'];
             $newRecords[] = [
                 'content' => $this->formatRecordContent($type, $content, $prio),
@@ -798,6 +799,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             }
 
             $targetName = $rrsetData['name'];
+            $targetHasComment = $rrsetData['comments'] !== [];
             $records = [];
             $found = false;
             foreach ($rrsetData['records'] as $r) {
@@ -830,8 +832,10 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             'records' => $targetRecords,
         ];
         // Carry the comment in the same PATCH: a second comments-only PATCH would
-        // make PowerDNS bump the SOA serial twice under SOA-EDIT-API
-        if ($comment !== null) {
+        // make PowerDNS bump the SOA serial twice under SOA-EDIT-API. Any comments key makes
+        // PowerDNS edit comments, which backends without comment support refuse, so an empty
+        // comment is sent only to clear one that is there.
+        if ($comment !== null && ($comment['content'] !== '' || $targetHasComment)) {
             $target['comments'] = self::rrsetComments($comment);
         }
         $rrsets[] = $target;
@@ -2074,7 +2078,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
      * The name is the RRset's spelling as PowerDNS returned it; writes reuse it, though the
      * gsql backends lowercase every name they store, so it does not change which rows are hit.
      *
-     * @return array{records: array, ttl: int, name: string}|null null on API failure
+     * @return array{records: array, ttl: int, name: string, comments: array}|null null on API failure
      */
     private function getRRsetFromApi(string $apiZoneName, string $apiRecordName, string $type): ?array
     {
@@ -2085,7 +2089,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
         $rrset = PowerdnsApiClient::findRrset($zoneData, $apiRecordName, $type);
         if ($rrset === null) {
-            return ['records' => [], 'ttl' => 3600, 'name' => $apiRecordName];
+            return ['records' => [], 'ttl' => 3600, 'name' => $apiRecordName, 'comments' => []];
         }
 
         $records = [];
@@ -2099,6 +2103,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
             'records' => $records,
             'ttl' => $rrset['ttl'] ?? 3600,
             'name' => (string)$rrset['name'],
+            'comments' => $rrset['comments'] ?? [],
         ];
     }
 }
