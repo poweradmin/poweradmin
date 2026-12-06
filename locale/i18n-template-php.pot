@@ -8844,7 +8844,8 @@ msgid ""
 "configuration."
 msgstr ""
 
-#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:205
+#: lib/Module/ZoneImportExport/Controller/ZoneFileImportController.php:208
+#, php-format
 msgid "... and %d more warnings"
 msgstr ""
 
@@ -15079,4 +15080,38 @@ msgstr ""
 
 #: templates/default/edit.html:313
 msgid "The lookup failed. PowerDNS did not answer."
+msgstr ""
+
+#: templates/modern/header.html:462
+msgid "Toggle theme"
+msgstr ""
+
+#: lib/Application/Presenter/PaginationPresenter.php:104
+#: templates/default/users.html:260
+msgid "Pagination"
+msgstr ""
+
+#: templates/default/reset_password.html:50
+msgid "Show password"
+msgstr ""
+
+#: templates/default/list_log_zones.html:45
+msgid "Operation"
+msgstr ""
+
+#: templates/default/edit_record.html:38
+msgid "Class"
+msgstr ""
+
+#: lib/Application/Service/Zone/ZoneSigningMessages.php:43
+#: templates/default/dnssec.html:50 templates/default/edit.html:1125
+msgid ""
+"This is a Secondary or Consumer zone; DNSSEC is managed at the primary "
+"server."
+msgstr ""
+
+#: lib/Domain/Service/Template/ZoneTemplateWriteService.php:348
+#, php-format
+msgid ""
+"These records were left out of the template because they are not valid: %s"
 msgstr ""
