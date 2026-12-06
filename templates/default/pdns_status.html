@@ -318,8 +318,8 @@
                                         {% endfor %}
                                     {% endif %}
                                 </ul>
-                                <div class="d-flex ms-auto">
-                                    <button class="btn btn-sm btn-outline-secondary me-2" id="viewToggle">
+                                <div class="d-flex flex-wrap gap-2 ms-auto">
+                                    <button class="btn btn-sm btn-outline-secondary" id="viewToggle">
                                         <i class="bi bi-grid-3x3 text-secondary"></i> {% trans %}Toggle View{% endtrans %}
                                     </button>
                                     <form method="POST" action="{{ base_url_prefix }}/tools/pdns-status">

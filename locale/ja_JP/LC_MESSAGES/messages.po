@@ -16714,6 +16714,9 @@ msgstr "これはSecondaryまたはConsumerゾーンです。DNSSECはプライ�
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "これらのレコードは無効なためテンプレートから除外されました: %s"
 
+msgid "Skip to main content"
+msgstr "メインコンテンツへスキップ"
+
 msgid "Toggle theme"
 msgstr "テーマを切り替え"
 

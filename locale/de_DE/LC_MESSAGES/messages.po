@@ -17120,6 +17120,9 @@ msgstr "Dies ist eine Secondary- oder Consumer-Zone; DNSSEC wird auf dem primär
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Diese Einträge wurden aus der Vorlage ausgelassen, weil sie ungültig sind: %s"
 
+msgid "Skip to main content"
+msgstr "Zum Hauptinhalt springen"
+
 msgid "Toggle theme"
 msgstr "Design umschalten"
 

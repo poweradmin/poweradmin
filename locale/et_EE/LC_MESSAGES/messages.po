@@ -16431,6 +16431,9 @@ msgstr "See on Secondary- või Consumer-tsoon; DNSSEC-i hallatakse primaarserver
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Need kirjed jäeti mallist välja, kuna need ei ole kehtivad: %s"
 
+msgid "Skip to main content"
+msgstr "Liigu põhisisu juurde"
+
 msgid "Toggle theme"
 msgstr "Vaheta teemat"
 

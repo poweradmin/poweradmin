@@ -16668,6 +16668,9 @@ msgstr "Toto je zóna Secondary alebo Consumer; DNSSEC sa spravuje na primárnom
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Tieto záznamy boli zo šablóny vynechané, pretože nie sú platné: %s"
 
+msgid "Skip to main content"
+msgstr "Prejsť na hlavný obsah"
+
 msgid "Toggle theme"
 msgstr "Prepnúť motív"
 

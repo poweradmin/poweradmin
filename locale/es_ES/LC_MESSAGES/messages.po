@@ -17061,6 +17061,9 @@ msgstr "Esta es una zona Secondary o Consumer; DNSSEC se administra en el servid
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Estos registros se omitieron de la plantilla porque no son válidos: %s"
 
+msgid "Skip to main content"
+msgstr "Saltar al contenido principal"
+
 msgid "Toggle theme"
 msgstr "Cambiar tema"
 

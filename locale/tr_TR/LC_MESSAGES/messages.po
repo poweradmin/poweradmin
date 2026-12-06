@@ -16774,6 +16774,9 @@ msgstr "Bu bir Secondary veya Consumer bölgesidir; DNSSEC birincil sunucuda yö
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Bu kayıtlar geçerli olmadıkları için şablondan çıkarıldı: %s"
 
+msgid "Skip to main content"
+msgstr "Ana içeriğe atla"
+
 msgid "Toggle theme"
 msgstr "Temayı değiştir"
 

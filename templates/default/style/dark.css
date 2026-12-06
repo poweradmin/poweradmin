@@ -1193,3 +1193,22 @@ main .text-secondary:not(.badge):not(.btn .text-secondary) {
 .card .card-header-title {
     color: var(--text-light) !important;
 }
+
+/* Keeps visually hidden header text inside the scroll box, so it cannot widen the page */
+.table-responsive {
+    position: relative;
+}
+
+.badge.bg-secondary.bg-opacity-25.text-secondary {
+    color: #ced4da !important;
+}
+
+/* Above the fixed navigation and sidebar while it has focus */
+.skip-link:focus {
+    z-index: 2000;
+}
+
+/* The skip link target takes focus only to move the reading position */
+#main-content:focus {
+    outline: 0;
+}

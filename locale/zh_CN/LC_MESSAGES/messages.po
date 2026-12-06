@@ -15639,6 +15639,9 @@ msgstr "这是 Secondary 或 Consumer 区域；DNSSEC 在主服务器上管理�
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "以下记录无效，已从模板中排除：%s"
 
+msgid "Skip to main content"
+msgstr "跳到主要内容"
+
 msgid "Toggle theme"
 msgstr "切换主题"
 

@@ -170,7 +170,7 @@ test.describe('Record Delete Confirmation', () => {
       await page.goto('/zones/forward?letter=all');
       await page.waitForLoadState('networkidle');
 
-      const buttons = page.locator('a.btn, button.btn');
+      const buttons = page.locator('main a.btn, main button.btn');
       const hasButtons = await buttons.count() > 0;
       expect(hasButtons).toBeTruthy();
     });
@@ -234,7 +234,7 @@ test.describe('Supermaster Delete Confirmation', () => {
                          bodyText.toLowerCase().includes('account');
       expect(hasDetails || page.url().includes('/delete')).toBeTruthy();
 
-      await expect(page.locator('a.btn').first()).toBeVisible();
+      await expect(page.locator('main a.btn').first()).toBeVisible();
     });
 
     test('cancel should return to supermasters list', async ({ adminPage: page }) => {
@@ -275,7 +275,7 @@ test.describe('Zone Template Delete Confirmation', () => {
       const bodyText = await page.locator('body').textContent();
       expect(bodyText.length).toBeGreaterThan(0);
 
-      await expect(page.locator('a.btn').first()).toBeVisible();
+      await expect(page.locator('main a.btn').first()).toBeVisible();
     });
 
     test('cancel should return to templates list', async ({ adminPage: page }) => {
@@ -316,7 +316,7 @@ test.describe('Permission Template Delete Confirmation', () => {
       const bodyText = await page.locator('body').textContent();
       expect(bodyText.length).toBeGreaterThan(0);
 
-      await expect(page.locator('a.btn').first()).toBeVisible();
+      await expect(page.locator('main a.btn').first()).toBeVisible();
     });
 
     test('cancel should return to permission templates list', async ({ adminPage: page }) => {

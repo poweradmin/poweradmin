@@ -38,6 +38,12 @@
 <script src="{{ base_url_prefix }}/vendor/twbs/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+    // Modals opened from script get no return target from Bootstrap, so put focus back on the opener
+    document.addEventListener('show.bs.modal', function (e) { e.target.paOpener = document.activeElement; });
+    document.addEventListener('hidden.bs.modal', function (e) {
+        const opener = e.target.paOpener;
+        if (opener && opener.isConnected && (document.activeElement === document.body || e.target.contains(document.activeElement))) { opener.focus({ preventScroll: true }); }
+    });
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
 

@@ -16974,6 +16974,9 @@ msgstr "Това е вторична зона или зона потребите
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Тези записи са пропуснати от шаблона, защото не са валидни: %s"
 
+msgid "Skip to main content"
+msgstr "Към основното съдържание"
+
 msgid "Toggle theme"
 msgstr "Превключване на темата"
 

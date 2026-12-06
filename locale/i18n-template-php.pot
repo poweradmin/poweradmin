@@ -15082,6 +15082,11 @@ msgstr ""
 msgid "The lookup failed. PowerDNS did not answer."
 msgstr ""
 
+#: templates/default/header.html:34
+#: templates/modern/header.html:34
+msgid "Skip to main content"
+msgstr ""
+
 #: templates/modern/header.html:462
 msgid "Toggle theme"
 msgstr ""

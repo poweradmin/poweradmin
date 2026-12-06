@@ -17069,6 +17069,9 @@ msgstr "Kjo është zonë sekondare ose zonë konsumatori; DNSSEC administrohet 
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Këto regjistrime u lanë jashtë modelit sepse nuk janë të vlefshme: %s"
 
+msgid "Skip to main content"
+msgstr "Kalo te përmbajtja kryesore"
+
 msgid "Toggle theme"
 msgstr "Ndrysho temën"
 
