@@ -211,6 +211,8 @@
       ".gitignore",
       ".hadolint.yaml",
       "playwright.config.js",
+      "AGENTS.md",
+      "CLAUDE.md",
       "DONORS.md",
       "package.json",
       "phpcs.xml",

@@ -41,6 +41,8 @@ DONORS.md
 DOCKER.md
 DOCKER-SECRETS.md
 CONTRIBUTING.md
+AGENTS.md
+CLAUDE.md
 caddy.conf.example
 .semgrepignore
 

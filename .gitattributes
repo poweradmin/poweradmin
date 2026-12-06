@@ -5,6 +5,8 @@
 .hadolint.yaml export-ignore
 .phan/ export-ignore
 .vscode/ export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
 CONTRIBUTING.md export-ignore
 docs/ export-ignore
 DONORS.md export-ignore
