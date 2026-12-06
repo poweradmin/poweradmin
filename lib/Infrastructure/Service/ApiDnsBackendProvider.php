@@ -294,6 +294,81 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         return RecordIdentifier::encode($zoneName, $name, $type, $content, $prio);
     }
 
+    /**
+     * REPLACE the whole RRset with $records in one PATCH, which PowerDNS applies whole or not
+     * at all. Refuses with no write when the stored set cannot be read or no longer holds the
+     * $checkedCount records the caller checked, so a set nobody saw is never overwritten.
+     *
+     * @param list<array{content: string, prio: int, disabled: int}> $records
+     * @return list<string>|null The new record IDs in the order given, or null on failure
+     */
+    public function replaceRRSet(int $domainId, string $name, string $type, int $ttl, array $records, int $checkedCount): ?array
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return null;
+        }
+
+        $apiZoneName = self::ensureTrailingDot($zoneName);
+        $apiRecordName = self::ensureTrailingDot(strtolower($name));
+        $zoneData = $this->client->getZoneRrset($apiZoneName, $apiRecordName, $type);
+        $stored = $zoneData === null ? null : self::storedRrset($zoneData, $apiRecordName, $type);
+        if ($zoneData === null || count($stored['records'] ?? []) !== $checkedCount) {
+            $this->logger->error("RRset '{name} {type}' could not be read or changed since it was checked - aborting to prevent data loss", [
+                'name' => $apiRecordName, 'type' => $type,
+            ]);
+            return null;
+        }
+
+        $apiRecords = [];
+        $ids = [];
+        foreach ($records as $record) {
+            $content = self::withServiceTargetDot($type, $record['content']);
+            $apiRecords[] = [
+                'content' => $this->formatRecordContent($type, $content, $record['prio']),
+                'disabled' => (bool)$record['disabled'],
+            ];
+            $ids[] = RecordIdentifier::encode($zoneName, $name, $type, $content, $record['prio']);
+        }
+
+        $rrset = [
+            'name' => $apiRecordName,
+            'type' => $type,
+            'ttl' => $ttl,
+            'changetype' => 'REPLACE',
+            'records' => $apiRecords,
+        ];
+        // Deleting the stored set dropped its comment. Any comments key, even empty, is a
+        // comment edit that backends without comment support refuse, so send it only when needed
+        if (!empty($stored['comments'])) {
+            $rrset['comments'] = [];
+        }
+
+        if (!$this->client->patchZoneRRsets($apiZoneName, [$rrset])) {
+            return null;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * The RRset of that name and type in a PowerDNS reply, matched like getRecordsByName()
+     * (case-insensitive name; PowerDNS below 5.0 may send the whole zone).
+     *
+     * @param array<string, mixed> $zoneData
+     * @return array<string, mixed>|null
+     */
+    private static function storedRrset(array $zoneData, string $apiRecordName, string $type): ?array
+    {
+        foreach ($zoneData['rrsets'] ?? [] as $rrset) {
+            if (strcasecmp((string)($rrset['name'] ?? ''), $apiRecordName) === 0 && ($rrset['type'] ?? '') === $type) {
+                return $rrset;
+            }
+        }
+
+        return null;
+    }
+
     public function editRecord(int|string $recordId, string $name, string $type, string $content, int $ttl, int $prio, int $disabled, ?array $comment = null): bool
     {
         // Decode the encoded record ID to get the old record identity

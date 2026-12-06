@@ -556,29 +556,52 @@ class ZonesRRSetsController extends PublicApiController
                     return $this->returnApiError($refusal['message'], $refusal['status']);
                 }
 
-                // All validation passed - now safe to delete existing records
-                $existingRecords = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
-                foreach ($existingRecords as $record) {
-                    $deleteResult = $this->recordManager->deleteRecord($record['id']);
-                    if (!$deleteResult) {
-                        if ($useTransaction) {
-                            $this->db->rollBack();
-                        }
-                        return $this->returnApiError('Failed to delete existing record with ID ' . $record['id'], 500);
+                if ($this->backendProvider instanceof ApiDnsBackendProvider) {
+                    // No transaction to undo a half-done swap in API mode, so the set goes in one write
+                    $backend = $this->backendProvider;
+                    $existingRecords = $backend->getRecordsByName($zoneId, strtolower($fqdn), $type);
+                    $last = $validatedRecords[array_key_last($validatedRecords)];
+                    $replaced = $this->recordManager->replaceRecords(
+                        array_column($existingRecords, 'id'),
+                        static fn(): ?array => $backend->replaceRRSet(
+                            $zoneId,
+                            $normalizedName,
+                            $type,
+                            (int)$last['ttl'],
+                            array_map(static fn(array $vr): array => ['content' => (string)$vr['content'], 'prio' => (int)$vr['priority'], 'disabled' => (int)$vr['disabled']], $validatedRecords),
+                            count($existingRecords)
+                        )
+                    );
+                    if ($replaced['refused'] !== null) {
+                        return $this->returnApiError('Failed to delete existing record with ID ' . $replaced['refused'], 500);
                     }
-                }
+                    if ($replaced['ids'] === null) {
+                        $failed = count($validatedRecords) === 1 ? $validatedRecords[0]['content'] : sprintf('%d records', count($validatedRecords));
+                        return $this->returnApiError('Failed to insert record: ' . $failed, 500);
+                    }
+                } else {
+                    // All validation passed - now safe to delete existing records
+                    $existingRecords = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+                    foreach ($existingRecords as $record) {
+                        $deleteResult = $this->recordManager->deleteRecord($record['id']);
+                        if (!$deleteResult) {
+                            if ($useTransaction) {
+                                $this->db->rollBack();
+                            }
+                            return $this->returnApiError('Failed to delete existing record with ID ' . $record['id'], 500);
+                        }
+                    }
 
-                // Insert validated records
-                $recordsCreated = 0;
-                foreach ($validatedRecords as $vr) {
-                    $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $vr['content'], $vr['ttl'], $vr['priority'], $vr['disabled']);
-                    if ($newRecordId === null) {
-                        if ($useTransaction) {
-                            $this->db->rollBack();
+                    // Insert validated records
+                    foreach ($validatedRecords as $vr) {
+                        $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $vr['content'], $vr['ttl'], $vr['priority'], $vr['disabled']);
+                        if ($newRecordId === null) {
+                            if ($useTransaction) {
+                                $this->db->rollBack();
+                            }
+                            return $this->returnApiError('Failed to insert record: ' . $vr['content'], 500);
                         }
-                        return $this->returnApiError('Failed to insert record: ' . $vr['content'], 500);
                     }
-                    $recordsCreated++;
                 }
 
                 // Update SOA serial

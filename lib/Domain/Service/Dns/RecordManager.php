@@ -479,6 +479,29 @@ class RecordManager implements RecordManagerInterface
      */
     public function deleteRecord(int|string $rid): bool
     {
+        if (!$this->mayDeleteRecord($rid)) {
+            return false;
+        }
+
+        return $this->backendProvider->deleteRecord($rid);
+    }
+
+    public function replaceRecords(array $recordIds, callable $write): array
+    {
+        foreach ($recordIds as $rid) {
+            if (!$this->mayDeleteRecord($rid)) {
+                return ['ids' => null, 'refused' => $rid];
+            }
+        }
+
+        return ['ids' => $write(), 'refused' => null];
+    }
+
+    /**
+     * The checks deleteRecord() runs before it deletes; a refusal is recorded as a system error.
+     */
+    private function mayDeleteRecord(int|string $rid): bool
+    {
         $perm_edit = Permission::getEditPermission($this->db);
 
         // Create RecordRepository to get record details
@@ -490,32 +513,32 @@ class RecordManager implements RecordManagerInterface
         }
         $user_is_zone_owner = UserManager::verifyUserIsOwnerZoneId($this->db, $record['zid']);
 
-        if ($perm_edit == "all" || (($perm_edit == "own" || $perm_edit == "own_as_client") && $user_is_zone_owner == "1")) {
-            if ($record['type'] == "SOA" && $perm_edit == "own_as_client") {
-                $this->messageService->addSystemError(_('You do not have the permission to delete SOA records.'));
-                return false;
-            }
-
-            if ($record['type'] == "NS" && $perm_edit == "own_as_client") {
-                $this->messageService->addSystemError(_('You do not have the permission to delete NS records.'));
-                return false;
-            }
-
-            if ($record['type'] == "LUA" && $perm_edit == "own_as_client") {
-                $this->messageService->addSystemError(_('You do not have the permission to delete LUA records.'));
-                return false;
-            }
-
-            if (Permission::isRecordTypeRestrictedForClient((string)$record['type'], $perm_edit)) {
-                $this->messageService->addSystemError(_("You do not have the permission to delete this record."));
-                return false;
-            }
-
-            return $this->backendProvider->deleteRecord($rid);
-        } else {
+        if (!($perm_edit == "all" || (($perm_edit == "own" || $perm_edit == "own_as_client") && $user_is_zone_owner == "1"))) {
             $this->messageService->addSystemError(_("You do not have the permission to delete this record."));
             return false;
         }
+
+        if ($record['type'] == "SOA" && $perm_edit == "own_as_client") {
+            $this->messageService->addSystemError(_('You do not have the permission to delete SOA records.'));
+            return false;
+        }
+
+        if ($record['type'] == "NS" && $perm_edit == "own_as_client") {
+            $this->messageService->addSystemError(_('You do not have the permission to delete NS records.'));
+            return false;
+        }
+
+        if ($record['type'] == "LUA" && $perm_edit == "own_as_client") {
+            $this->messageService->addSystemError(_('You do not have the permission to delete LUA records.'));
+            return false;
+        }
+
+        if (Permission::isRecordTypeRestrictedForClient((string)$record['type'], $perm_edit)) {
+            $this->messageService->addSystemError(_("You do not have the permission to delete this record."));
+            return false;
+        }
+
+        return true;
     }
 
     /**

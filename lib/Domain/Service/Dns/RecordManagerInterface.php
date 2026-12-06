@@ -89,6 +89,16 @@ interface RecordManagerInterface
     public function deleteRecord(int|string $rid): bool;
 
     /**
+     * Replace records in one backend write: run the delete checks of deleteRecord() for
+     * every id, then $write.
+     *
+     * @param list<int|string> $recordIds The stored records being replaced
+     * @param callable(): (list<int|string>|null) $write Writes the new set; the new ids, or null on failure
+     * @return array{ids: list<int|string>|null, refused: int|string|null} 'refused' names the record a check refused
+     */
+    public function replaceRecords(array $recordIds, callable $write): array;
+
+    /**
      * Delete record reference to zone template
      *
      * @param int $rid Record ID
