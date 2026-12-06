@@ -560,6 +560,7 @@ class ZonesRRSetsController extends PublicApiController
                 $dns_hostmaster = $this->getConfig()->get('dns', 'hostmaster');
                 $dns_ttl = $this->getConfig()->get('dns', 'ttl');
 
+                $replacedCnameId = $this->replacedCnameId($zoneId, $fqdn, $type, count($input['records']));
                 $validatedRecords = [];
                 foreach ($input['records'] as $recordData) {
                     if (!isset($recordData['content'])) {
@@ -583,7 +584,7 @@ class ZonesRRSetsController extends PublicApiController
                     $content = $this->formatV2RecordContent($type, $content);
 
                     $validationResult = $validationService->validateRecord(
-                        -1,
+                        $replacedCnameId,
                         $zoneId,
                         $type,
                         $content,
@@ -919,6 +920,22 @@ class ZonesRRSetsController extends PublicApiController
         } catch (\Throwable $e) {
             return $this->returnApiError('Failed to delete RRSet: ' . $e->getMessage(), 500);
         }
+    }
+
+    /**
+     * The id of the one stored CNAME a one-record CNAME RRset replace swaps out, or -1. The CNAME
+     * existence check skips that record, so a PUT can replace it; any other CNAME conflicts.
+     */
+    private function replacedCnameId(int $zoneId, string $fqdn, string $type, int $bodyRecords): int|string
+    {
+        // Each body record is checked against stored state, so skipping the stored CNAME for a
+        // multi-record body would let several CNAMEs in at one name
+        if ($type !== RecordType::CNAME || $bodyRecords !== 1) {
+            return -1;
+        }
+        $stored = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+
+        return count($stored) === 1 ? $stored[0]['id'] : -1;
     }
 
     /**
