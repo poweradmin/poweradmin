@@ -148,6 +148,29 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function anSvcbTargetIsLoggedDottedAsTheApiBackendStoresIt(): void
+    {
+        $this->stored = [];
+        $this->backendIds = ['id-a'];
+
+        $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'SVCB', 300, [], self::input(['1 svc.example.test alpn=h2']));
+
+        $this->assertContains('logCreate:id-a:1 svc.example.test. alpn=h2', $this->calls);
+    }
+
+    #[Test]
+    public function sqlModeLogsAnSvcbTargetAsWritten(): void
+    {
+        $this->apiBackend = false;
+        $this->stored = [];
+        $this->backendIds = [11];
+
+        $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'SVCB', 300, [], self::input(['1 svc.example.test alpn=h2']));
+
+        $this->assertContains('logCreate:11:1 svc.example.test alpn=h2', $this->calls);
+    }
+
+    #[Test]
     public function theSqlBackendDropsTheRRsetCommentAsTheLastDeleteDid(): void
     {
         $this->apiBackend = false;

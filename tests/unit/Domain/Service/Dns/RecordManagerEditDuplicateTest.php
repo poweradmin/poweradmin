@@ -64,6 +64,9 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     /** @var list<array<string, mixed>> */
     private array $rrset = [];
 
+    /** @var list<array<string, mixed>> The after side of each change-log edit entry */
+    private array $loggedEdits = [];
+
     #[Test]
     public function editingARecordIntoACopyOfASiblingIsRefused(): void
     {
@@ -236,6 +239,19 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function anEditedSvcbTargetIsLoggedDottedAsTheApiBackendStoresIt(): void
+    {
+        $this->rrset = [$this->row(self::RECORD_ID, '1 a.example.test. alpn=h2', 'SVCB')];
+        $manager = $this->manager();
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->method('editRecord')->willReturn(true);
+
+        $manager->editRecord($this->edit('SVCB', '1 b.example.test alpn=h2'));
+
+        $this->assertSame('1 b.example.test. alpn=h2', $this->loggedEdits[0]['content'] ?? null);
+    }
+
+    #[Test]
     public function aGenuineChangeIsWritten(): void
     {
         $this->rrset = [$this->row(self::RECORD_ID, '192.0.2.1'), $this->row(self::SIBLING_ID, '192.0.2.2')];
@@ -271,6 +287,16 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     {
         // PDO hands SQL ids back as strings
         return ['id' => (string)$id, 'domain_id' => self::ZONE_ID, 'name' => 'www.example.test', 'type' => $type, 'content' => $content, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0];
+    }
+
+    private function changeWriter(): RecordChangeWriterInterface
+    {
+        $writer = $this->createMock(RecordChangeWriterInterface::class);
+        $writer->method('logRecordEdit')->willReturnCallback(function (array $before, array $after): void {
+            $this->loggedEdits[] = $after;
+        });
+
+        return $writer;
     }
 
     private function manager(int|string $storedId = self::RECORD_ID): RecordManager
@@ -327,7 +353,7 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
             fn() => $this->createMock(ZoneRectifierInterface::class),
             $backend,
             $this->buildPermissionService(permissionsByUser: [self::CALLER_ID => [Permission::PERM_ZONE_CONTENT_EDIT_OTHERS]]),
-            $this->createMock(RecordChangeWriterInterface::class),
+            $this->changeWriter(),
             new DbTemplateRecordLinkRepository($db, $config, $backend),
             new StubActor(self::CALLER_ID)
         );

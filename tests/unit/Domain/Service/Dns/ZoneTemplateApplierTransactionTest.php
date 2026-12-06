@@ -93,6 +93,30 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         $this->assertSame(['backend', 'begin', 'link', 'commit'], $this->events);
     }
 
+    public function testAnSvcbTargetAppliedInApiModeIsLoggedDotted(): void
+    {
+        $domains = $this->createMock(DomainRepositoryInterface::class);
+        $domains->method('getDomainNameById')->willReturn('example.com');
+        $this->templates->method('getZoneTemplateRecords')->willReturn([
+            ['name' => '[ZONE]', 'type' => 'SVCB', 'content' => '1 svc.example.com alpn=h2', 'ttl' => 300, 'prio' => 0],
+        ]);
+        $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
+        $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->method('recordExists')->willReturn(false);
+        $this->backend->method('addRecordGetId')->willReturn('rec-1');
+        $this->links->method('listEncodedLinks')->willReturn([]);
+        $this->transaction->method('inTransaction')->willReturn(true);
+        $logged = [];
+        $changes = $this->createMock(RecordChangeWriterInterface::class);
+        $changes->method('logRecordCreate')->willReturnCallback(function (array $after) use (&$logged): void {
+            $logged[] = $after['content'];
+        });
+
+        $this->assertTrue($this->applier($domains, null, $changes)->applyTemplate(1, 5, 300, true)->success);
+        $this->assertSame(['1 svc.example.com. alpn=h2'], $logged);
+    }
+
     public function testApiBackendFailureBeforeTheLocalWritesOpensNothing(): void
     {
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
@@ -189,8 +213,11 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         $this->assertSame('An error occurred. Please try again.', $result->message);
     }
 
-    private function applier(?DomainRepositoryInterface $domains = null, ?\Psr\Log\LoggerInterface $logger = null): ZoneTemplateApplier
+    private function applier(?DomainRepositoryInterface $domains = null, ?\Psr\Log\LoggerInterface $logger = null, ?RecordChangeWriterInterface $changes = null): ZoneTemplateApplier
     {
+        $placeholders = $this->createMock(ZoneTemplatePlaceholders::class);
+        $placeholders->method('parseTemplateValue')->willReturnArgument(0);
+
         return new ZoneTemplateApplier(
             $this->transaction,
             $this->backend,
@@ -199,8 +226,8 @@ class ZoneTemplateApplierTransactionTest extends TestCase
             $this->templates,
             $this->links,
             $this->createMock(ZoneTemplateSyncRepositoryInterface::class),
-            $this->createMock(ZoneTemplatePlaceholders::class),
-            $this->createMock(RecordChangeWriterInterface::class),
+            $placeholders,
+            $changes ?? $this->createMock(RecordChangeWriterInterface::class),
             $logger ?? new NullLogger()
         );
     }

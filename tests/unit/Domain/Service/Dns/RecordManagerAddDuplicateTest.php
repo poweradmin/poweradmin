@@ -58,6 +58,11 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
     /** @var list<array<string, mixed>> */
     private array $rrset = [];
 
+    private bool $apiBackend = false;
+
+    /** @var list<array<string, mixed>> Each change-log create entry */
+    private array $loggedCreates = [];
+
     #[Test]
     public function aTxtRecordDifferingOnlyInCaseIsAdded(): void
     {
@@ -109,6 +114,16 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
         $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'SRV', '5 5060 SIP.Example.com', 3600, 10, 0, false);
 
         $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function anAddedSvcbTargetIsLoggedDottedAsTheApiBackendStoresIt(): void
+    {
+        $this->apiBackend = true;
+
+        $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'SVCB', '1 svc.example.test alpn=h2', 3600, 0, 0, false);
+
+        $this->assertSame('1 svc.example.test. alpn=h2', $this->loggedCreates[0]['content'] ?? null);
     }
 
     #[Test]
@@ -232,6 +247,11 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
         $this->assertInstanceOf(RecordWriteBackendInterface::class, $backend);
         $this->assertInstanceOf(BackendCapabilitiesInterface::class, $backend);
         $backend->method('addRecordGetId')->willReturn(99);
+        $backend->method('isApiBackend')->willReturnCallback(fn(): bool => $this->apiBackend);
+        $changes = $this->createMock(RecordChangeWriterInterface::class);
+        $changes->method('logRecordCreate')->willReturnCallback(function (array $after): void {
+            $this->loggedCreates[] = $after;
+        });
 
         return new RecordManager(
             new PdoTransaction($db),
@@ -243,7 +263,7 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
             fn() => $this->createMock(ZoneRectifierInterface::class),
             $backend,
             $this->buildPermissionService(permissionsByUser: [self::CALLER_ID => [Permission::PERM_ZONE_CONTENT_EDIT_OTHERS]]),
-            $this->createMock(RecordChangeWriterInterface::class),
+            $changes,
             new DbTemplateRecordLinkRepository($db, $config, $backend),
             new StubActor(self::CALLER_ID)
         );
