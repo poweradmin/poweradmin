@@ -569,6 +569,50 @@ class RecordManager implements RecordManagerInterface
      */
     public function deleteRecord(int|string $rid): bool
     {
+        $deletable = $this->deletableRecord($rid);
+        if ($deletable === null) {
+            return false;
+        }
+
+        $deleted = $this->backendProvider->deleteRecord($rid);
+        if ($deleted) {
+            $this->logRecordDeleted($rid, $deletable['record'], $deletable['zone']);
+        }
+
+        return $deleted;
+    }
+
+    public function replaceRecords(array $recordIds, callable $write): array
+    {
+        $deletable = [];
+        foreach ($recordIds as $rid) {
+            $checked = $this->deletableRecord($rid);
+            if ($checked === null) {
+                return ['ids' => null, 'refused' => $rid];
+            }
+            $deletable[] = [$rid, $checked];
+        }
+
+        $ids = $write();
+        if ($ids === null) {
+            return ['ids' => null, 'refused' => null];
+        }
+
+        foreach ($deletable as [$rid, $checked]) {
+            $this->logRecordDeleted($rid, $checked['record'], $checked['zone']);
+        }
+
+        return ['ids' => $ids, 'refused' => null];
+    }
+
+    /**
+     * The checks deleteRecord() runs before it deletes: the stored record and its zone
+     * name, or null once the reason is recorded as a system error.
+     *
+     * @return array{record: array<string, mixed>, zone: mixed}|null
+     */
+    private function deletableRecord(int|string $rid): ?array
+    {
         $perm_edit = Permission::getEditPermission($this->db);
 
         // Create RecordRepository to get record details
@@ -576,42 +620,44 @@ class RecordManager implements RecordManagerInterface
         $record = $recordRepository->getRecordDetailsFromRecordId($rid);
         if (empty($record)) {
             $this->messageService->addSystemError(_("Record not found."));
-            return false;
+            return null;
         }
         $user_is_zone_owner = $this->userIsZoneOwner($record['zid']);
 
-        if ($perm_edit == "all" || (AccessScope::fromString($perm_edit)->isOwnedOnly() && $user_is_zone_owner == "1")) {
-            // Checked after permission, so a refusal never tells a foreign zone's type.
-            // Secondary and Consumer zones replicate records from a primary - records are read-only
-            if (ZoneType::isReadOnly($this->domainRepository->getDomainType($record['zid']))) {
-                $this->messageService->addSystemError(_("You cannot delete records from a read-only zone."));
-                return false;
-            }
-
-            $zone = $this->domainRepository->getDomainNameById($record['zid']);
-            $canEditSubzoneNs = $this->userHasPermission(Permission::PERM_EDIT_NS_SUBZONE);
-            if (Permission::isRecordRestrictedForClient($record['type'], $perm_edit, $record['name'], $zone, $canEditSubzoneNs)) {
-                $this->messageService->addSystemError(Permission::restrictedRecordTypeMessage($record['type'], 'delete'));
-                return false;
-            }
-
-            $deleted = $this->backendProvider->deleteRecord($rid);
-
-            if ($deleted) {
-                $this->captureChange(function () use ($record, $rid, $zone): void {
-                    $zoneId = isset($record['zid']) ? (int) $record['zid'] : null;
-                    $beforeForLog = $record;
-                    $beforeForLog['id'] = $rid;
-                    $beforeForLog['zone_name'] = is_string($zone) ? $zone : null;
-                    $this->changeLogger->logRecordDelete($beforeForLog, $zoneId);
-                });
-            }
-
-            return $deleted;
-        } else {
+        if (!($perm_edit == "all" || (AccessScope::fromString($perm_edit)->isOwnedOnly() && $user_is_zone_owner == "1"))) {
             $this->messageService->addSystemError(_("You do not have the permission to delete this record."));
-            return false;
+            return null;
         }
+
+        // Checked after permission, so a refusal never tells a foreign zone's type.
+        // Secondary and Consumer zones replicate records from a primary - records are read-only
+        if (ZoneType::isReadOnly($this->domainRepository->getDomainType($record['zid']))) {
+            $this->messageService->addSystemError(_("You cannot delete records from a read-only zone."));
+            return null;
+        }
+
+        $zone = $this->domainRepository->getDomainNameById($record['zid']);
+        $canEditSubzoneNs = $this->userHasPermission(Permission::PERM_EDIT_NS_SUBZONE);
+        if (Permission::isRecordRestrictedForClient($record['type'], $perm_edit, $record['name'], $zone, $canEditSubzoneNs)) {
+            $this->messageService->addSystemError(Permission::restrictedRecordTypeMessage($record['type'], 'delete'));
+            return null;
+        }
+
+        return ['record' => $record, 'zone' => $zone];
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function logRecordDeleted(int|string $rid, array $record, mixed $zone): void
+    {
+        $this->captureChange(function () use ($record, $rid, $zone): void {
+            $zoneId = isset($record['zid']) ? (int) $record['zid'] : null;
+            $beforeForLog = $record;
+            $beforeForLog['id'] = $rid;
+            $beforeForLog['zone_name'] = is_string($zone) ? $zone : null;
+            $this->changeLogger->logRecordDelete($beforeForLog, $zoneId);
+        });
     }
 
     /**

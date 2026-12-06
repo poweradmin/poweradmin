@@ -631,30 +631,59 @@ class ZonesRRSetsController extends PublicApiController
                     return $this->returnApiError('Forbidden: this API key is not permitted to perform the delete operation', 403);
                 }
 
-                // All validation passed - now safe to delete existing records
-                foreach ($existingRecords as $record) {
-                    $deleteResult = $this->recordManager->deleteRecord($record['id']);
-                    if (!$deleteResult) {
-                        if ($useTransaction) {
-                            $this->db->rollBack();
-                        }
-                        return $this->returnApiError('Failed to delete existing record with ID ' . $record['id'], 500);
+                // No transaction to undo a half-done swap in API mode, so the set goes in one write
+                if ($this->backendProvider instanceof ApiDnsBackendProvider) {
+                    $backend = $this->backendProvider;
+                    $last = $validatedRecords[array_key_last($validatedRecords)];
+                    $replaced = $this->recordManager->replaceRecords(
+                        array_column($existingRecords, 'id'),
+                        static fn(): ?array => $backend->replaceRRSet(
+                            $zoneId,
+                            $normalizedName,
+                            $type,
+                            (int)$last['ttl'],
+                            array_map(static fn(array $vr): array => ['content' => (string)$vr['content'], 'prio' => (int)$vr['priority'], 'disabled' => (int)$vr['disabled']], $validatedRecords),
+                            count($existingRecords)
+                        )
+                    );
+                    if ($replaced['refused'] !== null) {
+                        return $this->returnApiError('Failed to delete existing record with ID ' . $replaced['refused'], 500);
                     }
-                }
+                    if ($replaced['ids'] === null) {
+                        $failed = count($validatedRecords) === 1 ? $validatedRecords[0]['content'] : sprintf('%d records', count($validatedRecords));
+                        return $this->returnApiError('Failed to insert record: ' . $failed, 500);
+                    }
+                    $createdForLog = [];
+                    foreach ($validatedRecords as $i => $vr) {
+                        $createdForLog[] = ['id' => $replaced['ids'][$i] ?? null, 'vr' => $vr];
+                    }
+                    $recordsCreated = count($createdForLog);
+                } else {
+                    // All validation passed - now safe to delete existing records
+                    foreach ($existingRecords as $record) {
+                        $deleteResult = $this->recordManager->deleteRecord($record['id']);
+                        if (!$deleteResult) {
+                            if ($useTransaction) {
+                                $this->db->rollBack();
+                            }
+                            return $this->returnApiError('Failed to delete existing record with ID ' . $record['id'], 500);
+                        }
+                    }
 
-                // Insert validated records
-                $recordsCreated = 0;
-                $createdForLog = [];
-                foreach ($validatedRecords as $vr) {
-                    $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $vr['content'], $vr['ttl'], $vr['priority'], $vr['disabled']);
-                    if ($newRecordId === null) {
-                        if ($useTransaction) {
-                            $this->db->rollBack();
+                    // Insert validated records
+                    $recordsCreated = 0;
+                    $createdForLog = [];
+                    foreach ($validatedRecords as $vr) {
+                        $newRecordId = $this->insertRecordViaBackend($zoneId, $normalizedName, $type, $vr['content'], $vr['ttl'], $vr['priority'], $vr['disabled']);
+                        if ($newRecordId === null) {
+                            if ($useTransaction) {
+                                $this->db->rollBack();
+                            }
+                            return $this->returnApiError('Failed to insert record: ' . $vr['content'], 500);
                         }
-                        return $this->returnApiError('Failed to insert record: ' . $vr['content'], 500);
+                        $recordsCreated++;
+                        $createdForLog[] = ['id' => $newRecordId, 'vr' => $vr];
                     }
-                    $recordsCreated++;
-                    $createdForLog[] = ['id' => $newRecordId, 'vr' => $vr];
                 }
 
                 foreach ($createdForLog as $entry) {
