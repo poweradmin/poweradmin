@@ -326,7 +326,7 @@ test.describe('Record Delete Confirmation', () => {
       await page.goto('/zones/forward?letter=all');
       await page.waitForLoadState('networkidle');
 
-      const buttons = page.locator('a.btn, button.btn');
+      const buttons = page.locator('main a.btn, main button.btn');
       const hasButtons = await buttons.count() > 0;
       expect(hasButtons).toBeTruthy();
     });
@@ -421,7 +421,7 @@ test.describe('Supermaster Delete Confirmation', () => {
       if (await deleteLinks.count() > 0) {
         await deleteLinks.first().click();
 
-        const buttons = page.locator('a.btn');
+        const buttons = page.locator('main a.btn');
         // Auto-retrying assertion: the click navigation may still be in flight
         await expect(buttons.first()).toBeAttached();
       }
@@ -497,7 +497,7 @@ test.describe('Zone Template Delete Confirmation', () => {
       if (await deleteLinks.count() > 0) {
         await deleteLinks.first().click();
 
-        const buttons = page.locator('a.btn');
+        const buttons = page.locator('main a.btn');
         // Auto-retrying assertion: the click navigation may still be in flight
         await expect(buttons.first()).toBeAttached();
       }
@@ -573,7 +573,7 @@ test.describe('Permission Template Delete Confirmation', () => {
       if (await deleteLinks.count() > 0) {
         await deleteLinks.first().click();
 
-        const buttons = page.locator('a.btn');
+        const buttons = page.locator('main a.btn');
         // Auto-retrying assertion: the click navigation may still be in flight
         await expect(buttons.first()).toBeAttached();
       }

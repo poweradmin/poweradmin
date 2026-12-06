@@ -548,3 +548,22 @@ input[type=number]::-webkit-outer-spin-button {
     .narrow-min-w-10 { min-width: 10rem; }
     .narrow-min-w-14 { min-width: 14rem; }
 }
+
+/* Keeps visually hidden header text inside the scroll box, so it cannot widen the page */
+.table-responsive {
+    position: relative;
+}
+
+.badge.bg-secondary.bg-opacity-25.text-secondary {
+    color: #495057 !important;
+}
+
+/* Above the fixed navigation and sidebar while it has focus */
+.skip-link:focus {
+    z-index: 2000;
+}
+
+/* The skip link target takes focus only to move the reading position */
+#main-content:focus {
+    outline: 0;
+}

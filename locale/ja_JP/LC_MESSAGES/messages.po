@@ -15073,3 +15073,6 @@ msgstr "これはSecondaryまたはConsumerゾーンです。DNSSECはプライ�
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "これらのレコードは無効なためテンプレートから除外されました: %s"
+
+msgid "Skip to main content"
+msgstr "メインコンテンツへスキップ"

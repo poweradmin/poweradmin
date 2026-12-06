@@ -13758,3 +13758,6 @@ msgstr "Ez egy Secondary vagy Consumer zóna; a DNSSEC-et az elsődleges kiszolg
 #, php-format
 msgid "These records were left out of the template because they are not valid: %s"
 msgstr "Ezek a rekordok kimaradtak a sablonból, mert érvénytelenek: %s"
+
+msgid "Skip to main content"
+msgstr "Ugrás a fő tartalomhoz"
