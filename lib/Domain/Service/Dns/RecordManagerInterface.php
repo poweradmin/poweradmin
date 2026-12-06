@@ -99,10 +99,10 @@ interface RecordManagerInterface
      * @param array|null $comment RRset comment ['content' => string, 'account' => string] to
      *                            store with the record where the backend keeps them together
      * @param bool $dryRun Run every check and stop before anything is written
-     * @param array<int|string, string> $vacated Stored content by record id of the records the same
-     *                                           save moves to another name, type or content, as
-     *                                           previewEdit() reports it. A sibling still holding that
-     *                                           content is not counted as a copy, so a swap or rotation
+     * @param array<int|string, string> $vacated RecordManager::vacatedForm() of the records the same save
+     *                                           moves to another name, type, content or priority, by id,
+     *                                           as previewEdit() reports them. A sibling still holding that
+     *                                           record is not counted as a copy, so a swap or rotation
      *                                           passes; the API backend ignores it. The caller must run
      *                                           the writes in one transaction and roll back on any refusal.
      */
@@ -114,8 +114,8 @@ interface RecordManagerInterface
      * record that passes and really moves goes into the vacated set of the real writes.
      *
      * @param array $record Record structure to update
-     * @return RecordWriteResult On success, vacates holds the stored name, type and content the
-     *                           record leaves (null when it stays) and key its validated ones
+     * @return RecordWriteResult On success, vacates holds the stored name, type, content and priority
+     *                           the record leaves (null when it stays) and key its validated ones
      */
     public function previewEdit(array $record): RecordWriteResult;
 

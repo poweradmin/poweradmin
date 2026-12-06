@@ -173,9 +173,10 @@ class RecordManager implements RecordManagerInterface
      * name, type and content, exactly or by the sameContent() equivalences. Ids are compared
      * as strings: PDO returns them that way, and the API backend encodes them.
      *
-     * @param array<int|string, string> $vacated Stored content by id of siblings the same save moves away
+     * @param array<int|string, string> $vacated vacatedForm() of the stored record, by id of siblings the same save moves away
+     * @param int $prio For MX, SRV and KX a sibling at another priority is another record, as PowerDNS stores it
      */
-    private function copiesAnotherRecord(RecordRepositoryInterface $recordRepository, int $zoneId, int|string|null $recordId, string $name, string $type, string $content, array $vacated = []): bool
+    private function copiesAnotherRecord(RecordRepositoryInterface $recordRepository, int $zoneId, int|string|null $recordId, string $name, string $type, string $content, array $vacated, int $prio): bool
     {
         foreach ($recordRepository->getRRSetRecords($zoneId, $name, $type) as $sibling) {
             $siblingId = (string)($sibling['id'] ?? '');
@@ -183,8 +184,11 @@ class RecordManager implements RecordManagerInterface
             if ($recordId !== null && $siblingId === (string)$recordId) {
                 continue;
             }
+            if (RecordType::hasPriority($type) && (int)($sibling['prio'] ?? 0) !== $prio) {
+                continue;
+            }
             // A sibling already written by the same save holds other content and counts again
-            if (isset($vacated[$siblingId]) && $vacated[$siblingId] === $stored) {
+            if (isset($vacated[$siblingId]) && $vacated[$siblingId] === self::vacatedForm($type, $stored, (int)($sibling['prio'] ?? 0))) {
                 continue;
             }
             if (self::sameContent($type, $content, $stored)) {
@@ -198,6 +202,15 @@ class RecordManager implements RecordManagerInterface
         }
 
         return false;
+    }
+
+    /**
+     * How a record a save moves away is held in the vacated set: its content, and for MX, SRV
+     * and KX its priority too, since a move to another priority also frees the old record.
+     */
+    public static function vacatedForm(string $type, string $content, int $prio): string
+    {
+        return RecordType::hasPriority(strtoupper($type)) ? $prio . ' ' . $content : $content;
     }
 
     /** Types whose whole content is one or more domain names */
@@ -456,7 +469,7 @@ class RecordManager implements RecordManagerInterface
         // Create RecordRepository to check if record exists
         $recordRepository = $this->repositoryFactory->createRecordRepository();
         // Compared in PHP, as on edit: a MySQL _ci collation would call TXT content differing in case a copy
-        if ($this->copiesAnotherRecord($recordRepository, $zone_id, null, $name, $type, $content, $vacated)) {
+        if ($this->copiesAnotherRecord($recordRepository, $zone_id, null, $name, $type, $content, $vacated, (int)$validatedPrio)) {
             return RecordWriteResult::failure(_('A record with this hostname, type, and content already exists.'), Refusal::CONFLICT, RecordField::DUPLICATE);
         }
 
@@ -645,6 +658,8 @@ class RecordManager implements RecordManagerInterface
             || (!self::sameContent($record['type'], $content, $storedContent)
                 // An older NID or AFSDB row shown with its number folded in is the same record
                 && !self::sameContent($record['type'], $content, RecordType::contentWithPreference($record['type'], $storedContent, (int)($recordDetails['prio'] ?? 0))));
+        // A new priority can land on a sibling with the same target, which is the same record
+        $prioChanged = RecordType::hasPriority($record['type']) && (int)$validatedPrio !== (int)($recordDetails['prio'] ?? 0);
         if ($previewOnly) {
             $key = ['name' => $name, 'type' => $record['type'], 'content' => $content];
 
@@ -652,13 +667,14 @@ class RecordManager implements RecordManagerInterface
                 'name' => strtolower((string)($recordDetails['name'] ?? '')),
                 'type' => strtoupper((string)($recordDetails['type'] ?? '')),
                 'content' => (string)($recordDetails['content'] ?? ''),
+                'prio' => (int)($recordDetails['prio'] ?? 0),
             ];
 
-            return RecordWriteResult::previewed($keyChanged ? $stored : null, $key);
+            return RecordWriteResult::previewed($keyChanged || $prioChanged ? $stored : null, $key);
         }
         // Each API write sends the whole RRset, so PowerDNS would hold the passing copy
         $vacated = $this->backendProvider->isApiBackend() ? [] : $vacated;
-        if ($keyChanged && $this->copiesAnotherRecord($recordRepository, $record['zid'], $record['rid'], $name, $record['type'], $content, $vacated)) {
+        if (($keyChanged || $prioChanged) && $this->copiesAnotherRecord($recordRepository, $record['zid'], $record['rid'], $name, $record['type'], $content, $vacated, (int)$validatedPrio)) {
             return RecordWriteResult::failure(_('A record with this hostname, type, and content already exists.'), Refusal::CONFLICT, RecordField::DUPLICATE);
         }
 
@@ -829,10 +845,11 @@ class RecordManager implements RecordManagerInterface
         }
 
         $vacated = [];
+        $storedContents = [];
         foreach ($existing as $stored) {
-            $vacated[(string)$stored['id']] = (string)($stored['content'] ?? '');
+            $vacated[(string)$stored['id']] = self::vacatedForm($type, (string)($stored['content'] ?? ''), (int)($stored['prio'] ?? 0));
+            $storedContents[] = (string)($stored['content'] ?? '');
         }
-        $storedContents = array_values($vacated);
 
         $prepared = [];
         foreach ($records as $record) {

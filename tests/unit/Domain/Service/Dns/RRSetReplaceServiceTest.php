@@ -334,6 +334,24 @@ class RRSetReplaceServiceTest extends TestCase
         $this->assertNotContains('delete:5', $this->calls);
     }
 
+    public function testAnMxTargetAtTwoPrioritiesIsTwoRecordsInEitherMode(): void
+    {
+        $records = [['content' => 'mx.example.com', 'priority' => 10, 'disabled' => 0], ['content' => 'mx.example.com.', 'priority' => 20, 'disabled' => 0]];
+
+        $this->assertTrue($this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'example.com', 'MX', 300, $records)['success']);
+        $this->useApiBackend();
+        $this->assertTrue($this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'example.com', 'MX', 300, $records)['success']);
+    }
+
+    public function testAnMxTargetListedTwiceAtOnePriorityIsRefused(): void
+    {
+        $this->useApiBackend();
+
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'example.com', 'MX', 300, [['content' => 'mx.example.com', 'priority' => 10, 'disabled' => 0], ['content' => 'mx.example.com.', 'priority' => 10, 'disabled' => 0]]);
+
+        $this->assertSame(Refusal::CONFLICT, $result['refusal']);
+    }
+
     public function testSqlModeStillStoresBothSpellingsOfAnSrvTarget(): void
     {
         $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, '_sip._udp.example.com', 'SRV', 300, self::input(['5 5060 sip.example.com', '5 5060 sip.example.com.']));

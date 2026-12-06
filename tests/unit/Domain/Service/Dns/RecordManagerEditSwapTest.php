@@ -137,12 +137,50 @@ class RecordManagerEditSwapTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function aPrioritySwapOfOneMxTargetIsWritten(): void
+    {
+        $this->rows = [1 => $this->mxRow('1', 10), 2 => $this->mxRow('2', 20)];
+        $manager = $this->manager();
+        $vacated = ['1' => RecordManager::vacatedForm('MX', 'mail.example.test', 10), '2' => RecordManager::vacatedForm('MX', 'mail.example.test', 20)];
+
+        $this->assertTrue($manager->editRecord($this->mxEdit('1', 20), true, null, false, $vacated)->success);
+        $this->assertTrue($manager->editRecord($this->mxEdit('2', 10), true, null, false, $vacated)->success);
+        $this->assertSame([20, 10], [$this->rows[1]['prio'], $this->rows[2]['prio']]);
+    }
+
+    #[Test]
+    public function anMxSiblingThatAlreadyMovedOntoThePriorityStillCounts(): void
+    {
+        // 1: 10 -> 20, 2: 20 -> 30, 3: 30 -> 20; 1 already holds 20 when 3 is written
+        $this->rows = [1 => $this->mxRow('1', 10), 2 => $this->mxRow('2', 20), 3 => $this->mxRow('3', 30)];
+        $manager = $this->manager();
+        $vacated = [];
+        foreach ($this->rows as $id => $row) {
+            $vacated[(string)$id] = RecordManager::vacatedForm('MX', 'mail.example.test', $row['prio']);
+        }
+
+        $this->assertTrue($manager->editRecord($this->mxEdit('1', 20), true, null, false, $vacated)->success);
+        $this->assertTrue($manager->editRecord($this->mxEdit('2', 30), true, null, false, $vacated)->success);
+        $this->assertSame(Refusal::CONFLICT, $manager->editRecord($this->mxEdit('3', 20), true, null, false, $vacated)->refusal);
+    }
+
+    #[Test]
+    public function aPreviewOfAPriorityMoveReportsTheStoredRecord(): void
+    {
+        $this->rows = [1 => $this->mxRow('1', 10)];
+
+        $preview = $this->manager()->previewEdit($this->mxEdit('1', 20));
+
+        $this->assertSame(['name' => 'www.example.test', 'type' => 'MX', 'content' => 'mail.example.test', 'prio' => 10], $preview->vacates);
+    }
+
+    #[Test]
     public function aPreviewReportsTheStoredKeyARecordLeaves(): void
     {
         $preview = $this->manager()->previewEdit($this->edit('1', '192.0.2.9'));
 
         $this->assertTrue($preview->success);
-        $this->assertSame(['name' => 'www.example.test', 'type' => 'A', 'content' => '192.0.2.1'], $preview->vacates);
+        $this->assertSame(['name' => 'www.example.test', 'type' => 'A', 'content' => '192.0.2.1', 'prio' => 0], $preview->vacates);
         $this->assertSame(['name' => 'www.example.test', 'type' => 'A', 'content' => '192.0.2.9'], $preview->key);
     }
 
@@ -183,6 +221,22 @@ class RecordManagerEditSwapTest extends PermissionServiceTestCase
     private function edit(string $id, string $content): array
     {
         return ['rid' => $id, 'zid' => self::ZONE_ID, 'name' => 'www.example.test', 'type' => 'A', 'content' => $content, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mxEdit(string $id, int $prio): array
+    {
+        return ['type' => 'MX', 'content' => 'mail.example.test', 'prio' => $prio] + $this->edit($id, '');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function mxRow(string $id, int $prio): array
+    {
+        return ['type' => 'MX', 'content' => 'mail.example.test', 'prio' => $prio] + $this->row($id, '');
     }
 
     /**
@@ -229,8 +283,9 @@ class RecordManagerEditSwapTest extends PermissionServiceTestCase
         $this->assertInstanceOf(RecordWriteBackendInterface::class, $backend);
         $this->assertInstanceOf(BackendCapabilitiesInterface::class, $backend);
         $backend->method('isApiBackend')->willReturn($this->apiBackend);
-        $backend->method('editRecord')->willReturnCallback(function (int|string $rid, string $name, string $type, string $content): bool {
+        $backend->method('editRecord')->willReturnCallback(function (int|string $rid, string $name, string $type, string $content, int $ttl, int $prio): bool {
             $this->rows[(int)$rid]['content'] = $content;
+            $this->rows[(int)$rid]['prio'] = $prio;
             return true;
         });
 

@@ -1177,6 +1177,17 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->assertSame([[3 => '192.0.2.5'], [3 => '192.0.2.5']], $vacated);
     }
 
+    public function testAnMxRecordMovingToAnotherPriorityVacatesItsTargetAtTheOldOne(): void
+    {
+        $this->previews[3] = RecordWriteResult::previewed(['name' => 'www.example.com', 'type' => 'MX', 'content' => 'mail.example.com', 'prio' => 10], ['name' => 'www.example.com', 'type' => 'MX', 'content' => 'mail.example.com']);
+        $vacated = $this->vacatedSeenByEachUpdate(
+            [3 => 'mail.example.com'],
+            [['action' => 'update', 'id' => 3, 'priority' => 20]]
+        );
+
+        $this->assertSame([[3 => '10 mail.example.com']], $vacated);
+    }
+
     public function testAnUpdateThatFailsItsPreviewDoesNotMoveAway(): void
     {
         $this->previews[3] = RecordWriteResult::failure('Invalid IP address.');

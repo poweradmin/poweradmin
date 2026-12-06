@@ -31,6 +31,7 @@ use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Auth\ApiPermissionService;
 use Poweradmin\Domain\Service\Dns\DnsFormatter;
+use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\DnsRecordValidationService;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\RecordWriteResult;
@@ -782,7 +783,7 @@ class ZonesRecordsBulkController extends PublicApiController
             }
             $preview = $this->recordManager->previewEdit($recordData);
             if ($preview->success && $preview->vacates !== null) {
-                $vacated[(string)$recordId] = (string)$preview->vacates['content'];
+                $vacated[(string)$recordId] = RecordManager::vacatedForm((string)$preview->vacates['type'], (string)$preview->vacates['content'], (int)($preview->vacates['prio'] ?? 0));
             }
         }
 

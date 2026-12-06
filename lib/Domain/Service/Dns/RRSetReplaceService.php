@@ -97,7 +97,7 @@ class RRSetReplaceService
 
             // The manager refuses a duplicate on insert; on the API backend that would
             // land after the old set is gone, so refuse a repeated record up front.
-            if (self::listsARecordTwice($type, array_column($validated, 'content'), $this->backend->isApiBackend())) {
+            if (self::listsARecordTwice($type, $validated, $this->backend->isApiBackend())) {
                 return $this->rollBack($useTransaction, self::failure('A record with this hostname, type, and content already exists', Refusal::CONFLICT));
             }
 
@@ -174,13 +174,15 @@ class RRSetReplaceService
     }
 
     /**
-     * Whether two contents are one record as the insert's duplicate check sees them. On the API
+     * Whether two records are one as the insert's duplicate check sees them. On the API
      * backend the form it writes and reads back is compared: SVCB/HTTPS target dotted, hostname dots off.
      *
-     * @param list<string> $contents
+     * @param list<array{content: string, priority: int}> $records
      */
-    private static function listsARecordTwice(string $type, array $contents, bool $apiBackend): bool
+    private static function listsARecordTwice(string $type, array $records, bool $apiBackend): bool
     {
+        $records = array_values($records);
+        $contents = array_map(static fn(array $record): string => (string)$record['content'], $records);
         if ($apiBackend) {
             $contents = array_map(
                 static fn(string $content): string => DnsFormatter::stripTrailingDotFromContent($type, DnsFormatter::withServiceTargetDot($type, $content)),
@@ -188,8 +190,12 @@ class RRSetReplaceService
             );
         }
         foreach ($contents as $i => $content) {
-            foreach (array_slice($contents, $i + 1) as $other) {
-                if (RecordManager::sameContent($type, $content, $other)) {
+            for ($j = $i + 1; $j < count($contents); $j++) {
+                // MX, SRV and KX at another priority are another record
+                if (RecordType::hasPriority($type) && (int)$records[$i]['priority'] !== (int)$records[$j]['priority']) {
+                    continue;
+                }
+                if (RecordManager::sameContent($type, $content, $contents[$j])) {
                     return true;
                 }
             }

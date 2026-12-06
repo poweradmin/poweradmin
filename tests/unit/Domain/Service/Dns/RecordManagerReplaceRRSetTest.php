@@ -121,6 +121,20 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function anMxSetSentAgainIsNotACopyOfItself(): void
+    {
+        $this->stored = [['type' => 'MX', 'prio' => 10] + $this->row('5', 'mail.example.test'), ['type' => 'MX', 'prio' => 20] + $this->row('6', 'mail.example.test')];
+        $this->backendIds = ['id-a', 'id-b'];
+
+        $outcome = $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'MX', 300, $this->stored, [
+            ['content' => 'mail.example.test', 'priority' => 10, 'disabled' => 0],
+            ['content' => 'mail.example.test', 'priority' => 20, 'disabled' => 0],
+        ]);
+
+        $this->assertTrue($outcome['write']->success, (string)$outcome['write']->message);
+    }
+
+    #[Test]
     public function aBackendRefusalLogsNothingAndKeepsTheTemplateLinks(): void
     {
         $this->backendIds = null;

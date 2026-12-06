@@ -82,6 +82,20 @@ class ZoneEditServiceSwapTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function aPrioritySwapOfOneMxTargetIsWritten(): void
+    {
+        $this->rows = [1 => ['prio' => 10] + $this->row(1, 'www', 'MX', 'mail.example.net'), 2 => ['prio' => 20] + $this->row(2, 'www', 'MX', 'mail.example.net')];
+
+        $result = $this->save([
+            new ZoneEditRow('1', 'www', 'MX', 'mail.example.net', 3600, 20, false, null),
+            new ZoneEditRow('2', 'www', 'MX', 'mail.example.net', 3600, 10, false, null),
+        ]);
+
+        $this->assertSame(ZoneSaveOutcome::UPDATED, $result->outcome);
+        $this->assertSame([20, 10], [$this->rows[1]['prio'], $this->rows[2]['prio']]);
+    }
+
+    #[Test]
     public function aThreeWayRotationIsWritten(): void
     {
         $this->rows = [1 => $this->row(1, 'www', 'A', '192.0.2.1'), 2 => $this->row(2, 'www', 'A', '192.0.2.2'), 3 => $this->row(3, 'www', 'A', '192.0.2.3')];
@@ -316,8 +330,8 @@ class ZoneEditServiceSwapTest extends PermissionServiceTestCase
         $this->assertInstanceOf(RecordWriteBackendInterface::class, $backend);
         $this->assertInstanceOf(BackendCapabilitiesInterface::class, $backend);
         $backend->method('supportsLocalWriteTransaction')->willReturn(true);
-        $backend->method('editRecord')->willReturnCallback(function (int|string $rid, string $name, string $type, string $content, int $ttl): bool {
-            $this->rows[(int)$rid] = ['name' => $name, 'type' => $type, 'content' => $content, 'ttl' => $ttl] + $this->rows[(int)$rid];
+        $backend->method('editRecord')->willReturnCallback(function (int|string $rid, string $name, string $type, string $content, int $ttl, int $prio): bool {
+            $this->rows[(int)$rid] = ['name' => $name, 'type' => $type, 'content' => $content, 'ttl' => $ttl, 'prio' => $prio] + $this->rows[(int)$rid];
             return true;
         });
         $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);

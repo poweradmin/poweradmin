@@ -94,7 +94,7 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
     #[Test]
     public function aMailExchangerDifferingOnlyInCaseIsACopy(): void
     {
-        $this->rrset = [$this->row('mail.example.com', 'MX')];
+        $this->rrset = [['prio' => 10] + $this->row('mail.example.com', 'MX')];
 
         $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'MX', 'MAIL.example.com', 3600, 10, 0, false);
 
@@ -104,11 +104,21 @@ class RecordManagerAddDuplicateTest extends PermissionServiceTestCase
     #[Test]
     public function anSrvTargetDifferingOnlyInCaseIsACopy(): void
     {
-        $this->rrset = [$this->row('5 5060 sip.example.com', 'SRV')];
+        $this->rrset = [['prio' => 10] + $this->row('5 5060 sip.example.com', 'SRV')];
 
         $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'SRV', '5 5060 SIP.Example.com', 3600, 10, 0, false);
 
         $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function aMailExchangerAtAnotherPriorityIsNotACopy(): void
+    {
+        $this->rrset = [['prio' => 20] + $this->row('mail.example.com', 'MX')];
+
+        $result = $this->manager()->addRecordGetId(self::ZONE_ID, 'www', 'MX', 'mail.example.com', 3600, 10, 0, false);
+
+        $this->assertNull($result->refusal);
     }
 
     #[Test]

@@ -35,6 +35,7 @@ use Poweradmin\Domain\Repository\RecordLookupInterface;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Service\Auth\ZoneAccessPolicy;
+use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\RecordWriteResult;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
@@ -354,7 +355,7 @@ class ZoneEditService
         foreach ($moving as $id => $stored) {
             $rrset = $stored['name'] . "\0" . $stored['type'];
             if (in_array($rrset, array_diff_key($targets, [$id => true]), true)) {
-                $vacated[$id] = $stored['content'];
+                $vacated[$id] = RecordManager::vacatedForm((string)$stored['type'], (string)$stored['content'], (int)($stored['prio'] ?? 0));
             }
         }
 

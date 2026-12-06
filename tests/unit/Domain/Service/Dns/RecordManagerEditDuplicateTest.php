@@ -176,6 +176,42 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function anMxTargetAlsoHeldAtAnotherPriorityIsAnotherRecord(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row(self::RECORD_ID, 'mx1.example.test', 'MX'), ['prio' => 20] + $this->row(self::SIBLING_ID, 'mx2.example.test', 'MX')];
+        $manager = $this->manager();
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $result = $manager->editRecord(['prio' => 10] + $this->edit('MX', 'mx2.example.test'));
+
+        $this->assertTrue($result->success);
+    }
+
+    #[Test]
+    public function anMxTargetAtTheSiblingsPriorityIsACopy(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row(self::RECORD_ID, 'mx1.example.test', 'MX'), ['prio' => 20] + $this->row(self::SIBLING_ID, 'mx2.example.test', 'MX')];
+        $manager = $this->manager();
+        $this->backend->expects($this->never())->method('editRecord');
+
+        $result = $manager->editRecord(['prio' => 20] + $this->edit('MX', 'mx2.example.test'));
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
+    public function movingAnMxRecordOntoASiblingsPriorityIsACopy(): void
+    {
+        $this->rrset = [['prio' => 10] + $this->row(self::RECORD_ID, 'mx.example.test', 'MX'), ['prio' => 20] + $this->row(self::SIBLING_ID, 'mx.example.test', 'MX')];
+        $manager = $this->manager();
+        $this->backend->expects($this->never())->method('editRecord');
+
+        $result = $manager->editRecord(['prio' => 20] + $this->edit('MX', 'mx.example.test'));
+
+        $this->assertSame(Refusal::CONFLICT, $result->refusal);
+    }
+
+    #[Test]
     public function aGenuineChangeIsWritten(): void
     {
         $this->rrset = [$this->row(self::RECORD_ID, '192.0.2.1'), $this->row(self::SIBLING_ID, '192.0.2.2')];

@@ -48,8 +48,8 @@ final readonly class RecordWriteResult
     /**
      * An edit that passed validation and the permission checks in a preview, nothing written.
      *
-     * @param array{name: string, type: string, content: string}|null $vacates The stored name, type and content
-     *                                                                       the record leaves, or null when they stay
+     * @param array{name: string, type: string, content: string, prio: int}|null $vacates The stored name, type, content
+     *                                                                       and priority the record leaves, or null when they stay
      * @param array{name: string, type: string, content: string} $key The validated name, type and content
      */
     public static function previewed(?array $vacates, array $key): self
