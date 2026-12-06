@@ -28,6 +28,7 @@ use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Controller\Api\V2\Resource\RecordResource;
 use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Domain\Port\BackendCapabilitiesInterface;
+use Poweradmin\Domain\Port\RecordReadBackendInterface;
 use Poweradmin\Domain\Service\Auth\ApiPermissionService;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\RRSetReplaceService;
@@ -55,12 +56,14 @@ class ZonesRRSetsController extends PublicApiController
     private ReverseTtlResolver $reverseTtlResolver;
     private RRSetReplaceService $rrsetReplaceService;
     private BackendCapabilitiesInterface $backendProvider;
+    private ?RecordReadBackendInterface $recordReader = null;
 
     public function __construct(array $request, array $pathParameters = [])
     {
         parent::__construct($request, $pathParameters);
 
         $this->backendProvider = $this->services()->dnsBackendProvider();
+        $this->recordReader = $this->services()->dnsBackendProvider();
         $this->reverseTtlResolver = $this->services()->reverseTtlResolver();
         $this->zoneRepository = $this->services()->zoneRepository();
         $this->recordRepository = $this->services()->recordRepository();
@@ -106,14 +109,23 @@ class ZonesRRSetsController extends PublicApiController
      * needs the delete operation; same-size or larger replaces only add or change.
      *
      * @param string[] $contents
+     * @return bool|null null when the stored set could not be read
      */
-    private function mayReplaceRRSet(int $zoneId, string $fqdn, string $type, array $contents): bool
+    private function mayReplaceRRSet(int $zoneId, string $fqdn, string $type, array $contents): ?bool
     {
         if ($this->getApiKeyScope()->isOperationTypeAllowed(ApiKeyScope::OP_DELETE)) {
             return true;
         }
 
-        $existing = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+        // The listing turns a failed API read into no records, which would let the set shrink unchecked
+        if ($this->recordReader !== null && $this->backendProvider->isApiBackend()) {
+            $existing = $this->recordReader->readRecordsByName($zoneId, $fqdn, $type);
+            if ($existing === null) {
+                return null;
+            }
+        } else {
+            $existing = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+        }
         return count($existing) <= count(array_unique($contents));
     }
 
@@ -636,7 +648,11 @@ class ZonesRRSetsController extends PublicApiController
                 ];
             }
 
-            if (!$this->mayReplaceRRSet($zoneId, $fqdn, $type, array_column($records, 'content'))) {
+            $mayReplace = $this->mayReplaceRRSet($zoneId, $fqdn, $type, array_column($records, 'content'));
+            if ($mayReplace === null) {
+                return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
+            }
+            if (!$mayReplace) {
                 return $this->returnApiError('Forbidden: this API key is not permitted to perform the delete operation', 403);
             }
 

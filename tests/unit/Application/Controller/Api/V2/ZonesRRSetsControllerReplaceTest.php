@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\V2\ZonesRRSetsController;
 use Poweradmin\Application\Service\ControllerServiceFactory;
 use Poweradmin\Domain\Model\ApiKeyScope;
+use Poweradmin\Domain\Port\BackendCapabilitiesInterface;
+use Poweradmin\Domain\Port\RecordReadBackendInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Repository\ZoneReadRepositoryInterface;
@@ -65,6 +67,7 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
     private ApiKeyScope $scope;
     private int $zoneIdParameter = self::ZONE_ID;
     private ?FakeConfiguration $config = null;
+    private ?RecordReadBackendInterface $apiReader = null;
 
     protected function setUp(): void
     {
@@ -618,6 +621,37 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         }
     }
 
+    // In API mode the listing turns a failed read into no records, so the gate reads the set itself
+    public function testAKeyWithoutDeleteIsRefusedWhenTheStoredSetCannotBeReadInApiMode(): void
+    {
+        $this->scope = new ApiKeyScope(null, [ApiKeyScope::OP_VIEW, ApiKeyScope::OP_CREATE, ApiKeyScope::OP_UPDATE], false);
+        $this->records->method('getRRSetRecords')->willReturn([]);
+        $this->apiReader = $this->createMock(RecordReadBackendInterface::class);
+        $this->apiReader->method('readRecordsByName')->willReturn(null);
+        $this->replacer->expects($this->never())->method('replace');
+
+        $response = $this->replace(['name' => 'www', 'type' => 'A', 'ttl' => 60, 'records' => [['content' => '192.0.2.1']]]);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame('Failed to read the stored RRSet from the DNS backend', $this->messageOf($response));
+    }
+
+    public function testAKeyWithoutDeleteMayNotShrinkASetReadFromTheApi(): void
+    {
+        $this->scope = new ApiKeyScope(null, [ApiKeyScope::OP_VIEW, ApiKeyScope::OP_CREATE, ApiKeyScope::OP_UPDATE], false);
+        $this->records->method('getRRSetRecords')->willReturn([]);
+        $this->apiReader = $this->createMock(RecordReadBackendInterface::class);
+        $this->apiReader->method('readRecordsByName')->willReturn([
+            ['name' => 'www.example.com', 'type' => 'A', 'content' => '192.0.2.1'],
+            ['name' => 'www.example.com', 'type' => 'A', 'content' => '192.0.2.2'],
+        ]);
+        $this->replacer->expects($this->never())->method('replace');
+
+        $response = $this->replace(['name' => 'www', 'type' => 'A', 'ttl' => 60, 'records' => [['content' => '192.0.2.1']]]);
+
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
     public function testAKeyWithDeleteMayShrinkTheSetWithoutReadingItFirst(): void
     {
         $this->scope = new ApiKeyScope(null, [ApiKeyScope::OP_CREATE, ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE], false);
@@ -687,6 +721,12 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         $this->inject($controller, 'authenticatedUserId', self::USER_ID);
         $this->inject($controller, 'apiKeyScope', $this->scope);
         $this->inject($controller, 'pathParameters', ['id' => $this->zoneIdParameter]);
+        if ($this->apiReader !== null) {
+            $backend = $this->createMock(BackendCapabilitiesInterface::class);
+            $backend->method('isApiBackend')->willReturn(true);
+            $this->inject($controller, 'backendProvider', $backend);
+            $this->inject($controller, 'recordReader', $this->apiReader);
+        }
 
         return $this->callHandler($controller, 'replaceRRSet');
     }
