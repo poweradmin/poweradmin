@@ -39,6 +39,7 @@ use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Error\ApiErrorException;
 use Poweradmin\Domain\Model\ApiKeyScope;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
@@ -548,6 +549,8 @@ class ZonesRecordsBulkController extends PublicApiController
         $content = array_key_exists('content', $operation)
             ? trim($content)
             : $this->healStoredContent($content);
+        // A KX or AFSDB keeps its number in the content, so a lone priority or bare value updates that
+        [$content, $prio] = RecordType::mergePreferenceUpdate($type, $existingRecord, $content, $prio, array_key_exists('content', $operation), array_key_exists('priority', $operation));
         $name = $this->normalizeV2RecordName($name, (string)$zoneName);
         // Format content the same way create does so TXT records round-trip
         // (GET strips the quotes V2 adds; an update echoing GET output must re-quote).

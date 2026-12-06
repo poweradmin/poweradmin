@@ -24,6 +24,7 @@ namespace Poweradmin\Module\ZoneImportExport\Controller;
 
 use Poweradmin\BaseController;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Domain\Utility\RecordIdHelper;
 use Poweradmin\Domain\Model\ZoneType;
@@ -491,6 +492,10 @@ class ZoneFileImportController extends BaseController
             }
             if ($importMode === 'existing' && $conflictStrategy !== 'add_all') {
                 $exists = $recordRepository->recordExists($zone_id, $record->name, $record->type, $record->content);
+                // An older AFSDB or KX row kept its number only in prio; folded, it is the same record
+                if (!$exists && $conflictStrategy === 'skip' && in_array(strtoupper((string)$record->type), RecordType::PREFERENCE_IN_CONTENT, true)) {
+                    $exists = self::storedRowsHoldContent((string)$record->type, (string)$record->content, $recordRepository->getRRSetRecords($zone_id, $record->name, $record->type));
+                }
 
                 if ($exists && $conflictStrategy === 'skip') {
                     $skipCount++;
@@ -691,6 +696,21 @@ class ZoneFileImportController extends BaseController
     private function dnssecSkippedMessage(int $count): string
     {
         return sprintf(_('DNSSEC records skipped: %d. PowerDNS creates RRSIG, NSEC, NSEC3, NSEC3PARAM, DNSKEY, CDS and CDNSKEY records itself when it signs the zone.'), $count);
+    }
+
+    /**
+     * Whether a stored row, read with the number an older row kept in prio, has the given content.
+     *
+     * @param array<int, array<string, mixed>> $storedRows
+     */
+    private static function storedRowsHoldContent(string $type, string $content, array $storedRows): bool
+    {
+        foreach ($storedRows as $stored) {
+            if (RecordType::contentWithPreference($type, (string)($stored['content'] ?? ''), (int)($stored['prio'] ?? 0)) === $content) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function formatBytes(int $bytes): string

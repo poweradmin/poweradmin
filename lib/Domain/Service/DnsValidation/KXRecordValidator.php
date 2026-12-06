@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 
@@ -82,6 +83,12 @@ class KXRecordValidator implements DnsRecordValidatorInterface
     {
         $errors = [];
 
+        // PowerDNS reads the preference from the content, never from the prio column
+        $contentPreference = null;
+        if (preg_match('/^(\S+)\s+(\S+)$/', trim($content), $parts)) {
+            [, $contentPreference, $content] = $parts;
+        }
+
         // Validate content (key exchanger hostname according to RFC 2230)
         $contentResult = $this->hostnameValidator->validate($content, false);
         if (!$contentResult->isValid()) {
@@ -101,7 +108,8 @@ class KXRecordValidator implements DnsRecordValidatorInterface
         $name = $nameData['hostname'];
 
         // Validate priority
-        $prioResult = $this->validatePriority($prio);
+        // A bare exchanger with prio 0 or none means no preference was given: preference 0 is written in the content
+        $prioResult = $this->validatePriority($contentPreference ?? (in_array((string)$prio, ['', '0'], true) ? null : $prio));
         if (!$prioResult->isValid()) {
             $errors[] = $prioResult->getFirstError();
             return ValidationResult::errors($errors);
@@ -129,9 +137,10 @@ class KXRecordValidator implements DnsRecordValidatorInterface
         }
 
         return ValidationResult::success([
-            'content' => $content,
+            'content' => $validatedPrio . ' ' . $content,
             'name' => $name,
-            'prio' => $validatedPrio,
+            // PowerDNS ignores the prio column for KX; API mode reads it back as 0
+            'prio' => 0,
             'ttl' => $validatedTtl
         ], $warnings);
     }
@@ -153,7 +162,7 @@ class KXRecordValidator implements DnsRecordValidatorInterface
         // If preference value is not provided or empty, use default of 10
         // This follows the common practice for priority/preference fields in DNS
         if (!isset($prio) || $prio === "") {
-            return ValidationResult::success(10);
+            return ValidationResult::success(RecordType::KX_DEFAULT_PREFERENCE);
         }
 
         // Preference must be a 16-bit unsigned integer (0-65535) per RFC 2230

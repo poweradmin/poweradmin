@@ -1610,7 +1610,13 @@ class ApiDnsBackendProvider implements DnsBackendProvider
             }
         }
 
-        $hostnameTypes = ['CNAME', 'NS', 'PTR', 'AFSDB', 'DNAME', 'ALIAS'];
+        // PowerDNS reads the KX preference from the content. Writes arrive with it there; an id made while it sat
+        // in prio carries the stored number, so a bare value folds literally, 0 included
+        if ($type === RecordType::KX && trim($content) !== '' && preg_match('/\s/', trim($content)) !== 1) {
+            $content = $prio . ' ' . trim($content);
+        }
+
+        $hostnameTypes = ['CNAME', 'NS', 'PTR', 'AFSDB', 'KX', 'DNAME', 'ALIAS'];
         if (in_array($type, $hostnameTypes, true)) {
             return self::ensureTrailingDot($content);
         }
@@ -1663,7 +1669,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
 
     private static function stripTrailingDotFromContent(string $type, string $content): string
     {
-        $hostnameTypes = ['CNAME', 'NS', 'MX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
+        $hostnameTypes = ['CNAME', 'NS', 'MX', 'KX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
         if (in_array($type, $hostnameTypes, true)) {
             return rtrim($content, '.');
         }

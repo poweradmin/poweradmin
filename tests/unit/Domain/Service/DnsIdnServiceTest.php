@@ -417,6 +417,8 @@ class DnsIdnServiceTest extends TestCase
             'LP with ASCII fqdn' => ['LP', '10 example.com.', '10 example.com.'],
             'AFSDB with IDN hostname' => ['AFSDB', '1 münchen.de.', '1 xn--mnchen-3ya.de.'],
             'AFSDB bare IDN hostname' => ['AFSDB', 'afs.münchen.de', 'afs.xn--mnchen-3ya.de'],
+            'KX with IDN exchanger' => ['KX', '10 kx.münchen.de.', '10 kx.xn--mnchen-3ya.de.'],
+            'KX bare IDN exchanger' => ['KX', 'kx.münchen.de', 'kx.xn--mnchen-3ya.de'],
         ];
     }
 }

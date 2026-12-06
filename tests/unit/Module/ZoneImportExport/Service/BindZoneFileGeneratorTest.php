@@ -133,6 +133,20 @@ class BindZoneFileGeneratorTest extends TestCase
         $this->assertStringContainsString('zero.example.com. 3600 IN AFSDB 1 db3.example.com.', $output);
     }
 
+    public function testKxIsWrittenWithItsPreferenceAndATrailingDot(): void
+    {
+        $records = [
+            ['name' => 'example.com', 'type' => 'KX', 'content' => '10 kx1.example.com', 'ttl' => 3600, 'prio' => 0],
+            // A row saved before the preference moved into the content kept it in prio
+            ['name' => 'old.example.com', 'type' => 'KX', 'content' => 'kx2.example.com', 'ttl' => 3600, 'prio' => 20],
+        ];
+
+        $output = $this->generator->generate('example.com', $records);
+
+        $this->assertStringContainsString('example.com. 3600 IN KX 10 kx1.example.com.', $output);
+        $this->assertStringContainsString('old.example.com. 3600 IN KX 20 kx2.example.com.', $output);
+    }
+
     public function testGenerateRecordTypeGrouping(): void
     {
         $records = [
