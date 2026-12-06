@@ -15830,3 +15830,10 @@ msgstr "Gunakan nama parameter dan bukan \"%s\"."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Rekod templat dilangkau kerana bercanggah dengan CNAME yang sama nama: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ini ialah zon Secondary atau Consumer; DNSSEC diurus pada pelayan utama."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Rekod ini ditinggalkan daripada templat kerana tidak sah: %s"

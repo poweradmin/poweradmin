@@ -15890,3 +15890,10 @@ msgstr "Használja a paraméter nevét a(z) \"%s\" helyett."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "A sablon rekordjai kimaradtak, mert ütköznek egy azonos nevű CNAME rekorddal: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Ez egy Secondary vagy Consumer zóna; a DNSSEC-et az elsődleges kiszolgálón kezelik."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ezek a rekordok kimaradtak a sablonból, mert érvénytelenek: %s"

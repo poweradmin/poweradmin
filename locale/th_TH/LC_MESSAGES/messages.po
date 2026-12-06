@@ -15011,3 +15011,10 @@ msgstr "ใช้ชื่อพารามิเตอร์แทน \"%s\""
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "ข้ามเรกคอร์ดของเทมเพลตเนื่องจากขัดแย้งกับ CNAME ที่มีชื่อเดียวกัน: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "นี่คือโซนรองหรือโซนผู้บริโภค DNSSEC ถูกจัดการที่เซิร์ฟเวอร์หลัก"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "บันทึกเหล่านี้ถูกละเว้นจากแม่แบบเนื่องจากไม่ถูกต้อง: %s"

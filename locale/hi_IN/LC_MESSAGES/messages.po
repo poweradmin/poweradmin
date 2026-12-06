@@ -15450,3 +15450,10 @@ msgstr "\"%s\" के बजाय पैरामीटर नाम का उ
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "टेम्पलेट रिकॉर्ड छोड़ दिए गए क्योंकि वे समान नाम वाले CNAME से टकराते हैं: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "यह एक माध्यमिक या उपभोक्ता ज़ोन है; DNSSEC प्राथमिक सर्वर पर प्रबंधित किया जाता है।"
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "ये रिकॉर्ड टेम्पलेट से हटा दिए गए क्योंकि वे मान्य नहीं हैं: %s"

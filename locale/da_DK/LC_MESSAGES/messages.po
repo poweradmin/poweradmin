@@ -15737,3 +15737,10 @@ msgstr "Brug parameternavnet i stedet for \"%s\"."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Skabelonens records blev sprunget over, fordi de er i konflikt med en CNAME med samme navn: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Dette er en sekundær zone eller en forbrugerzone; DNSSEC administreres på den primære server."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Disse poster blev udeladt fra skabelonen, fordi de ikke er gyldige: %s"

@@ -15456,3 +15456,10 @@ msgstr "Izmantojiet parametra nosaukumu \"%s\" vietā."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Veidnes ieraksti tika izlaisti, jo tie ir pretrunā ar tāda paša nosaukuma CNAME ierakstu: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Šī ir Secondary vai Consumer zona; DNSSEC tiek pārvaldīts primārajā serverī."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Šie ieraksti tika izlaisti no veidnes, jo tie nav derīgi: %s"

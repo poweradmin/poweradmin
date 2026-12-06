@@ -15944,3 +15944,10 @@ msgstr "Използвайте името на параметъра вместо
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Записите от шаблона са пропуснати, защото са в конфликт с CNAME със същото име: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Това е вторична зона или зона потребител; DNSSEC се управлява на първичния сървър."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Тези записи са пропуснати от шаблона, защото не са валидни: %s"

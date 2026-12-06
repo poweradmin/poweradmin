@@ -15868,3 +15868,10 @@ msgstr "Użyj nazwy parametru zamiast \"%s\"."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Pominięto rekordy szablonu, ponieważ kolidują z rekordem CNAME o tej samej nazwie: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "To jest strefa Secondary lub Consumer; DNSSEC jest zarządzany na serwerze podstawowym."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Te rekordy zostały pominięte w szablonie, ponieważ są nieprawidłowe: %s"

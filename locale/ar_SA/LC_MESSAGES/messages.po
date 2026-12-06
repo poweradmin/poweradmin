@@ -15424,3 +15424,10 @@ msgstr "استخدم اسم المعامل بدلاً من \"%s\"."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "تم تخطي سجلات القالب لأنها تتعارض مع سجل CNAME بالاسم نفسه: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "هذه منطقة ثانوية أو منطقة مستهلك؛ تتم إدارة DNSSEC على الخادم الأساسي."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "تم استبعاد هذه السجلات من النموذج لأنها غير صالحة: %s"

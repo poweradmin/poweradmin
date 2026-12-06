@@ -15517,3 +15517,10 @@ msgstr "Käytä parametrin nimeä merkkijonon \"%s\" sijaan."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Mallin tietueet ohitettiin, koska ne ovat ristiriidassa samannimisen CNAME-tietueen kanssa: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Tämä on Secondary- tai Consumer-alue; DNSSECiä hallitaan ensisijaisella palvelimella."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Nämä tietueet jätettiin pois mallista, koska ne eivät ole kelvollisia: %s"

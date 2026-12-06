@@ -15759,3 +15759,10 @@ msgstr "Namesto \"%s\" uporabite ime parametra."
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Zapisi predloge so bili izpuščeni, ker so v sporu z zapisom CNAME z istim imenom: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "To je sekundarna cona ali cona potrošnika; DNSSEC se upravlja na primarnem strežniku."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Ti zapisi so bili izpuščeni iz predloge, ker niso veljavni: %s"

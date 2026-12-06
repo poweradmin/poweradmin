@@ -16248,3 +16248,10 @@ msgstr "Χρησιμοποιήστε το όνομα της παραμέτρου
 #, php-format
 msgid "Template records skipped because they conflict with a CNAME at the same name: %s"
 msgstr "Οι εγγραφές του προτύπου παραλείφθηκαν επειδή συγκρούονται με εγγραφή CNAME με το ίδιο όνομα: %s"
+
+msgid "This is a Secondary or Consumer zone; DNSSEC is managed at the primary server."
+msgstr "Αυτή είναι δευτερεύουσα ζώνη ή ζώνη καταναλωτή· το DNSSEC διαχειρίζεται στον πρωτεύοντα διακομιστή."
+
+#, php-format
+msgid "These records were left out of the template because they are not valid: %s"
+msgstr "Αυτές οι εγγραφές παραλείφθηκαν από το πρότυπο επειδή δεν είναι έγκυρες: %s"
