@@ -1098,10 +1098,93 @@ a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visib
     .record-name-col { width: 20%; }
     .record-content-col { width: 30%; }
     .record-comment-col { width: 20%; }
+    table:not(:has(.record-comment-col)) .record-name-col { width: 28%; }
+    table:not(:has(.record-comment-col)) .record-content-col { width: 42%; }
 }
 
 /* Bootstrap rounds a flush list only as a direct card child; info cards wrap it in card-body p-0 */
 .card > .card-body.p-0:last-child > .list-group-flush > .list-group-item:last-child {
     border-bottom-left-radius: var(--bs-card-inner-border-radius);
     border-bottom-right-radius: var(--bs-card-inner-border-radius);
+}
+
+/* Dark-mode contrast (WCAG AA): footer, active nav and the muted-secondary pattern were under 4.5:1 */
+footer, footer a, footer a:hover, footer a:focus {
+    color: #a7acb1;
+}
+
+header .nav a.text-primary:not(:hover):not(:focus) {
+    color: #6ea8fe !important;
+}
+
+header .nav a.text-secondary:not(:hover):not(:focus) {
+    color: #a7acb1 !important;
+}
+
+main .text-secondary:not(.badge):not(.btn .text-secondary) {
+    color: #a7acb1 !important;
+}
+
+/* Forced colors drop backgrounds, so the active link, badges and caret need shapes of their own */
+@media (forced-colors: active) {
+    [aria-current="page"] {
+        text-decoration: underline;
+    }
+
+    .badge {
+        border: 1px solid CanvasText;
+    }
+
+    .dropdown-toggle::after {
+        forced-color-adjust: none;
+        border-top-color: CanvasText;
+        border-left-color: transparent;
+        border-right-color: transparent;
+    }
+
+    .card.border-success {
+        border: 2px solid CanvasText;
+    }
+}
+
+/* Print: drop the chrome and screen-only backgrounds so tables use the whole page */
+@media print {
+    header, footer, #style-switcher, .navbar {
+        display: none !important;
+    }
+
+    .card, .table, .table > :not(caption) > * > * {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .card {
+        border-color: #ccc !important;
+    }
+
+    .table {
+        width: 100%;
+    }
+
+    a[href] {
+        text-decoration: none;
+    }
+
+    .table-responsive {
+        overflow: visible !important;
+    }
+
+    /* The scroll wrapper is gone on paper, so long record values must wrap inside the page */
+    .table td {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Respect reduced-motion: the sidebar slide, chevron and card hover transitions are off */
+@media (prefers-reduced-motion: reduce) {
+    .btn, .form-control, .form-select, .card, .list-group-item, .nav-link, .dropdown-item, .page-link,
+    .wizard-card {
+        transition: none !important;
+    }
 }
