@@ -24,17 +24,23 @@ namespace Poweradmin\Tests\Unit\Application\Controller;
 
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Application\Controller\AddZoneTemplController;
 use Poweradmin\Application\Controller\EditZoneTemplController;
+use Poweradmin\Application\Controller\SaveZoneAsTemplateController;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
+use Poweradmin\Infrastructure\Service\MessageService;
+use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
+use TestHelpers\SqliteIntegrationTestCase;
 
 /**
  * A blank or whitespace-only zone template name is refused before anything is saved.
  */
-class ZoneTemplateBlankNameTest extends TestCase
+#[RequiresPhpExtension('pdo_sqlite')]
+class ZoneTemplateBlankNameTest extends SqliteIntegrationTestCase
 {
     private const REQUIRED = 'The templ_name field is required.';
 
@@ -42,12 +48,14 @@ class ZoneTemplateBlankNameTest extends TestCase
 
     protected function setUp(): void
     {
+        parent::setUp();
         $this->savedPost = $_POST;
     }
 
     protected function tearDown(): void
     {
         $_POST = $this->savedPost;
+        parent::tearDown();
     }
 
     /** @return array<string, array{string}> */
@@ -80,5 +88,60 @@ class ZoneTemplateBlankNameTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage(self::REQUIRED);
         $controller->updateZoneTemplateDetails(3);
+    }
+
+    /**
+     * UserManager::verifyPermission() caches the permission set in a static, so these
+     * run in their own process with the seeded super user.
+     */
+    #[RunInSeparateProcess]
+    #[DataProvider('blankNames')]
+    public function testSavingATemplateAsACopyWithABlankNameIsRefused(string $name): void
+    {
+        $this->db->exec("CREATE TABLE zone_templ (id INTEGER PRIMARY KEY, name TEXT NOT NULL, descr TEXT NOT NULL, owner INTEGER NOT NULL, created_by INTEGER, is_default INTEGER NOT NULL DEFAULT 0)");
+        $_POST = ['templ_name' => $name, 'templ_descr' => ''];
+        $controller = new class ([], $this->db, $this->primeConfig()) extends EditZoneTemplController {
+            use ControllerTestStubs;
+        };
+
+        try {
+            (new ReflectionMethod(EditZoneTemplController::class, 'saveTemplateAs'))->invoke($controller, 3);
+            $this->fail('Expected the blank name to be refused.');
+        } catch (RuntimeException $refusal) {
+            $this->assertSame(self::REQUIRED, $refusal->getMessage());
+        }
+
+        $this->assertSame(0, (int)$this->db->query('SELECT COUNT(*) FROM zone_templ')->fetchColumn());
+    }
+
+    #[RunInSeparateProcess]
+    #[DataProvider('blankNames')]
+    public function testSavingAZoneAsATemplateWithABlankNameIsRefused(string $name): void
+    {
+        $this->db->exec("CREATE TABLE zone_templ (id INTEGER PRIMARY KEY, name TEXT NOT NULL, descr TEXT NOT NULL, owner INTEGER NOT NULL, created_by INTEGER, is_default INTEGER NOT NULL DEFAULT 0)");
+        $_POST = ['templ_name' => $name, 'templ_descr' => ''];
+        $controller = new class ([], $this->db, $this->primeConfig()) extends SaveZoneAsTemplateController {
+            use ControllerTestStubs;
+        };
+
+        (new ReflectionMethod(SaveZoneAsTemplateController::class, 'saveAsTemplate'))->invoke($controller, 7, 'example.com');
+
+        $this->assertSame(
+            [['type' => 'error', 'content' => "Template name can't be an empty string."]],
+            (new MessageService())->getMessages('save_zone_template')
+        );
+        $this->assertSame(0, (int)$this->db->query('SELECT COUNT(*) FROM zone_templ')->fetchColumn());
+    }
+
+    private function primeConfig(): ConfigurationManager
+    {
+        $config = ConfigurationManager::getInstance();
+        $reflection = new ReflectionClass(ConfigurationManager::class);
+        $reflection->getProperty('settings')->setValue($config, [
+            'database' => ['type' => 'sqlite', 'pdns_db_name' => ''],
+        ]);
+        $reflection->getProperty('initialized')->setValue($config, true);
+
+        return $config;
     }
 }
