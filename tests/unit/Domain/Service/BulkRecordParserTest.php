@@ -307,9 +307,9 @@ class BulkRecordParserTest extends TestCase
     public function testExportedFormulaLookingCellsParseBackUnchanged(): void
     {
         $rows = [
-            ['www.example.com', 'TXT', '=cmd', 0, 300, 'No', '- migrated'],
-            ['www.example.com', 'TXT', '@home', 0, 300, 'Yes', '+1 call'],
-            ['www.example.com', 'TXT', "'quoted", 0, 300, 'No', "'plain note"],
+            ['www.example.com', 'A', '=cmd', 0, 300, 'No', '- migrated'],
+            ['www.example.com', 'A', '@home', 0, 300, 'Yes', '+1 call'],
+            ['www.example.com', 'A', "'quoted", 0, 300, 'No', "'plain note"],
         ];
 
         foreach ($rows as $row) {
@@ -331,7 +331,7 @@ class BulkRecordParserTest extends TestCase
     {
         foreach (["'=x", "'- see ticket", "' -foo", "''=x", "'plain"] as $value) {
             $handle = fopen('php://memory', 'w+');
-            fputcsv($handle, \Poweradmin\Infrastructure\Utility\CsvFormulaEscaper::escapeRow(["www.example.com", "TXT", $value, 0, 300, "No", $value]), ',', '"', '');
+            fputcsv($handle, \Poweradmin\Infrastructure\Utility\CsvFormulaEscaper::escapeRow(["www.example.com", "A", $value, 0, 300, "No", $value]), ',', '"', '');
             rewind($handle);
             $line = (string)stream_get_contents($handle);
             fclose($handle);
@@ -342,5 +342,65 @@ class BulkRecordParserTest extends TestCase
             $this->assertSame($value, $parsed['content'], $value);
             $this->assertSame($value, $parsed['comment'], $value);
         }
+    }
+
+    public function testTheTxtExamplesOnThePageAreQuotedForTheValidator(): void
+    {
+        $acme = $this->parser->parseLine('_acme,TXT,"verification=12345"', $this->defaultTtl);
+        $spf = $this->parser->parseLine('@,TXT,"v=spf1 mx a ip4:192.168.0.0/24 ~all"', $this->defaultTtl);
+
+        $this->assertIsArray($acme);
+        $this->assertSame('"verification=12345"', $acme['content']);
+        $this->assertIsArray($spf);
+        $this->assertSame('"v=spf1 mx a ip4:192.168.0.0/24 ~all"', $spf['content']);
+    }
+
+    public function testAnUnquotedSpfTypeValueIsQuotedToo(): void
+    {
+        $parsed = $this->parser->parseLine('@,SPF,v=spf1 -all', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('"v=spf1 -all"', $parsed['content']);
+    }
+
+    public function testAnExportStyleTxtLineKeepsItsQuotes(): void
+    {
+        $parsed = $this->parser->parseLine('@,TXT,"""v=spf1 mx ~all""",0,3600', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('"v=spf1 mx ~all"', $parsed['content']);
+        $this->assertSame(3600, $parsed['ttl']);
+    }
+
+    public function testATxtValueWithQuotesOrBackslashesIsLeftForTheValidator(): void
+    {
+        $parsed = $this->parser->parseLine('a,TXT,"say ""hi"" c:\\x"', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('say "hi" c:\\x', $parsed['content']);
+    }
+
+    public function testUnquotedMultiStringTxtIsNotWrappedIntoOneString(): void
+    {
+        $parsed = $this->parser->parseLine('x,TXT,"v=DKIM1; k=rsa; p=AAA" "BBB",0,3600', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('v=DKIM1; k=rsa; p=AAA "BBB"', $parsed['content']);
+    }
+
+    public function testATxtValueWithPresentationEscapesIsNotDoubled(): void
+    {
+        $parsed = $this->parser->parseLine('x,TXT,v=DKIM1\\; k=rsa', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('v=DKIM1\\; k=rsa', $parsed['content']);
+    }
+
+    public function testAMultiStringTxtValueIsKeptAsWritten(): void
+    {
+        $parsed = $this->parser->parseLine('a,TXT,"""a"" ""b"""', $this->defaultTtl);
+
+        $this->assertIsArray($parsed);
+        $this->assertSame('"a" "b"', $parsed['content']);
     }
 }

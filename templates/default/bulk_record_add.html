@@ -30,6 +30,15 @@
                 <strong><i class="bi bi-plus-circle me-2"></i>{% trans %}Bulk Add Records{% endtrans %}</strong>
             </div>
             <div class="card-body">
+                {% if failed_records %}
+                <div class="alert alert-danger small" role="alert" data-testid="bulk-failed-lines">
+                    <ul class="mb-0 ps-3">
+                        {% for failed in failed_records %}
+                        <li><code>{{ failed.line }}</code> - {{ failed.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
                 <form class="needs-validation" method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/records/bulk" novalidate>
                     <input type="hidden" name="_token" value="{{ csrf_token }}">
 
@@ -40,7 +49,7 @@
                             <small class="text-muted">(.{{ zone_name }})</small>
                             {% endif %}
                         </label>
-                        <textarea class="form-control form-control-sm" id="records" name="records" rows="15" required>{% if records_text %}{{ records_text }}{% elseif failed_records %}{{ failed_records | join('\n') }}{% endif %}</textarea>
+                        <textarea class="form-control form-control-sm" id="records" name="records" rows="15" required>{% if records_text %}{{ records_text }}{% elseif failed_records %}{{ failed_records | map(f => f.line) | join('\n') }}{% endif %}</textarea>
                         <div class="invalid-feedback">{% trans %}Provide at least one record{% endtrans %}</div>
                         <small class="form-text text-muted">{% trans %}Format: name,type,content,priority,ttl,comment (one record per line){% endtrans %}</small>
                         <small class="form-text text-muted d-block">{% trans %}Example: www,A,192.168.1.1,0,3600,web server{% endtrans %}</small>

@@ -109,7 +109,7 @@ class BulkRecordParser
 
         $name = CsvFormulaEscaper::unescape(trim($parts[0]));
         $type = strtoupper(trim($parts[1]));
-        $content = CsvFormulaEscaper::unescape(trim($parts[2]));
+        $content = $this->quoteTxtContent($type, CsvFormulaEscaper::unescape(trim($parts[2])));
 
         if ($type === 'SRV') {
             return $this->parseSrvRecord($parts, $name, $content, $defaultTtl);
@@ -128,6 +128,19 @@ class BulkRecordParser
             'disabled' => $disabled,
             'comment' => $comment,
         ];
+    }
+
+    /**
+     * str_getcsv strips the CSV quotes around a TXT or SPF value, so wrap a plain value in quotes.
+     * A value holding a quote or backslash is left as written for the validator to judge, since its decoded form is ambiguous.
+     */
+    private function quoteTxtContent(string $type, string $content): string
+    {
+        if (($type !== 'TXT' && $type !== 'SPF') || $content === '' || strpbrk($content, '"\\') !== false) {
+            return $content;
+        }
+
+        return '"' . $content . '"';
     }
 
     /**
