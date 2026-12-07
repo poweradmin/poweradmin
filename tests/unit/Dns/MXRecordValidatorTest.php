@@ -27,7 +27,6 @@ use Poweradmin\Domain\Service\DnsValidation\MXRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\Validation\RecordField;
-use ReflectionMethod;
 
 class MXRecordValidatorTest extends BaseDnsTest
 {
@@ -147,30 +146,26 @@ class MXRecordValidatorTest extends BaseDnsTest
         $this->assertEquals($defaultTTL, $data['ttl']);
     }
 
-    public function testValidatePrivateMethods()
+    public function testValidatePriorityBounds()
     {
-        // Test validatePriority with reflection to access private method
-        $reflectionMethod = new \ReflectionMethod(MXRecordValidator::class, 'validatePriority');
+        $call = fn($prio) => $this->validator->validate('mail.example.com', 'example.com', $prio, 3600, 86400);
 
-        // Valid priority
-        $result = $reflectionMethod->invoke($this->validator, 10);
+        $result = $call(10);
         $this->assertTrue($result->isValid());
-        $this->assertEquals(10, $result->getData());
+        $this->assertSame(10, $result->getData()['prio']);
 
-        // Empty priority (should default to 10)
-        $result = $reflectionMethod->invoke($this->validator, '');
+        // Empty priority defaults to 10
+        $result = $call('');
         $this->assertTrue($result->isValid());
-        $this->assertEquals(10, $result->getData());
+        $this->assertSame(10, $result->getData()['prio']);
 
-        // Invalid priority (too large)
-        $result = $reflectionMethod->invoke($this->validator, 65536);
+        $result = $call(65536);
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('priority', $result->getFirstError());
+        $this->assertStringContainsString('Invalid value for MX priority field', $result->getFirstError());
 
-        // Invalid priority (non-numeric)
-        $result = $reflectionMethod->invoke($this->validator, 'invalid');
+        $result = $call('invalid');
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('priority', $result->getFirstError());
+        $this->assertStringContainsString('Invalid value for MX priority field', $result->getFirstError());
     }
 
     // Additional tests from MXRecordValidatorResultTest

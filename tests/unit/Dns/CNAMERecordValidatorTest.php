@@ -206,105 +206,97 @@ class CNAMERecordValidatorTest extends SqliteDnsBackendTestCase
         $this->assertEquals(86400, $data['ttl']);
     }
 
-    public function testValidatePriority()
+    public function testValidateAcceptsEmptyAndZeroPriorityAndRejectsOthers()
     {
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validatePriority');
+        $call = fn($prio) => $this->validator->validate('target.example.com', 'alias.example.com', $prio, 3600, 86400);
 
-        // With empty priority
-        $result = $method->invoke($this->validator, '');
+        $result = $call('');
         $this->assertTrue($result->isValid());
-        $this->assertEquals(0, $result->getData());
+        $this->assertSame(0, $result->getData()['prio']);
 
-        // With zero priority
-        $result = $method->invoke($this->validator, 0);
+        $result = $call(0);
         $this->assertTrue($result->isValid());
-        $this->assertEquals(0, $result->getData());
+        $this->assertSame(0, $result->getData()['prio']);
 
-        // With invalid priority
-        $result = $method->invoke($this->validator, 10);
+        $result = $call(10);
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('Invalid value for priority field', $result->getFirstError());
     }
 
-    public function testValidateCnameUnique()
+    public function testValidateRefusesANameHeldByAnotherTypeButNotBySameNameCname()
     {
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateCnameUnique');
-
-        // Only a CNAME of the same name exists: unique as far as other types go
         $this->validator = new CNAMERecordValidator($this->hostnameValidator, $this->sqliteBackendProvider([
             [10, 1, 'unique.example.com', 'CNAME', 'target.example.com'],
             [11, 1, 'conflict.example.com', 'A', '192.0.2.1'],
         ]));
 
-        $result = $method->invoke($this->validator, 'unique.example.com', 0);
+        // Editing the only CNAME of the name (record 10) is fine
+        $result = $this->validator->validate('target.example.com', 'unique.example.com', 0, 3600, 86400, 10, 'example.com');
         $this->assertTrue($result->isValid());
 
+        // Another CNAME at the name is not a "record" conflict: the existence check refuses it, not the unique check
+        $result = $this->validator->validate('target.example.com', 'unique.example.com', 0, 3600, 86400, 0, 'example.com');
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('already exists a CNAME', $result->getFirstError());
+        $this->assertStringNotContainsString('already exists a record', $result->getFirstError());
+
         // A non-CNAME record of the same name (matched case-insensitively) conflicts
-        $result = $method->invoke($this->validator, 'CONFLICT.example.com', 0);
+        $result = $this->validator->validate('target.example.com', 'CONFLICT.example.com', 0, 3600, 86400, 0, 'example.com');
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('already exists a record', $result->getFirstError());
+        $this->assertSame(RecordField::DUPLICATE, $result->getField());
     }
 
-    public function testValidateCnameName()
+    public function testValidateRefusesANameThatAnMxRecordPointsAt()
     {
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateCnameName');
-
         // A TXT pointing at the name is harmless; an MX target cannot become a CNAME
         $this->validator = new CNAMERecordValidator($this->hostnameValidator, $this->sqliteBackendProvider([
             [10, 1, 'note.example.com', 'TXT', 'valid.example.com'],
             [11, 1, 'example.com', 'MX', 'invalid.example.com'],
         ]));
 
-        $result = $method->invoke($this->validator, 'valid.example.com');
+        $result = $this->validator->validate('target.example.com', 'valid.example.com', 0, 3600, 86400);
         $this->assertTrue($result->isValid());
 
-        $result = $method->invoke($this->validator, 'invalid.example.com');
+        $result = $this->validator->validate('target.example.com', 'invalid.example.com', 0, 3600, 86400);
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('Did you assign an MX or NS record', $result->getFirstError());
         $this->assertSame(RecordField::NAME, $result->getField());
     }
 
-    public function testValidateCnameNameRefusesWhenTheBackendCannotSeeEveryRecordPointingHere()
+    public function testValidateRefusesWhenTheBackendCannotSeeEveryRecordPointingHere()
     {
         $backend = $this->createMock(\Poweradmin\Domain\Port\RecordReadBackendInterface::class);
         $backend->method('findAllRecordsByContent')->willReturn(null);
-        $method = (new \ReflectionClass(CNAMERecordValidator::class))->getMethod('validateCnameName');
 
-        $result = $method->invoke(new CNAMERecordValidator($this->hostnameValidator, $backend), 'busy.example.com');
+        $result = (new CNAMERecordValidator($this->hostnameValidator, $backend))
+            ->validate('target.example.com', 'busy.example.com', 0, 3600, 86400);
 
         $this->assertFalse($result->isValid(), 'An incomplete lookup must not pass as "no MX or NS points here"');
         $this->assertStringContainsString('too many records point to this name', $result->getFirstError());
         $this->assertSame(RecordField::NAME, $result->getField());
     }
 
-    public function testValidateCnameNameSaysTheReadFailedWhenPowerDnsDidNotAnswer()
+    public function testValidateSaysTheReadFailedWhenPowerDnsDidNotAnswer()
     {
         $backend = $this->createMock(\Poweradmin\Domain\Port\RecordReadBackendInterface::class);
         $backend->method('findAllRecordsByContent')->willReturn(null);
         $backend->method('lastContentSearchFailed')->willReturn(true);
-        $method = (new \ReflectionClass(CNAMERecordValidator::class))->getMethod('validateCnameName');
 
-        $result = $method->invoke(new CNAMERecordValidator($this->hostnameValidator, $backend), 'busy.example.com');
+        $result = (new CNAMERecordValidator($this->hostnameValidator, $backend))
+            ->validate('target.example.com', 'busy.example.com', 0, 3600, 86400);
 
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('could not be read from the PowerDNS API', $result->getFirstError());
         $this->assertStringNotContainsString('too many records', $result->getFirstError());
     }
 
-    public function testValidateNotEmptyCnameRR()
+    public function testValidateRefusesACnameAtTheZoneApex()
     {
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateNotEmptyCnameRR');
-
-        // Valid case (name different from zone)
-        $result = $method->invoke($this->validator, 'alias.example.com', 'example.com');
+        $result = $this->validator->validate('target.example.com', 'alias.example.com', 0, 3600, 86400, 0, 'example.com');
         $this->assertTrue($result->isValid());
 
-        // Invalid case (empty CNAME - name equals zone)
-        $result = $method->invoke($this->validator, 'example.com', 'example.com');
+        $result = $this->validator->validate('target.example.com', 'example.com', 0, 3600, 86400, 0, 'example.com');
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('Empty CNAME records', $result->getFirstError());
         $this->assertSame(RecordField::NAME, $result->getField());
@@ -481,30 +473,25 @@ class CNAMERecordValidatorTest extends SqliteDnsBackendTestCase
             [123, 1, 'alias.example.com', 'CNAME', 'target.example.com'],
         ]));
 
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateCnameExistence');
-
-        $result = $method->invoke($validator, 'alias.example.com', '123');
+        $result = $validator->validateCnameExistence('alias.example.com', '123');
         $this->assertTrue($result->isValid());
 
-        $result = $method->invoke($validator, 'alias.example.com', '124');
+        $result = $validator->validateCnameExistence('alias.example.com', '124');
         $this->assertFalse($result->isValid());
     }
 
-    public function testValidateCnameUniqueWithStringRidAppliesIdFilter()
+    public function testValidateWithStringRidAppliesIdFilterToOtherTypes()
     {
         $validator = new CNAMERecordValidator($this->hostnameValidator, $this->sqliteBackendProvider([
             [123, 1, 'alias.example.com', 'A', '192.0.2.1'],
         ]));
 
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateCnameUnique');
-
-        $result = $method->invoke($validator, 'alias.example.com', '123');
+        $result = $validator->validate('target.example.com', 'alias.example.com', 0, 3600, 86400, '123');
         $this->assertTrue($result->isValid());
 
-        $result = $method->invoke($validator, 'alias.example.com', '124');
+        $result = $validator->validate('target.example.com', 'alias.example.com', 0, 3600, 86400, '124');
         $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('already exists a record', $result->getFirstError());
     }
 
     public function testValidateCnameExistenceWithNewRecordSentinelSkipsIdFilter()
@@ -513,15 +500,12 @@ class CNAMERecordValidatorTest extends SqliteDnsBackendTestCase
             [123, 1, 'alias.example.com', 'CNAME', 'target.example.com'],
         ]));
 
-        $reflection = new \ReflectionClass(CNAMERecordValidator::class);
-        $method = $reflection->getMethod('validateCnameExistence');
-
         // No row is excluded for a new record, so any existing CNAME conflicts
-        $result = $method->invoke($validator, 'alias.example.com', -1);
+        $result = $validator->validateCnameExistence('alias.example.com', -1);
         $this->assertFalse($result->isValid());
         $this->assertSame(RecordField::DUPLICATE, $result->getField());
 
-        $result = $method->invoke($validator, 'other.example.com', -1);
+        $result = $validator->validateCnameExistence('other.example.com', -1);
         $this->assertTrue($result->isValid());
     }
 
