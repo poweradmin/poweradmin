@@ -83,7 +83,12 @@ class BulkRegistrationController extends BaseController
             $this->showFirstValidationError($postParams);
         }
 
-        $domains = DomainHelper::getDomains($this->httpRequest->getPostParam('domains'));
+        $domains = DomainHelper::getDomains($this->httpRequest->getPostParam('domains') ?? '');
+        if ($domains === []) {
+            $this->setMessage('bulk_registration', 'error', _('Provide a domain name(s)'));
+            $this->showBulkRegistrationForm();
+            return;
+        }
         if (count($domains) > self::MAX_LINES) {
             $this->setMessage('bulk_registration', 'error', sprintf(_('At most %d rows can be added at a time.'), self::MAX_LINES));
             $this->showBulkRegistrationForm();

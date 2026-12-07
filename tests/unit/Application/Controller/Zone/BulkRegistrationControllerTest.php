@@ -180,4 +180,18 @@ class BulkRegistrationControllerTest extends ZoneCreateControllerTestCase
         $this->assertSame('bulk_registration.html', $this->output->rendered[0][0]);
         $this->assertCount(0, $this->createCalls);
     }
+
+    public function testAnEmptyOrBlankDomainListIsRefusedInsteadOfReportingSuccess(): void
+    {
+        foreach (['', "  \n \n"] as $domains) {
+            $this->output->rendered = [];
+            $this->submit(['domains' => $domains]);
+
+            $this->makeController()->run();
+
+            $this->assertContains(['error', 'Provide a domain name(s)'], $this->messagesFor(self::PAGE));
+            $this->assertSame('bulk_registration.html', $this->output->rendered[0][0]);
+            $this->assertCount(0, $this->createCalls);
+        }
+    }
 }

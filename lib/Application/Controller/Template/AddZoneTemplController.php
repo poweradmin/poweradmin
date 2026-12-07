@@ -74,10 +74,10 @@ class AddZoneTemplController extends BaseController
     private function addZoneTemplate(): void
     {
         $constraints = [
-            'templ_name' => [
-                new Assert\NotBlank(),
+            'templ_name' => new Assert\Required([
+                new Assert\NotBlank(message: sprintf(_('The %s field is required.'), 'templ_name'), normalizer: 'trim'),
                 new Assert\Length(max: 128)
-            ],
+            ]),
             'templ_descr' => [
                 new Assert\Length(max: 1024)
             ]

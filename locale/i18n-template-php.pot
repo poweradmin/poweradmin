@@ -10492,6 +10492,7 @@ msgstr ""
 msgid "Domains"
 msgstr ""
 
+#: lib/Application/Controller/Zone/BulkRegistrationController.php:88
 #: templates/default/bulk_registration.html:51
 msgid "Provide a domain name(s)"
 msgstr ""
