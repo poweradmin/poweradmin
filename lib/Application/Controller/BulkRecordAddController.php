@@ -180,7 +180,7 @@ class BulkRecordAddController extends BaseController
 
                 $result = $parser->parseLine($line);
                 if (is_string($result)) {
-                    $failed_records[] = $line . " - " . $result;
+                    $failed_records[] = ['line' => $line, 'message' => $result];
                     continue;
                 }
 
@@ -199,7 +199,7 @@ class BulkRecordAddController extends BaseController
                 // This converts @ to zone apex and ensures proper zone suffix
                 $zone_name = $this->domainRepository->getDomainNameById($zone_id);
                 if ($zone_name === null) {
-                    $failed_records[] = $line . " - " . _('Zone not found.');
+                    $failed_records[] = ['line' => $line, 'message' => _('Zone not found.')];
                     continue;
                 }
                 $name = DnsHelper::restoreZoneSuffix($name, $zone_name);
@@ -216,7 +216,7 @@ class BulkRecordAddController extends BaseController
                     : $this->recordTypeService->getDomainZoneTypes($isDnsSecEnabled, $caps, false);
 
                 if (!in_array($type, $valid_types)) {
-                    $failed_records[] = $line . " - " . _('Invalid record type.');
+                    $failed_records[] = ['line' => $line, 'message' => _('Invalid record type.')];
                     continue;
                 }
 
@@ -248,10 +248,10 @@ class BulkRecordAddController extends BaseController
                         // RecordManagerService::createRecord() writes the add_record log entry
                         $success_count++;
                     } else {
-                        $failed_records[] = $line . " - " . _('Record could not be added.');
+                        $failed_records[] = ['line' => $line, 'message' => _('Record could not be added.')];
                     }
                 } catch (Exception $e) {
-                    $failed_records[] = $line . " - " . $e->getMessage();
+                    $failed_records[] = ['line' => $line, 'message' => $e->getMessage()];
                 }
             }
         } finally {
