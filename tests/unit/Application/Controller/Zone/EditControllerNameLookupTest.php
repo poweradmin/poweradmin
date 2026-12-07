@@ -243,4 +243,31 @@ class EditControllerNameLookupTest extends SeamControllerTestCase
         $this->assertFalse($this->renderedParams()['lookup_done']);
         $this->assertCount(1, $this->renderedParams()['records']);
     }
+
+    public function testAPagePastTheEndShowsTheLastPageNotAnEmptyZone(): void
+    {
+        $this->backend->method('nameLookupReason')->willReturn(null);
+        $offsets = [];
+        $row = RecordRow::fromRow(['id' => 1, 'domain_id' => self::ZONE_ID, 'name' => 'a.rpz.example', 'type' => 'A', 'content' => '192.0.2.1', 'ttl' => 60]);
+        $this->data->method('getZoneRecords')->willReturnCallback(function (int $zoneId, string $zoneName, int $rowStart) use (&$offsets, $row): array {
+            $offsets[] = $rowStart;
+            return ['records' => $rowStart > 22 ? [] : [$row], 'total' => 23, 'failed' => false];
+        });
+
+        $this->openPage(['start' => '9999']);
+
+        // The seam configuration shows one row per page: page 9999 starts at row 9998, the last page at row 22
+        $this->assertSame([9998, 22], $offsets);
+        $this->assertCount(1, $this->renderedParams()['records']);
+    }
+
+    public function testAnEmptyZoneKeepsItsEmptyListAndReadsOnce(): void
+    {
+        $this->backend->method('nameLookupReason')->willReturn(null);
+        $this->data->expects($this->once())->method('getZoneRecords')->willReturn(['records' => [], 'total' => 0, 'failed' => false]);
+
+        $this->openPage(['start' => '9999']);
+
+        $this->assertSame([], $this->renderedParams()['records']);
+    }
 }

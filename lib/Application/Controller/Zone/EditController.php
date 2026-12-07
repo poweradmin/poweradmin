@@ -296,6 +296,23 @@ class EditController extends BaseController
                 $contentFilter
             );
             $listing_failed = $recordResult['failed'];
+            // A page past the end shows the last page instead of an empty zone
+            if ($recordResult['records'] === [] && !$listing_failed && $recordResult['total'] > 0 && $row_start >= $recordResult['total']) {
+                $row_start = ResultPaginator::lastPageOffset($recordResult['total'], $iface_rowamount);
+                $recordResult = $this->services()->dnsDataService()->getZoneRecords(
+                    $zone_id,
+                    $zone_name,
+                    $row_start,
+                    $iface_rowamount,
+                    $record_sort_by,
+                    $sort_direction,
+                    $iface_record_comments,
+                    $searchTerm,
+                    $recordTypeFilter,
+                    $contentFilter
+                );
+                $listing_failed = $recordResult['failed'];
+            }
             if ($recordResult['records'] === []) {
                 // The read may have just failed for size or time, which marks the zone for the rest of the session
                 $lookup_reason = $backend_provider->nameLookupReason($zone_id, $listing_failed);

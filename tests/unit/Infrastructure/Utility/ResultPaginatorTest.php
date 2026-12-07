@@ -328,6 +328,15 @@ class ResultPaginatorTest extends TestCase
         $this->assertCount(3, $page);
     }
 
+    public function testLastPageOffsetPointsAtTheFirstRowOfTheLastPage(): void
+    {
+        $this->assertSame(2000, ResultPaginator::lastPageOffset(2003, 50));
+        $this->assertSame(1950, ResultPaginator::lastPageOffset(2000, 50));
+        $this->assertSame(0, ResultPaginator::lastPageOffset(1, 50));
+        $this->assertSame(0, ResultPaginator::lastPageOffset(0, 50));
+        $this->assertSame(4, ResultPaginator::lastPageOffset(5, 0));
+    }
+
     public function testOffsetIsAnIntForHugeAndNonPositivePages(): void
     {
         $this->assertSame(0, ResultPaginator::offset(1, 25));

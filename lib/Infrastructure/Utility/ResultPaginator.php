@@ -218,6 +218,16 @@ final class ResultPaginator
     }
 
     /**
+     * Row offset of the last page of $total rows, for a request that asks for a page past the end.
+     */
+    public static function lastPageOffset(int $total, int $rowAmount): int
+    {
+        $rowAmount = max(1, $rowAmount);
+
+        return $total > 0 ? intdiv($total - 1, $rowAmount) * $rowAmount : 0;
+    }
+
+    /**
      * Apply offset and limit to a dataset.
      *
      * @param array $data Dataset to paginate
