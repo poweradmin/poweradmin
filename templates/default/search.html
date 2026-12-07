@@ -31,7 +31,7 @@
                     <div class="input-group input-group-sm has-validation">
                         <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
                         <input type="text" class="form-control form-control-sm" id="query" name="query" value="{{ query }}" 
-                               placeholder="{% trans %}Enter domain name, hostname or IP (e.g., example.com type:txt content:spf){% endtrans %}" required>
+                               aria-label="{% trans %}Enter domain name, hostname or IP (e.g., example.com type:txt content:spf){% endtrans %}" placeholder="{% trans %}Enter domain name, hostname or IP (e.g., example.com type:txt content:spf){% endtrans %}" required>
                         <button type="submit" class="btn btn-sm btn-primary" name="do_search">{% trans %}Search{% endtrans %}</button>
                         <a href="javascript:void(0)" onclick="clearSearch()" class="btn btn-sm btn-outline-secondary">
                             <i class="bi bi-x-circle text-secondary"></i>

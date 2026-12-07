@@ -41,7 +41,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}
@@ -268,7 +268,7 @@
                     <!-- Search term (filters name or content) -->
                     <div class="me-2" style="min-width: 220px;">
                         <input type="text" class="form-control form-control-sm {% if search_term %}border-primary{% endif %}" id="search" name="search" 
-                               value="{{ search_term }}" placeholder="{% trans %}Search by name or content{% endtrans %}">
+                               value="{{ search_term }}" aria-label="{% trans %}Search by name or content{% endtrans %}" placeholder="{% trans %}Search by name or content{% endtrans %}">
                     </div>
                     
                     <!-- Record type filter -->
@@ -628,7 +628,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}

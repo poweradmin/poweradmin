@@ -353,7 +353,7 @@
                                                                             <div class="d-flex justify-content-between align-items-start mb-2">
                                                                                 <span class="small text-muted text-truncate">{{ metric_name }}</span>
                                                                                 {% if server_status.metric_info is defined and server_status.metric_info[metric_name] is defined %}
-                                                                                    <span class="badge bg-light text-secondary rounded-pill" 
+                                                                                    <span class="badge bg-light text-secondary rounded-pill" tabindex="0"
                                                                                           data-bs-toggle="tooltip" 
                                                                                           data-bs-placement="top" 
                                                                                           title="{{ server_status.metric_info[metric_name].description }}">
