@@ -327,6 +327,8 @@
                 // Submit the form without the onclick handler to avoid infinite loop
                 form.onsubmit = null;
                 form.submit();
+                // The request is already built: drop the field so a page restored from history carries no stale action
+                hiddenInput.remove();
             };
             
             modal.show();
