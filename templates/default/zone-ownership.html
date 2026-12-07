@@ -57,7 +57,7 @@
                 <hr class="my-3">
                 <h3 class="h6 text-muted mb-3">{% trans %}Add User Owner{% endtrans %}</h3>
                 <div class="mb-2">
-                    <input type="text" class="form-control form-control-sm" id="user_search" placeholder="{% trans %}Search users...{% endtrans %}" autocomplete="off">
+                    <input type="text" class="form-control form-control-sm" id="user_search" aria-label="{% trans %}Search users...{% endtrans %}" placeholder="{% trans %}Search users...{% endtrans %}" autocomplete="off">
                 </div>
                 <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership">
                     {{ macros.csrf_field() }}
@@ -127,7 +127,7 @@
                 <hr class="my-3">
                 <h3 class="h6 text-muted mb-3">{% trans %}Add Group Ownership{% endtrans %}</h3>
                 <div class="mb-2">
-                    <input type="text" class="form-control form-control-sm" id="group_search" placeholder="{% trans %}Search groups...{% endtrans %}" autocomplete="off">
+                    <input type="text" class="form-control form-control-sm" id="group_search" aria-label="{% trans %}Search groups...{% endtrans %}" placeholder="{% trans %}Search groups...{% endtrans %}" autocomplete="off">
                 </div>
                 <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership">
                     {{ macros.csrf_field() }}
