@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\TXTRecordValidator;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
@@ -598,9 +599,7 @@ class TXTRecordValidatorTest extends TestCase
         $this->assertEquals($content, $data['content']);
     }
 
-    /**
-     * @dataProvider quotedStringProvider
-     */
+    #[DataProvider('quotedStringProvider')]
     public function testQuotedStringParity(string $content, bool $valid)
     {
         $result = $this->validator->validate($content, 'txt.example.com', 0, 3600, 86400);

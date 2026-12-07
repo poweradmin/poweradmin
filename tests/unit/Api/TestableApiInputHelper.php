@@ -39,16 +39,4 @@ class TestableApiInputHelper
     {
         return $this->controller->callInputIntFromBool($input, $key, $default);
     }
-
-    /**
-     * Mirrors the template extraction pattern from ZonesController.
-     */
-    public function callInputTemplate(array $input): string
-    {
-        $raw = $input['template'] ?? 'none';
-        if (is_int($raw)) {
-            return (string)$raw;
-        }
-        return is_string($raw) ? $raw : 'none';
-    }
 }

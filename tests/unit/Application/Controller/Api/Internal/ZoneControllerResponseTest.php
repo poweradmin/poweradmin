@@ -100,31 +100,41 @@ class ZoneControllerResponseTest extends TestCase
 
     public function testGetZoneAcceptsOwnViewPermissionAlone(): void
     {
-        // Past the gate it reaches the ownership lookup, which needs collaborators this
-        // seam does not wire up; not being a 403 is what this pins.
-        $this->expectException(\Error::class);
+        $controller = $this->controllerWithOwnershipView('all', [2], $this->repositoryWithZones(), [Permission::PERM_ZONE_CONTENT_VIEW_OWN]);
+        $response = $this->invokeWith($controller, 'getZone', '/api/internal/zone?action=get&id=2');
 
-        $this->invokeWith(
-            $this->controllerHolding([Permission::PERM_ZONE_CONTENT_VIEW_OWN]),
-            'getZone',
-            '/api/internal/zone?action=get&id=5'
-        );
+        $this->assertSame(200, $response->getStatusCode());
+        $body = json_decode((string)$response->getContent(), true);
+        $this->assertTrue($body['success']);
+        $this->assertSame('z2.example', $body['data']['zone']['name']);
+    }
+
+    public function testGetZoneWithOwnViewPermissionAloneHidesAZoneItDoesNotOwn(): void
+    {
+        $controller = $this->controllerWithOwnershipView('all', [], $this->repositoryWithZones(), [Permission::PERM_ZONE_CONTENT_VIEW_OWN]);
+        $response = $this->invokeWith($controller, 'getZone', '/api/internal/zone?action=get&id=2');
+
+        $this->assertSame(404, $response->getStatusCode());
     }
 
     /**
      * @param string[] $owned
+     * @param string[]|null $granted Permissions held; null grants every permission
      */
-    private function controllerWithOwnershipView(string $level, array $owned, object $repository): ZoneController
+    private function controllerWithOwnershipView(string $level, array $owned, object $repository, ?array $granted = null): ZoneController
     {
-        $controller = new class ($level, $owned) extends ZoneController {
-            /** @param int[] $owned */
-            public function __construct(private string $level, private array $owned)
+        $controller = new class ($level, $owned, $granted) extends ZoneController {
+            /**
+             * @param int[] $owned
+             * @param string[]|null $granted
+             */
+            public function __construct(private string $level, private array $owned, private ?array $granted)
             {
             }
 
             protected function hasPermission(string $permission): bool
             {
-                return true;
+                return $this->granted === null || in_array($permission, $this->granted, true);
             }
 
             protected function ownershipViewLevel(int $userId): string

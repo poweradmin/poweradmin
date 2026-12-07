@@ -26,6 +26,7 @@ use DateTime;
 use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -391,115 +392,139 @@ class DbApiKeyRepositoryTest extends TestCase
         $this->assertNotNull($result->getExpiresAt());
     }
 
-    // ========== findBySecretKey tests ==========
+    // ========== findBySecretKey on a real SQLite database (schema from sql/) ==========
+
+    private function sqliteKeys(): array
+    {
+        $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo->exec((string)file_get_contents(dirname(__DIR__, 4) . '/sql/poweradmin-sqlite-db-structure.sql'));
+        $config = new FakeConfiguration(['database' => ['type' => 'sqlite']]);
+
+        return [$pdo, new DbApiKeyRepository($pdo, $config)];
+    }
+
+    private function insertKey(PDO $pdo, int $id, string $name, string $storedSecret): void
+    {
+        $pdo->prepare('INSERT INTO api_keys (id, name, secret_key) VALUES (?, ?, ?)')->execute([$id, $name, $storedSecret]);
+    }
+
+    private function storedSecret(PDO $pdo, int $id): string
+    {
+        return (string)$pdo->query("SELECT secret_key FROM api_keys WHERE id = $id")->fetchColumn();
+    }
 
     #[Test]
-    public function testFindBySecretKeyReturnsApiKeyOnExactMatch(): void
+    public function testFindBySecretKeyReturnsTheHashedKeyAndLeavesItStored(): void
     {
+        [$pdo, $repository] = $this->sqliteKeys();
         $secret = 'pwa_match_secret_key_abcdef';
+        $this->insertKey($pdo, 7, 'Match', DbApiKeyRepository::hashSecretKey($secret));
+        $this->insertKey($pdo, 8, 'Other', DbApiKeyRepository::hashSecretKey('pwa_other'));
 
-        $hashedLookup = $this->createMock(PDOStatement::class);
-        $hashedLookup->method('execute')->willReturn(true);
-        $hashedLookup->method('fetch')->willReturn($this->createApiKeyDbRow([
-            'id' => 7,
-            'name' => 'Match',
-            'secret_key' => DbApiKeyRepository::hashSecretKey($secret),
-        ]));
-
-        $this->db->method('prepare')->willReturn($hashedLookup);
-
-        $result = $this->repository->findBySecretKey($secret);
+        $result = $repository->findBySecretKey($secret);
 
         $this->assertInstanceOf(ApiKey::class, $result);
         $this->assertSame(7, $result->getId());
+        $this->assertSame('Match', $result->getName());
+        $this->assertSame(DbApiKeyRepository::hashSecretKey($secret), $this->storedSecret($pdo, 7));
     }
 
     #[Test]
     public function testFindBySecretKeyRejectsSameLengthWrongSecret(): void
     {
-        // Both the hashed lookup and the legacy plaintext fallback return null.
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
+        [$pdo, $repository] = $this->sqliteKeys();
+        $this->insertKey($pdo, 7, 'Match', DbApiKeyRepository::hashSecretKey('pwa_match_secret_key_abcdef'));
+        $this->insertKey($pdo, 8, 'Legacy', 'pwa_legacy_plaintext_key');
 
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $this->assertNull($this->repository->findBySecretKey('pwa_match_secret_key_abcdeg'));
+        $this->assertNull($repository->findBySecretKey('pwa_match_secret_key_abcdeg'));
+        $this->assertSame('pwa_legacy_plaintext_key', $this->storedSecret($pdo, 8));
     }
 
-    #[Test]
-    public function testFindBySecretKeyMigratesLegacyPlaintextRow(): void
+    /** Legacy plaintext shapes: generator format, exactly 64 lowercase hex, and a custom format. */
+    public static function legacyPlaintextKeys(): array
     {
-        $plaintext = 'pwa_legacy_plaintext_key';
+        return [
+            'generator format' => ['pwa_legacy_plaintext_key'],
+            '64 hex characters' => [str_repeat('a', 64)],
+            'custom format' => ['legacy_custom_api_key_format'],
+        ];
+    }
 
-        $hashedLookup = $this->createMock(PDOStatement::class);
-        $hashedLookup->method('execute')->willReturn(true);
-        $hashedLookup->method('fetch')->willReturn(false);
+    #[DataProvider('legacyPlaintextKeys')]
+    #[Test]
+    public function testFindBySecretKeyMigratesALegacyPlaintextRowToAHash(string $plaintext): void
+    {
+        [$pdo, $repository] = $this->sqliteKeys();
+        $this->insertKey($pdo, 11, 'Legacy', $plaintext);
+        $this->insertKey($pdo, 12, 'Unused legacy', 'pwa_never_used_legacy');
 
-        $plaintextLookup = $this->createMock(PDOStatement::class);
-        $plaintextLookup->method('execute')->willReturn(true);
-        $plaintextLookup->method('fetch')->willReturn($this->createApiKeyDbRow([
-            'id' => 11,
-            'name' => 'Legacy',
-            'secret_key' => $plaintext,
-        ]));
-
-        $migrate = $this->createMock(PDOStatement::class);
-        $migrate->expects($this->once())->method('execute')->willReturn(true);
-
-        $this->db->method('prepare')->willReturnOnConsecutiveCalls(
-            $hashedLookup,
-            $plaintextLookup,
-            $migrate
-        );
-
-        $result = $this->repository->findBySecretKey($plaintext);
+        $result = $repository->findBySecretKey($plaintext);
 
         $this->assertInstanceOf(ApiKey::class, $result);
         $this->assertSame(11, $result->getId());
+        $this->assertSame(DbApiKeyRepository::hashSecretKey($plaintext), $this->storedSecret($pdo, 11));
+        // Rows nobody presented stay plaintext until used
+        $this->assertSame('pwa_never_used_legacy', $this->storedSecret($pdo, 12));
+        // The migrated key keeps authenticating through the hashed lookup
+        $this->assertSame(11, $repository->findBySecretKey($plaintext)?->getId());
     }
 
     #[Test]
-    public function testLegacyPlaintextLookupComparesBytesOnMysqlOnly(): void
+    public function testFindBySecretKeyDoesNotMatchALegacyKeyWithAShiftedCase(): void
     {
-        foreach (['mysql' => 'BINARY secret_key = :secretKey', 'pgsql' => 'WHERE secret_key = :secretKey', 'sqlite' => 'WHERE secret_key = :secretKey'] as $dbType => $expected) {
-            $db = $this->createMock(PDO::class);
-            $config = new FakeConfiguration(['database' => ['type' => $dbType]]);
+        [$pdo, $repository] = $this->sqliteKeys();
+        $this->insertKey($pdo, 11, 'Legacy', 'pwa_Legacy_Key');
 
-            $miss = $this->createMock(PDOStatement::class);
-            $miss->method('execute')->willReturn(true);
-            $miss->method('fetch')->willReturn(false);
-            $captured = [];
-            $db->method('prepare')->willReturnCallback(function (string $sql) use ($miss, &$captured) {
-                $captured[] = $sql;
-                return $miss;
-            });
-
-            (new DbApiKeyRepository($db, $config))->findBySecretKey('pwa_legacy_plaintext_key');
-
-            $this->assertCount(2, $captured, $dbType);
-            $this->assertStringContainsString($expected, $captured[1], $dbType);
-        }
+        // A hit would migrate the row to the wrong-cased hash and lock the owner out
+        $this->assertNull($repository->findBySecretKey('pwa_legacy_key'));
+        $this->assertSame('pwa_Legacy_Key', $this->storedSecret($pdo, 11));
+        $this->assertSame(11, $repository->findBySecretKey('pwa_Legacy_Key')?->getId());
     }
 
     #[Test]
     public function testFindBySecretKeyRejectsSubmittedHashAsCandidate(): void
     {
-        // Regression test: an attacker who reads the hashed `secret_key` column
-        // (DB backup, read-only SQL injection, etc.) must NOT be able to submit
-        // the stored value as a candidate API key. The `sha256$` prefix on the
-        // stored format is the discriminator the fallback uses to refuse such
-        // candidates before the plaintext SELECT/UPDATE pair can fire.
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        // Only the initial hashed lookup runs. The plaintext SELECT and migrate
-        // UPDATE must not be prepared because the prefix gate trips first.
-        $this->db->expects($this->once())->method('prepare')->willReturn($stmt);
-
+        // Someone who read the secret_key column (backup, read-only SQL injection) must not be
+        // able to submit the stored hash as an API key; the sha256$ prefix gates the plaintext fallback.
+        [$pdo, $repository] = $this->sqliteKeys();
         $storedHash = DbApiKeyRepository::hashSecretKey('pwa_real_key_value');
-        $this->assertNull($this->repository->findBySecretKey($storedHash));
+        $this->insertKey($pdo, 5, 'Hashed', $storedHash);
+
+        $this->assertNull($repository->findBySecretKey($storedHash));
+        $this->assertSame($storedHash, $this->storedSecret($pdo, 5));
+        $this->assertSame(5, $repository->findBySecretKey('pwa_real_key_value')?->getId());
+    }
+
+    /**
+     * Driver-specific SQL text: the MySQL byte compare cannot run on SQLite, so only its text is checked.
+     */
+    #[DataProvider('legacyLookupCompares')]
+    #[Test]
+    public function testLegacyPlaintextLookupComparesBytesOnMysqlOnly(string $dbType, string $expected): void
+    {
+        $db = $this->createMock(PDO::class);
+        $miss = $this->createMock(PDOStatement::class);
+        $miss->method('execute')->willReturn(true);
+        $miss->method('fetch')->willReturn(false);
+        $captured = [];
+        $db->method('prepare')->willReturnCallback(function (string $sql) use ($miss, &$captured) {
+            $captured[] = $sql;
+            return $miss;
+        });
+
+        (new DbApiKeyRepository($db, new FakeConfiguration(['database' => ['type' => $dbType]])))->findBySecretKey('pwa_legacy_plaintext_key');
+
+        $this->assertCount(2, $captured, $dbType);
+        $this->assertStringContainsString($expected, $captured[1], $dbType);
+    }
+
+    public static function legacyLookupCompares(): array
+    {
+        return [
+            'mysql' => ['mysql', 'BINARY secret_key = :secretKey'],
+            'pgsql' => ['pgsql', 'WHERE secret_key = :secretKey'],
+            'sqlite' => ['sqlite', 'WHERE secret_key = :secretKey'],
+        ];
     }
 
     #[Test]
@@ -508,77 +533,6 @@ class DbApiKeyRepositoryTest extends TestCase
         $hash = DbApiKeyRepository::hashSecretKey('pwa_example');
         $this->assertStringStartsWith('sha256$', $hash);
         $this->assertSame(7 + 64, strlen($hash));
-    }
-
-    #[Test]
-    public function testFindBySecretKeyAcceptsLegacy64HexPlaintextKey(): void
-    {
-        // A legacy plaintext key that happens to be exactly 64 lowercase hex chars
-        // (which the previous hash-shape gate would have rejected) still works,
-        // because the prefix-based gate is shape-distinctive instead of length-
-        // distinctive. The `sha256$` prefix is what proves a value is hashed.
-        $plaintext = str_repeat('a', 64);
-
-        $hashedLookup = $this->createMock(PDOStatement::class);
-        $hashedLookup->method('execute')->willReturn(true);
-        $hashedLookup->method('fetch')->willReturn(false);
-
-        $plaintextLookup = $this->createMock(PDOStatement::class);
-        $plaintextLookup->method('execute')->willReturn(true);
-        $plaintextLookup->method('fetch')->willReturn($this->createApiKeyDbRow([
-            'id' => 99,
-            'name' => '64-hex legacy',
-            'secret_key' => $plaintext,
-        ]));
-
-        $migrate = $this->createMock(PDOStatement::class);
-        $migrate->expects($this->once())->method('execute')->willReturn(true);
-
-        $this->db->method('prepare')->willReturnOnConsecutiveCalls(
-            $hashedLookup,
-            $plaintextLookup,
-            $migrate
-        );
-
-        $result = $this->repository->findBySecretKey($plaintext);
-        $this->assertInstanceOf(ApiKey::class, $result);
-        $this->assertSame(99, $result->getId());
-    }
-
-    #[Test]
-    public function testFindBySecretKeyAllowsLegacyUnprefixedPlaintextKey(): void
-    {
-        // Operators may have plaintext keys that pre-date the `pwa_` generator
-        // format (manually inserted, imported from another tool). These keys
-        // should still authenticate and migrate to a hash on first use, as long
-        // as they don't accidentally collide with the 64-char-lowercase-hex shape
-        // of a SHA-256 hash.
-        $plaintext = 'legacy_custom_api_key_format';
-
-        $hashedLookup = $this->createMock(PDOStatement::class);
-        $hashedLookup->method('execute')->willReturn(true);
-        $hashedLookup->method('fetch')->willReturn(false);
-
-        $plaintextLookup = $this->createMock(PDOStatement::class);
-        $plaintextLookup->method('execute')->willReturn(true);
-        $plaintextLookup->method('fetch')->willReturn($this->createApiKeyDbRow([
-            'id' => 33,
-            'name' => 'Legacy Custom',
-            'secret_key' => $plaintext,
-        ]));
-
-        $migrate = $this->createMock(PDOStatement::class);
-        $migrate->expects($this->once())->method('execute')->willReturn(true);
-
-        $this->db->method('prepare')->willReturnOnConsecutiveCalls(
-            $hashedLookup,
-            $plaintextLookup,
-            $migrate
-        );
-
-        $result = $this->repository->findBySecretKey($plaintext);
-        $this->assertInstanceOf(ApiKey::class, $result);
-        $this->assertSame(33, $result->getId());
     }
 
     #[Test]

@@ -27,11 +27,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Log\AbstractListLogController;
+use Poweradmin\Application\Controller\Log\ListLogZonesController;
 use Poweradmin\Application\Http\Request as HttpRequest;
 use Poweradmin\Application\Service\ControllerEnvironment;
 use Poweradmin\Application\Module\ModuleRegistry;
 use Poweradmin\Domain\Service\Auth\UserContextService;
 use Psr\Log\NullLogger;
+use ReflectionClass;
+use ReflectionMethod;
 use TestHelpers\FakeConfiguration;
 
 /**
@@ -182,11 +185,19 @@ class ListLogFiltersTest extends TestCase
 
     public function testNameTransformHookIsApplied(): void
     {
-        // The zone log page converts the name filter to punycode via this hook.
         $controller = $this->makeController(['name' => 'Example.COM']);
         $controller->nameTransform = strtolower(...);
 
         $this->assertSame(['name' => 'example.com'], $controller->buildFiltersForTest());
+    }
+
+    public function testZoneLogNameFilterIsConvertedToPunycode(): void
+    {
+        // The zone log controller's own transform, not a stub
+        $controller = (new ReflectionClass(ListLogZonesController::class))->newInstanceWithoutConstructor();
+        $transform = new ReflectionMethod($controller, 'transformNameFilter');
+
+        $this->assertSame('xn--bcher-kva.com', $transform->invoke($controller, 'Bücher.COM'));
     }
 
     public function testPageBeyondTheEndClampsToTheLastPage(): void

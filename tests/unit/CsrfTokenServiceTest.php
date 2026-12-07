@@ -116,12 +116,10 @@ class CsrfTokenServiceTest extends TestCase
     }
 
     #[Test]
-    public function testValidateTokenIsTimingSafe(): void
+    public function testValidateTokenRejectsATokenDifferingInFirstOrLastCharacter(): void
     {
-        // This test verifies hash_equals behavior (timing-safe comparison)
         $this->session->set('csrf_token', 'secret_token_value');
 
-        // Both should complete in similar time regardless of match position
         $this->assertFalse($this->service->validateToken('Xecret_token_value'));
         $this->assertFalse($this->service->validateToken('secret_token_valuX'));
     }

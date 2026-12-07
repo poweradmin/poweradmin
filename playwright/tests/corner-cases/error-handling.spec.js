@@ -17,13 +17,8 @@ test.describe('Error Handling and Edge Cases', () => {
       await page.goto('/zones/forward');
       await page.waitForLoadState('networkidle');
 
-      // Should redirect to login or show error
-      const url = page.url();
-      const bodyText = await page.locator('body').textContent();
-      const redirectedToLogin = url.includes('login') ||
-                                 bodyText.toLowerCase().includes('login') ||
-                                 bodyText.toLowerCase().includes('sign in');
-      expect(redirectedToLogin).toBeTruthy();
+      // An expired session must land on the login page
+      await expect(page).toHaveURL(/login/);
     });
 
     test('should prevent CSRF attacks with token validation', async ({ page }) => {
@@ -165,14 +160,8 @@ test.describe('Error Handling and Edge Cases', () => {
       await page.goto('/users');
       await page.waitForLoadState('networkidle');
 
-      // Should redirect to login or show access denied
-      const url = page.url();
-      const bodyText = await page.locator('body').textContent();
-      const isProtected = url.includes('login') ||
-                          bodyText.toLowerCase().includes('login') ||
-                          bodyText.toLowerCase().includes('sign in') ||
-                          bodyText.toLowerCase().includes('denied');
-      expect(isProtected).toBeTruthy();
+      // A logged-out visitor must be sent to the login page
+      await expect(page).toHaveURL(/login/);
     });
   });
 

@@ -2,6 +2,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\URIRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
@@ -210,9 +211,7 @@ class URIRecordValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider quotedTargetProvider
-     */
+    #[DataProvider('quotedTargetProvider')]
     public function testQuotedTargetParity(string $content, bool $valid)
     {
         $result = $this->validator->validate($content, 'uri.example.com', '', 3600, 86400);

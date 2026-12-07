@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use TestHelpers\BaseDnsTest;
 use Poweradmin\Domain\Service\DnsValidation\NAPTRRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
@@ -559,9 +560,7 @@ class NAPTRRecordValidatorTest extends BaseDnsTest
         $this->assertSame(86400, $data['ttl']);
     }
 
-    /**
-     * @dataProvider quotedRegexpProvider
-     */
+    #[DataProvider('quotedRegexpProvider')]
     public function testQuotedRegexpParity(string $regexp, bool $valid)
     {
         $content = '100 10 "u" "sip+E2U" ' . $regexp . ' .';

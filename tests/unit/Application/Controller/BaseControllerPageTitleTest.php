@@ -4,104 +4,80 @@ declare(strict_types=1);
 
 namespace Poweradmin\Tests\Unit\Application\Controller;
 
-use PHPUnit\Framework\TestCase;
-use Poweradmin\Application\Controller\BaseController;
-use ReflectionClass;
+use Poweradmin\Application\Controller\RequestHalted;
 
-class BaseControllerPageTitleTest extends TestCase
+/**
+ * The page title and current page a controller sets are what the page output
+ * receives when it renders, so they are read there rather than from properties.
+ */
+class BaseControllerPageTitleTest extends SeamControllerTestCase
 {
-    private ReflectionClass $reflection;
-
-    protected function setUp(): void
+    private function controller(): PageTitleProbeController
     {
-        parent::setUp();
-        $this->reflection = new ReflectionClass(BaseController::class);
-    }
-
-    private function createController(): BaseController
-    {
-        return $this->getMockBuilder(BaseController::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['run'])
-            ->getMock();
+        return new PageTitleProbeController([], false, $this->environment($this->configure()));
     }
 
     public function testPageTitleDefaultsToEmptyString(): void
     {
-        $controller = $this->createController();
-        $property = $this->reflection->getProperty('pageTitle');
+        $this->controller()->render('index.html', []);
 
-        $this->assertSame('', $property->getValue($controller));
+        $this->assertSame('index.html', $this->output->renderedTemplate());
+        $this->assertSame('', $this->output->pageTitle);
     }
 
-    public function testSetPageTitleStoresValue(): void
+    public function testSetPageTitleReachesThePageOutput(): void
     {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setPageTitle');
-        $property = $this->reflection->getProperty('pageTitle');
+        $controller = $this->controller();
+        $controller->title('Edit User');
+        $controller->render('index.html', []);
 
-        $method->invoke($controller, 'Edit User');
-
-        $this->assertSame('Edit User', $property->getValue($controller));
+        $this->assertSame('Edit User', $this->output->pageTitle);
     }
 
-    public function testSetPageTitleWithEmptyString(): void
+    public function testSetPageTitleWithSpecialCharactersIsPassedUnescaped(): void
     {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setPageTitle');
-        $property = $this->reflection->getProperty('pageTitle');
+        $controller = $this->controller();
+        $controller->title('Zone: example.com (Edit) & <Records>');
+        $controller->render('index.html', []);
 
-        $method->invoke($controller, 'Initial Title');
-        $method->invoke($controller, '');
-
-        $this->assertSame('', $property->getValue($controller));
-    }
-
-    public function testSetPageTitleWithSpecialCharacters(): void
-    {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setPageTitle');
-        $property = $this->reflection->getProperty('pageTitle');
-
-        $title = 'Zone: example.com (Edit) & <Records>';
-        $method->invoke($controller, $title);
-
-        $this->assertSame($title, $property->getValue($controller));
+        $this->assertSame('Zone: example.com (Edit) & <Records>', $this->output->pageTitle);
     }
 
     public function testSetPageTitleOverwritesPreviousValue(): void
     {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setPageTitle');
-        $property = $this->reflection->getProperty('pageTitle');
+        $controller = $this->controller();
+        $controller->title('First Title');
+        $controller->title('Second Title');
+        $controller->render('index.html', []);
 
-        $method->invoke($controller, 'First Title');
-        $method->invoke($controller, 'Second Title');
-
-        $this->assertSame('Second Title', $property->getValue($controller));
+        $this->assertSame('Second Title', $this->output->pageTitle);
     }
 
-    public function testSetCurrentPageStoresValue(): void
+    public function testErrorPageUsesTheSetTitleAndFallsBackToError(): void
     {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setCurrentPage');
-        $property = $this->reflection->getProperty('requestData');
+        $controller = $this->controller();
+        try {
+            $controller->checkCondition(true, 'Nope.');
+            $this->fail('checkCondition() must halt');
+        } catch (RequestHalted) {
+        }
+        $this->assertSame('Error', $this->output->pageTitle);
 
-        $property->setValue($controller, []);
-        $method->invoke($controller, 'edit_user');
-
-        $this->assertSame('edit_user', $property->getValue($controller)['page']);
+        $controller->title('Edit User');
+        try {
+            $controller->checkCondition(true, 'Nope.');
+        } catch (RequestHalted) {
+        }
+        $this->assertSame('Edit User', $this->output->pageTitle);
     }
 
-    public function testSetCurrentPageOverwritesPreviousValue(): void
+    public function testSetCurrentPageReachesThePageOutputAndOverwrites(): void
     {
-        $controller = $this->createController();
-        $method = $this->reflection->getMethod('setCurrentPage');
-        $property = $this->reflection->getProperty('requestData');
+        $controller = $this->controller();
+        $controller->currentPage('users');
+        $controller->currentPage('edit_user');
+        $controller->render('index.html', []);
 
-        $property->setValue($controller, ['page' => 'users']);
-        $method->invoke($controller, 'edit_user');
-
-        $this->assertSame('edit_user', $property->getValue($controller)['page']);
+        $this->assertSame('edit_user', $this->output->requestData['page']);
     }
 }

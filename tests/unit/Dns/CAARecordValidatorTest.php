@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
@@ -298,9 +299,7 @@ class CAARecordValidatorTest extends TestCase
         $this->assertSame('0 issue "ca.example.org"', $result->getData()['content']);
     }
 
-    /**
-     * @dataProvider quotedValueProvider
-     */
+    #[DataProvider('quotedValueProvider')]
     public function testQuotedValueParity(string $content, bool $valid)
     {
         $result = $this->validator->validate($content, 'host.example.com', 0, 3600, 86400);

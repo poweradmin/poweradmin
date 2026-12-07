@@ -229,30 +229,7 @@ class AAAARecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Mock the IPAddressValidator to handle full form IPv6 address validation
-        $mockValidator = new class extends AAAARecordValidator {
-            public function __construct()
-            {
-                // Override constructor to skip dependency injection
-            }
-
-            public function validate(string $content, string $name, mixed $prio, $ttl, int $defaultTTL, ...$args): ValidationResult
-            {
-                // Create a simplified validation that only tests the IPv6 full-form handling
-                if (filter_var($content, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
-                    return ValidationResult::success([
-                        'content' => $content,
-                        'name' => $name,
-                        'prio' => 0,
-                        'ttl' => $ttl
-                    ]);
-                }
-
-                return ValidationResult::failure('Invalid IPv6 address');
-            }
-        };
-
-        $result = $mockValidator->validate($content, $name, $prio, $ttl, $defaultTTL);
+        $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();

@@ -24,339 +24,248 @@ namespace Poweradmin\Tests\Unit\Infrastructure\Repository;
 
 use DateTime;
 use PDO;
-use PDOStatement;
+use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Model\UserMfa;
 use Poweradmin\Infrastructure\Repository\DbUserMfaRepository;
 use TestHelpers\FakeConfiguration;
 
+/**
+ * Runs the repository against the real SQLite schema from sql/.
+ */
 #[CoversClass(DbUserMfaRepository::class)]
 class DbUserMfaRepositoryTest extends TestCase
 {
     private DbUserMfaRepository $repository;
-    private PDO&MockObject $db;
-    private FakeConfiguration $config;
-    private string $originalErrorLog;
+    private PDO $db;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Suppress error_log output during tests
-        $this->originalErrorLog = ini_get('error_log') ?: '';
-        ini_set('error_log', '/dev/null');
+        $this->db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->db->exec('PRAGMA foreign_keys = ON');
+        $this->db->exec((string)file_get_contents(dirname(__DIR__, 4) . '/sql/poweradmin-sqlite-db-structure.sql'));
+        foreach ([1, 2, 3, 10] as $id) {
+            $this->db->exec("INSERT INTO users (id, username, password, fullname, email, description, perm_templ, active, use_ldap)
+                VALUES ($id, 'user$id', '', '', '', '', 1, 1, 0)");
+        }
 
-        $this->db = $this->createMock(PDO::class);
-        $this->config = new FakeConfiguration();
-        $this->repository = new DbUserMfaRepository($this->db, $this->config);
+        $this->repository = new DbUserMfaRepository($this->db, new FakeConfiguration(['database' => ['type' => 'sqlite']]));
     }
 
-    protected function tearDown(): void
+    private function newMfa(int $userId, bool $enabled = false, string $type = 'app', ?string $verificationData = null): UserMfa
     {
-        ini_set('error_log', $this->originalErrorLog);
-        parent::tearDown();
+        return new UserMfa(
+            0,
+            $userId,
+            $enabled,
+            'SECRET' . $userId,
+            json_encode(['RC1', 'RC2']),
+            $type,
+            null,
+            new DateTime('2024-01-01 00:00:00'),
+            null,
+            $verificationData
+        );
     }
-
-    private function createMfaDbRow(array $overrides = []): array
-    {
-        return array_merge([
-            'id' => 1,
-            'user_id' => 1,
-            'enabled' => 1,
-            'secret' => 'JBSWY3DPEHPK3PXP',
-            'recovery_codes' => json_encode(['CODE1', 'CODE2', 'CODE3']),
-            'type' => 'app',
-            'last_used_at' => null,
-            'created_at' => '2024-01-01 00:00:00',
-            'updated_at' => null,
-            'verification_data' => null
-        ], $overrides);
-    }
-
-    // ========== findByUserId tests ==========
 
     #[Test]
-    public function testFindByUserIdReturnsUserMfaWhenFound(): void
+    public function testSaveInsertsARowThatFindByUserIdReturns(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($this->createMfaDbRow());
+        $saved = $this->repository->save($this->newMfa(1));
 
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findByUserId(1);
-
-        $this->assertInstanceOf(UserMfa::class, $result);
-        $this->assertEquals(1, $result->getUserId());
-        $this->assertTrue($result->isEnabled());
+        $this->assertGreaterThan(0, $saved->getId());
+        $found = $this->repository->findByUserId(1);
+        $this->assertInstanceOf(UserMfa::class, $found);
+        $this->assertSame($saved->getId(), $found->getId());
+        $this->assertSame(1, $found->getUserId());
+        $this->assertSame('SECRET1', $found->getSecret());
+        $this->assertSame('["RC1","RC2"]', $found->getRecoveryCodes());
+        $this->assertSame('app', $found->getType());
+        $this->assertSame('2024-01-01 00:00:00', $found->getCreatedAt()->format('Y-m-d H:i:s'));
     }
 
     #[Test]
     public function testFindByUserIdReturnsNullWhenNotFound(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
+        $this->repository->save($this->newMfa(1));
 
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findByUserId(999);
-
-        $this->assertNull($result);
+        $this->assertNull($this->repository->findByUserId(999));
     }
 
-    // ========== findById tests ==========
-
     #[Test]
-    public function testFindByIdReturnsUserMfaWhenFound(): void
+    public function testFindByIdReturnsTheRowOfThatId(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($this->createMfaDbRow(['id' => 5]));
+        $first = $this->repository->save($this->newMfa(1));
+        $second = $this->repository->save($this->newMfa(2));
 
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findById(5);
-
-        $this->assertInstanceOf(UserMfa::class, $result);
-        $this->assertEquals(5, $result->getId());
+        $this->assertSame(2, $this->repository->findById($second->getId())->getUserId());
+        $this->assertSame(1, $this->repository->findById($first->getId())->getUserId());
     }
 
     #[Test]
     public function testFindByIdReturnsNullWhenNotFound(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findById(999);
-
-        $this->assertNull($result);
-    }
-
-    // ========== save tests ==========
-
-    #[Test]
-    public function testSaveInsertsNewUserMfa(): void
-    {
-        $userMfa = new UserMfa(
-            0, // ID 0 means new
-            1,
-            false,
-            'NEWSECRET123',
-            json_encode(['RC1', 'RC2']),
-            'app',
-            null,
-            new DateTime('2024-01-01'),
-            null
-        );
-
-        $insertStmt = $this->createMock(PDOStatement::class);
-        $insertStmt->method('execute')->willReturn(true);
-
-        $selectStmt = $this->createMock(PDOStatement::class);
-        $selectStmt->method('execute')->willReturn(true);
-        $selectStmt->method('fetch')->willReturn($this->createMfaDbRow(['id' => 10]));
-
-        $this->db->method('prepare')
-            ->willReturnOnConsecutiveCalls($insertStmt, $selectStmt);
-
-        $this->db->method('lastInsertId')->willReturn('10');
-
-        $result = $this->repository->save($userMfa);
-
-        $this->assertInstanceOf(UserMfa::class, $result);
+        $this->assertNull($this->repository->findById(999));
     }
 
     #[Test]
-    public function testSaveUpdatesExistingUserMfa(): void
+    public function testSaveUpdatesAnExistingRowInPlace(): void
     {
-        $userMfa = new UserMfa(
-            5, // Has ID - existing record
+        $saved = $this->repository->save($this->newMfa(1));
+
+        $changed = new UserMfa(
+            $saved->getId(),
             1,
             true,
             'UPDATEDSECRET',
-            json_encode(['RC1']),
-            'app',
-            null,
-            new DateTime('2024-01-01'),
-            new DateTime('2024-06-01')
+            json_encode(['RC9']),
+            'email',
+            new DateTime('2024-06-15 10:30:00'),
+            new DateTime('2024-01-01 00:00:00'),
+            new DateTime('2024-06-01 12:00:00'),
+            '{"code":"123456"}'
         );
+        $result = $this->repository->save($changed);
 
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-
-        $this->db->method('prepare')
-            ->with($this->stringContains('UPDATE user_mfa'))
-            ->willReturn($stmt);
-
-        $result = $this->repository->save($userMfa);
-
-        $this->assertEquals(5, $result->getId());
+        $this->assertSame($saved->getId(), $result->getId());
+        $this->assertSame(1, (int)$this->db->query('SELECT COUNT(*) FROM user_mfa')->fetchColumn());
+        $found = $this->repository->findByUserId(1);
+        $this->assertTrue($found->isEnabled());
+        $this->assertSame('UPDATEDSECRET', $found->getSecret());
+        $this->assertSame('["RC9"]', $found->getRecoveryCodes());
+        $this->assertSame('email', $found->getType());
+        $this->assertSame('2024-06-15 10:30:00', $found->getLastUsedAt()->format('Y-m-d H:i:s'));
+        $this->assertSame('2024-06-01 12:00:00', $found->getUpdatedAt()->format('Y-m-d H:i:s'));
+        $this->assertSame('{"code":"123456"}', $found->getVerificationData());
     }
 
-    // ========== delete tests ==========
-
     #[Test]
-    public function testDeleteReturnsTrueOnSuccess(): void
+    public function testUpdateOnlyTouchesTheRowOfThatId(): void
     {
-        $userMfa = new UserMfa(
-            1,
-            1,
-            true,
-            'SECRET',
-            null,
-            'app',
-            null,
-            new DateTime(),
-            null
-        );
+        $first = $this->repository->save($this->newMfa(1));
+        $this->repository->save($this->newMfa(2));
 
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
+        $this->repository->save(new UserMfa($first->getId(), 1, true, 'CHANGED', null, 'app', null, new DateTime('2024-01-01'), null));
 
-        $this->db->method('prepare')
-            ->with($this->stringContains('DELETE FROM user_mfa'))
-            ->willReturn($stmt);
-
-        $result = $this->repository->delete($userMfa);
-
-        $this->assertTrue($result);
+        $other = $this->repository->findByUserId(2);
+        $this->assertFalse($other->isEnabled());
+        $this->assertSame('SECRET2', $other->getSecret());
     }
 
-    // ========== findAllEnabled tests ==========
+    #[Test]
+    public function testSaveReturnsTheExistingRowWhenTheUserAlreadyHasOne(): void
+    {
+        $first = $this->repository->save($this->newMfa(1, false, 'app'));
+
+        $second = $this->repository->save($this->newMfa(1, true, 'email'));
+
+        $this->assertSame($first->getId(), $second->getId());
+        $this->assertSame('app', $second->getType());
+        $this->assertSame(1, (int)$this->db->query('SELECT COUNT(*) FROM user_mfa')->fetchColumn());
+    }
 
     #[Test]
-    public function testFindAllEnabledReturnsEnabledMfaRecords(): void
+    public function testSaveRethrowsAnInsertFailureThatLeavesNoRow(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchAll')->willReturn([
-            $this->createMfaDbRow(['id' => 1, 'enabled' => 1]),
-            $this->createMfaDbRow(['id' => 2, 'enabled' => 1])
-        ]);
+        // user 999 does not exist, so the foreign key refuses the insert
+        $this->expectException(PDOException::class);
 
-        $this->repository = new DbUserMfaRepository($this->db, new FakeConfiguration(['database' => ['type' => 'mysql']]));
+        $this->repository->save($this->newMfa(999));
+    }
 
-        $this->db->method('prepare')->willReturn($stmt);
+    #[Test]
+    public function testDeleteRemovesOnlyThatRow(): void
+    {
+        $first = $this->repository->save($this->newMfa(1));
+        $this->repository->save($this->newMfa(2));
+
+        $this->assertTrue($this->repository->delete($first));
+
+        $this->assertNull($this->repository->findByUserId(1));
+        $this->assertNotNull($this->repository->findByUserId(2));
+    }
+
+    #[Test]
+    public function testFindAllEnabledReturnsOnlyEnabledRecords(): void
+    {
+        $this->repository->save($this->newMfa(1, true));
+        $this->repository->save($this->newMfa(2, false));
+        $this->repository->save($this->newMfa(3, true));
 
         $result = $this->repository->findAllEnabled();
 
-        $this->assertCount(2, $result);
+        // findAllEnabled has no ORDER BY, so compare sorted by user id
+        usort($result, static fn(UserMfa $a, UserMfa $b): int => $a->getUserId() <=> $b->getUserId());
+        $this->assertSame([1, 3], array_map(static fn(UserMfa $m): int => $m->getUserId(), $result));
         $this->assertTrue($result[0]->isEnabled());
         $this->assertTrue($result[1]->isEnabled());
     }
 
     #[Test]
-    public function testFindAllEnabledReturnsEmptyArrayWhenNone(): void
+    public function testFindAllEnabledReturnsEmptyArrayWhenNoneEnabled(): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchAll')->willReturn([]);
+        $this->repository->save($this->newMfa(1, false));
 
-        $this->repository = new DbUserMfaRepository($this->db, new FakeConfiguration(['database' => ['type' => 'mysql']]));
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findAllEnabled();
-
-        $this->assertIsArray($result);
-        $this->assertEmpty($result);
-    }
-
-    // ========== Data mapping tests ==========
-
-    #[Test]
-    public function testFindByUserIdMapsAllFieldsCorrectly(): void
-    {
-        $dbRow = [
-            'id' => 42,
-            'user_id' => 10,
-            'enabled' => 1,
-            'secret' => 'MYSECRETKEY123',
-            'recovery_codes' => '["CODE1","CODE2"]',
-            'type' => 'email',
-            'last_used_at' => '2024-06-15 10:30:00',
-            'created_at' => '2024-01-01 00:00:00',
-            'updated_at' => '2024-06-01 12:00:00',
-            'verification_data' => '{"code":"123456"}'
-        ];
-
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($dbRow);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findByUserId(10);
-
-        $this->assertEquals(42, $result->getId());
-        $this->assertEquals(10, $result->getUserId());
-        $this->assertTrue($result->isEnabled());
-        $this->assertEquals('MYSECRETKEY123', $result->getSecret());
-        $this->assertEquals('["CODE1","CODE2"]', $result->getRecoveryCodes());
-        $this->assertEquals('email', $result->getType());
-        $this->assertNotNull($result->getLastUsedAt());
-        $this->assertNotNull($result->getUpdatedAt());
-        $this->assertEquals('{"code":"123456"}', $result->getVerificationData());
+        $this->assertSame([], $this->repository->findAllEnabled());
     }
 
     #[Test]
-    public function testFindByUserIdHandlesDisabledMfa(): void
+    public function testRoundTripKeepsAllFieldsOfAFullRow(): void
     {
-        $dbRow = $this->createMfaDbRow(['enabled' => 0]);
+        $saved = $this->repository->save($this->newMfa(10, true, 'email', '{"code":"123456"}'));
 
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($dbRow);
+        $found = $this->repository->findByUserId(10);
 
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findByUserId(1);
-
-        $this->assertFalse($result->isEnabled());
+        $this->assertSame($saved->getId(), $found->getId());
+        $this->assertSame(10, $found->getUserId());
+        $this->assertTrue($found->isEnabled());
+        $this->assertSame('SECRET10', $found->getSecret());
+        $this->assertSame('["RC1","RC2"]', $found->getRecoveryCodes());
+        $this->assertSame('email', $found->getType());
+        $this->assertSame('{"code":"123456"}', $found->getVerificationData());
     }
 
     #[Test]
-    public function testFindByUserIdHandlesNullOptionalFields(): void
+    public function testDisabledFlagRoundTripsAsFalse(): void
     {
-        $dbRow = $this->createMfaDbRow([
-            'last_used_at' => null,
-            'updated_at' => null,
-            'verification_data' => null
-        ]);
+        $this->repository->save($this->newMfa(1, false));
 
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($dbRow);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->findByUserId(1);
-
-        $this->assertNull($result->getLastUsedAt());
-        $this->assertNull($result->getUpdatedAt());
-        $this->assertNull($result->getVerificationData());
+        $this->assertFalse($this->repository->findByUserId(1)->isEnabled());
     }
 
     #[Test]
-    public function testFindByUserIdHandlesDifferentMfaTypes(): void
+    public function testOptionalFieldsRoundTripAsNull(): void
     {
-        $dbRow = $this->createMfaDbRow(['type' => 'email']);
+        $this->repository->save($this->newMfa(1));
 
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($dbRow);
+        $found = $this->repository->findByUserId(1);
 
-        $this->db->method('prepare')->willReturn($stmt);
+        $this->assertNull($found->getLastUsedAt());
+        $this->assertNull($found->getUpdatedAt());
+        $this->assertNull($found->getVerificationData());
+    }
 
-        $result = $this->repository->findByUserId(1);
+    #[Test]
+    public function testTypeRoundTripsForBothFactors(): void
+    {
+        $this->repository->save($this->newMfa(1, false, 'app'));
+        $this->repository->save($this->newMfa(2, false, 'email'));
 
-        $this->assertEquals('email', $result->getType());
+        $this->assertSame('app', $this->repository->findByUserId(1)->getType());
+        $this->assertSame('email', $this->repository->findByUserId(2)->getType());
+    }
+
+    #[Test]
+    public function testDeletingTheUserCascadesToTheMfaRow(): void
+    {
+        $this->repository->save($this->newMfa(1));
+
+        $this->db->exec('DELETE FROM users WHERE id = 1');
+
+        $this->assertNull($this->repository->findByUserId(1));
     }
 }

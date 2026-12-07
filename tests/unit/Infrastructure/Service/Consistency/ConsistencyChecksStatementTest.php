@@ -23,7 +23,6 @@
 namespace Poweradmin\Tests\Unit\Infrastructure\Service\Consistency;
 
 use PDO;
-use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use Poweradmin\Domain\Port\ZoneReadBackendInterface;
@@ -42,8 +41,8 @@ use Poweradmin\Infrastructure\Service\Consistency\ZoneOwnerRepair;
 use Poweradmin\Infrastructure\Session\ArraySession;
 
 /**
- * Pins the statements each strategy issues against a mocked PDO: the SQL owner
- * query shape, the API-mode per-zone ownership lookup, and the outage guards.
+ * Runs the SQL-mode and API-mode owner checks against a real SQLite schema, plus the
+ * API outage guards and too-large handling with a stubbed PowerDNS backend.
  */
 #[CoversClass(SqlConsistencyChecks::class)]
 #[CoversClass(ApiConsistencyChecks::class)]
@@ -51,14 +50,16 @@ class ConsistencyChecksStatementTest extends TestCase
 {
     private ArraySession $session;
 
-    private PDO&MockObject $db;
+    private PDO $db;
     private ConfigurationInterface&MockObject $config;
 
     protected function setUp(): void
     {
         $this->session = new ArraySession();
         parent::setUp();
-        $this->db = $this->createMock(PDO::class);
+        $this->db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->db->exec((string)file_get_contents(dirname(__DIR__, 5) . '/sql/poweradmin-sqlite-db-structure.sql'));
+        $this->db->exec("CREATE TABLE domains (id INTEGER PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL DEFAULT 'NATIVE')");
         $this->config = $this->createMock(ConfigurationInterface::class);
         // TableNameService asks the config for pdns_db_name; default to no prefix.
         $this->config->method('get')->willReturnCallback(
@@ -78,7 +79,20 @@ class ConsistencyChecksStatementTest extends TestCase
     {
         $backend = $this->createMock(DnsBackendProviderInterface::class);
         $backend->method('getZones')->willReturn($zones);
+        $backend->method('allocatesZoneIdsLocally')->willReturn(true);
         return $backend;
+    }
+
+    /** A zones row of the API backend: the zone itself, keyed by its canonical id. */
+    private function addApiZone(int $id, string $name, ?int $owner = 1): void
+    {
+        $stmt = $this->db->prepare('INSERT INTO zones (id, domain_id, owner, zone_name) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$id, $id, $owner, $name]);
+    }
+
+    private function zoneRowCount(): int
+    {
+        return (int)$this->db->query('SELECT COUNT(*) FROM zones')->fetchColumn();
     }
 
     private function sqlChecks(): ConsistencyCheckerInterface
@@ -91,71 +105,63 @@ class ConsistencyChecksStatementTest extends TestCase
         return new ApiConsistencyChecks($this->db, $backend, $apiStatus ?? new ApiStatusService($this->session), new ZoneOwnerRepair($this->db), new DefaultSoaBuilder($this->config));
     }
 
-    #[Test]
-    public function sqlBackendQueryExcludesZonesThatHaveAnyDirectOwnerOrGroup(): void
+    private function addDomain(int $id, string $name): void
     {
-        $stmt = $this->createMock(PDOStatement::class);
-        // No orphan rows -> the query should report success.
-        $stmt->method('fetch')->willReturn(false);
+        $this->db->prepare('INSERT INTO domains (id, name) VALUES (?, ?)')->execute([$id, $name]);
+    }
 
-        $this->db->expects($this->once())
-            ->method('query')
-            ->with($this->callback(function (string $sql): bool {
-                return str_contains($sql, 'NOT EXISTS')
-                    && str_contains($sql, 'zones z')
-                    && str_contains($sql, 'z.owner IS NOT NULL AND z.owner <> 0')
-                    && str_contains($sql, 'zones_groups zg');
-            }))
-            ->willReturn($stmt);
+    private function addGroup(int $id): void
+    {
+        $this->db->exec("INSERT INTO user_groups (id, name, perm_templ) VALUES ($id, 'group$id', 1)");
+    }
 
-        $service = $this->sqlChecks();
-        $result = $service->checkZonesHaveOwners();
+    #[Test]
+    public function sqlBackendReportsZonesWithoutAnyDirectOwnerOrGroup(): void
+    {
+        $this->addGroup(50);
+        $this->addDomain(1, 'owned.example.com');
+        $this->addDomain(2, 'grouped.example.com');
+        $this->addDomain(3, 'zero-owner.example.com');
+        $this->addDomain(4, 'null-owner.example.com');
+        $this->addDomain(5, 'deleted-group.example.com');
+        $this->addDomain(6, 'no-zones-row.example.com');
+        $this->db->exec('INSERT INTO zones (domain_id, owner) VALUES (1, 2), (2, NULL), (3, 0), (4, NULL), (5, NULL)');
+        $this->db->exec('INSERT INTO zones_groups (domain_id, group_id) VALUES (2, 50), (5, 99)');
+
+        $result = $this->sqlChecks()->checkZonesHaveOwners();
+
+        $this->assertSame('warning', $result['status']);
+        $names = array_column($result['data'], 'name');
+        sort($names);
+        $this->assertSame(['deleted-group.example.com', 'no-zones-row.example.com', 'null-owner.example.com', 'zero-owner.example.com'], $names);
+        $byName = array_column($result['data'], null, 'name');
+        $this->assertSame(3, $byName['zero-owner.example.com']['id']);
+        $this->assertNull($byName['zero-owner.example.com']['owner']);
+    }
+
+    #[Test]
+    public function sqlBackendReportsSuccessWhenEveryZoneHasAnOwnerOrGroup(): void
+    {
+        $this->addGroup(50);
+        $this->addDomain(1, 'owned.example.com');
+        $this->addDomain(2, 'grouped.example.com');
+        $this->db->exec('INSERT INTO zones (domain_id, owner) VALUES (1, 2), (2, NULL)');
+        $this->db->exec('INSERT INTO zones_groups (domain_id, group_id) VALUES (2, 50)');
+
+        $result = $this->sqlChecks()->checkZonesHaveOwners();
 
         $this->assertSame('success', $result['status']);
         $this->assertSame([], $result['data']);
     }
 
     #[Test]
-    public function sqlBackendReportsOrphanRowsReturnedByTheQuery(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('fetch')->willReturnOnConsecutiveCalls(
-            ['id' => 42, 'name' => 'orphan.example.com'],
-            false
-        );
-
-        $this->db->method('query')->willReturn($stmt);
-
-        $service = $this->sqlChecks();
-        $result = $service->checkZonesHaveOwners();
-
-        $this->assertSame('warning', $result['status']);
-        $this->assertCount(1, $result['data']);
-        $this->assertSame(42, $result['data'][0]['id']);
-        $this->assertSame('orphan.example.com', $result['data'][0]['name']);
-        $this->assertNull($result['data'][0]['owner']);
-    }
-
-    #[Test]
     public function apiBackendTreatsZoneWithGroupOwnershipAsHealthy(): void
     {
-        $backend = $this->createMock(DnsBackendProviderInterface::class);
-        $backend->method('getZones')->willReturn([
-            ['id' => 7, 'name' => 'group-only.example.com.'],
-        ]);
+        $this->addGroup(50);
+        $this->addApiZone(7, 'group-only.example.com', null);
+        $this->db->exec('INSERT INTO zones_groups (domain_id, group_id) VALUES (7, 50)');
 
-        // owner_count = 0, group_count = 1 -> not orphaned
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(['owner_count' => 0, 'group_count' => 1]);
-
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->callback(fn(string $sql) => str_contains($sql, 'c.zone_name = ?')))
-            ->willReturn($stmt);
-
-        $service = $this->apiChecks($backend);
-        $result = $service->checkZonesHaveOwners();
+        $result = $this->apiChecks($this->apiBackend([['id' => 7, 'name' => 'group-only.example.com.']]))->checkZonesHaveOwners();
 
         $this->assertSame('success', $result['status']);
         $this->assertSame([], $result['data']);
@@ -164,23 +170,11 @@ class ConsistencyChecksStatementTest extends TestCase
     #[Test]
     public function apiBackendTreatsZoneWithDirectOwnerAsHealthy(): void
     {
-        $backend = $this->createMock(DnsBackendProviderInterface::class);
-        $backend->method('getZones')->willReturn([
-            ['id' => 11, 'name' => 'user-owned.example.com.'],
-        ]);
+        // The zone row has no owner of its own; an extra ownership row keyed by its id does
+        $this->addApiZone(11, 'user-owned.example.com', null);
+        $this->db->exec('INSERT INTO zones (domain_id, owner, zone_name) VALUES (11, 2, NULL)');
 
-        // Multiple zones rows, at least one with owner -> healthy.
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(['owner_count' => 2, 'group_count' => 0]);
-
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->callback(fn(string $sql) => str_contains($sql, 'c.zone_name = ?')))
-            ->willReturn($stmt);
-
-        $service = $this->apiChecks($backend);
-        $result = $service->checkZonesHaveOwners();
+        $result = $this->apiChecks($this->apiBackend([['id' => 11, 'name' => 'user-owned.example.com.']]))->checkZonesHaveOwners();
 
         $this->assertSame('success', $result['status']);
     }
@@ -188,22 +182,13 @@ class ConsistencyChecksStatementTest extends TestCase
     #[Test]
     public function apiBackendFlagsZoneWithNeitherOwnerNorGroup(): void
     {
-        $backend = $this->createMock(DnsBackendProviderInterface::class);
-        $backend->method('getZones')->willReturn([
+        $this->addApiZone(99, 'orphan.example.com', null);
+        $this->addApiZone(98, 'owned.example.com', 1);
+
+        $result = $this->apiChecks($this->apiBackend([
             ['id' => 99, 'name' => 'orphan.example.com.'],
-        ]);
-
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(['owner_count' => 0, 'group_count' => 0]);
-
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->callback(fn(string $sql) => str_contains($sql, 'c.zone_name = ?')))
-            ->willReturn($stmt);
-
-        $service = $this->apiChecks($backend);
-        $result = $service->checkZonesHaveOwners();
+            ['id' => 98, 'name' => 'owned.example.com.'],
+        ]))->checkZonesHaveOwners();
 
         $this->assertSame('warning', $result['status']);
         $this->assertCount(1, $result['data']);
@@ -212,16 +197,24 @@ class ConsistencyChecksStatementTest extends TestCase
     }
 
     #[Test]
+    public function apiBackendIgnoresAGroupWhoseGroupWasDeleted(): void
+    {
+        $this->addApiZone(7, 'stale-group.example.com', null);
+        $this->db->exec('INSERT INTO zones_groups (domain_id, group_id) VALUES (7, 99)');
+
+        $result = $this->apiChecks($this->apiBackend([['id' => 7, 'name' => 'stale-group.example.com.']]))->checkZonesHaveOwners();
+
+        $this->assertSame('warning', $result['status']);
+    }
+
+    #[Test]
     public function apiBackendSkipsUnsyncedZoneInOwnerCheck(): void
     {
         // A zone PowerDNS reports but Poweradmin has not synced yet has id 0 and no
-        // local row; it must not be flagged or queried for ownership.
+        // local row; it must not be flagged as an orphan.
         $backend = $this->apiBackend([['id' => 0, 'name' => 'unsynced.example.com.']]);
 
-        $this->db->expects($this->never())->method('prepare');
-
-        $service = $this->apiChecks($backend);
-        $result = $service->checkZonesHaveOwners();
+        $result = $this->apiChecks($backend)->checkZonesHaveOwners();
 
         $this->assertSame('success', $result['status']);
         $this->assertSame([], $result['data']);
@@ -231,11 +224,8 @@ class ConsistencyChecksStatementTest extends TestCase
     public function fixZoneWithoutOwnerRejectsUnsyncedZone(): void
     {
         // domain_id 0 would insert a dangling zones row; the guard must refuse it.
-        $this->db->expects($this->never())->method('prepare');
-
-        $service = $this->sqlChecks();
-
-        $this->assertFalse($service->fixZoneWithoutOwner(0, 1));
+        $this->assertFalse($this->sqlChecks()->fixZoneWithoutOwner(0, 1));
+        $this->assertSame(0, $this->zoneRowCount());
     }
 
     #[Test]
@@ -255,14 +245,7 @@ class ConsistencyChecksStatementTest extends TestCase
     {
         $backend = $this->apiBackend([['id' => 5, 'name' => 'z.example.com.', 'type' => 'NATIVE']]);
         // Zone has an owner, so the ownership check passes...
-        $ownerStmt = $this->createMock(PDOStatement::class);
-        $ownerStmt->method('execute')->willReturn(true);
-        $ownerStmt->method('fetch')->willReturn(['owner_count' => 1, 'group_count' => 0]);
-        $this->db->method('prepare')->willReturn($ownerStmt);
-        // The canonical-id check reads the zones table directly and finds nothing stranded.
-        $emptyStmt = $this->createMock(PDOStatement::class);
-        $emptyStmt->method('fetch')->willReturn(false);
-        $this->db->method('query')->willReturn($emptyStmt);
+        $this->addApiZone(5, 'z.example.com');
 
         // ...but the per-zone SOA read fails and is swallowed into an empty list.
         $backend->method('getRecordsByZoneId')->willReturnCallback(function () {
@@ -275,15 +258,12 @@ class ConsistencyChecksStatementTest extends TestCase
         $this->assertNull($service->runAllChecks());
     }
 
+    /** Every zone the backend lists has a direct owner, so only the SOA reads decide the report. */
     private function healthyDbStubs(): void
     {
-        $ownerStmt = $this->createMock(PDOStatement::class);
-        $ownerStmt->method('execute')->willReturn(true);
-        $ownerStmt->method('fetch')->willReturn(['owner_count' => 1, 'group_count' => 0]);
-        $this->db->method('prepare')->willReturn($ownerStmt);
-        $emptyStmt = $this->createMock(PDOStatement::class);
-        $emptyStmt->method('fetch')->willReturn(false);
-        $this->db->method('query')->willReturn($emptyStmt);
+        foreach ([[5, 'huge.example.com'], [6, 'normal.example.com'], [7, 'other.example.com']] as [$id, $name]) {
+            $this->addApiZone($id, $name);
+        }
     }
 
     #[Test]
@@ -431,14 +411,7 @@ class ConsistencyChecksStatementTest extends TestCase
     public function runAllChecksReturnsResultsWhenApiHealthy(): void
     {
         $backend = $this->apiBackend([['id' => 5, 'name' => 'z.example.com.', 'type' => 'NATIVE']]);
-        $ownerStmt = $this->createMock(PDOStatement::class);
-        $ownerStmt->method('execute')->willReturn(true);
-        $ownerStmt->method('fetch')->willReturn(['owner_count' => 1, 'group_count' => 0]);
-        $this->db->method('prepare')->willReturn($ownerStmt);
-        // The canonical-id check reads the zones table directly and finds nothing stranded.
-        $emptyStmt = $this->createMock(PDOStatement::class);
-        $emptyStmt->method('fetch')->willReturn(false);
-        $this->db->method('query')->willReturn($emptyStmt);
+        $this->addApiZone(5, 'z.example.com');
 
         // SOA read succeeds (one SOA record), leaving no recorded API error.
         $backend->method('getRecordsByZoneId')->willReturn([
@@ -471,13 +444,7 @@ class ConsistencyChecksStatementTest extends TestCase
     public function injectedApiStatusPortDecidesPerZoneReadFailure(): void
     {
         $backend = $this->apiBackend([['id' => 5, 'name' => 'z.example.com.', 'type' => 'NATIVE']]);
-        $ownerStmt = $this->createMock(PDOStatement::class);
-        $ownerStmt->method('execute')->willReturn(true);
-        $ownerStmt->method('fetch')->willReturn(['owner_count' => 1, 'group_count' => 0]);
-        $this->db->method('prepare')->willReturn($ownerStmt);
-        $emptyStmt = $this->createMock(PDOStatement::class);
-        $emptyStmt->method('fetch')->willReturn(false);
-        $this->db->method('query')->willReturn($emptyStmt);
+        $this->addApiZone(5, 'z.example.com');
         $backend->method('getRecordsByZoneId')->willReturn([]);
 
         // The zone list is non-empty so the outage guard never asks; the per-zone read does.

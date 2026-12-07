@@ -27,7 +27,6 @@ use Poweradmin\Domain\Service\DnsValidation\SOARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use TestHelpers\FakeConfiguration;
-use PDO;
 
 /**
  * Tests for SOA record validation
@@ -35,28 +34,11 @@ use PDO;
 class SoaValidationTest extends BaseDnsTest
 {
     private SOARecordValidator $validator;
-    private $dbMock;
     private $configMock;
 
     protected function setUp(): void
     {
-        $this->dbMock = $this->createMock(PDO::class);
         $this->configMock = new FakeConfiguration();
-
-        // Configure the database mock
-        $stmtMock = $this->createMock(\PDOStatement::class);
-        $stmtMock->method('fetch')->willReturn(false);
-        $this->dbMock->method('query')->willReturn($stmtMock);
-        $this->dbMock->method('quote')
-            ->willReturnCallback(function ($value, $type = null) {
-                if ($type === 'text') {
-                    return "'$value'";
-                }
-                if ($type === 'integer') {
-                    return $value;
-                }
-                return "'$value'";
-            });
 
         $this->validator = new SOARecordValidator(new HostnameValidator(new HostnamePolicy()), $this->configMock);
     }

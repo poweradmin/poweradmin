@@ -36,6 +36,12 @@ final class RecordingPageOutput implements PageOutputInterface
 
     public int $errorPages = 0;
 
+    /** The page title of the last page or error page rendered */
+    public string $pageTitle = '';
+
+    /** @var array<string, mixed> The request data of the last page rendered */
+    public array $requestData = [];
+
     /**
      * The messages the pages showed, keyed by the script they were flashed for
      * ('system' for the ones every page shows). Rendering consumes them from the
@@ -48,6 +54,8 @@ final class RecordingPageOutput implements PageOutputInterface
     public function renderPage(string $template, array $params, array $requestData, string $pageTitle, ?array $systemMessages, ?array $scriptMessages): void
     {
         $this->rendered[] = [$template, $params];
+        $this->pageTitle = $pageTitle;
+        $this->requestData = $requestData;
         $this->keep('system', $systemMessages);
         $this->keep(pathinfo($template)['filename'], $scriptMessages);
     }
@@ -55,6 +63,7 @@ final class RecordingPageOutput implements PageOutputInterface
     public function renderChrome(array $requestData, string $pageTitle, ?array $systemMessages): void
     {
         $this->errorPages++;
+        $this->pageTitle = $pageTitle;
         $this->keep('system', $systemMessages);
     }
 

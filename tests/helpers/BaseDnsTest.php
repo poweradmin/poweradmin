@@ -4,7 +4,6 @@ namespace TestHelpers;
 
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Model\RecordType;
-use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\DnsRecordValidationService;
 use Poweradmin\Domain\Service\Dns\DnsRecordValidationServiceInterface;
@@ -29,8 +28,9 @@ use Poweradmin\Domain\Service\DnsValidation\SPFRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\SRVRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\TXTRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\DNSViolationValidator;
-use PDO;
+use Poweradmin\Infrastructure\Repository\SqlDomainRepository;
 use Poweradmin\Infrastructure\Service\SqlDnsBackendProvider;
+use Psr\Log\NullLogger;
 use TestHelpers\FakeConfiguration;
 
 /**
@@ -44,68 +44,20 @@ class BaseDnsTest extends SqliteDnsBackendTestCase
 
     protected function setUp(): void
     {
-        $dbMock = $this->createMock(PDO::class);
         $configMock = new FakeConfiguration([
             'dns' => ['strict_tld_check' => true, 'top_level_tld_check' => true],
             'database' => ['pdns_db_name' => 'pdns'],
         ]);
-        $domainRepositoryMock = $this->createMock(DomainRepositoryInterface::class);
 
         // Records the CNAME conflict checks see: two existing CNAMEs and one NS target
-        $this->backendProvider = $this->sqliteBackendProvider([
+        $db = $this->sqliteRecordsDb([
             [123, 1, 'existing.cname.example.com', 'CNAME', 'target.example.com'],
             [456, 1, 'alias.example.com', 'CNAME', 'target.example.com'],
             [789, 1, 'example.com', 'NS', 'invalid.cname.target'],
         ]);
-
-        // Mock database queries for DNS record validation tests
-        $dbMock->method('quote')
-            ->willReturnCallback(function ($value, $type) {
-                if ($type === 'text') {
-                    return "'$value'";
-                }
-                if ($type === 'integer') {
-                    return $value;
-                }
-                return "'$value'";
-            });
-
-        $dbMock->method('query')
-            ->willReturnCallback(function ($query) {
-                $stmtMock = $this->createMock(\PDOStatement::class);
-
-                // Mock CNAME exists check
-                if (strpos($query, "TYPE = 'CNAME'") !== false) {
-                    if (strpos($query, "'existing.cname.example.com'") !== false) {
-                        $stmtMock->method('fetch')->willReturn([123]); // Record exists
-                    } elseif (strpos($query, "'alias.example.com'") !== false) {
-                        $stmtMock->method('fetch')->willReturn([456]); // Record exists - CNAME exists for target
-                    } else {
-                        $stmtMock->method('fetch')->willReturn(false);
-                    }
-                } elseif (strpos($query, "type = 'MX'") !== false || strpos($query, "type = 'NS'") !== false) {
-                    if (strpos($query, "'invalid.cname.target'") !== false) {
-                        $stmtMock->method('fetch')->willReturn([123]); // Record exists - makes CNAME invalid
-                    } else {
-                        $stmtMock->method('fetch')->willReturn(false);
-                    }
-                } else {
-                    $stmtMock->method('fetch')->willReturn(false); // No record found by default
-                }
-
-                return $stmtMock;
-            });
-
-        // Mock DomainRepository to return domain names
-        $domainRepositoryMock->method('getDomainNameById')
-            ->willReturnCallback(function ($zoneId) {
-                if ($zoneId === 1) {
-                    return 'example.com';
-                } elseif ($zoneId === 2) {
-                    return 'test.com';
-                }
-                return null;
-            });
+        $db->exec("INSERT INTO domains (id, name, type) VALUES (1, 'example.com', 'NATIVE'), (2, 'test.com', 'NATIVE')");
+        $this->backendProvider = new SqlDnsBackendProvider($db, new FakeConfiguration(), new NullLogger());
+        $domainRepository = new SqlDomainRepository($db, new FakeConfiguration());
 
         // Create a mock for DnsValidatorRegistry
         $registryMock = $this->createMock(DnsValidatorRegistry::class);
@@ -173,11 +125,11 @@ class BaseDnsTest extends SqliteDnsBackendTestCase
         $recordRepositoryMock->method('getRecordsByName')->willReturn([]);
         $dnsViolationValidator = new DNSViolationValidator($recordRepositoryMock);
 
-        // Create validation service with mocked dependencies for tests
+        // Create validation service over the sqlite backend
         $this->validationService = new DnsRecordValidationService(
             $registryMock,
             $dnsCommonValidator,
-            $domainRepositoryMock,
+            $domainRepository,
             $dnsViolationValidator
         );
     }

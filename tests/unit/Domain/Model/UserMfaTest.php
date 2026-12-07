@@ -81,7 +81,9 @@ class UserMfaTest extends TestCase
         $codes = $mfa->generateRecoveryCodes(2);
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{10}$/', $codes[0]);
-        $this->assertNotSame($mfa->getRecoveryCodesAsArray()[0], password_hash($codes[0], PASSWORD_BCRYPT, ['cost' => 9]));
+        $stored = $mfa->getRecoveryCodesAsArray()[0];
+        $this->assertStringStartsWith('$2y$', $stored);
+        $this->assertTrue(password_verify($codes[0], $stored));
     }
 
     #[Test]

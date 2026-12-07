@@ -457,36 +457,26 @@ class ConfigurationManagerTest extends TestCase
      */
     public function testCustomConfigPathFromEnvironment(): void
     {
-        $tempDir = sys_get_temp_dir();
-        $customConfigFile = $tempDir . '/custom_poweradmin_settings.php';
-
-        // Create a custom config file
-        $customSettings = [
-            'database' => [
-                'type' => 'sqlite',
-                'host' => 'custom_host',
-            ],
-            'custom_key' => 'custom_value',
-        ];
+        $customConfigFile = tempnam(sys_get_temp_dir(), 'pa-custom');
+        $customSettings = ['database' => ['type' => 'sqlite', 'host' => 'custom_host']];
         file_put_contents($customConfigFile, '<?php return ' . var_export($customSettings, true) . ';');
-
-        // Set the PA_CONFIG_PATH environment variable
         putenv('PA_CONFIG_PATH=' . $customConfigFile);
 
-        // Verify environment variable is set
-        $this->assertEquals($customConfigFile, getenv('PA_CONFIG_PATH'));
+        try {
+            $config = $this->freshManager();
 
-        // Verify the custom config file exists and is readable
-        $this->assertFileExists($customConfigFile);
-
-        // Clean up
-        @unlink($customConfigFile);
+            $this->assertSame('sqlite', $config->get('database', 'type'));
+            $this->assertSame('custom_host', $config->get('database', 'host'));
+            $this->assertTrue($config->isDefaultsFileLoaded(), 'defaults still load underneath the custom file');
+        } finally {
+            @unlink($customConfigFile);
+        }
     }
 
     public function testRowsPerPageOutsideThePaginationRangeIsClampedOnLoad(): void
     {
         // 4.4.0 accepted any positive value; an upgraded config with 1000 must load, not fatal
-        $configFile = sys_get_temp_dir() . '/poweradmin_rows_per_page_settings.php';
+        $configFile = tempnam(sys_get_temp_dir(), 'pa-rows');
         file_put_contents($configFile, '<?php return ' . var_export(['interface' => ['rows_per_page' => 1000]], true) . ';');
         putenv('PA_CONFIG_PATH=' . $configFile);
 
@@ -537,7 +527,7 @@ class ConfigurationManagerTest extends TestCase
      */
     private function loadWithWarnings(callable $attach): array
     {
-        $configFile = sys_get_temp_dir() . '/poweradmin_cw_settings.php';
+        $configFile = tempnam(sys_get_temp_dir(), 'pa-cw');
         file_put_contents($configFile, '<?php return ' . var_export(['interface' => ['rows_per_page' => 1000], 'api' => ['enabled' => 'false']], true) . ';');
         putenv('PA_CONFIG_PATH=' . $configFile);
 
@@ -561,79 +551,51 @@ class ConfigurationManagerTest extends TestCase
     }
 
     /**
-     * Test that empty PA_CONFIG_PATH falls back to default behavior
+     * An unset or empty PA_CONFIG_PATH must load the same settings, not the custom file.
      */
     public function testEmptyConfigPathFallsBackToDefault(): void
     {
-        // Ensure PA_CONFIG_PATH is not set
-        putenv('PA_CONFIG_PATH');
+        $customConfigFile = tempnam(sys_get_temp_dir(), 'pa-custom');
+        file_put_contents($customConfigFile, '<?php return ' . var_export(['interface' => ['rows_per_page' => 137]], true) . ';');
 
-        // Verify environment variable is not set (returns false)
-        $this->assertFalse(getenv('PA_CONFIG_PATH'));
+        try {
+            putenv('PA_CONFIG_PATH=' . $customConfigFile);
+            $this->assertSame(137, $this->freshManager()->get('interface', 'rows_per_page'));
 
-        // The ConfigurationManager should fall back to default path logic
-        // This is verified by the fact that no exception is thrown
-        $this->assertTrue(true, 'Empty PA_CONFIG_PATH should not cause issues');
+            putenv('PA_CONFIG_PATH');
+            $unset = $this->freshManager()->getGroup('interface');
+            putenv('PA_CONFIG_PATH=');
+            $empty = $this->freshManager()->getGroup('interface');
+        } finally {
+            @unlink($customConfigFile);
+        }
+
+        $this->assertSame($unset, $empty);
+        $this->assertNotSame(137, $empty['rows_per_page']);
     }
 
     /**
-     * A valid defaults file marks the loaded flag and exposes its absolute path.
+     * The shipped defaults file loads and its absolute path is exposed.
      */
     public function testIsDefaultsFileLoadedTrueWhenFileExistsAndReturnsArray(): void
     {
-        $configManager = ConfigurationManager::getInstance();
+        putenv('PA_CONFIG_PATH=' . sys_get_temp_dir() . '/pa-no-such-settings.php');
+        $configManager = $this->freshManager();
 
-        $reflectionClass = new ReflectionClass(ConfigurationManager::class);
-
-        $pathProperty = $reflectionClass->getProperty('defaultsFilePath');
-        $pathProperty->setValue($configManager, '/tmp/settings.defaults.php');
-
-        $loadedProperty = $reflectionClass->getProperty('defaultsFileLoaded');
-        $loadedProperty->setValue($configManager, true);
-
-        $initializedProperty = $reflectionClass->getProperty('initialized');
-        $initializedProperty->setValue($configManager, true);
-
+        $expected = realpath(dirname(__DIR__, 2) . '/config') . DIRECTORY_SEPARATOR . 'settings.defaults.php';
         $this->assertTrue($configManager->isDefaultsFileLoaded());
-        $this->assertSame('/tmp/settings.defaults.php', $configManager->getDefaultsFilePath());
+        $this->assertSame($expected, $configManager->getDefaultsFilePath());
     }
 
     /**
-     * A missing defaults file leaves the loaded flag false so callers can surface a
-     * specific error instead of the cryptic ConfigValidator messages reported in #1158.
+     * Reset the singleton and load the configuration from the current environment.
      */
-    public function testIsDefaultsFileLoadedFalseWhenFileMissing(): void
+    private function freshManager(): ConfigurationManager
     {
-        $configManager = ConfigurationManager::getInstance();
+        $this->resetConfigurationManager();
+        $config = ConfigurationManager::getInstance();
+        $config->initialize();
 
-        $reflectionClass = new ReflectionClass(ConfigurationManager::class);
-
-        $pathProperty = $reflectionClass->getProperty('defaultsFilePath');
-        $pathProperty->setValue($configManager, '/nonexistent/settings.defaults.php');
-
-        $loadedProperty = $reflectionClass->getProperty('defaultsFileLoaded');
-        $loadedProperty->setValue($configManager, false);
-
-        $initializedProperty = $reflectionClass->getProperty('initialized');
-        $initializedProperty->setValue($configManager, true);
-
-        $this->assertFalse($configManager->isDefaultsFileLoaded());
-        $this->assertSame('/nonexistent/settings.defaults.php', $configManager->getDefaultsFilePath());
-    }
-
-    /**
-     * Test that PA_CONFIG_PATH with empty string is treated as unset
-     */
-    public function testEmptyStringConfigPathTreatedAsUnset(): void
-    {
-        // Set PA_CONFIG_PATH to empty string
-        putenv('PA_CONFIG_PATH=');
-
-        // getenv returns empty string, not false, when set to empty
-        $envValue = getenv('PA_CONFIG_PATH');
-
-        // Our implementation checks for both false and empty string
-        $shouldUseDefault = ($envValue === false || $envValue === '');
-        $this->assertTrue($shouldUseDefault, 'Empty string PA_CONFIG_PATH should use default path');
+        return $config;
     }
 }

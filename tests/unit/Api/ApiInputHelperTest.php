@@ -229,45 +229,6 @@ class ApiInputHelperTest extends TestCase
     }
 
     // =========================================================================
-    // Template extraction
-    // =========================================================================
-
-    public function testTemplateBooleanTrueRejected(): void
-    {
-        $this->assertSame('none', $this->helper->callInputTemplate(['template' => true]));
-    }
-
-    public function testTemplateArrayRejected(): void
-    {
-        $this->assertSame('none', $this->helper->callInputTemplate(['template' => [1, 2]]));
-    }
-
-    public function testTemplateValidNumericString(): void
-    {
-        $this->assertSame('5', $this->helper->callInputTemplate(['template' => '5']));
-    }
-
-    public function testTemplateNoneString(): void
-    {
-        $this->assertSame('none', $this->helper->callInputTemplate(['template' => 'none']));
-    }
-
-    public function testTemplateIntegerPreserved(): void
-    {
-        $this->assertSame('1', $this->helper->callInputTemplate(['template' => 1]));
-    }
-
-    public function testTemplateIntegerZero(): void
-    {
-        $this->assertSame('0', $this->helper->callInputTemplate(['template' => 0]));
-    }
-
-    public function testTemplateMissingDefaultsToNone(): void
-    {
-        $this->assertSame('none', $this->helper->callInputTemplate([]));
-    }
-
-    // =========================================================================
     // Regression tests: invalid input must return null, not default
     // =========================================================================
 

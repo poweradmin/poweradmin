@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Application\Controller\Api;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\AbstractApiController;
 use Poweradmin\Application\Controller\RequestHalted;
@@ -158,5 +159,27 @@ class AbstractApiControllerHelpersTest extends TestCase
         $this->assertSame(RequestHalted::KIND_RESPONSE, $halt->kind);
         $this->assertSame('401', $halt->target);
         $this->assertSame('{"success":false,"data":null,"message":"Unauthorized"}', $body);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function templateInputs(): array
+    {
+        return [
+            'boolean true is rejected' => [['template' => true], 'none'],
+            'array is rejected' => [['template' => [1, 2]], 'none'],
+            'numeric string' => [['template' => '5'], '5'],
+            'none string' => [['template' => 'none'], 'none'],
+            'integer is kept as a string' => [['template' => 1], '1'],
+            'integer zero' => [['template' => 0], '0'],
+            'missing key defaults to none' => [[], 'none'],
+        ];
+    }
+
+    #[DataProvider('templateInputs')]
+    public function testInputTemplateAcceptsOnlyIntegersAndStrings(array $input, string $expected): void
+    {
+        $this->assertSame($expected, $this->makeController(new Request())->callInputTemplate($input));
     }
 }

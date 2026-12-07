@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Infrastructure\Repository;
 
 use PDO;
 use PDOStatement;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -41,6 +42,7 @@ class DbUserRepositoryTest extends TestCase
     private DbUserRepository $repository;
     private PDO&MockObject $db;
     private FakeConfiguration $config;
+    private PDO $sqlite;
 
     protected function setUp(): void
     {
@@ -167,127 +169,6 @@ class DbUserRepositoryTest extends TestCase
         $this->assertNull($result);
     }
 
-    // ========== getUserByEmail tests ==========
-
-    #[Test]
-    public function testGetUserByEmailReturnsUserDataWhenFound(): void
-    {
-        $userData = $this->createUserDbRow();
-
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn($userData);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->getUserByEmail('test@example.com');
-
-        $this->assertIsArray($result);
-        $this->assertEquals('test@example.com', $result['email']);
-    }
-
-    #[Test]
-    public function testGetUserByEmailReturnsNullWhenNotFound(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->getUserByEmail('nonexistent@example.com');
-
-        $this->assertNull($result);
-    }
-
-    #[Test]
-    public function testGetUserByEmailMatchesAccentExactOnMySql(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        // A default ai_ci collation would let jose@ resolve josé@; the lookup must not rely on it.
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->stringContains('WHERE LOWER(CONVERT(users.email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email) LIMIT 1'))
-            ->willReturn($stmt);
-
-        $this->assertNull($this->repository->getUserByEmail('jose@example.com'));
-    }
-
-    #[Test]
-    public function testGetUserByEmailIgnoresCaseOnOtherDrivers(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetch')->willReturn(false);
-
-        // PostgreSQL and SQLite compare byte-exact, so the case fold has to be explicit.
-        $db = $this->createMock(PDO::class);
-        $db->method('getAttribute')->willReturn('pgsql');
-        $db->expects($this->once())
-            ->method('prepare')
-            ->with($this->stringContains('WHERE LOWER(users.email) = LOWER(:email) LIMIT 1'))
-            ->willReturn($stmt);
-
-        $this->assertNull((new DbUserRepository($db, $this->config, false))->getUserByEmail('User@example.com'));
-    }
-
-    // ========== countUsersByEmail tests ==========
-
-    #[Test]
-    public function testCountUsersByEmailReturnsCount(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn(2);
-
-        $this->db->method('prepare')
-            ->with($this->stringContains('SELECT COUNT(*) FROM users WHERE LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email)'))
-            ->willReturn($stmt);
-
-        $this->assertSame(2, $this->repository->countUsersByEmail('shared@example.com'));
-    }
-
-    #[Test]
-    public function testEmailUsedByOtherUserExcludesTheUsersOwnRowWithTheSameCompare(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->expects($this->once())->method('execute')->with([':email' => 'shared@example.com', ':id' => 7])->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn(1);
-
-        $this->db->method('prepare')
-            ->with($this->logicalAnd(
-                $this->stringContains('LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email)'),
-                $this->stringContains('AND id <> :id')
-            ))
-            ->willReturn($stmt);
-
-        $this->assertTrue($this->repository->emailUsedByOtherUser(7, 'shared@example.com'));
-    }
-
-    // ========== updatePassword tests ==========
-
-    #[Test]
-    public function testUpdatePasswordReturnsTrueOnSuccess(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-
-        // The update is followed by the reset-link cleanup, which looks up the address
-        $prepared = [];
-        $this->db->method('prepare')->willReturnCallback(function (string $sql) use (&$prepared, $stmt) {
-            $prepared[] = $sql;
-            return $stmt;
-        });
-
-        $result = $this->repository->updatePassword(1, 'new_hashed_password');
-
-        $this->assertTrue($result);
-        $this->assertStringContainsString('UPDATE users SET password', $prepared[0]);
-    }
-
     // ========== createUser tests ==========
 
     #[Test]
@@ -367,124 +248,12 @@ class DbUserRepositoryTest extends TestCase
     // ========== updateUser tests ==========
 
     #[Test]
-    public function testUpdateUserReturnsTrueOnSuccess(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-
-        $this->db->method('prepare')
-            ->with($this->stringContains('UPDATE users SET'))
-            ->willReturn($stmt);
-
-        $result = $this->repository->updateUser(1, new UpdateUserCommand(fullname: 'Updated Name'));
-
-        $this->assertTrue($result);
-    }
-
-    #[Test]
     public function testUpdateUserReturnsTrueWhenNoFieldsToUpdate(): void
     {
         // When no valid fields to update, should return true without DB call
         $result = $this->repository->updateUser(1, new UpdateUserCommand());
 
         $this->assertTrue($result);
-    }
-
-    #[Test]
-    public function testUpdateUserSetsAuthMethodToLdapWhenUseLdapEnabled(): void
-    {
-        $updateParams = null;
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturnCallback(function ($params) use (&$updateParams) {
-            if (isset($params[':auth_method'])) {
-                $updateParams = $params;
-            }
-            return true;
-        });
-
-        // The UPDATE, then the SSO link cleanup that switching to LDAP triggers
-        $queries = [];
-        $this->db->method('prepare')->willReturnCallback(function ($sql) use (&$queries, $stmt) {
-            $queries[] = $sql;
-            return $stmt;
-        });
-
-        $this->assertTrue($this->repository->updateUser(1, new UpdateUserCommand(useLdap: true)));
-        $this->assertStringContainsString('SELECT auth_method', $queries[0]);
-        $this->assertStringContainsString('UPDATE users SET', $queries[1]);
-        $this->assertSame(1, $updateParams[':use_ldap']);
-        $this->assertSame('ldap', $updateParams[':auth_method']);
-        $this->assertStringContainsString('DELETE FROM oidc_user_links', $queries[2]);
-    }
-
-    #[Test]
-    public function testUpdateUserMarksAHandPickedTemplateAsAdminAssigned(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-
-        // Otherwise the SSO group mapping would treat the template as its own and revoke it on login.
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->logicalAnd(
-                $this->stringContains('perm_templ = :perm_templ'),
-                $this->stringContains("perm_templ_source = 'admin'")
-            ))
-            ->willReturn($stmt);
-
-        $this->assertTrue($this->repository->updateUser(1, new UpdateUserCommand(permissionTemplateId: 3)));
-    }
-
-    #[Test]
-    public function testUpdateUserResetsAuthMethodToSqlWhenUseLdapDisabled(): void
-    {
-        $selectStmt = $this->createMock(PDOStatement::class);
-        $selectStmt->method('execute')->willReturn(true);
-        $selectStmt->method('fetchColumn')->willReturn('sql');
-
-        $updateStmt = $this->createMock(PDOStatement::class);
-        $updateStmt->expects($this->once())
-            ->method('execute')
-            ->with($this->callback(function ($params) {
-                return ($params[':use_ldap'] ?? null) === 0
-                    && ($params[':auth_method'] ?? null) === 'sql';
-            }))
-            ->willReturn(true);
-
-        $this->db->method('prepare')->willReturnOnConsecutiveCalls($selectStmt, $updateStmt);
-
-        $this->assertTrue($this->repository->updateUser(1, new UpdateUserCommand(useLdap: false)));
-    }
-
-    #[Test]
-    public function testUpdateUserPreservesExternalAuthMethodWhenDisablingLdap(): void
-    {
-        $selectStmt = $this->createMock(PDOStatement::class);
-        $selectStmt->method('execute')->willReturn(true);
-        $selectStmt->method('fetchColumn')->willReturn('oidc');
-
-        $updateStmt = $this->createMock(PDOStatement::class);
-        $updateStmt->expects($this->once())
-            ->method('execute')
-            ->with($this->callback(function ($params) {
-                return ($params[':use_ldap'] ?? null) === 0
-                    && ($params[':auth_method'] ?? null) === 'oidc';
-            }))
-            ->willReturn(true);
-
-        $this->db->method('prepare')->willReturnOnConsecutiveCalls($selectStmt, $updateStmt);
-
-        $this->assertTrue($this->repository->updateUser(1, new UpdateUserCommand(useLdap: false)));
-    }
-
-    #[Test]
-    public function testUpdateUserWritesOnlyTheFieldsGiven(): void
-    {
-        [$result, $query, $params] = $this->captureUpdateUser(1, new UpdateUserCommand(fullname: 'Updated Name', active: false));
-
-        $this->assertTrue($result);
-        $this->assertSame('UPDATE users SET fullname = :fullname, active = :active WHERE id = :id', $query);
-        $this->assertSame([':id' => 1, ':fullname' => 'Updated Name', ':active' => 0], $params);
     }
 
     // ========== getUserPermissions tests ==========
@@ -598,144 +367,6 @@ class DbUserRepositoryTest extends TestCase
         $this->assertEquals(3, $result);
     }
 
-    // ========== getTotalUserCount tests ==========
-
-    #[Test]
-    public function testGetTotalUserCountReturnsCorrectCount(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('fetchColumn')->willReturn(10);
-
-        $this->db->method('query')->willReturn($stmt);
-
-        $result = $this->repository->getTotalUserCount();
-
-        $this->assertEquals(10, $result);
-    }
-
-    #[Test]
-    public function testGetTotalUserCountWithSearchUsesPreparedStatement(): void
-    {
-        // The unrestricted no-search path uses query(); a search must switch to prepare()
-        // so the term is bound rather than interpolated.
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn(2);
-
-        $this->db->expects($this->never())->method('query');
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->stringContains('LOWER(users.username) LIKE LOWER(:search0)'))
-            ->willReturn($stmt);
-
-        $this->assertEquals(2, $this->repository->getTotalUserCount(null, 'alice'));
-    }
-
-    #[Test]
-    public function testGetTotalUserCountIgnoresBlankSearch(): void
-    {
-        // A whitespace-only term must not turn into a LIKE '%%' filter.
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('fetchColumn')->willReturn(7);
-
-        $this->db->expects($this->never())->method('prepare');
-        $this->db->expects($this->once())->method('query')->willReturn($stmt);
-
-        $this->assertEquals(7, $this->repository->getTotalUserCount(null, '   '));
-    }
-
-    #[Test]
-    public function testGetTotalUserCountCombinesRestrictionAndSearch(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchColumn')->willReturn(1);
-
-        $this->db->expects($this->once())
-            ->method('prepare')
-            ->with($this->logicalAnd(
-                $this->stringContains('AND users.id = :id'),
-                $this->stringContains(':search0')
-            ))
-            ->willReturn($stmt);
-
-        $this->assertEquals(1, $this->repository->getTotalUserCount(5, 'alice'));
-    }
-
-    #[Test]
-    public function testGetUserDetailListAppliesSearchFilter(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchAll')->willReturn([]);
-
-        $userQuery = null;
-        $this->db->method('prepare')->willReturnCallback(function (string $sql) use (&$userQuery, $stmt) {
-            $userQuery ??= $sql; // the list query runs before the group and MFA lookups
-            return $stmt;
-        });
-
-        $bound = [];
-        $stmt->method('bindValue')->willReturnCallback(function (string $param, $value) use (&$bound) {
-            $bound[$param] = $value;
-            return true;
-        });
-
-        $this->repository->getUserDetailList(false, null, null, null, null, '100% _admin');
-
-        $this->assertStringContainsString("LOWER(users.username) LIKE LOWER(:search0) ESCAPE '!'", (string)$userQuery);
-
-        // LIKE wildcards in the term must be escaped, not treated as wildcards.
-        $this->assertEquals('%100!% !_admin%', $bound[':search0'] ?? null);
-    }
-
-    // ========== getUserZones tests ==========
-
-    #[Test]
-    public function testGetUserZonesReturnsZonesArray(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-        $stmt->method('fetchAll')->willReturn([
-            ['id' => 1, 'domain_id' => 100],
-            ['id' => 2, 'domain_id' => 101]
-        ]);
-
-        $this->db->method('prepare')->willReturn($stmt);
-
-        $result = $this->repository->getUserZones(1);
-
-        $this->assertCount(2, $result);
-        $this->assertEquals(100, $result[0]['domain_id']);
-    }
-
-    // ========== transferUserZones tests ==========
-
-    #[Test]
-    public function testTransferUserZonesReturnsTrueOnSuccess(): void
-    {
-        $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturn(true);
-
-        $prepared = [];
-        $this->db->method('prepare')
-            ->willReturnCallback(function (string $sql) use ($stmt, &$prepared) {
-                $prepared[] = $sql;
-                return $stmt;
-            });
-
-        $result = $this->repository->transferUserZones(1, 2);
-
-        $this->assertTrue($result);
-        $this->assertStringContainsString('SELECT DISTINCT domain_id FROM zones', $prepared[0]);
-        $this->assertStringContainsString('SELECT id FROM domains', $prepared[1]);
-        $this->assertStringContainsString('DELETE FROM zones', $prepared[2]);
-        $this->assertStringContainsString('DELETE FROM zones', $prepared[3]);
-        $this->assertStringContainsString('UPDATE zones SET owner', $prepared[4]);
-        $this->assertStringContainsString('DELETE FROM zones', $prepared[5]);
-        $this->assertCount(6, $prepared);
-    }
-
     // ========== assignPermissionTemplate tests ==========
 
     #[Test]
@@ -783,60 +414,428 @@ class DbUserRepositoryTest extends TestCase
         $this->assertFalse($result);
     }
 
-    /**
-     * @return array{0: bool, 1: string, 2: array} the result, the prepared SQL and the bound params
-     */
-    private function captureUpdateUser(int $userId, UpdateUserCommand $changes): array
+    // ========== Behaviour on a real SQLite database (schema from sql/) ==========
+
+    private function sqliteRepository(): DbUserRepository
     {
-        $query = null;
-        $params = [];
+        $this->sqlite = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        // PostgreSQL LIKE is case-sensitive; make SQLite match so only LOWER() gives case-insensitivity
+        $this->sqlite->exec('PRAGMA case_sensitive_like = ON');
+        $this->assertSame(0, (int)$this->sqlite->query("SELECT 'a' LIKE 'A'")->fetchColumn(), 'SQLite must treat LIKE as case-sensitive here');
+        $this->sqlite->exec((string)file_get_contents(dirname(__DIR__, 4) . '/sql/poweradmin-sqlite-db-structure.sql'));
+        // PowerDNS's own table; ownership transfers lock the sender's domain rows
+        $this->sqlite->exec('CREATE TABLE domains (id INTEGER PRIMARY KEY, name TEXT)');
 
+        return new DbUserRepository($this->sqlite, new FakeConfiguration(['database' => ['type' => 'sqlite']]), false);
+    }
+
+    private function seedUser(int $id, string $username, string $email = '', array $overrides = []): void
+    {
+        $row = array_merge([
+            'id' => $id,
+            'username' => $username,
+            'password' => 'hash-' . $username,
+            'fullname' => ucfirst($username),
+            'email' => $email,
+            'description' => '',
+            'perm_templ' => 1,
+            'perm_templ_source' => 'admin',
+            'active' => 1,
+            'use_ldap' => 0,
+            'auth_method' => 'sql',
+        ], $overrides);
+        $columns = implode(', ', array_keys($row));
+        $marks = implode(', ', array_fill(0, count($row), '?'));
+        $this->sqlite->prepare("INSERT INTO users ($columns) VALUES ($marks)")->execute(array_values($row));
+    }
+
+    private function userRow(int $id): array
+    {
+        return $this->sqlite->query("SELECT * FROM users WHERE id = $id")->fetch(PDO::FETCH_ASSOC);
+    }
+
+    private function seedZone(int $id, int $domainId, int $owner, ?string $name): void
+    {
+        $this->sqlite->prepare('INSERT INTO zones (id, domain_id, owner, zone_name) VALUES (?, ?, ?, ?)')
+            ->execute([$id, $domainId, $owner, $name]);
+        $this->sqlite->prepare('INSERT OR IGNORE INTO domains (id, name) VALUES (?, ?)')->execute([$domainId, "d$domainId.example"]);
+    }
+
+    private function zoneOwners(): array
+    {
+        return $this->sqlite->query('SELECT id, owner FROM zones ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    #[Test]
+    public function testGetUserByEmailIgnoresCaseButNotAccents(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'jose', 'josé@example.com');
+        $this->seedUser(2, 'plain', 'Plain@Example.com', ['perm_templ' => 3]);
+
+        $found = $repository->getUserByEmail('PLAIN@example.com');
+
+        $this->assertSame(2, (int)$found['id']);
+        $this->assertSame('Editor', $found['perm_templ_name']);
+        $this->assertSame(1, (int)$repository->getUserByEmail('josé@example.com')['id']);
+        // An accent-insensitive collation would let jose@ resolve josé@
+        $this->assertNull($repository->getUserByEmail('jose@example.com'));
+        $this->assertNull($repository->getUserByEmail('nonexistent@example.com'));
+    }
+
+    #[Test]
+    public function testCountUsersByEmailCountsAddressesApartFromCase(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'one', 'Shared@Example.com');
+        $this->seedUser(2, 'two', 'shared@example.com');
+        $this->seedUser(3, 'three', 'josé@example.com');
+
+        $this->assertSame(2, $repository->countUsersByEmail('SHARED@example.com'));
+        $this->assertSame(0, $repository->countUsersByEmail('jose@example.com'));
+        $this->assertSame(1, $repository->countUsersByEmail('josé@example.com'));
+    }
+
+    #[Test]
+    public function testEmailUsedByOtherUserExcludesTheUsersOwnRow(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'one', 'Shared@Example.com');
+        $this->seedUser(2, 'two', 'unique@example.com');
+        $this->seedUser(3, 'three', 'josé@example.com');
+
+        $this->assertFalse($repository->emailUsedByOtherUser(1, 'shared@example.com'));
+        $this->assertTrue($repository->emailUsedByOtherUser(2, 'shared@example.com'));
+        $this->assertFalse($repository->emailUsedByOtherUser(1, 'jose@example.com'));
+        $this->assertTrue($repository->emailUsedByOtherUser(1, 'josé@example.com'));
+    }
+
+    /**
+     * Driver-specific SQL text: the MySQL accent-exact compare cannot run on SQLite, so only
+     * its text is checked here.
+     */
+    #[DataProvider('mysqlEmailQueries')]
+    #[Test]
+    public function testMysqlEmailLookupsUseAnAccentExactCompare(callable $call, string $expected): void
+    {
         $stmt = $this->createMock(PDOStatement::class);
-        $stmt->method('execute')->willReturnCallback(function ($executed) use (&$params) {
-            $params = $executed;
-            return true;
-        });
-        // Lookups around the update (the reset-link cleanup) are not the statement under test
-        $other = $this->createMock(PDOStatement::class);
-        $other->method('execute')->willReturn(true);
+        $stmt->method('execute')->willReturn(true);
+        $stmt->method('fetch')->willReturn(false);
+        $stmt->method('fetchColumn')->willReturn(0);
 
-        $this->db->method('prepare')->willReturnCallback(function ($prepared) use (&$query, $stmt, $other) {
-            if (!str_starts_with($prepared, 'UPDATE users SET')) {
-                return $other;
-            }
-            $query = $prepared;
-            return $stmt;
-        });
+        $this->db->expects($this->once())->method('prepare')->with($this->stringContains($expected))->willReturn($stmt);
 
-        return [$this->repository->updateUser($userId, $changes), (string)$query, (array)$params];
+        $call($this->repository);
+    }
+
+    public static function mysqlEmailQueries(): array
+    {
+        return [
+            'getUserByEmail' => [
+                static fn(DbUserRepository $r) => $r->getUserByEmail('jose@example.com'),
+                'WHERE LOWER(CONVERT(users.email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email) LIMIT 1',
+            ],
+            'countUsersByEmail' => [
+                static fn(DbUserRepository $r) => $r->countUsersByEmail('shared@example.com'),
+                'SELECT COUNT(*) FROM users WHERE LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email)',
+            ],
+            'emailUsedByOtherUser' => [
+                static fn(DbUserRepository $r) => $r->emailUsedByOtherUser(7, 'shared@example.com'),
+                'LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email) AND id <> :id',
+            ],
+        ];
+    }
+
+    #[Test]
+    public function testUpdatePasswordStoresTheHashAndSpendsTheOwnersResetLinks(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', 'alice@example.com');
+        $this->seedUser(2, 'bob', 'Shared@example.com');
+        $this->seedUser(3, 'carol', 'shared@example.com');
+        foreach (['alice@example.com', 'shared@example.com'] as $i => $email) {
+            $this->sqlite->prepare('INSERT INTO password_reset_tokens (email, token, expires_at) VALUES (?, ?, ?)')
+                ->execute([$email, "token$i", '2999-01-01 00:00:00']);
+        }
+
+        $this->assertTrue($repository->updatePassword(1, 'new-hash'));
+        $this->assertSame('new-hash', $this->userRow(1)['password']);
+        $this->assertTrue($repository->updatePassword(2, 'other-hash'));
+
+        $used = $this->sqlite->query('SELECT email, used FROM password_reset_tokens ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+        // The link is spent but the row stays; an address shared by two accounts is left alone
+        $this->assertSame(['alice@example.com' => 1, 'shared@example.com' => 0], array_map('intval', $used));
+    }
+
+    #[Test]
+    public function testUpdateUserWritesOnlyTheFieldsGiven(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', 'alice@example.com', ['description' => 'keep me']);
+        $before = $this->userRow(1);
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(fullname: 'Updated Name', active: false)));
+
+        $after = $this->userRow(1);
+        $this->assertSame('Updated Name', $after['fullname']);
+        $this->assertSame(0, (int)$after['active']);
+        unset($before['fullname'], $before['active'], $after['fullname'], $after['active']);
+        $this->assertSame($before, $after);
+    }
+
+    #[Test]
+    public function testUpdateUserWithNoFieldsLeavesTheRowAlone(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', 'alice@example.com');
+        $before = $this->userRow(1);
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand()));
+        $this->assertSame($before, $this->userRow(1));
+    }
+
+    #[Test]
+    public function testUpdateUserMarksAHandPickedTemplateAsAdminAssigned(): void
+    {
+        $repository = $this->sqliteRepository();
+        // Otherwise the SSO group mapping would treat the template as its own and revoke it on login
+        $this->seedUser(1, 'alice', '', ['perm_templ_source' => 'sso']);
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(permissionTemplateId: 3)));
+
+        $row = $this->userRow(1);
+        $this->assertSame(3, (int)$row['perm_templ']);
+        $this->assertSame('admin', $row['perm_templ_source']);
+    }
+
+    #[Test]
+    public function testUpdateUserSwitchingToLdapDropsSsoLinksOfThatUserOnly(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice');
+        $this->seedUser(2, 'bob');
+        foreach ([1, 2] as $userId) {
+            $this->sqlite->prepare('INSERT INTO oidc_user_links (user_id, provider_id, oidc_subject, username) VALUES (?, ?, ?, ?)')
+                ->execute([$userId, 'idp', "sub$userId", "user$userId"]);
+        }
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(useLdap: true)));
+
+        $row = $this->userRow(1);
+        $this->assertSame('ldap', $row['auth_method']);
+        $this->assertSame(1, (int)$row['use_ldap']);
+        $this->assertSame([2], array_map('intval', $this->sqlite->query('SELECT user_id FROM oidc_user_links')->fetchAll(PDO::FETCH_COLUMN)));
+    }
+
+    #[Test]
+    public function testUpdateUserResetsAuthMethodToSqlWhenUseLdapDisabled(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', '', ['auth_method' => 'ldap', 'use_ldap' => 1]);
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(useLdap: false)));
+
+        $row = $this->userRow(1);
+        $this->assertSame('sql', $row['auth_method']);
+        $this->assertSame(0, (int)$row['use_ldap']);
+    }
+
+    #[Test]
+    public function testUpdateUserPreservesExternalAuthMethodWhenDisablingLdap(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', '', ['auth_method' => 'oidc']);
+        $this->sqlite->exec("INSERT INTO oidc_user_links (user_id, provider_id, oidc_subject, username) VALUES (1, 'idp', 'sub1', 'alice')");
+
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(useLdap: false)));
+
+        $row = $this->userRow(1);
+        $this->assertSame('oidc', $row['auth_method']);
+        $this->assertSame(0, (int)$row['use_ldap']);
+        $this->assertSame(1, (int)$this->sqlite->query('SELECT COUNT(*) FROM oidc_user_links')->fetchColumn());
     }
 
     #[Test]
     public function testUpdateUserIgnoresEmptyPassword(): void
     {
-        foreach (['', null] as $empty) {
-            [$result, $query, $params] = $this->captureUpdateUser(1, new UpdateUserCommand(fullname: 'Updated Name', password: $empty));
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice');
 
-            $this->assertTrue($result);
-            $this->assertStringNotContainsString('password', $query);
-            $this->assertArrayNotHasKey(':password', $params);
+        foreach (['' => 'Name One', 'null' => 'Name Two'] as $key => $fullname) {
+            $empty = $key === 'null' ? null : '';
+            $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(fullname: $fullname, password: $empty)));
+            $this->assertSame('hash-alice', $this->userRow(1)['password']);
+            $this->assertSame($fullname, $this->userRow(1)['fullname']);
         }
-    }
 
-    #[Test]
-    public function testUpdateUserWithOnlyEmptyPasswordMakesNoDatabaseCall(): void
-    {
-        $this->db->expects($this->never())->method('prepare');
-
-        $this->assertTrue($this->repository->updateUser(1, new UpdateUserCommand(password: '')));
+        // An empty password alone changes nothing
+        $before = $this->userRow(1);
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(password: '')));
+        $this->assertSame($before, $this->userRow(1));
     }
 
     #[Test]
     public function testUpdateUserStillWritesNonEmptyPassword(): void
     {
-        [$result, $query] = $this->captureUpdateUser(1, new UpdateUserCommand(password: 'hashed-value'));
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice');
 
-        $this->assertTrue($result);
-        $this->assertStringContainsString('password = :password', $query);
+        $this->assertTrue($repository->updateUser(1, new UpdateUserCommand(password: 'hashed-value')));
+
+        $this->assertSame('hashed-value', $this->userRow(1)['password']);
+    }
+
+    private function seedSearchableUsers(): DbUserRepository
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice', 'alice@example.com', ['fullname' => 'Alice Anderson', 'description' => 'first admin']);
+        $this->seedUser(2, 'bob', 'bob@example.org', ['fullname' => 'Bob']);
+        $this->seedUser(3, 'literal', '', ['fullname' => '100% _admin']);
+        $this->seedUser(4, 'lookalike', '', ['fullname' => '100 Xadmin']);
+
+        return $repository;
+    }
+
+    #[Test]
+    public function testGetTotalUserCountCountsEveryUserWithoutASearch(): void
+    {
+        $repository = $this->seedSearchableUsers();
+
+        $this->assertSame(4, $repository->getTotalUserCount());
+        $this->assertSame(1, $repository->getTotalUserCount(2));
+    }
+
+    #[Test]
+    public function testGetTotalUserCountSearchMatchesAnyListedColumnIgnoringCase(): void
+    {
+        $repository = $this->seedSearchableUsers();
+
+        $this->assertSame(1, $repository->getTotalUserCount(null, 'ALICE'));
+        $this->assertSame(1, $repository->getTotalUserCount(null, 'example.org'));
+        $this->assertSame(1, $repository->getTotalUserCount(null, 'first admin'));
+        $this->assertSame(0, $repository->getTotalUserCount(null, 'nobody'));
+    }
+
+    #[Test]
+    public function testGetTotalUserCountIgnoresBlankSearch(): void
+    {
+        // An untrimmed '   ' would be searched as '%   %' and match nobody
+        $this->assertSame(4, $this->seedSearchableUsers()->getTotalUserCount(null, '   '));
+    }
+
+    #[Test]
+    public function testGetTotalUserCountCombinesRestrictionAndSearch(): void
+    {
+        $repository = $this->seedSearchableUsers();
+
+        $this->assertSame(1, $repository->getTotalUserCount(1, 'alice'));
+        $this->assertSame(0, $repository->getTotalUserCount(2, 'alice'));
+    }
+
+    #[Test]
+    public function testGetUserDetailListSearchTreatsLikeWildcardsLiterally(): void
+    {
+        $repository = $this->seedSearchableUsers();
+
+        $names = array_column($repository->getUserDetailList(false, null, null, null, null, '100% _admin'), 'username');
+
+        // Unescaped, % and _ would also match "100 Xadmin"
+        $this->assertSame(['literal'], $names);
+        $this->assertSame(['alice', 'bob', 'literal', 'lookalike'], array_column($repository->getUserDetailList(false, null), 'username'));
+        $this->assertSame(['bob'], array_column($repository->getUserDetailList(false, null, null, null, null, 'BOB'), 'username'));
+    }
+
+    #[Test]
+    public function testGetUserZonesReturnsTheZonesTheUserOwns(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedUser(1, 'alice');
+        $this->seedZone(1, 100, 1, 'a.example');
+        $this->seedZone(2, 101, 1, 'b.example');
+        $this->seedZone(3, 102, 2, 'c.example');
+
+        // getUserZones has no ORDER BY, so compare sorted by id
+        $zones = $repository->getUserZones(1);
+        usort($zones, static fn(array $a, array $b): int => $a['id'] <=> $b['id']);
+        $this->assertSame([['id' => 1, 'domain_id' => 100], ['id' => 2, 'domain_id' => 101]], $zones);
+    }
+
+    #[Test]
+    public function testSearchMatchesTheUsernameColumnOnItsOwn(): void
+    {
+        $repository = $this->seedSearchableUsers();
+        $this->seedUser(5, 'zqhandle', '', ['fullname' => 'Plain Person']);
+
+        $this->assertSame(1, $repository->getTotalUserCount(null, 'zqhandle'));
+        $this->assertSame(['zqhandle'], array_column($repository->getUserDetailList(false, null, null, null, null, 'ZQHANDLE'), 'username'));
+    }
+
+    #[Test]
+    public function testSearchTermWithAQuoteIsBoundNotInterpolated(): void
+    {
+        $repository = $this->seedSearchableUsers();
+        $this->seedUser(5, 'obrien', '', ['fullname' => "Pat O'Brien"]);
+
+        $this->assertSame(1, $repository->getTotalUserCount(null, "o'brien"));
+        $this->assertSame(['obrien'], array_column($repository->getUserDetailList(false, null, null, null, null, "O'BRIEN"), 'username'));
+    }
+
+    /**
+     * Driver-SQL text guard: SQLite has no row locks, so this only pins that mysql and pgsql
+     * lock the sender's domains rows before the first zones write.
+     */
+    #[DataProvider('rowLockDriverProvider')]
+    #[Test]
+    public function testTransferUserZonesLocksDomainRowsBeforeWriting(string $driver): void
+    {
+        $db = $this->createMock(PDO::class);
+        $db->method('getAttribute')->willReturn($driver);
+        $executed = [];
+        $db->method('prepare')->willReturnCallback(function (string $sql) use (&$executed) {
+            $stmt = $this->createMock(PDOStatement::class);
+            $stmt->method('execute')->willReturnCallback(function (?array $params = null) use ($sql, &$executed) {
+                $executed[] = [$sql, $params];
+                return true;
+            });
+            $stmt->method('fetchAll')->willReturn([10, 20]);
+            return $stmt;
+        });
+
+        $this->assertTrue((new DbUserRepository($db, new FakeConfiguration(), false))->transferUserZones(1, 2));
+
+        $locked = [];
+        foreach ($executed as [$sql, $params]) {
+            if (preg_match('/^\s*(DELETE|UPDATE)\b/', $sql)) {
+                break;
+            }
+            if (str_contains($sql, 'SELECT id FROM domains')) {
+                $this->assertStringEndsWith(' FOR UPDATE', $sql);
+                $locked[] = $params[':id'];
+            }
+        }
+        $this->assertSame([10, 20], $locked, 'every zone of the sender is locked before the first write');
+    }
+
+    public static function rowLockDriverProvider(): array
+    {
+        return ['mysql' => ['mysql'], 'pgsql' => ['pgsql']];
+    }
+
+    #[Test]
+    public function testTransferUserZonesMovesZonesAndLeavesOneRowPerZone(): void
+    {
+        $repository = $this->sqliteRepository();
+        $this->seedZone(1, 10, 1, 'a.example');   // plain move
+        $this->seedZone(2, 11, 1, 'b.example');   // receiver holds an unnamed row: the name must survive
+        $this->seedZone(3, 11, 2, null);
+        $this->seedZone(4, 12, 1, null);          // receiver already owns it by name: sender row goes
+        $this->seedZone(5, 12, 2, 'c.example');
+        $this->seedZone(6, 13, 3, 'd.example');   // another user's zone is untouched
+
+        $this->assertTrue($repository->transferUserZones(1, 2));
+
+        $this->assertSame([1 => 2, 2 => 2, 5 => 2, 6 => 3], $this->zoneOwners());
+        $this->assertSame('b.example', $this->sqlite->query('SELECT zone_name FROM zones WHERE id = 2')->fetchColumn());
+        $this->assertSame([], $repository->getUserZones(1));
     }
 }

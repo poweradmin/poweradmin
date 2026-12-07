@@ -26,33 +26,17 @@ use Poweradmin\Domain\Service\DnsValidation\SOARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use TestHelpers\FakeConfiguration;
-use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class SOARecordValidatorTest extends TestCase
 {
     private SOARecordValidator $validator;
-    private $dbMock;
     private $configMock;
 
     protected function setUp(): void
     {
-        $this->dbMock = $this->createMock(PDO::class);
         $this->configMock = new FakeConfiguration();
-
-        // Configure the database mock for Validator class queries
-        $stmtMock = $this->createMock(\PDOStatement::class);
-        $stmtMock->method('fetch')->willReturn(false); // For simplicity, assume validation passes
-        $this->dbMock->method('query')->willReturn($stmtMock);
-
-        // Configure the quote method to handle SQL queries
-        $this->dbMock->method('quote')
-            ->willReturnCallback(function ($value, $type = null) {
-                if ($type === 'text' || $type === 'integer') {
-                    return "'$value'";
-                }
-                return "'$value'";
-            });
 
         $this->validator = new SOARecordValidator(new HostnameValidator(new HostnamePolicy()), $this->configMock);
     }
@@ -297,9 +281,7 @@ class SOARecordValidatorTest extends TestCase
         $this->assertStringContainsString('[HOSTMASTER]', $errors[0]);
     }
 
-    /**
-     * @dataProvider nonCanonicalSoaNumberProvider
-     */
+    #[DataProvider('nonCanonicalSoaNumberProvider')]
     public function testValidateRejectsNonDigitSoaNumbers(string $content): void
     {
         $result = $this->validator->validateSoa($content, 'example.com', 0, 3600, 86400, 'hostmaster@example.com', 'example.com');

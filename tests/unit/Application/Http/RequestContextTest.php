@@ -436,25 +436,6 @@ class RequestContextTest extends TestCase
         $this->assertTrue(RequestContext::expectsJson(), 'X-Requested-With should be case insensitive');
     }
 
-    public function testExpectsJsonPerformanceWithVariousInputSizes(): void
-    {
-        $testCases = [
-            ['REQUEST_URI' => '/' . str_repeat('a', 10)],
-            ['REQUEST_URI' => '/' . str_repeat('a', 100)],
-            ['REQUEST_URI' => '/' . str_repeat('a', 1000)],
-            ['HTTP_ACCEPT' => str_repeat('application/json,', 100)],
-        ];
-
-        foreach ($testCases as $testCase) {
-            $startTime = microtime(true);
-            $this->setServerEnvironment($testCase);
-            RequestContext::expectsJson();
-            $duration = microtime(true) - $startTime;
-
-            $this->assertLessThan(0.01, $duration, 'expectsJson() should be fast even with large inputs');
-        }
-    }
-
     public function testIsApiPathIgnoresTheQueryString(): void
     {
         // A web page carrying an API URL as a parameter must still render as HTML

@@ -48,7 +48,10 @@ class HtaccessDotPathTest extends TestCase
 
     public function testTheDotRuleMatchesNestedAndRootDotSegments(): void
     {
-        $rule = '#(^|/)\.(?!well-known/)#';
+        $htaccess = file_get_contents(dirname(__DIR__, 2) . '/.htaccess');
+        $this->assertNotFalse($htaccess);
+        $this->assertSame(1, preg_match('#^\s*RewriteRule (\(\^\|/\)\\\.\S*) - \[F,L\]$#m', $htaccess, $found), 'no dot deny rule found');
+        $rule = '#' . $found[1] . '#';
         $this->assertSame(1, preg_match($rule, '.git/config'));
         $this->assertSame(1, preg_match($rule, 'sub/.env'));
         $this->assertSame(0, preg_match($rule, 'assets/app.min.js'));

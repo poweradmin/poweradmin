@@ -346,13 +346,19 @@ test.describe('Record Validation - All Types', () => {
 
       await page.goto(`/zones/${zoneId}/records/add`);
       await page.locator('select[name*="type"]').first().selectOption('CNAME');
-      await page.locator('input[name*="name"]').first().fill(`cname-ip-${Date.now()}`);
+      const label = `cname-ip-${Date.now()}`;
+      await page.locator('input[name*="name"]').first().fill(label);
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('192.168.1.1');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
-      const url = page.url();
-      const bodyText = await page.locator('body').textContent();
-      const hasError = url.includes('records/add') || bodyText.toLowerCase().includes('error');
-      expect(hasError).toBeTruthy();
+
+      // An IPv4 target has a numeric last label, so the FQDN check refuses it
+      await expect(page).toHaveURL(/\/records\/add/);
+      await expect(page.locator('.alert-danger')).toContainText(
+        'CNAME target must be a fully qualified domain name (FQDN) with a valid top-level domain.'
+      );
+
+      await page.goto(`/zones/${zoneId}/edit?search=${encodeURIComponent(label)}`);
+      await expect(page.locator(`input[value^="${label}"]`)).toHaveCount(0);
     });
   });
 
