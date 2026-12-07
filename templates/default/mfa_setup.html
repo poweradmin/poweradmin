@@ -78,7 +78,7 @@
                 <li>{% trans %}Easy to use{% endtrans %}</li>
               </ul>
               {% if not app_mfa_enabled %}
-                <div class="alert alert-danger py-1 px-2">
+                <div class="alert alert-danger py-1 px-2" role="alert">
                   <small>{% trans %}Authenticator app verification is not available because it has been disabled by the administrator.{% endtrans %}</small>
                 </div>
               {% else %}
@@ -105,15 +105,15 @@
               </ul>
               
               {% if not email_mfa_enabled %}
-                <div class="alert alert-danger py-1 px-2">
+                <div class="alert alert-danger py-1 px-2" role="alert">
                   <small>{% trans %}Email verification is not available because it has been disabled by the administrator.{% endtrans %}</small>
                 </div>
               {% elseif not mail_service_enabled %}
-                <div class="alert alert-danger py-1 px-2">
+                <div class="alert alert-danger py-1 px-2" role="alert">
                   <small>{% trans %}Email verification is not available because mail service is not enabled on this system.{% endtrans %}</small>
                 </div>
               {% elseif not email %}
-                <div class="alert alert-danger py-1 px-2">
+                <div class="alert alert-danger py-1 px-2" role="alert">
                   <small>{% trans %}You need to set your email address in your profile before you can use email verification.{% endtrans %}</small>
                 </div>
               {% else %}

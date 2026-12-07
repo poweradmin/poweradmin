@@ -52,12 +52,49 @@
         if (opener && opener.isConnected && (document.activeElement === document.body || e.target.contains(document.activeElement))) { opener.focus({ preventScroll: true }); }
     });
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+    const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl, { trigger: 'hover focus' }));
+    // WCAG 1.4.13: Esc dismisses shown tooltips and popovers
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') { return; }
+        document.querySelectorAll('[data-bs-toggle="tooltip"], [data-bs-toggle="popover"]').forEach(function (el) {
+            const inst = bootstrap.Tooltip.getInstance(el) || bootstrap.Popover.getInstance(el);
+            if (inst) { inst.hide(); }
+        });
+    });
 
     (function () {
         'use strict'
 
         const forms = document.querySelectorAll('.needs-validation');
+        let feedbackSeq = 0;
+
+        function linkFeedback(control) {
+            const scope = control.closest('.mb-3, .form-group, .col, [class*="col-"], .input-group') || control.parentElement;
+            const feedback = scope && scope.querySelector('.invalid-feedback');
+            if (!feedback) { return; }
+            if (!feedback.id) { feedback.id = 'invalid-feedback-' + (++feedbackSeq); }
+            const ids = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+            if (ids.indexOf(feedback.id) === -1) {
+                ids.push(feedback.id);
+                control.setAttribute('aria-describedby', ids.join(' '));
+            }
+        }
+
+        function syncInvalid(control) {
+            if (!control || !control.willValidate || !control.form || !control.form.classList.contains('was-validated')) { return; }
+            if (control.checkValidity()) { control.removeAttribute('aria-invalid'); } else { control.setAttribute('aria-invalid', 'true'); }
+        }
+
+        function markInvalid(form) {
+            let first = null;
+            Array.prototype.forEach.call(form.elements, function (control) {
+                if (!control.willValidate || control.checkValidity()) { return; }
+                control.setAttribute('aria-invalid', 'true');
+                linkFeedback(control);
+                if (!first) { first = control; }
+            });
+            if (first) { first.focus(); }
+        }
 
         Array.prototype.slice.call(forms)
             .forEach(function (form) {
@@ -65,10 +102,13 @@
                     if (!form.checkValidity()) {
                         event.preventDefault()
                         event.stopPropagation()
+                        markInvalid(form)
                     }
 
                     form.classList.add('was-validated')
                 }, false)
+                form.addEventListener('input', function (e) { syncInvalid(e.target) })
+                form.addEventListener('change', function (e) { syncInvalid(e.target) })
             })
     })()
 

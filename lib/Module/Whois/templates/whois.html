@@ -16,7 +16,7 @@
             <div class="row mb-3">
                 <div class="col-md-4">
                     <div class="input-group input-group-sm">
-                    <input type="text" class="form-control form-control-sm" id="domain" name="domain" placeholder="{% trans %}Enter domain name{% endtrans %}" value="{{ utf8_domain ?: domain }}">
+                    <input type="text" class="form-control form-control-sm" id="domain" name="domain" aria-label="{% trans %}Enter domain name{% endtrans %}" placeholder="{% trans %}Enter domain name{% endtrans %}" value="{{ utf8_domain ?: domain }}">
                     <button type="submit" class="btn btn-sm btn-primary">
                     <i class="bi bi-search me-1 text-white"></i>{% trans %}Lookup{% endtrans %}
                     </button>

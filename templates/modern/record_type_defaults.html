@@ -32,7 +32,7 @@
                                        value="{{ row.ttl is not null ? row.ttl : '' }}"
                                        min="0"
                                        max="2147483647"
-                                       placeholder="{% trans %}empty = use global default{% endtrans %}">
+                                       aria-label="{{ 'TTL'|trans }} {{ row.type }}" placeholder="{% trans %}empty = use global default{% endtrans %}">
                             </td>
                         </tr>
                         {% endfor %}

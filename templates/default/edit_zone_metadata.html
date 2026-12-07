@@ -60,7 +60,7 @@
                                 </div>
                             </td>
                             <td class="align-top">
-                                <input type="text" class="form-control form-control-sm font-monospace metadata-content" value="{{ row.content }}" placeholder="{{ row.kind_placeholder ?: ('Value'|trans) }}" {{ not can_edit_metadata ? 'readonly' : '' }}>
+                                <input type="text" class="form-control form-control-sm font-monospace metadata-content" value="{{ row.content }}" aria-label="{{ row.kind_placeholder ?: ('Value'|trans) }}" placeholder="{{ row.kind_placeholder ?: ('Value'|trans) }}" {{ not can_edit_metadata ? 'readonly' : '' }}>
                                 <select class="form-select form-select-sm font-monospace metadata-content-select d-none" {{ not can_edit_metadata ? 'disabled' : '' }}></select>
                                 <div class="metadata-kind-hint small text-muted mt-2">
                                     {% if row.kind_help %}
@@ -120,7 +120,7 @@
             </div>
         </td>
         <td class="align-top">
-            <input type="text" class="form-control form-control-sm font-monospace metadata-content" placeholder="Value">
+            <input type="text" class="form-control form-control-sm font-monospace metadata-content" aria-label="{{ 'Value'|trans }}" placeholder="Value">
             <select class="form-select form-select-sm font-monospace metadata-content-select d-none"></select>
             <div class="metadata-kind-hint small text-muted mt-2"></div>
             <div class="metadata-kind-badges mt-2 d-flex flex-wrap gap-1"></div>

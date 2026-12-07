@@ -31,7 +31,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}
@@ -637,7 +637,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}

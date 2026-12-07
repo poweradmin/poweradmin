@@ -60,7 +60,7 @@
                 {% if group_owner_allowed and all_groups is not empty %}<hr class="my-2">{% endif %}
                 <div class="mb-2">
                     <div class="input-group input-group-sm">
-                        <input type="text" class="form-control form-control-sm" id="user_search" placeholder="{% trans %}Search users...{% endtrans %}" autocomplete="off">
+                        <input type="text" class="form-control form-control-sm" id="user_search" aria-label="{% trans %}Search users...{% endtrans %}" placeholder="{% trans %}Search users...{% endtrans %}" autocomplete="off">
                         <button class="btn btn-outline-secondary" type="button" id="clear_user_search" title="{% trans %}Clear search{% endtrans %}">
                             <i class="bi bi-x-circle text-secondary"></i>
                         </button>
@@ -92,7 +92,7 @@
             <div class="card-body">
                 <div class="mb-2">
                     <div class="input-group input-group-sm">
-                        <input type="text" class="form-control form-control-sm" id="group_search" placeholder="{% trans %}Search groups...{% endtrans %}" autocomplete="off">
+                        <input type="text" class="form-control form-control-sm" id="group_search" aria-label="{% trans %}Search groups...{% endtrans %}" placeholder="{% trans %}Search groups...{% endtrans %}" autocomplete="off">
                         <button class="btn btn-outline-secondary" type="button" id="clear_group_search" title="{% trans %}Clear search{% endtrans %}">
                             <i class="bi bi-x-circle text-secondary"></i>
                         </button>

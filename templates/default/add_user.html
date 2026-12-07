@@ -45,7 +45,7 @@
                             <input class="form-check-input" id="auto_generate" type="checkbox" name="auto_generate_password" value="1"
                                    onclick="togglePasswordField(); disablePasswordField(); toggleEmailOption();">
                             <label class="form-check-label" for="auto_generate">{% trans %}Auto-generate password{% endtrans %}</label>
-                            <i class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
+                            <i tabindex="0" class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
                                title="{% trans %}Generate a secure password that meets all requirements{% endtrans %}"></i>
                         </div>
                     </div>
@@ -55,7 +55,7 @@
                         <div class="form-check d-flex align-items-center gap-2">
                             <input class="form-check-input" id="send_email" type="checkbox" name="send_email" value="1" checked>
                             <label class="form-check-label" for="send_email">{% trans %}Send password by email{% endtrans %}</label>
-                            <i class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
+                            <i tabindex="0" class="bi bi-info-circle text-primary" data-bs-toggle="tooltip" data-bs-placement="right"
                                title="{% trans %}Send login credentials to user's email address{% endtrans %}"></i>
                         </div>
                     </div>
@@ -171,7 +171,7 @@
 
                 <div class="mb-2">
                     <div class="input-group input-group-sm">
-                        <input type="text" class="form-control form-control-sm" id="available_groups_search" placeholder="{% trans %}Search available groups...{% endtrans %}" autocomplete="off">
+                        <input type="text" class="form-control form-control-sm" id="available_groups_search" aria-label="{% trans %}Search available groups...{% endtrans %}" placeholder="{% trans %}Search available groups...{% endtrans %}" autocomplete="off">
                         <button class="btn btn-outline-secondary" type="button" id="clear_available_groups_search" title="{% trans %}Clear search{% endtrans %}">
                             <i class="bi bi-x-circle text-secondary"></i>
                         </button>
