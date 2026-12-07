@@ -87,7 +87,11 @@ class AddZoneTemplController extends BaseController
 
         $postParams = $this->httpRequest->getPostParams();
         if (!$this->doValidateRequest($postParams)) {
-            $this->showFirstValidationError($postParams);
+            $this->addSystemMessage('error', (string)$this->firstValidationError($postParams));
+            $name = $postParams['templ_name'] ?? '';
+            $description = $postParams['templ_descr'] ?? '';
+            $this->renderForm(is_string($name) ? $name : '', is_string($description) ? $description : '', []);
+            return;
         }
 
         $userId = (int)$this->getCurrentUserId();

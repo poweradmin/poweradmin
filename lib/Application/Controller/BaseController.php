@@ -911,9 +911,14 @@ abstract class BaseController
      *
      * @param array|null $data Optional data to validate. If not provided, uses $this->requestData
      */
+    protected function firstValidationError(?array $data = null): ?string
+    {
+        return $this->validator()->firstErrorMessage($data ?? $this->requestData);
+    }
+
     public function showFirstValidationError(?array $data = null): void
     {
-        $errorMessage = $this->validator()->firstErrorMessage($data ?? $this->requestData);
+        $errorMessage = $this->firstValidationError($data);
 
         if ($errorMessage !== null) {
             $this->showError($errorMessage);

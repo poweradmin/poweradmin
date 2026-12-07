@@ -25,7 +25,6 @@ namespace Poweradmin\Tests\Unit\Application\Controller\Template;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Poweradmin\Application\Controller\RequestHalted;
 use Poweradmin\Application\Controller\Template\AddZoneTemplController;
 use Poweradmin\Application\Controller\Template\EditZoneTemplController;
 use Poweradmin\Application\Controller\Template\SaveZoneAsTemplateController;
@@ -61,32 +60,44 @@ class ZoneTemplateBlankNameTest extends SeamControllerTestCase
     }
 
     #[DataProvider('blankNames')]
-    public function testAddingATemplateWithABlankNameIsRefused(string $name): void
+    public function testAddingATemplateWithABlankNameShowsTheFormAgainWithTheError(string $name): void
     {
         $this->allowEverything();
-        $this->post(['templ_name' => $name, 'templ_descr' => '']);
+        $this->factory->expects($this->never())->method('zoneTemplateWriteService');
+        $this->post(['templ_name' => $name, 'templ_descr' => 'kept']);
 
-        try {
-            (new AddZoneTemplController($this->requestData(), true, $this->environment($this->config)))->run();
-            $this->fail('Expected the request to end in an error page.');
-        } catch (RequestHalted $halt) {
-            $this->assertSame(RequestHalted::KIND_ERROR, $halt->kind);
-            $this->assertSame(self::REQUIRED, $halt->target);
-        }
+        (new AddZoneTemplController($this->requestData(), true, $this->environment($this->config)))->run();
+
+        $this->assertSame('add_zone_templ.html', $this->renderedTemplate());
+        $this->assertSame($name, $this->renderedParams()['templ_name']);
+        $this->assertSame([['error', self::REQUIRED]], $this->messagesFor('system'));
+    }
+
+    public function testAnArrayNameIsRefusedWithoutEchoingIt(): void
+    {
+        $this->allowEverything();
+        $this->factory->expects($this->never())->method('zoneTemplateWriteService');
+        $this->post(['templ_name' => ['x'], 'templ_descr' => ['y']]);
+
+        (new AddZoneTemplController($this->requestData(), true, $this->environment($this->config)))->run();
+
+        $this->assertSame('add_zone_templ.html', $this->renderedTemplate());
+        $this->assertSame('', $this->renderedParams()['templ_name']);
+        $this->assertSame('', $this->renderedParams()['templ_descr']);
     }
 
     #[DataProvider('blankNames')]
-    public function testEditingATemplateToABlankNameIsRefused(string $name): void
+    public function testEditingATemplateToABlankNameKeepsTheTemplateAndReportsTheError(string $name): void
     {
         $this->allowEverything();
-        $this->post(['templ_name' => $name, 'templ_descr' => '']);
+        $templates = $this->createMock(ZoneTemplateService::class);
+        $templates->expects($this->never())->method('editZoneTempl');
+        $this->factory->method('zoneTemplateService')->willReturn($templates);
+        $this->post(['edit' => '1', 'templ_name' => $name, 'templ_descr' => '']);
 
-        try {
-            (new EditZoneTemplController($this->requestData(), true, $this->environment($this->config)))->updateZoneTemplateDetails(3);
-            $this->fail('Expected the request to end in an error page.');
-        } catch (RequestHalted $halt) {
-            $this->assertSame(self::REQUIRED, $halt->target);
-        }
+        (new EditZoneTemplController($this->requestData(), true, $this->environment($this->config)))->updateZoneTemplateDetails(3);
+
+        $this->assertSame([['error', self::REQUIRED]], $this->messagesFor('system'));
     }
 
     #[DataProvider('blankNames')]

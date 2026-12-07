@@ -87,15 +87,12 @@ class EditZoneTemplController extends BaseController
 
     private function updateZoneTemplate(int $zone_templ_id): void
     {
+        // One action per request: a refused edit must not go on to save as or sync the zones
         if ($this->httpRequest->getPostParam('edit') !== null) {
             $this->updateZoneTemplateDetails($zone_templ_id);
-        }
-
-        if ($this->httpRequest->getPostParam('save_as') !== null) {
+        } elseif ($this->httpRequest->getPostParam('save_as') !== null) {
             $this->saveTemplateAs($zone_templ_id);
-        }
-
-        if ($this->httpRequest->getPostParam('update_zones') !== null) {
+        } elseif ($this->httpRequest->getPostParam('update_zones') !== null) {
             $this->updateZoneRecords($zone_templ_id);
         }
     }
@@ -172,7 +169,7 @@ class EditZoneTemplController extends BaseController
 
         $postParams = $this->httpRequest->getPostParams();
         if (!$this->doValidateRequest($postParams)) {
-            $this->showFirstValidationError($postParams);
+            $this->addSystemMessage('error', (string)$this->firstValidationError($postParams));
             return;
         }
 
@@ -292,7 +289,7 @@ class EditZoneTemplController extends BaseController
 
         $postParams = $this->httpRequest->getPostParams();
         if (!$this->doValidateRequest($postParams)) {
-            $this->showFirstValidationError($postParams);
+            $this->addSystemMessage('error', (string)$this->firstValidationError($postParams));
             return;
         }
 
