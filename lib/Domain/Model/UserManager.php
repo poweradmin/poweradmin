@@ -1047,7 +1047,8 @@ class UserManager
     private static function getUserMfaStatusMap($db): array
     {
         try {
-            $query = "SELECT user_id, enabled FROM user_mfa WHERE enabled = 1";
+            $enabled = DbCompat::boolTrue((string)$db->getAttribute(PDO::ATTR_DRIVER_NAME));
+            $query = "SELECT user_id, enabled FROM user_mfa WHERE enabled = $enabled";
             $stmt = $db->prepare($query);
             $stmt->execute();
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
