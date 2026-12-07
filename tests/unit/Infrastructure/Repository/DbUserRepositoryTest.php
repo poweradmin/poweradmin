@@ -746,6 +746,17 @@ class DbUserRepositoryTest extends TestCase
     }
 
     #[Test]
+    public function testGetUserDetailListFlagsOnlyUsersWithMfaEnabled(): void
+    {
+        $repository = $this->seedSearchableUsers();
+        $this->sqlite->exec("INSERT INTO user_mfa (user_id, enabled, type) VALUES (1, 1, 'app'), (2, 0, 'app')");
+
+        $mfa = array_column($repository->getUserDetailList(false, null), 'mfa_enabled', 'username');
+
+        $this->assertSame(['alice' => true, 'bob' => false, 'literal' => false, 'lookalike' => false], $mfa);
+    }
+
+    #[Test]
     public function testGetUserZonesReturnsTheZonesTheUserOwns(): void
     {
         $repository = $this->sqliteRepository();
