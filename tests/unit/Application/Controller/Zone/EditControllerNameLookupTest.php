@@ -261,6 +261,34 @@ class EditControllerNameLookupTest extends SeamControllerTestCase
         $this->assertCount(1, $this->renderedParams()['records']);
     }
 
+    public function testALookupPagePastTheEndShowsItsLastPage(): void
+    {
+        $this->backend->method('nameLookupReason')->willReturn(ZoneReadBackendInterface::LOOKUP_TOO_LARGE);
+        $offsets = [];
+        $row = RecordRow::fromRow(['id' => 'x', 'domain_id' => self::ZONE_ID, 'name' => 'www.rpz.example', 'type' => 'A', 'content' => '192.0.2.1', 'ttl' => 60]);
+        $this->data->method('lookupZoneRecords')->willReturnCallback(function (...$args) use (&$offsets, $row): array {
+            $offsets[] = $args[7];
+            return ['records' => $args[7] > 2 ? [] : [$row], 'total' => 3, 'name' => 'www.rpz.example', 'failed' => false];
+        });
+
+        $this->openPage(['lookup' => 'www', 'start' => '50']);
+
+        // One row per page in the seam: page 50 starts at row 49, the lookup's last page at row 2
+        $this->assertSame([49, 2], $offsets);
+        $this->assertCount(1, $this->renderedParams()['records']);
+    }
+
+    public function testAFailedLookupIsNotRepeatedForAnotherPage(): void
+    {
+        $this->backend->method('nameLookupReason')->willReturn(ZoneReadBackendInterface::LOOKUP_TOO_LARGE);
+        $this->data->expects($this->once())->method('lookupZoneRecords')
+            ->willReturn(['records' => [], 'total' => 3, 'name' => 'www.rpz.example', 'failed' => true]);
+
+        $this->openPage(['lookup' => 'www', 'start' => '50']);
+
+        $this->assertTrue($this->renderedParams()['lookup_failed']);
+    }
+
     public function testAnEmptyZoneKeepsItsEmptyListAndReadsOnce(): void
     {
         $this->backend->method('nameLookupReason')->willReturn(null);

@@ -333,7 +333,7 @@ class EditController extends BaseController
             $recordResult = ['records' => [], 'total' => 0, 'failed' => false];
             if ($lookup_name !== '') {
                 $lookup_done = true;
-                $looked_up = $this->services()->dnsDataService()->lookupZoneRecords(
+                $lookUp = fn (int $start): array => $this->services()->dnsDataService()->lookupZoneRecords(
                     $zone_id,
                     $zone_name,
                     $lookup_name,
@@ -341,9 +341,14 @@ class EditController extends BaseController
                     (bool)$iface_record_comments,
                     $record_sort_by,
                     $sort_direction,
-                    $row_start,
+                    $start,
                     $iface_rowamount
                 );
+                $looked_up = $lookUp($row_start);
+                if ($looked_up['records'] === [] && !$looked_up['failed'] && $looked_up['total'] > 0 && $row_start >= $looked_up['total']) {
+                    $row_start = ResultPaginator::lastPageOffset($looked_up['total'], $iface_rowamount);
+                    $looked_up = $lookUp($row_start);
+                }
                 $lookup_full_name = $looked_up['name'];
                 $lookup_failed = $looked_up['failed'];
                 $recordResult = ['records' => $looked_up['records'], 'total' => $looked_up['total'], 'failed' => false];
