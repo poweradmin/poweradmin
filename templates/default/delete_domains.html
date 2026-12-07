@@ -53,7 +53,7 @@
                                         {% endif %}
 
                                         {% if zone['has_supermaster'] %}
-                                        <div class="text-warning small">
+                                        <div class="text-warning-emphasis small">
                                             <i class="bi bi-info-circle-fill me-1"></i>{% trans %}You are about to delete a slave zone of which the master nameserver is a supermaster. Deleting the zone now, will result in temporary removal only. Whenever the supermaster sends a notification for this zone, it will be added again!{% endtrans %}
                                         </div>
                                         {% endif %}
