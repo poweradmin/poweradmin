@@ -198,7 +198,7 @@ final class BulkRecordAddControllerTest extends SeamControllerTestCase
         $this->submit("www,A,192.0.2.1\nbad,A,192.0.2.2\nnope,BOGUS,x");
 
         $this->assertSame(['begin', 'serial:12', 'commit', 'finalize:12:nobump'], $this->events);
-        $this->assertSame(['bad,A,192.0.2.2 - Invalid content.', 'nope,BOGUS,x - Invalid record type.'], $this->renderedParams()['failed_records']);
+        $this->assertSame([['line' => 'bad,A,192.0.2.2', 'message' => 'Invalid content.'], ['line' => 'nope,BOGUS,x', 'message' => 'Invalid record type.']], $this->renderedParams()['failed_records']);
         $this->assertSame([['warning', 'Some record(s) could not be added.']], $this->messagesFor('bulk_record_add'));
     }
 
@@ -238,6 +238,6 @@ final class BulkRecordAddControllerTest extends SeamControllerTestCase
         $this->submit("www,A,192.0.2.1\nboom,A,192.0.2.2\nmail,A,192.0.2.3", ['dns' => ['backend' => 'api']]);
 
         $this->assertSame(['serial:12', 'finalize:12:nobump'], $this->events);
-        $this->assertSame(['boom,A,192.0.2.2 - PowerDNS said no'], $this->renderedParams()['failed_records']);
+        $this->assertSame([['line' => 'boom,A,192.0.2.2', 'message' => 'PowerDNS said no']], $this->renderedParams()['failed_records']);
     }
 }

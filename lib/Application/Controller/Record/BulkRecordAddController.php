@@ -208,7 +208,7 @@ class BulkRecordAddController extends BaseController
      *
      * @param list<string> $lines
      * @param string $failedLine Set to the line whose write threw
-     * @return array{0: int, 1: list<string>} Records added, and the refused lines with their reasons
+     * @return array{0: int, 1: list<array{line: string, message: string}>} Records added, and the refused lines with their reasons
      */
     private function addLines(array $lines, int $zone_id, string $zone_name, bool $useTransaction, string &$failedLine): array
     {
@@ -240,7 +240,7 @@ class BulkRecordAddController extends BaseController
 
             $result = $parser->parseLine($line);
             if (is_string($result)) {
-                $failed_records[] = $line . " - " . $result;
+                $failed_records[] = ['line' => $line, 'message' => $result];
                 continue;
             }
 
@@ -260,7 +260,7 @@ class BulkRecordAddController extends BaseController
             $name = DnsHelper::restoreZoneSuffix($name, $zone_name);
 
             if (!in_array($type, $valid_types)) {
-                $failed_records[] = $line . " - " . _('Invalid record type.');
+                $failed_records[] = ['line' => $line, 'message' => _('Invalid record type.')];
                 continue;
             }
 
@@ -290,7 +290,7 @@ class BulkRecordAddController extends BaseController
                     $failedLine = $line;
                     throw $e;
                 }
-                $failed_records[] = $line . " - " . $e->getMessage();
+                $failed_records[] = ['line' => $line, 'message' => $e->getMessage()];
                 continue;
             }
 
@@ -298,7 +298,7 @@ class BulkRecordAddController extends BaseController
                 $success_count++;
                 $nonSoaAdded = $nonSoaAdded || $type !== 'SOA';
             } else {
-                $failed_records[] = $line . " - " . $result->message;
+                $failed_records[] = ['line' => $line, 'message' => (string)$result->message];
             }
         }
 
