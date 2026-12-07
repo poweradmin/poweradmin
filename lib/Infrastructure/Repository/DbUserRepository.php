@@ -588,7 +588,8 @@ class DbUserRepository implements UserRepository
     private function getUserMfaStatusMap(): array
     {
         try {
-            $stmt = $this->db->prepare("SELECT user_id, enabled FROM user_mfa WHERE enabled = 1");
+            $enabled = DbCompat::boolTrue((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME));
+            $stmt = $this->db->prepare("SELECT user_id, enabled FROM user_mfa WHERE enabled = $enabled");
             $stmt->execute();
             $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
