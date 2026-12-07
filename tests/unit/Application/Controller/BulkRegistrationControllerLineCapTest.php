@@ -60,12 +60,23 @@ class BulkRegistrationControllerLineCapTest extends TestCase
         $this->assertNull($this->refusalFor(BulkRegistrationController::MAX_LINES));
     }
 
+    public function testAnEmptyOrBlankDomainListIsRefusedInsteadOfReportingSuccess(): void
+    {
+        $this->assertSame('Provide a domain name(s)', $this->refusalForDomains(''));
+        $this->assertSame('Provide a domain name(s)', $this->refusalForDomains("  \n \n"));
+    }
+
     private function refusalFor(int $count): ?string
+    {
+        return $this->refusalForDomains(implode("\n", array_map(static fn(int $i): string => "z$i.example", range(1, $count))));
+    }
+
+    private function refusalForDomains(string $domains): ?string
     {
         $_POST = [
             'dom_type' => 'MASTER',
             'zone_template' => '1',
-            'domains' => implode("\n", array_map(static fn(int $i): string => "z$i.example", range(1, $count))),
+            'domains' => $domains,
         ];
 
         $config = $this->createMock(ConfigurationManager::class);

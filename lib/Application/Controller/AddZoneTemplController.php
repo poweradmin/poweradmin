@@ -70,6 +70,11 @@ class AddZoneTemplController extends BaseController
 
     private function addZoneTemplate(): void
     {
+        if (trim((string)($_POST['templ_name'] ?? '')) === '') {
+            $this->showError(sprintf(_('The %s field is required.'), 'templ_name'));
+            return;
+        }
+
         $constraints = [
             'templ_name' => [
                 new Assert\NotBlank(),

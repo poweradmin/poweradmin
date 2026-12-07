@@ -123,7 +123,12 @@ class BulkRegistrationController extends BaseController
         }
 
         $ownershipMode = new ZoneOwnershipModeService($this->config);
-        $domains = DomainHelper::getDomains($_POST['domains']);
+        $domains = DomainHelper::getDomains($_POST['domains'] ?? '');
+        if ($domains === []) {
+            $this->setMessage('bulk_registration', 'error', _('Provide a domain name(s)'));
+            $this->showBulkRegistrationForm();
+            return;
+        }
         if (count($domains) > self::MAX_LINES) {
             $this->setMessage('bulk_registration', 'error', sprintf(_('At most %d rows can be added at a time.'), self::MAX_LINES));
             $this->showBulkRegistrationForm();

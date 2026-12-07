@@ -127,7 +127,7 @@ class SaveZoneAsTemplateController extends BaseController
             return;
         }
 
-        if ($template_name == '') {
+        if (trim($template_name) === '') {
             $this->setMessage('save_zone_template', 'error', _("Template name can't be an empty string."));
             return;
         }

@@ -191,6 +191,11 @@ class EditZoneTemplController extends BaseController
 
     public function updateZoneTemplateDetails(int $zone_templ_id): void
     {
+        if (trim((string)($_POST['templ_name'] ?? '')) === '') {
+            $this->showError(sprintf(_('The %s field is required.'), 'templ_name'));
+            return;
+        }
+
         $constraints = [
             'templ_name' => [
                 new Assert\NotBlank()
@@ -253,6 +258,11 @@ class EditZoneTemplController extends BaseController
               UserManager::verifyPermission($this->db, 'user_is_ueberuser'))
         ) {
             $this->showError(_('You do not have permission to create new zone templates.'));
+            return;
+        }
+
+        if (trim((string)($_POST['templ_name'] ?? '')) === '') {
+            $this->showError(sprintf(_('The %s field is required.'), 'templ_name'));
             return;
         }
 
