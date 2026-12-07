@@ -88,6 +88,11 @@ class AddZoneTemplController extends BaseController
         $this->setValidationConstraints($constraints);
 
         $postParams = $this->request->getPostParams();
+        if (trim((string)($postParams['templ_name'] ?? '')) === '') {
+            $this->showError(sprintf(_('The %s field is required.'), 'templ_name'));
+            return;
+        }
+
         if (!$this->doValidateRequest($postParams)) {
             $this->showFirstValidationError($postParams);
         }
