@@ -416,7 +416,7 @@ class DbUserRepositoryTest extends TestCase
 
     // ========== Behaviour on a real SQLite database (schema from sql/) ==========
 
-    private function sqliteRepository(): DbUserRepository
+    private function sqliteRepository(?\Psr\Log\LoggerInterface $logger = null): DbUserRepository
     {
         $this->sqlite = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         // PostgreSQL LIKE is case-sensitive; make SQLite match so only LOWER() gives case-insensitivity
@@ -426,7 +426,7 @@ class DbUserRepositoryTest extends TestCase
         // PowerDNS's own table; ownership transfers lock the sender's domain rows
         $this->sqlite->exec('CREATE TABLE domains (id INTEGER PRIMARY KEY, name TEXT)');
 
-        return new DbUserRepository($this->sqlite, new FakeConfiguration(['database' => ['type' => 'sqlite']]), false);
+        return new DbUserRepository($this->sqlite, new FakeConfiguration(['database' => ['type' => 'sqlite']]), false, $logger);
     }
 
     private function seedUser(int $id, string $username, string $email = '', array $overrides = []): void
@@ -754,6 +754,77 @@ class DbUserRepositoryTest extends TestCase
         $mfa = array_column($repository->getUserDetailList(false, null), 'mfa_enabled', 'username');
 
         $this->assertSame(['alice' => true, 'bob' => false, 'literal' => false, 'lookalike' => false], $mfa);
+    }
+
+    /** @return \Psr\Log\AbstractLogger&object{errors: list<array{mixed, mixed}>} */
+    private function recordingLogger(): \Psr\Log\AbstractLogger
+    {
+        return new class extends \Psr\Log\AbstractLogger {
+            /** @var list<array{mixed, mixed}> */
+            public array $errors = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->errors[] = [$level, $context['message'] ?? ''];
+            }
+        };
+    }
+
+    #[Test]
+    public function testGetUserDetailListStaysQuietWhenTheMfaTableIsMissing(): void
+    {
+        $logger = $this->recordingLogger();
+        $repository = $this->sqliteRepository($logger);
+        $this->seedUser(1, 'alice');
+        $this->sqlite->exec('DROP TABLE user_mfa');
+
+        $this->assertSame(['alice'], array_column($repository->getUserDetailList(false, null), 'username'));
+        $this->assertSame([], $logger->errors);
+    }
+
+    #[Test]
+    public function testGetUserDetailListLogsAFailingMfaLookup(): void
+    {
+        $logger = $this->recordingLogger();
+        $repository = $this->sqliteRepository($logger);
+        $this->seedUser(1, 'alice');
+        $this->sqlite->exec('DROP TABLE user_mfa');
+        $this->sqlite->exec('CREATE TABLE user_mfa (user_id INTEGER)');
+
+        $this->assertSame(['alice'], array_column($repository->getUserDetailList(false, null), 'username'));
+        $this->assertCount(1, $logger->errors);
+        $this->assertSame('error', $logger->errors[0][0]);
+        $this->assertStringContainsString('enabled', (string)$logger->errors[0][1]);
+    }
+
+    /** @return array<string, array{string, string, bool}> */
+    public static function mfaLookupErrors(): array
+    {
+        return [
+            'pgsql boolean = integer' => ['42883', 'operator does not exist: boolean = integer', false],
+            'pgsql missing column' => ['42703', 'column "enabled" does not exist', false],
+            'pgsql missing table' => ['42P01', 'relation "user_mfa" does not exist', true],
+            'mysql missing table' => ['42S02', "Table 'x.user_mfa' doesn't exist", true],
+            'sqlite missing table' => ['HY000', 'no such table: user_mfa', true],
+            'sqlite missing column' => ['HY000', 'no such column: enabled', false],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('mfaLookupErrors')]
+    public function testOnlyAMissingTableCountsAsAnExpectedMfaLookupError(string $code, string $message, bool $expected): void
+    {
+        $error = new class ($message, $code) extends \PDOException {
+            public function __construct(string $message, string $code)
+            {
+                parent::__construct($message);
+                $this->code = $code;
+            }
+        };
+
+        $isMissing = new \ReflectionMethod(DbUserRepository::class, 'isMissingMfaTable');
+
+        $this->assertSame($expected, $isMissing->invoke(null, $error));
     }
 
     #[Test]

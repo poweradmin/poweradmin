@@ -885,9 +885,22 @@ class DbUserRepository implements UserRepositoryInterface
 
             return $mfaStatus;
         } catch (\PDOException $e) {
-            // Table might not exist if MFA was never enabled
+            // A missing table is expected before the MFA update ran; anything else must not pass silently
+            if (!self::isMissingMfaTable($e)) {
+                $this->logger->error('Could not read the MFA status of the users: {message}', ['message' => $e->getMessage()]);
+            }
             return [];
         }
+    }
+
+    /**
+     * Stricter than DbCompat::isMissingTable(): PostgreSQL words "operator does not exist" and
+     * "column does not exist" the same way, and those must still be logged.
+     */
+    private static function isMissingMfaTable(\PDOException $e): bool
+    {
+        return in_array((string)$e->getCode(), ['42S02', '42P01'], true)
+            || str_contains(strtolower($e->getMessage()), 'no such table');
     }
 
     /**
