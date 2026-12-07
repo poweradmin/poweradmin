@@ -33,7 +33,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}
@@ -145,7 +145,7 @@
                     <td class="col-sm-1 text-center">
                         {% if edit_mode == 'request' %}
                         {# Companion PTR/A records are not filed with a request, so the box would be ignored #}
-                        <input type="text" class="form-control form-control-sm" style="min-width: 12rem" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="add-request-comment-input"{% if require_change_comment %} required{% endif %}>
+                        <input type="text" class="form-control form-control-sm" style="min-width: 12rem" name="request_comment" maxlength="200" aria-label="{{ 'Reason for this change'|trans }}" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="add-request-comment-input"{% if require_change_comment %} required{% endif %}>
                         {% else %}
                         {% if not is_reverse_zone and iface_add_reverse_record %}
                         <span class="align-middle">
@@ -190,7 +190,7 @@
         <div class="d-print-none">
             {% if zone_is_editable and iface_edit_save_changes_top %}
             {% if edit_mode == 'request' %}
-            <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%" form="edit-zone-form" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
+            <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%" form="edit-zone-form" name="request_comment" maxlength="200" aria-label="{{ 'Reason for this change'|trans }}" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
             {% endif %}
             <button class="btn btn-primary btn-sm" type="submit" form="edit-zone-form" name="commit" data-busy-text="{% trans %}Saving...{% endtrans %}" data-testid="save-changes-button">
                 <i class="bi bi-check-circle me-1 text-white"></i>{% if edit_mode == 'request' %}{% trans %}Submit for approval{% endtrans %}{% else %}{% trans %}Save changes{% endtrans %}{% endif %}
@@ -308,7 +308,7 @@
             </form>
         </div>
         {% if lookup_failed %}
-        <div class="alert alert-danger py-2 small" data-testid="name-lookup-failed">
+        <div class="alert alert-danger py-2 small" role="alert" data-testid="name-lookup-failed">
             <i class="bi bi-exclamation-triangle me-2"></i>
             {% trans %}The lookup failed. PowerDNS did not answer.{% endtrans %}
         </div>
@@ -512,7 +512,7 @@
                        {% if not iface_show_record_edit_button %}data-edit-url="{{ record_url_base }}/edit"{% endif %}>
                 {% endif %}
                 {% if r['stored_summary'] %}
-                <i role="img" class="bi bi-exclamation-triangle text-warning" data-bs-toggle="tooltip" data-bs-placement="top"
+                <i role="img" tabindex="0" class="bi bi-exclamation-triangle text-warning" data-bs-toggle="tooltip" data-bs-placement="top"
                    title="{{ r['stored_summary'] }}"></i>
                 {% endif %}
             </td>
@@ -529,7 +529,7 @@
             <td>
                 {{ r['comment'] ?? '-' }}
                 {% if r['comment'] and r['comment_modified_at'] %}
-                <i role="img" class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-placement="top"
+                <i role="img" tabindex="0" class="bi bi-info-circle text-muted" data-bs-toggle="tooltip" data-bs-placement="top"
                    title="{{ 'Last edited by %account% on %date%'|trans({'%account%': r['comment_account'] ?: '-', '%date%': r['comment_modified_at']|date('Y-m-d H:i')}) }}"></i>
                 {% endif %}
             </td>
@@ -571,7 +571,7 @@
                     <input class="form-control form-control-sm d-print-none" type="text" name="record[{{ r['id'] }}][comment]"
                            value="{{ r['comment'] }}" title="{{ r['comment'] }}" aria-label="{{ 'Comment'|trans }}">
                     {% if r['comment'] and r['comment_modified_at'] %}
-                    <span class="input-group-text" role="img" data-bs-toggle="tooltip" data-bs-placement="top"
+                    <span class="input-group-text" role="img" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top"
                           title="{{ 'Last edited by %account% on %date%'|trans({'%account%': r['comment_account'] ?: '-', '%date%': r['comment_modified_at']|date('Y-m-d H:i')}) }}"><i class="bi bi-info-circle"></i></span>
                     {% endif %}
                 </div>
@@ -663,11 +663,13 @@
     {% endif %}
 
 {% if (can_edit_records and not iface_edit_save_changes_top) or (dblog_use and can_view_zone_logs) %}
-<div class="card-footer py-3 d-flex flex-wrap justify-content-between align-items-center gap-2 d-print-none">
+{% set footer_has_save = zone_is_editable and not iface_edit_save_changes_top %}
+<div class="card-footer {{ footer_has_save ? 'py-3' : 'py-2' }} d-flex flex-wrap justify-content-between align-items-center gap-2 d-print-none">
+    {% if footer_has_save %}
     <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
-        {% if zone_is_editable and not iface_edit_save_changes_top %}
+        {% if footer_has_save %}
         {% if edit_mode == 'request' %}
-        <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%; min-width: 0" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
+        <input type="text" class="form-control form-control-sm d-inline-block align-middle" style="width: 22rem; max-width: 100%; min-width: 0" name="request_comment" maxlength="200" aria-label="{{ 'Reason for this change'|trans }}" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
         {% endif %}
         <button class="btn btn-primary btn-sm" type="submit" name="commit" data-busy-text="{% trans %}Saving...{% endtrans %}" data-testid="save-changes-button">
             <i class="bi bi-check-circle me-1 text-white"></i>{% if edit_mode == 'request' %}{% trans %}Submit for approval{% endtrans %}{% else %}{% trans %}Save changes{% endtrans %}{% endif %}
@@ -677,7 +679,8 @@
         </button>
         {% endif %}
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2 ms-auto">
         {% if zone_is_editable and edit_mode != 'request' %}
         <a href="{{ base_url_prefix }}/zones/{{ zone_id }}/records/bulk" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-file-earmark-text me-1 text-primary"></i>{% trans %}Bulk add{% endtrans %}
@@ -810,7 +813,7 @@
     </div>
     <div class="card-body">
         {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small">
+        <div class="alert alert-danger py-2 small" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {% if form_data.errorMessage is defined %}
                 {{ form_data.errorMessage }}
@@ -923,7 +926,7 @@
                     <td class="col-sm-1 text-center">
                         {% if edit_mode == 'request' %}
                         {# Companion PTR/A records are not filed with a request, so the box would be ignored #}
-                        <input type="text" class="form-control form-control-sm" style="min-width: 12rem" name="request_comment" maxlength="200" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="add-request-comment-input"{% if require_change_comment %} required{% endif %}>
+                        <input type="text" class="form-control form-control-sm" style="min-width: 12rem" name="request_comment" maxlength="200" aria-label="{{ 'Reason for this change'|trans }}" placeholder="{% trans %}Reason for this change{% endtrans %}" data-testid="add-request-comment-input"{% if require_change_comment %} required{% endif %}>
                         {% else %}
                         {% if not is_reverse_zone and iface_add_reverse_record %}
                         <span class="align-middle">

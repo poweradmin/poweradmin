@@ -57,7 +57,7 @@
 
                     <div class="mb-4">
                         <label for="zones" class="form-label">{% trans %}Zone access{% endtrans %}</label>
-                        <select multiple class="form-select" id="zones" name="zones[]"{% if not zone_scopes_ready %} disabled{% endif %} size="8">
+                        <select multiple class="form-select" dir="ltr" id="zones" name="zones[]"{% if not zone_scopes_ready %} disabled{% endif %} size="8">
                             {% for zone in available_zones %}
                                 <option value="{{ zone.id }}" {% if zone.id in selected_zones %}selected{% endif %}>{{ zone.utf8_name }}</option>
                             {% endfor %}

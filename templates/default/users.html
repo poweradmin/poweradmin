@@ -127,7 +127,7 @@
                                 <div>{{ group }}</div>
                                 {% endfor %}
                                 {% if user['groups']|length > shown %}
-                                <span class="badge bg-secondary" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
+                                <span class="badge bg-secondary" dir="ltr" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
                                 {% endif %}
                             {% else %}
                             -
@@ -200,7 +200,7 @@
                                 <div>{{ group }}</div>
                                 {% endfor %}
                                 {% if user['groups']|length > shown %}
-                                <span class="badge bg-secondary" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
+                                <span class="badge bg-secondary" dir="ltr" tabindex="0" role="button" data-bs-toggle="tooltip" data-bs-trigger="hover focus" title="{{ user['groups']|join(', ') }}">+{{ user['groups']|length - shown }}</span>
                                 {% endif %}
                             {% else %}
                             -

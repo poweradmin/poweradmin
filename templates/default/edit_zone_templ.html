@@ -155,6 +155,8 @@
                         <span class="form-label d-block">{% trans %}Shared with groups{% endtrans %}</span>
                         {% set shared_ids = shared_groups|map(g => g.id) %}
                         {% set shareable_ids = shareable_groups|map(g => g.id) %}
+                        {% if shareable_groups is not empty or shared_groups is not empty %}
+                        <div class="border rounded p-2 mb-1" style="max-height: 16rem; overflow-y: auto">
                         {% for group in shareable_groups %}
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="templ_group_{{ group.id }}" name="templ_groups[]" value="{{ group.id }}" {% if group.id in shared_ids %}checked{% endif %}>
@@ -167,6 +169,8 @@
                             <label for="templ_group_{{ group.id }}" class="form-check-label">{{ group.name }}</label>
                         </div>
                         {% endfor %}
+                        </div>
+                        {% endif %}
                         {% if shareable_groups is empty and shared_groups is empty %}
                         <div class="form-text text-muted">{% trans %}You are not a member of any group.{% endtrans %}</div>
                         {% endif %}

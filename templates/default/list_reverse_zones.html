@@ -186,17 +186,17 @@
                             {{ zone["utf8_name"] }}
                             </span>
                             {% if zone["is_disabled"]|default(false) %}
-                            <span class="badge bg-danger ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}SOA record is disabled, the zone will not be served{% endtrans %}">{% trans %}Disabled{% endtrans %}</span>
+                            <span class="badge bg-danger ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}SOA record is disabled, the zone will not be served{% endtrans %}">{% trans %}Disabled{% endtrans %}</span>
                             {% elseif zone["is_missing_soa"]|default(false) %}
-                            <span class="badge bg-warning text-dark ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Zone has no SOA record{% endtrans %}"><i class="bi bi-exclamation-triangle-fill"></i> {% trans %}No SOA{% endtrans %}</span>
+                            <span class="badge bg-warning text-dark ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Zone has no SOA record{% endtrans %}"><i class="bi bi-exclamation-triangle-fill"></i> {% trans %}No SOA{% endtrans %}</span>
                             {% elseif zone["soa_health"]|default('') == 'unknown' %}
-                            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}The DNS server could not be reached, so this zone's SOA status is unknown{% endtrans %}"><i class="bi bi-question-circle"></i> {% trans %}Unknown{% endtrans %}</span>
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}The DNS server could not be reached, so this zone's SOA status is unknown{% endtrans %}"><i class="bi bi-question-circle"></i> {% trans %}Unknown{% endtrans %}</span>
                             {% endif %}
                             {% if pending_change_requests_by_zone[zone['id']] is defined %}
                             <a class="badge bg-warning text-dark ms-1 text-decoration-none" href="{{ base_url_prefix }}/zones/requests?zone_id={{ zone['id'] }}" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Pending change requests{% endtrans %}" data-testid="zone-pending-change-requests-{{ zone['id'] }}"><i class="bi bi-inbox"></i> {{ pending_change_requests_by_zone[zone['id']] }}</a>
                             {% endif %}
                         </td>
-                        <td><span class="badge {{ zone_type_class(zone['type']) }}">{{ zone_type_label(zone['type']) }}</span>{% if zone_is_read_only(zone['type']) %} <span class="badge bg-secondary-subtle text-secondary-emphasis" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Records for this zone are replicated from its primary and cannot be edited here.{% endtrans %}">{% trans %}Read-only{% endtrans %}</span>{% endif %}</td>
+                        <td><span class="badge {{ zone_type_class(zone['type']) }}">{{ zone_type_label(zone['type']) }}</span>{% if zone_is_read_only(zone['type']) %} <span class="badge bg-secondary-subtle text-secondary-emphasis" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{% trans %}Records for this zone are replicated from its primary and cannot be edited here.{% endtrans %}">{% trans %}Read-only{% endtrans %}</span>{% endif %}</td>
                         {% if iface_zonelist_record_count %}
                         <td>{{ zone["count_records"] is null ? '-' : zone["count_records"] }}</td>
                         {% endif %}
@@ -214,7 +214,7 @@
                             {% endfor %}
                             {% if zone['owners_display'].remaining_count > 0 %}
                             <div>
-                                <small class="text-muted" data-bs-toggle="tooltip" title="{{ zone['owners_display'].remaining_label }}">+{{ zone['owners_display'].remaining_count }} {% trans %}more...{% endtrans %}</small>
+                                <small class="text-muted" tabindex="0" data-bs-toggle="tooltip" title="{{ zone['owners_display'].remaining_label }}">+{{ zone['owners_display'].remaining_count }} {% trans %}more...{% endtrans %}</small>
                             </div>
                             {% endif %}
                         </td>
@@ -226,7 +226,7 @@
                             {% endfor %}
                             {% if zone['groups_display'].remaining_count > 0 %}
                             <div>
-                                <small class="text-muted" data-bs-toggle="tooltip" title="{{ zone['groups_display'].remaining_label }}">+{{ zone['groups_display'].remaining_count }} {% trans %}more...{% endtrans %}</small>
+                                <small class="text-muted" tabindex="0" data-bs-toggle="tooltip" title="{{ zone['groups_display'].remaining_label }}">+{{ zone['groups_display'].remaining_count }} {% trans %}more...{% endtrans %}</small>
                             </div>
                             {% endif %}
                         </td>
@@ -260,9 +260,9 @@
                             {{ zone["serial"] }}
                             {% if is_api_backend and zone["notified_serial"] is defined %}
                                 {% if zone["notify_pending"] %}
-                                <i role="img" class="bi bi-cloud text-primary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY pending: serial %serial% not yet acknowledged'|trans({'%serial%': zone['serial']}) }}"></i>
+                                <i role="img" class="bi bi-cloud text-primary ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY pending: serial %serial% not yet acknowledged'|trans({'%serial%': zone['serial']}) }}"></i>
                                 {% else %}
-                                <i role="img" class="bi bi-cloud-check text-success ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY sent at serial %serial%'|trans({'%serial%': zone['notified_serial']}) }}"></i>
+                                <i role="img" class="bi bi-cloud-check text-success ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ 'NOTIFY sent at serial %serial%'|trans({'%serial%': zone['notified_serial']}) }}"></i>
                                 {% endif %}
                             {% endif %}
                         </td>

@@ -13,7 +13,7 @@
     {% if zone_templates %}
     <div class="px-3 py-2 d-print-none">
         <div class="input-group input-group-sm" style="max-width: 300px;">
-            <input type="text" id="template-search" class="form-control form-control-sm" placeholder="{% trans %}Search templates...{% endtrans %}">
+            <input type="text" id="template-search" class="form-control form-control-sm" placeholder="{% trans %}Search templates...{% endtrans %}" aria-label="{% trans %}Search templates...{% endtrans %}">
             <button class="btn btn-outline-secondary" type="button" id="clear-template-search" aria-label="{{ 'Clear search'|trans }}">
                 <i class="bi bi-x-circle text-secondary"></i>
             </button>
@@ -28,10 +28,10 @@
                     <th style="min-width: 12rem">{% trans %}Template name{% endtrans %}</th>
                     <th>{% trans %}Description{% endtrans %}</th>
                     <th>{% trans %}Owner{% endtrans %}</th>
-                    <th>{% trans %}Type{% endtrans %}</th>
-                    <th style="min-width: 7rem">{% trans %}Zones linked{% endtrans %}</th>
-                    <th style="min-width: 7rem">{% trans %}Sync Status{% endtrans %}</th>
-                    <th class="text-end">{% trans %}Actions{% endtrans %}</th>
+                    <th class="text-nowrap">{% trans %}Type{% endtrans %}</th>
+                    <th style="min-width: 5.5rem">{% trans %}Zones linked{% endtrans %}</th>
+                    <th style="min-width: 5.5rem">{% trans %}Sync Status{% endtrans %}</th>
+                    <th class="text-end text-nowrap">{% trans %}Actions{% endtrans %}</th>
                 </tr>
                 </thead>
 
@@ -53,12 +53,12 @@
                             {% endif %}
                         {% endif %}
                     </td>
-                    <td style="max-width: 40vw">
+                    <td style="max-width: 20vw">
                         {% if template['descr'] %}
                             {% if template['descr']|length > 30 %}
                                 <div class="d-flex align-items-center">
                                     <span class="text-truncate" style="min-width: 0; flex: 1 1 auto" title="{{ template['descr']|e('html_attr') }}">{{ template['descr'] }}</span>
-                                    <i role="img" class="bi bi-info-circle text-secondary ms-1 flex-shrink-0"
+                                    <i role="img" tabindex="0" class="bi bi-info-circle text-secondary ms-1 flex-shrink-0"
                                        data-bs-toggle="tooltip"
                                        data-bs-placement="top"
                                        title="{{ template['descr']|e('html_attr') }}"></i>
@@ -70,16 +70,16 @@
                             -
                         {% endif %}
                     </td>
-                    <td>
+                    <td style="min-width: 9rem">
                         {% if template['creator_fullname'] and template['creator_username'] %}
-                            {{ template['creator_fullname'] }} <small class="text-muted">({{ template['creator_username'] }})</small>
+                            <span class="text-nowrap">{{ template['creator_fullname'] }}</span> <small class="text-muted">({{ template['creator_username'] }})</small>
                         {% elseif template['creator_username'] %}
                             {{ template['creator_username'] }}
                         {% else %}
                             -
                         {% endif %}
                     </td>
-                    <td>
+                    <td class="text-nowrap">
                         {% if template['owner'] != 0 and template['groups'] is not empty %}
                         <span class="badge bg-info text-dark" title="{{ template['groups']|map(g => g.name)|join(', ') }}">{% trans %}shared{% endtrans %}</span>
                         <small class="text-muted">{{ template['groups']|map(g => g.name)|join(', ') }}</small>
@@ -107,7 +107,7 @@
                         {% endif %}
                     </td>
                     {% if template['can_edit'] %}
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         <div class="d-flex gap-1 justify-content-end flex-nowrap">
                             {% if template['can_set_default'] %}
                             <form method="post" action="{{ base_url_prefix }}/zones/templates/set-default" class="d-inline">
