@@ -27,9 +27,6 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\RRSIGRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
-use Poweradmin\Domain\Service\DnsValidation\TTLValidator;
-use Poweradmin\Domain\Service\Validation\ValidationResult;
-use ReflectionProperty;
 
 /**
  * Tests for the RRSIGRecordValidator
@@ -37,46 +34,10 @@ use ReflectionProperty;
 class RRSIGRecordValidatorTest extends TestCase
 {
     private RRSIGRecordValidator $validator;
-    private HostnameValidator $hostnameValidator;
-    private HostnameValidator $hostnameValidatorMock;
-    private TTLValidator $ttlValidatorMock;
 
     protected function setUp(): void
     {
-        $this->hostnameValidator = new HostnameValidator(new HostnamePolicy(true, true));
-
-        // Create mock validators
-        $this->hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if (strpos($hostname, 'invalid hostname') !== false) {
-                    return ValidationResult::failure('Invalid hostname');
-                }
-                return ValidationResult::success(['hostname' => $hostname]);
-            });
-
-        $this->ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $this->ttlValidatorMock->method('validate')
-            ->willReturnCallback(function ($ttl, $defaultTTL) {
-                if ($ttl === -1) {
-                    return ValidationResult::failure('Invalid TTL value');
-                }
-                if (empty($ttl)) {
-                    return ValidationResult::success($defaultTTL);
-                }
-                return ValidationResult::success($ttl);
-            });
-
-        // Create the validator and inject mocks
-        $this->validator = new RRSIGRecordValidator($this->hostnameValidator);
-
-        // Inject the mock hostname validator
-        $reflectionProperty = new ReflectionProperty(RRSIGRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $this->hostnameValidatorMock);
-
-        // Inject the mock TTL validator
-        $reflectionProperty = new ReflectionProperty(RRSIGRecordValidator::class, 'ttlValidator');
-        $reflectionProperty->setValue($this->validator, $this->ttlValidatorMock);
+        $this->validator = new RRSIGRecordValidator(new HostnameValidator(new HostnamePolicy(true, true)));
     }
 
     public function testValidateWithValidData()
@@ -322,7 +283,17 @@ class RRSIGRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('Invalid TTL', $result->getFirstError());
+        $this->assertSame('TTL value cannot be negative. It must be 0 or higher.', $result->getFirstError());
+    }
+
+    public function testValidateWithNonNumericTTL()
+    {
+        $content = 'A 8 2 86400 20230515130000 20230415130000 12345 example.com. AQPeAHjkasdjfhsdkjfhskjdhfksdjhfkASDJASDHoiwehjroiwejhroiwejhroiwejroijewr+OIAJDOIAJSdoiajds9oia3j==';
+
+        $result = $this->validator->validate($content, 'example.com', 0, 'abc', 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid value for TTL field. It must be numeric.', $result->getFirstError());
     }
 
     public function testValidateWithDefaultTTL()
@@ -337,21 +308,28 @@ class RRSIGRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals(86400, $data['ttl']);
+        $this->assertSame(86400, $data['ttl']);
     }
 
-    public function testValidateWithInvalidHostname()
+    #[DataProvider('invalidHostnameProvider')]
+    public function testValidateWithInvalidHostname(string $name, string $expectedError)
     {
         $content = 'A 8 2 86400 20230515130000 20230415130000 12345 example.com. AQPeAHjkasdjfhsdkjfhskjdhfksdjhfkASDJASDHoiwehjroiwejhroiwejhroiwejroijewr+OIAJDOIAJSdoiajds9oia3j==';
-        $name = 'invalid hostname with spaces';
-        $prio = 0;
-        $ttl = 3600;
-        $defaultTTL = 86400;
 
-        $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
+        $result = $this->validator->validate($content, $name, 0, 3600, 86400);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('Invalid hostname', $result->getFirstError());
+        $this->assertSame($expectedError, $result->getFirstError());
+    }
+
+    public static function invalidHostnameProvider(): array
+    {
+        return [
+            'single label with spaces' => ['invalid hostname with spaces', 'Single-label hostnames are not allowed.'],
+            'space in label' => ['bad host.example.com', 'Invalid characters in hostname.'],
+            'empty label' => ['invalid..example.com', 'Invalid characters in hostname.'],
+            'leading dash' => ['-bad.example.com', 'A hostname can not start or end with a dash.'],
+        ];
     }
 
     public function testValidateWithInvalidPriority()

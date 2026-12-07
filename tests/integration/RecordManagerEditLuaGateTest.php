@@ -25,7 +25,6 @@ namespace Poweradmin\Tests\Integration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Application\Service\Backend\RepositoryFactory;
-use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use Poweradmin\Domain\Port\DnssecProviderInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
@@ -64,22 +63,22 @@ class RecordManagerEditLuaGateTest extends SqliteIntegrationTestCase
         $this->db->exec("INSERT INTO records (id, domain_id, name, type, content, ttl, prio, disabled) VALUES (" . self::LUA_RECORD_ID . ", " . self::ZONE_ID . ", 'lua.client.example', 'LUA', 'A \"return ifportup(80)\"', 3600, 0, 0)");
         $this->db->exec("INSERT INTO records (id, domain_id, name, type, content, ttl, prio, disabled) VALUES (" . self::A_RECORD_ID . ", " . self::ZONE_ID . ", 'www.client.example', 'A', '192.0.2.1', 3600, 0, 0)");
 
-        $this->db->exec("INSERT INTO perm_items (id, name) VALUES (60, '" . Permission::PERM_ZONE_CONTENT_EDIT_OWN_AS_CLIENT . "')");
+        $this->db->exec("INSERT INTO perm_items (id, name) VALUES (60, 'zone_content_edit_own_as_client')");
         $this->db->exec("INSERT INTO perm_templ (id, name) VALUES (" . self::CLIENT_PERM_TEMPL_ID . ", 'Client')");
         $this->db->exec("INSERT INTO perm_templ_items (templ_id, perm_id) VALUES (" . self::CLIENT_PERM_TEMPL_ID . ", 60)");
         $this->db->exec("INSERT INTO users (id, username, perm_templ) VALUES (" . self::CLIENT_USER_ID . ", 'client', " . self::CLIENT_PERM_TEMPL_ID . ")");
     }
 
     /**
-     * @return array<string, array{int, array<string, mixed>, string}> record id, posted fields, refused type
+     * @return array<string, array{int, array<string, mixed>}> record id, posted fields
      */
     public static function luaEditProvider(): array
     {
         return [
-            'content of a stored LUA record' => [self::LUA_RECORD_ID, ['name' => 'lua.client.example', 'type' => 'LUA', 'content' => 'A "return \'192.0.2.9\'"'], 'LUA'],
-            'rename of a stored LUA record' => [self::LUA_RECORD_ID, ['name' => 'moved.client.example', 'type' => 'LUA', 'content' => 'A "return ifportup(80)"'], 'LUA'],
-            'another type turned into LUA' => [self::A_RECORD_ID, ['name' => 'www.client.example', 'type' => 'LUA', 'content' => 'A "return \'192.0.2.9\'"'], 'LUA'],
-            'LUA turned into another type' => [self::LUA_RECORD_ID, ['name' => 'lua.client.example', 'type' => 'A', 'content' => '192.0.2.9'], 'LUA'],
+            'content of a stored LUA record' => [self::LUA_RECORD_ID, ['name' => 'lua.client.example', 'type' => 'LUA', 'content' => 'A "return \'192.0.2.9\'"']],
+            'rename of a stored LUA record' => [self::LUA_RECORD_ID, ['name' => 'moved.client.example', 'type' => 'LUA', 'content' => 'A "return ifportup(80)"']],
+            'another type turned into LUA' => [self::A_RECORD_ID, ['name' => 'www.client.example', 'type' => 'LUA', 'content' => 'A "return \'192.0.2.9\'"']],
+            'LUA turned into another type' => [self::LUA_RECORD_ID, ['name' => 'lua.client.example', 'type' => 'A', 'content' => '192.0.2.9']],
         ];
     }
 
@@ -88,7 +87,7 @@ class RecordManagerEditLuaGateTest extends SqliteIntegrationTestCase
      */
     #[RunInSeparateProcess]
     #[DataProvider('luaEditProvider')]
-    public function testAnOwnAsClientEditorCannotTouchOrCreateALuaRecord(int $recordId, array $posted, string $refusedType): void
+    public function testAnOwnAsClientEditorCannotTouchOrCreateALuaRecord(int $recordId, array $posted): void
     {
         $this->session->set('userid', self::CLIENT_USER_ID);
         $backend = $this->dnsBackendStub(false);
@@ -104,7 +103,7 @@ class RecordManagerEditLuaGateTest extends SqliteIntegrationTestCase
 
         $this->assertFalse($result->success);
         $this->assertSame(Refusal::FORBIDDEN, $result->refusal);
-        $this->assertSame(Permission::restrictedRecordTypeMessage($refusedType, 'edit'), $result->message);
+        $this->assertSame('You do not have the permission to edit this LUA record.', $result->message);
     }
 
     private function makeRecordManager(DnsBackendProviderInterface $backend): RecordManager

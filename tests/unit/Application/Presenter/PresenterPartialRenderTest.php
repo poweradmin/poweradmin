@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Application\Presenter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Presenter\PaginationPresenter;
 use Poweradmin\Application\Presenter\ZoneStartingLettersPresenter;
@@ -31,10 +32,7 @@ use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
-/**
- * The Twig partials must render exactly what the presenters' string forms produce,
- * since theme forks may still read the `pagination` and `letters` variables.
- */
+/** The Twig partials must render the exact markup that theme forks rely on. */
 class PresenterPartialRenderTest extends TestCase
 {
     private Environment $twig;
@@ -51,14 +49,90 @@ class PresenterPartialRenderTest extends TestCase
         return new PaginationPresenter(new Pagination($totalItems, 10, $currentPage), $pattern, $rowsPerPage);
     }
 
-    public function testPaginationPartialMatchesPresentForFirstMiddleAndLastPage(): void
+    #[DataProvider('paginationPages')]
+    public function testPaginationPartialRendersTheExpectedMarkup(int $total, int $page, string $expected): void
     {
-        foreach ([[25, 1], [300, 15], [300, 30], [100, 6], [100, 2], [100, 9]] as [$total, $page]) {
-            $presenter = $this->pagination($total, $page);
-            $rendered = $this->twig->render('_partials/pagination.html', ['items' => $presenter->items()]);
+        $rendered = $this->twig->render('_partials/pagination.html', ['items' => $this->pagination($total, $page)->items()]);
 
-            $this->assertSame($presenter->present(), $rendered, "page $page of " . ceil($total / 10));
-        }
+        $this->assertSame($expected, $rendered);
+    }
+
+    public static function paginationPages(): array
+    {
+        return [
+        'first page of three' => [25, 1,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item active"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/2">2</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/3">3</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/2">Next</a></li>' .
+            '</ul></nav>'],
+        'middle page' => [300, 15,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/users/14">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/11">11</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/12">12</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/13">13</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/14">14</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/users/15">15</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/16">16</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/17">17</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/18">18</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/30">30</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/16">Next</a></li>' .
+            '</ul></nav>'],
+        'last page' => [300, 30,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/users/29">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/26">26</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/27">27</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/28">28</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/29">29</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/users/30">30</a></li>' .
+            '</ul></nav>'],
+        'window adjacent to both ends' => [100, 6,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/users/5">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/2">2</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/3">3</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/4">4</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/5">5</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/users/6">6</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/7">7</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/8">8</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/9">9</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/10">10</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/7">Next</a></li>' .
+            '</ul></nav>'],
+        'near the start' => [100, 2,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/users/1">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/users/2">2</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/3">3</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/4">4</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/5">5</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/6">6</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/7">7</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/8">8</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/10">10</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/3">Next</a></li>' .
+            '</ul></nav>'],
+        'near the end' => [100, 9,
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/users/8">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/1">1</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/5">5</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/6">6</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/7">7</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/8">8</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/users/9">9</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/10">10</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/users/10">Next</a></li>' .
+            '</ul></nav>'],
+        ];
     }
 
     public function testPaginationPartialRendersNothingForASinglePage(): void
@@ -71,8 +145,18 @@ class PresenterPartialRenderTest extends TestCase
         $presenter = $this->pagination(25, 2, '/zones/forward?start={PageNumber}', 50);
         $rendered = $this->twig->render('_partials/pagination.html', ['items' => $presenter->items()]);
 
-        $this->assertStringContainsString('href="/zones/forward?start=3&amp;rows_per_page=50"', $rendered);
-        $this->assertSame($presenter->present(), str_replace('&amp;', '&', $rendered));
+        $this->assertStringContainsString('<li class="page-item"><a class="page-link" href="/zones/forward?start=1&amp;rows_per_page=50">Previous</a></li>', $rendered);
+        $this->assertStringContainsString('<li class="page-item"><a class="page-link" href="/zones/forward?start=3&amp;rows_per_page=50">Next</a></li>', $rendered);
+        $this->assertSame(
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=1&amp;rows_per_page=50">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=1&amp;rows_per_page=50">1</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/zones/forward?start=2&amp;rows_per_page=50">2</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=3&amp;rows_per_page=50">3</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=3&amp;rows_per_page=50">Next</a></li>' .
+            '</ul></nav>',
+            $rendered
+        );
     }
 
     public function testPaginationPartialLinksThroughTheJsHandlerWhenAsked(): void
@@ -86,21 +170,52 @@ class PresenterPartialRenderTest extends TestCase
         $this->assertStringNotContainsString('href=""', $rendered);
     }
 
-    public function testLettersPartialMatchesPresent(): void
+    #[DataProvider('letterCases')]
+    public function testLettersPartialRendersTheExpectedMarkup(array $chars, bool $digits, string $start, string $prefix, string $expectedFragment, string $expectedTail): void
     {
-        $presenter = new ZoneStartingLettersPresenter();
-        $cases = [
-            [['1', 'a', 'c'], true, 'a', ''],
-            [['a'], false, 'all', '/pa'],
-            [['1'], true, '1', ''],
-            [['a', 'ä', '<'], false, 'ä', ''],
+        $rendered = $this->twig->render('_partials/letters.html', ['items' => (new ZoneStartingLettersPresenter())->items($chars, $digits, $start, $prefix)]);
+
+        $head = '<span class="text-secondary">Show zones beginning with</span><br><nav aria-label="Show zones beginning with"><ul class="pagination pagination-sm d-flex flex-wrap">';
+        $this->assertStringStartsWith($head, $rendered);
+        $this->assertStringContainsString($expectedFragment, $rendered);
+        $this->assertStringEndsWith($expectedTail . '</ul></nav>', $rendered);
+        $this->assertSame(28, substr_count($rendered, '<li '));
+    }
+
+    public static function letterCases(): array
+    {
+        $showAll = '<li class="page-item"><a class="page-link" href="/zones/forward?letter=all">Show all</a></li>';
+
+        return [
+            'digits and letters, a selected' => [
+                ['1', 'a', 'c'], true, 'a', '',
+                '<li class="page-item"><a class="page-link" href="/zones/forward?letter=1">0-9</a></li>' .
+                '<li class="page-item active"><span class="page-link" tabindex="-1">a</span></li>' .
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">b</span></li>' .
+                '<li class="page-item"><a class="page-link" href="/zones/forward?letter=c">c</a></li>' .
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">d</span></li>',
+                $showAll,
+            ],
+            'show all selected with a prefix' => [
+                ['a'], false, 'all', '/pa',
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">0-9</span></li>' .
+                '<li class="page-item"><a class="page-link" href="/pa/zones/forward?letter=a">a</a></li>' .
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">b</span></li>',
+                '<li class="page-item active"><span class="page-link" href="#">Show all</span></li>',
+            ],
+            'digit bucket selected' => [
+                ['1'], true, '1', '',
+                '<li class="page-item active"><span class="page-link" tabindex="-1">0-9</span></li><li class="page-item disabled"><span class="page-link" tabindex="-1">a</span></li>',
+                $showAll,
+            ],
+            'non-ascii and markup characters are ignored' => [
+                ['a', 'ä', '<'], false, 'ä', '',
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">0-9</span></li>' .
+                '<li class="page-item"><a class="page-link" href="/zones/forward?letter=a">a</a></li>' .
+                '<li class="page-item disabled"><span class="page-link" tabindex="-1">b</span></li>',
+                $showAll,
+            ],
         ];
-
-        foreach ($cases as [$chars, $digits, $start, $prefix]) {
-            $rendered = $this->twig->render('_partials/letters.html', ['items' => $presenter->items($chars, $digits, $start, $prefix)]);
-
-            $this->assertSame($presenter->present($chars, $digits, $start, $prefix), $rendered, "letter $start");
-        }
     }
 
     public function testLettersPartialEscapesTheQuerySeparatorThatPresentLeavesRaw(): void
@@ -108,7 +223,8 @@ class PresenterPartialRenderTest extends TestCase
         $presenter = new ZoneStartingLettersPresenter();
         $rendered = $this->twig->render('_partials/letters.html', ['items' => $presenter->items(['b'], false, 'all', '', 25)]);
 
-        $this->assertStringContainsString('href="/zones/forward?letter=b&amp;rows_per_page=25"', $rendered);
-        $this->assertSame($presenter->present(['b'], false, 'all', '', 25), str_replace('&amp;', '&', $rendered));
+        $this->assertStringContainsString('<li class="page-item"><a class="page-link" href="/zones/forward?letter=b&amp;rows_per_page=25">b</a></li>', $rendered);
+        $this->assertSame(1, substr_count($rendered, 'rows_per_page=25'), 'only the one real letter is a link');
+        $this->assertSame(0, substr_count($rendered, 'rows_per_page=25&'));
     }
 }

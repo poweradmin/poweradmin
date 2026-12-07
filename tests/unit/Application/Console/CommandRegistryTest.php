@@ -26,10 +26,6 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Console\Arguments;
-use Poweradmin\Application\Console\Command\ApiKeyCreateCommand;
-use Poweradmin\Application\Console\Command\MailTestCommand;
-use Poweradmin\Application\Console\Command\ZoneListCommand;
-use Poweradmin\Application\Console\Command\ZoneShowCommand;
 use Poweradmin\Application\Console\CommandInterface;
 use Poweradmin\Application\Console\CommandRegistry;
 use Poweradmin\Application\Console\ConsoleApplication;
@@ -61,11 +57,12 @@ class CommandRegistryTest extends TestCase
     {
         $registry = CommandRegistry::default();
 
-        $this->assertSame([ZoneListCommand::NAME, ZoneShowCommand::NAME, ApiKeyCreateCommand::NAME, MailTestCommand::NAME], $registry->names());
-        $this->assertTrue($registry->has(ZoneShowCommand::NAME));
+        $this->assertSame(['zone:list', 'zone:show', 'api-keys:create', 'mail:test'], $registry->names());
+        $this->assertTrue($registry->has('zone:show'));
         $this->assertFalse($registry->has('zone:delete'));
-        $this->assertSame(ZoneShowCommand::options(), $registry->options(ZoneShowCommand::NAME));
-        $this->assertSame(ZoneListCommand::description(), $registry->description(ZoneListCommand::NAME));
+        $this->assertSame(['user', 'format'], $registry->options('zone:show'));
+        $this->assertSame(['user', 'name', 'expires', 'readonly'], $registry->options('api-keys:create'));
+        $this->assertSame('List the zones the acting user may view (id, name, type, record count)', $registry->description('zone:list'));
     }
 
     public function testMetadataOfAnUnknownCommandThrows(): void
@@ -130,7 +127,7 @@ class CommandRegistryTest extends TestCase
     {
         $usage = (new ConsoleApplication(CommandRegistry::default(), $this->stdout, $this->stderr))->usage();
 
-        foreach (CommandRegistry::default()->names() as $name) {
+        foreach (['zone:list', 'zone:show', 'api-keys:create', 'mail:test'] as $name) {
             $this->assertStringContainsString("\n  " . $name . ' ', $usage);
         }
         $this->assertStringContainsString('[--format=tsv|json]', $usage);

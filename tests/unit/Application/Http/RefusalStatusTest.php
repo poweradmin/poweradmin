@@ -131,7 +131,7 @@ class RefusalStatusTest extends TestCase
     }
 
     /**
-     * Every ERR_* code of the array-returning services and the statuses its
+     * Every ERR_* wire code of the array-returning services and the statuses its
      * branches produce today. Codes that relay a nested write carry the
      * statuses that write can produce.
      *
@@ -140,29 +140,29 @@ class RefusalStatusTest extends TestCase
     private static function userManagementStatuses(): array
     {
         return [
-            UserManagementService::ERR_USERNAME_REQUIRED => [400],
-            UserManagementService::ERR_INVALID_LDAP => [400],
-            UserManagementService::ERR_INVALID_AUTH_METHOD => [400],
-            UserManagementService::ERR_ZONE_LIMIT => [409],
-            UserManagementService::ERR_PASSWORD_REQUIRED => [400],
-            UserManagementService::ERR_PASSWORD_POLICY => [400],
-            UserManagementService::ERR_FIELD_LENGTH => [400],
-            UserManagementService::ERR_USERNAME_EXISTS => [409],
-            UserManagementService::ERR_USERNAME_CLAIMED => [409],
-            UserManagementService::ERR_EMAIL_EXISTS => [409],
-            UserManagementService::ERR_INVALID_EMAIL => [400],
-            UserManagementService::ERR_NO_TEMPLATE => [400],
-            UserManagementService::ERR_TEMPLATE_NOT_FOUND => [400],
-            UserManagementService::ERR_NOT_FOUND => [404],
-            UserManagementService::ERR_PASSWORD_FORBIDDEN => [400],
-            UserManagementService::ERR_LAST_ADMIN => [409],
-            UserManagementService::ERR_LAST_ADMIN_DEMOTE => [409],
-            UserManagementService::ERR_TRANSFER_TARGET => [400, 404],
-            UserManagementService::ERR_ZONE_DELETE_FORBIDDEN => [403],
-            UserManagementService::ERR_ZONE_META_FORBIDDEN => [403],
-            UserManagementService::ERR_ZONE_NOT_OWNED => [400],
-            UserManagementService::ERR_ZONE_WRITE => [400, 403, 404, 500],
-            UserManagementService::ERR_WRITE => [500],
+            'username_required' => [400],
+            'invalid_ldap' => [400],
+            'invalid_auth_method' => [400],
+            'zone_limit' => [409],
+            'password_required' => [400],
+            'password_policy' => [400],
+            'field_length' => [400],
+            'username_exists' => [409],
+            'username_claimed' => [409],
+            'email_exists' => [409],
+            'invalid_email' => [400],
+            'no_template' => [400],
+            'template_not_found' => [400],
+            'not_found' => [404],
+            'password_forbidden' => [400],
+            'last_admin' => [409],
+            'last_admin_demote' => [409],
+            'transfer_target' => [400, 404],
+            'zone_delete_forbidden' => [403],
+            'zone_meta_forbidden' => [403],
+            'zone_not_owned' => [400],
+            'zone_write' => [400, 403, 404, 500],
+            'write' => [500],
         ];
     }
 
@@ -170,21 +170,21 @@ class RefusalStatusTest extends TestCase
     private static function zoneManagementStatuses(): array
     {
         return [
-            ZoneManagementService::ERR_NO_OWNER => [400],
-            ZoneManagementService::ERR_INVALID_NAME => [400],
-            ZoneManagementService::ERR_EXISTS => [409],
-            ZoneManagementService::ERR_OVERLAP => [409],
-            ZoneManagementService::ERR_INVALID_TYPE => [400],
-            ZoneManagementService::ERR_MASTER_REQUIRED => [400],
-            ZoneManagementService::ERR_INVALID_MASTER => [400],
-            ZoneManagementService::ERR_INVALID_SOA_EDIT_API => [400],
-            ZoneManagementService::ERR_TEMPLATE_NOT_FOUND => [404],
-            ZoneManagementService::ERR_TEMPLATE_AMBIGUOUS => [409],
-            ZoneManagementService::ERR_TEMPLATE_FORBIDDEN => [403],
-            ZoneManagementService::ERR_ZONE_WRITE => [400, 403, 404, 500],
-            ZoneManagementService::ERR_NOT_FOUND => [404],
-            ZoneManagementService::ERR_READ_ONLY => [400],
-            ZoneManagementService::ERR_ZONE_LIMIT => [409],
+            'no_owner' => [400],
+            'invalid_name' => [400],
+            'exists' => [409],
+            'overlap' => [409],
+            'invalid_type' => [400],
+            'master_required' => [400],
+            'invalid_master' => [400],
+            'invalid_soa_edit_api' => [400],
+            'template_not_found' => [404],
+            'template_ambiguous' => [409],
+            'template_forbidden' => [403],
+            'zone_write' => [400, 403, 404, 500],
+            'not_found' => [404],
+            'read_only' => [400],
+            'zone_limit' => [409],
         ];
     }
 
@@ -209,6 +209,7 @@ class RefusalStatusTest extends TestCase
             }
         }
 
+        // Invariant: the table lists exactly the codes the service declares
         $this->assertEqualsCanonicalizing($codes, array_keys($table));
         foreach ($table as $code => $statuses) {
             $this->assertNotEmpty($statuses, $code);

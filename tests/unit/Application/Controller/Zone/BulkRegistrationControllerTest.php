@@ -169,7 +169,7 @@ class BulkRegistrationControllerTest extends ZoneCreateControllerTestCase
     public function testMoreDomainsThanTheCapAreRefusedBeforeAnythingIsCreated(): void
     {
         $lines = [];
-        for ($i = 0; $i <= BulkRegistrationController::MAX_LINES; $i++) {
+        for ($i = 0; $i <= 1000; $i++) {
             $lines[] = "d{$i}.example";
         }
         $this->submit(['domains' => implode("\n", $lines)]);

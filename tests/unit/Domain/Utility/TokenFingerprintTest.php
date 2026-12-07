@@ -35,7 +35,7 @@ final class TokenFingerprintTest extends TestCase
     {
         $token = str_repeat('a', 64);
 
-        $this->assertSame(substr(hash('sha256', $token), 0, 12), TokenFingerprint::of($token));
+        $this->assertSame('ffe054fe7ae0', TokenFingerprint::of($token));
         $this->assertSame(TokenFingerprint::of($token), TokenFingerprint::of($token));
         $this->assertStringNotContainsString($token, TokenFingerprint::of($token));
     }

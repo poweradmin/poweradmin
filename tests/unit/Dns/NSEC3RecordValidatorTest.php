@@ -22,47 +22,27 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\DnsValidation\NSEC3RecordValidator;
-use Poweradmin\Domain\Service\DnsValidation\TTLValidator;
-use Poweradmin\Domain\Service\Validation\ValidationResult;
-use ReflectionClass;
 
 class NSEC3RecordValidatorTest extends TestCase
 {
     private NSEC3RecordValidator $validator;
-    private HostnameValidator $hostnameValidator;
-    private TTLValidator $ttlValidatorMock;
-    private HostnameValidator $hostnameValidatorMock;
 
     protected function setUp(): void
     {
-        $this->hostnameValidator = new HostnameValidator(new HostnamePolicy());
+        $this->validator = new NSEC3RecordValidator(new HostnameValidator(new HostnamePolicy()));
+    }
 
-        // Create mocks for TTLValidator and HostnameValidator
-        $this->ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $this->hostnameValidatorMock = $this->createMock(HostnameValidator::class);
+    public function testValidateAcceptsWildcardOwnerName(): void
+    {
+        $result = $this->validator->validate('1 0 10 AB12CD 01234ABCDEF A NS SOA', '*.example.com', '', 3600, 86400);
 
-        // Set up default successful validation for hostname and TTL
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturn(ValidationResult::success(['hostname' => 'hash.example.com']));
-
-        $this->ttlValidatorMock->method('validate')
-            ->willReturn(ValidationResult::success(3600));
-
-        // Create validator with config
-        $this->validator = new NSEC3RecordValidator($this->hostnameValidator);
-
-        // Inject mock dependencies using reflection
-        $reflection = new ReflectionClass($this->validator);
-
-        $ttlProperty = $reflection->getProperty('ttlValidator');
-        $ttlProperty->setValue($this->validator, $this->ttlValidatorMock);
-
-        $hostnameProperty = $reflection->getProperty('hostnameValidator');
-        $hostnameProperty->setValue($this->validator, $this->hostnameValidatorMock);
+        $this->assertTrue($result->isValid());
+        $this->assertSame('*.example.com', $result->getData()['name']);
     }
 
     /**
@@ -288,94 +268,50 @@ class NSEC3RecordValidatorTest extends TestCase
         $this->assertEquals(0, $data['prio']);
     }
 
-    /**
-     * Test validation with invalid TTL
-     */
     public function testValidateWithInvalidTtl(): void
     {
-        // Set up TTL validator to fail
-        $this->ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $this->ttlValidatorMock->expects($this->once())
-            ->method('validate')
-            ->with(-1, 86400)
-            ->willReturn(ValidationResult::failure('TTL must be a positive number'));
-
-        // Inject mock validator
-        $reflection = new ReflectionClass($this->validator);
-        $ttlProperty = $reflection->getProperty('ttlValidator');
-        $ttlProperty->setValue($this->validator, $this->ttlValidatorMock);
-
-        $result = $this->validator->validate(
-            '1 0 5 - AB12CD34EF56GH A NS SOA',               // content
-            'hash.example.com',                               // name
-            '',                                               // prio
-            -1,                                               // invalid ttl
-            86400                                             // defaultTTL
-        );
+        $result = $this->validator->validate('1 0 5 - AB12CD34EF56GH A NS SOA', 'hash.example.com', '', -1, 86400);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('TTL', $result->getFirstError());
+        $this->assertSame('TTL value cannot be negative. It must be 0 or higher.', $result->getFirstError());
     }
 
-    /**
-     * Test validation with default TTL
-     */
+    public function testValidateWithNonNumericTtl(): void
+    {
+        $result = $this->validator->validate('1 0 5 - AB12CD34EF56GH A NS SOA', 'hash.example.com', '', 'abc', 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid value for TTL field. It must be numeric.', $result->getFirstError());
+    }
+
     public function testValidateWithDefaultTtl(): void
     {
-        // Set up TTL validator to return default TTL
-        $this->ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $this->ttlValidatorMock->expects($this->once())
-            ->method('validate')
-            ->with('', 86400)
-            ->willReturn(ValidationResult::success(86400));
-
-        // Inject mock validator
-        $reflection = new ReflectionClass($this->validator);
-        $ttlProperty = $reflection->getProperty('ttlValidator');
-        $ttlProperty->setValue($this->validator, $this->ttlValidatorMock);
-
-        $result = $this->validator->validate(
-            '1 0 5 - AB12CD34EF56GH A NS SOA',               // content
-            'hash.example.com',                               // name
-            '',                                               // prio
-            '',                                               // empty ttl, should use default
-            86400                                             // defaultTTL
-        );
+        $result = $this->validator->validate('1 0 5 - AB12CD34EF56GH A NS SOA', 'hash.example.com', '', '', 86400);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals('1 0 5 - AB12CD34EF56GH A NS SOA', $data['content']);
-        $this->assertEquals(86400, $data['ttl']);
-        $this->assertEquals(0, $data['prio']);
+        $this->assertSame('1 0 5 - AB12CD34EF56GH A NS SOA', $data['content']);
+        $this->assertSame('hash.example.com', $data['name']);
+        $this->assertSame(86400, $data['ttl']);
+        $this->assertSame(0, $data['prio']);
     }
 
-    /**
-     * Test validation with invalid hostname
-     */
-    public function testValidateWithInvalidHostname(): void
+    #[DataProvider('invalidHostnameProvider')]
+    public function testValidateWithInvalidHostname(string $name, string $expectedError): void
     {
-        // Set up hostname validator to fail
-        $this->hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $this->hostnameValidatorMock->expects($this->once())
-            ->method('validate')
-            ->with('invalid..hostname', true)
-            ->willReturn(ValidationResult::failure('Invalid hostname format'));
-
-        // Inject mock validator
-        $reflection = new ReflectionClass($this->validator);
-        $hostnameProperty = $reflection->getProperty('hostnameValidator');
-        $hostnameProperty->setValue($this->validator, $this->hostnameValidatorMock);
-
-        $result = $this->validator->validate(
-            '1 0 5 - AB12CD34EF56GH',                        // content
-            'invalid..hostname',                              // invalid name
-            '',                                               // prio
-            3600,                                             // ttl
-            86400                                             // defaultTTL
-        );
+        $result = $this->validator->validate('1 0 5 - AB12CD34EF56GH', $name, '', 3600, 86400);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('Invalid hostname', $result->getFirstError());
+        $this->assertSame($expectedError, $result->getFirstError());
+    }
+
+    public static function invalidHostnameProvider(): array
+    {
+        return [
+            'empty label' => ['invalid..hostname', 'Invalid characters in hostname.'],
+            'space' => ['a b.example.com', 'Invalid characters in hostname.'],
+            'leading dash' => ['-bad.example.com', 'A hostname can not start or end with a dash.'],
+        ];
     }
 
     /**

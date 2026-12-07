@@ -3,6 +3,7 @@
 namespace Poweradmin\Tests\Unit;
 
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Enum\AuthMethod;
 use Poweradmin\Application\Service\Auth\UserAuthenticationService;
@@ -400,13 +401,22 @@ class UserAuthenticationServiceTest extends TestCase
         $this->assertNotFalse(password_get_info($hash)['algo']);
     }
 
-    public function testDummyVerificationHashUsesTheConfiguredCost(): void
+    #[DataProvider('configuredCostProvider')]
+    public function testDummyVerificationHashUsesTheConfiguredCost(int $cost, string $expectedPrefix): void
     {
-        foreach ([10, 12, 13] as $cost) {
-            $hash = (new UserAuthenticationService('bcrypt', $cost))->dummyVerificationHash();
-            $this->assertStringStartsWith('$2y$' . sprintf('%02d', $cost) . '$', $hash);
-            $this->assertSame($cost, password_get_info($hash)['options']['cost']);
-        }
+        $hash = (new UserAuthenticationService('bcrypt', $cost))->dummyVerificationHash();
+
+        $this->assertStringStartsWith($expectedPrefix, $hash);
+        $this->assertSame($cost, password_get_info($hash)['options']['cost']);
+    }
+
+    public static function configuredCostProvider(): array
+    {
+        return [
+            'cost 10' => [10, '$2y$10$'],
+            'cost 12' => [12, '$2y$12$'],
+            'cost 13' => [13, '$2y$13$'],
+        ];
     }
 
     public function testDummyVerificationHashClampsAnOutOfRangeCost(): void

@@ -14,6 +14,7 @@
 
 namespace Poweradmin\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Application\Service\Backend\RepositoryFactory;
 use Poweradmin\Domain\Model\Permission;
@@ -57,6 +58,12 @@ class DomainManagerZoneMetaPermissionTest extends SqliteIntegrationTestCase
     private const META_EDIT_OTHERS_USER_ID = 102;
     private const META_EDIT_OTHERS_PERM_TEMPL_ID = 102;
 
+    private const GROUP_MEMBER_USER_ID = 104;
+    private const OTHER_GROUP_MEMBER_USER_ID = 105;
+    private const NO_GROUP_USER_ID = 106;
+    private const OWNING_GROUP_ID = 7;
+    private const OTHER_GROUP_ID = 8;
+
     private const ZONE_DOMAIN_ID = 555;
     private const ZONES_PRIMARY_ID = 1;
 
@@ -68,6 +75,7 @@ class DomainManagerZoneMetaPermissionTest extends SqliteIntegrationTestCase
 
         $this->seedZoneOwnedBy(self::META_EDIT_OWN_USER_ID);
         $this->seedAlternatePermSets();
+        $this->seedGroupUsers();
     }
 
     #[RunInSeparateProcess]
@@ -194,6 +202,38 @@ class DomainManagerZoneMetaPermissionTest extends SqliteIntegrationTestCase
         );
     }
 
+    /**
+     * @return array<string, array{int, bool}>
+     */
+    public static function zoneOwnershipProvider(): array
+    {
+        return [
+            'direct owner' => [self::META_EDIT_OWN_USER_ID, true],
+            'member of the group that owns the zone' => [self::GROUP_MEMBER_USER_ID, true],
+            'member of a group that does not own the zone' => [self::OTHER_GROUP_MEMBER_USER_ID, false],
+            'not owner and in no group' => [self::NO_GROUP_USER_ID, false],
+        ];
+    }
+
+    #[DataProvider('zoneOwnershipProvider')]
+    #[RunInSeparateProcess]
+    public function testChangeZoneTypeWithMetaEditOwnFollowsDirectAndGroupOwnership(int $userId, bool $expected): void
+    {
+        $this->session->set('userid', $userId);
+
+        $backend = $this->dnsBackendStub(false);
+        $backend->expects($expected ? $this->once() : $this->never())
+            ->method('updateZoneType')
+            ->willReturn(true);
+
+        $domainManager = $this->makeDomainManager($backend);
+
+        $this->assertSame(
+            $expected,
+            $domainManager->changeZoneType('MASTER', self::ZONE_DOMAIN_ID)->success
+        );
+    }
+
     private function seedZoneOwnedBy(int $userId): void
     {
         $stmt = $this->db->prepare(
@@ -204,6 +244,9 @@ class DomainManagerZoneMetaPermissionTest extends SqliteIntegrationTestCase
             ':did' => self::ZONE_DOMAIN_ID,
             ':owner' => $userId,
         ]);
+
+        $this->db->exec("INSERT INTO user_groups (id, name) VALUES (" . self::OWNING_GROUP_ID . ", 'owners'), (" . self::OTHER_GROUP_ID . ", 'others')");
+        $this->db->exec("INSERT INTO zones_groups (domain_id, group_id) VALUES (" . self::ZONE_DOMAIN_ID . ", " . self::OWNING_GROUP_ID . ")");
     }
 
     private function seedAlternatePermSets(): void
@@ -230,6 +273,18 @@ class DomainManagerZoneMetaPermissionTest extends SqliteIntegrationTestCase
         $this->db->exec("INSERT INTO perm_templ (id, name) VALUES (" . self::META_EDIT_OTHERS_PERM_TEMPL_ID . ", 'GlobalMetaEdit')");
         $this->db->exec("INSERT INTO perm_templ_items (templ_id, perm_id) VALUES (" . self::META_EDIT_OTHERS_PERM_TEMPL_ID . ", 201)");
         $this->db->exec("INSERT INTO users (id, username, perm_templ) VALUES (" . self::META_EDIT_OTHERS_USER_ID . ", 'manager', " . self::META_EDIT_OTHERS_PERM_TEMPL_ID . ")");
+    }
+
+    private function seedGroupUsers(): void
+    {
+        $perm = self::META_EDIT_OWN_PERM_TEMPL_ID;
+        $this->db->exec("INSERT INTO users (id, username, perm_templ) VALUES
+            (" . self::GROUP_MEMBER_USER_ID . ", 'member', $perm),
+            (" . self::OTHER_GROUP_MEMBER_USER_ID . ", 'othermember', $perm),
+            (" . self::NO_GROUP_USER_ID . ", 'nogroup', $perm)");
+        $this->db->exec("INSERT INTO user_group_members (user_id, group_id) VALUES
+            (" . self::GROUP_MEMBER_USER_ID . ", " . self::OWNING_GROUP_ID . "),
+            (" . self::OTHER_GROUP_MEMBER_USER_ID . ", " . self::OTHER_GROUP_ID . ")");
     }
 
     private function makeDomainManager(?object $backend = null): DomainManager

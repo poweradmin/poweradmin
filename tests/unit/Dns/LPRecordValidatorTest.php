@@ -26,9 +26,6 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\DnsValidation\LPRecordValidator;
-use Poweradmin\Domain\Service\DnsValidation\TTLValidator;
-use Poweradmin\Domain\Service\Validation\ValidationResult;
-use ReflectionClass;
 
 /**
  * Tests for the LPRecordValidator
@@ -36,22 +33,18 @@ use ReflectionClass;
 class LPRecordValidatorTest extends TestCase
 {
     private LPRecordValidator $validator;
-    private HostnameValidator $hostnameValidator;
-    private $hostnameValidatorMock;
 
     protected function setUp(): void
     {
-        $this->hostnameValidator = new HostnameValidator(new HostnamePolicy(true, true));
+        $this->validator = new LPRecordValidator(new HostnameValidator(new HostnamePolicy(true, true)));
+    }
 
-        $this->validator = new LPRecordValidator($this->hostnameValidator);
+    public function testValidateTakesPreferenceFromContentWhenPrioIsEmpty()
+    {
+        $result = $this->validator->validate('10 example.com.', 'host.example.com', '', 3600, 86400);
 
-        // Create mock for hostname validator
-        $this->hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-
-        // Use reflection to inject the mocked hostname validator
-        $reflector = new ReflectionClass(LPRecordValidator::class);
-        $property = $reflector->getProperty('hostnameValidator');
-        $property->setValue($this->validator, $this->hostnameValidatorMock);
+        $this->assertTrue($result->isValid());
+        $this->assertSame(10, $result->getData()['prio']);
     }
 
     public function testValidateWithValidData()
@@ -62,25 +55,14 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure mock hostname validator to return success for both validations
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => 'example.com.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($ttl, $data['ttl']);
-        $this->assertEquals($data['prio'], $data['prio']); // Just confirm equality to itself instead of specific value
+        $this->assertSame(3600, $data['ttl']);
+        $this->assertSame(0, $data['prio']);
 
         // Check that warnings are present
         $this->assertTrue($result->hasWarnings());
@@ -106,25 +88,14 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure mock hostname validator to return success for both validations
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => 'example.com.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($ttl, $data['ttl']);
-        $this->assertEquals($prio, $data['prio']); // Should use provided priority
+        $this->assertSame(3600, $data['ttl']);
+        $this->assertSame(20, $data['prio']);
     }
 
     public function testValidateWithAnotherValidDomain()
@@ -135,25 +106,14 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure mock hostname validator to return success for both validations
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'another-example.org.') {
-                    return ValidationResult::success(['hostname' => 'another-example.org.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($ttl, $data['ttl']);
-        $this->assertEquals($data['prio'], $data['prio']); // Just confirm equality to itself instead of specific value
+        $this->assertSame(3600, $data['ttl']);
+        $this->assertSame(0, $data['prio']);
     }
 
     public function testValidateWithInvalidPreference()
@@ -163,15 +123,6 @@ class LPRecordValidatorTest extends TestCase
         $prio = 0;
         $ttl = 3600;
         $defaultTTL = 86400;
-
-        // Set up the hostname validator to return success for the hostname
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
 
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
@@ -187,21 +138,10 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Set up hostname validator to return success for the record name but fail for the content FQDN
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === '-invalid-.example.com.') {
-                    return ValidationResult::failure('Invalid hostname');
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('FQDN must be a valid', $result->getFirstError());
+        $this->assertSame('LP FQDN must be a valid fully qualified domain name.', $result->getFirstError());
     }
 
     public function testValidateWithIPAddressAsFQDN()
@@ -212,21 +152,10 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Set up hostname validator to return success for the record name but fail for the IP address
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === '192.0.2.1') {
-                    return ValidationResult::failure('Invalid hostname');
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('FQDN must be a valid', $result->getFirstError());
+        $this->assertSame('LP FQDN must be a valid fully qualified domain name.', $result->getFirstError());
     }
 
     public function testValidateWithInvalidFormat()
@@ -236,15 +165,6 @@ class LPRecordValidatorTest extends TestCase
         $prio = 0;
         $ttl = 3600;
         $defaultTTL = 86400;
-
-        // Configure hostname validator to pass the hostname check
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
 
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
@@ -260,15 +180,6 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure hostname validator to pass the hostname check
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
@@ -283,19 +194,10 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure hostname validator to fail the hostname check
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === '-invalid-hostname.example.com') {
-                    return ValidationResult::failure('Invalid hostname');
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('hostname', $result->getFirstError());
+        $this->assertSame('A hostname can not start or end with a dash.', $result->getFirstError());
     }
 
     public function testValidateWithInvalidTTL()
@@ -306,32 +208,18 @@ class LPRecordValidatorTest extends TestCase
         $ttl = -1; // Invalid TTL
         $defaultTTL = 86400;
 
-        // Configure hostname validator to pass the hostname check
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => 'example.com.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
-        // Mock TTLValidator to fail with TTL validation
-        $ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $ttlValidatorMock->method('validate')
-            ->with($ttl, $defaultTTL)
-            ->willReturn(ValidationResult::failure('Invalid TTL value'));
-
-        // Use reflection to replace TTLValidator with mock
-        $reflector = new ReflectionClass(LPRecordValidator::class);
-        $property = $reflector->getProperty('ttlValidator');
-        $property->setValue($this->validator, $ttlValidatorMock);
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('TTL', $result->getFirstError());
+        $this->assertSame('TTL value cannot be negative. It must be 0 or higher.', $result->getFirstError());
+    }
+
+    public function testValidateWithNonNumericTTL()
+    {
+        $result = $this->validator->validate('10 example.com.', 'host.example.com', 0, 'abc', 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid value for TTL field. It must be numeric.', $result->getFirstError());
     }
 
     public function testValidateWithDefaultTTL()
@@ -342,36 +230,14 @@ class LPRecordValidatorTest extends TestCase
         $ttl = ''; // Empty TTL should use default
         $defaultTTL = 86400;
 
-        // Configure mock hostname validator to return success for both validations
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => 'example.com.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
-        // Mock TTLValidator to ensure it returns the default TTL
-        $ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $ttlValidatorMock->method('validate')
-            ->with($ttl, $defaultTTL)
-            ->willReturn(ValidationResult::success($defaultTTL));
-
-        // Use reflection to replace TTLValidator with mock
-        $reflector = new ReflectionClass(LPRecordValidator::class);
-        $property = $reflector->getProperty('ttlValidator');
-        $property->setValue($this->validator, $ttlValidatorMock);
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($defaultTTL, $data['ttl']); // Should use default TTL
-        $this->assertEquals($data['prio'], $data['prio']); // Just confirm equality to itself instead of specific value
+        $this->assertSame(86400, $data['ttl']);
+        $this->assertSame(0, $data['prio']);
     }
 
     public function testWarningsWithLowTTL()
@@ -381,28 +247,6 @@ class LPRecordValidatorTest extends TestCase
         $prio = 0;
         $ttl = 300; // Very low TTL (5 minutes)
         $defaultTTL = 86400;
-
-        // Configure mock hostname validator to return success for both validations
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => 'example.com.']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
-        // Mock TTLValidator to ensure it returns the low TTL
-        $ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $ttlValidatorMock->method('validate')
-            ->with($ttl, $defaultTTL)
-            ->willReturn(ValidationResult::success($ttl));
-
-        // Use reflection to replace TTLValidator with mock
-        $reflector = new ReflectionClass(LPRecordValidator::class);
-        $property = $reflector->getProperty('ttlValidator');
-        $property->setValue($this->validator, $ttlValidatorMock);
 
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
@@ -428,15 +272,6 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Set up the hostname validator to return success for the hostname
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
@@ -450,15 +285,6 @@ class LPRecordValidatorTest extends TestCase
         $prio = 0;
         $ttl = 3600;
         $defaultTTL = 86400;
-
-        // Configure mock hostname validator to handle both domains
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'example.com' || $hostname === 'example.com.') {
-                    return ValidationResult::success(['hostname' => $hostname]);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
 
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
@@ -486,18 +312,6 @@ class LPRecordValidatorTest extends TestCase
         $ttl = 3600;
         $defaultTTL = 86400;
 
-        // Configure mock hostname validator to handle the non-dot-terminated domain
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if ($hostname === 'host.example.com') {
-                    return ValidationResult::success(['hostname' => 'host.example.com']);
-                } elseif ($hostname === 'example.com') {
-                    // Mock allows non-dot-terminated domains
-                    return ValidationResult::success(['hostname' => 'example.com']);
-                }
-                return ValidationResult::failure('Invalid hostname');
-            });
-
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         // This should be valid but include a warning
@@ -506,7 +320,7 @@ class LPRecordValidatorTest extends TestCase
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
-        $this->assertEquals($ttl, $data['ttl']);
+        $this->assertSame(3600, $data['ttl']);
 
         // Check for trailing dot warning
         $foundTrailingDotWarning = false;
@@ -517,5 +331,13 @@ class LPRecordValidatorTest extends TestCase
             }
         }
         $this->assertTrue($foundTrailingDotWarning, 'Warning about missing trailing dot not found');
+    }
+
+    public function testValidateWithInvalidHostnameCharacters()
+    {
+        $result = $this->validator->validate('10 example.com.', 'bad host.example.com', 0, 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid characters in hostname.', $result->getFirstError());
     }
 }

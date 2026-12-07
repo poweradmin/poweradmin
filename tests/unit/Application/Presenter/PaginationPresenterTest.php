@@ -28,17 +28,9 @@ use Poweradmin\Domain\Model\Pagination;
 
 class PaginationPresenterTest extends TestCase
 {
-    private const ELLIPSIS = '<li class="page-item disabled"><span class="page-link">..</span></li>';
-
     private function presenter(int $totalItems, int $currentPage, ?int $rowsPerPage = null): PaginationPresenter
     {
         return new PaginationPresenter(new Pagination($totalItems, 10, $currentPage), '/zones/forward?start={PageNumber}', $rowsPerPage);
-    }
-
-    private function link(int $page, string $text, bool $active = false): string
-    {
-        $activeClass = $active ? ' active' : '';
-        return "<li class=\"page-item$activeClass\"><a class=\"page-link\" href=\"/zones/forward?start=$page\">$text</a></li>";
     }
 
     public function testSinglePageRendersNothing(): void
@@ -49,38 +41,50 @@ class PaginationPresenterTest extends TestCase
 
     public function testFirstPageOfShortListHasNoPreviousLinkAndNoEllipsis(): void
     {
-        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
-            . $this->link(1, '1', true) . $this->link(2, '2') . $this->link(3, '3')
-            . $this->link(2, 'Next')
-            . '</ul></nav>';
+        $expected =
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item active"><a class="page-link" href="/zones/forward?start=1">1</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=2">2</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=3">3</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=2">Next</a></li>' .
+            '</ul></nav>';
 
         $this->assertSame($expected, $this->presenter(25, 1)->present());
     }
 
     public function testMiddlePageShowsFirstAndLastWithEllipsesAroundTheWindow(): void
     {
-        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
-            . $this->link(14, 'Previous')
-            . $this->link(1, '1') . self::ELLIPSIS;
-        for ($i = 11; $i <= 18; $i++) {
-            $expected .= $this->link($i, (string)$i, $i === 15);
-        }
-        $expected .= self::ELLIPSIS . $this->link(30, '30')
-            . $this->link(16, 'Next')
-            . '</ul></nav>';
+        $expected =
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/zones/forward?start=14">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=1">1</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=11">11</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=12">12</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=13">13</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=14">14</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/zones/forward?start=15">15</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=16">16</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=17">17</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=18">18</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=30">30</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=16">Next</a></li>' .
+            '</ul></nav>';
 
         $this->assertSame($expected, $this->presenter(300, 15)->present());
     }
 
     public function testLastPageHasNoNextLinkAndNoTrailingEllipsis(): void
     {
-        $expected = '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap">'
-            . $this->link(29, 'Previous')
-            . $this->link(1, '1') . self::ELLIPSIS;
-        for ($i = 26; $i <= 30; $i++) {
-            $expected .= $this->link($i, (string)$i, $i === 30);
-        }
-        $expected .= '</ul></nav>';
+        $expected =
+            '<nav aria-label="Pagination"><ul class="pagination pagination-sm d-flex flex-wrap"><li class="page-item"><a class="page-link" href="/zones/forward?start=29">Previous</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=1">1</a></li>' .
+            '<li class="page-item disabled"><span class="page-link">..</span></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=26">26</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=27">27</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=28">28</a></li>' .
+            '<li class="page-item"><a class="page-link" href="/zones/forward?start=29">29</a></li>' .
+            '<li class="page-item active"><a class="page-link" href="/zones/forward?start=30">30</a></li>' .
+            '</ul></nav>';
 
         $this->assertSame($expected, $this->presenter(300, 30)->present());
     }
@@ -90,9 +94,9 @@ class PaginationPresenterTest extends TestCase
         // Page 6 of 10: window 2..9, so page 1 and page 10 are both adjacent to it
         $html = $this->presenter(100, 6)->present();
 
-        $this->assertStringNotContainsString(self::ELLIPSIS, $html);
-        $this->assertStringContainsString($this->link(1, '1') . $this->link(2, '2'), $html);
-        $this->assertStringContainsString($this->link(9, '9') . $this->link(10, '10'), $html);
+        $this->assertStringNotContainsString('<li class="page-item disabled"><span class="page-link">..</span></li>', $html);
+        $this->assertStringContainsString('<li class="page-item"><a class="page-link" href="/zones/forward?start=1">1</a></li><li class="page-item"><a class="page-link" href="/zones/forward?start=2">2</a></li>', $html);
+        $this->assertStringContainsString('<li class="page-item"><a class="page-link" href="/zones/forward?start=9">9</a></li><li class="page-item"><a class="page-link" href="/zones/forward?start=10">10</a></li>', $html);
     }
 
     public function testRowsPerPageIsAppendedToEveryUrl(): void

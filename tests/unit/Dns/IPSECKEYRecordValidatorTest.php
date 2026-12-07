@@ -26,7 +26,6 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\DnsValidation\IPSECKEYRecordValidator;
-use Poweradmin\Domain\Service\Validation\ValidationResult;
 
 /**
  * Tests for the IPSECKEYRecordValidator using ValidationResult
@@ -34,13 +33,10 @@ use Poweradmin\Domain\Service\Validation\ValidationResult;
 class IPSECKEYRecordValidatorTest extends TestCase
 {
     private IPSECKEYRecordValidator $validator;
-    private HostnameValidator $hostnameValidator;
 
     protected function setUp(): void
     {
-        $this->hostnameValidator = new HostnameValidator(new HostnamePolicy(true, true));
-
-        $this->validator = new IPSECKEYRecordValidator($this->hostnameValidator);
+        $this->validator = new IPSECKEYRecordValidator(new HostnameValidator(new HostnamePolicy(true, true)));
     }
 
     public function testValidateWithValidDataNoGateway()
@@ -105,17 +101,6 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithValidDataDomainNameGateway()
     {
-        // Create a mock HostnameValidator that returns success for the domain gateway
-        $hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                return ValidationResult::success(['hostname' => $hostname]);
-            });
-
-        // Inject the mock into the validator instance
-        $reflectionProperty = new \ReflectionProperty(IPSECKEYRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $hostnameValidatorMock);
-
         $content = '10 3 2 gateway.example.com AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==';
         $name = 'host.example.com';
         $prio = 0;
@@ -142,21 +127,6 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidDomainNameGateway()
     {
-        // Create a mock HostnameValidator that fails for the domain gateway
-        $hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                // Fail for the gateway domain name validation but pass for the record name
-                if ($hostname === 'invalid-gateway!.com') {
-                    return ValidationResult::failure('Invalid domain name');
-                }
-                return ValidationResult::success(['hostname' => $hostname]);
-            });
-
-        // Inject the mock into the validator instance
-        $reflectionProperty = new \ReflectionProperty(IPSECKEYRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $hostnameValidatorMock);
-
         $content = '10 3 2 invalid-gateway!.com AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==';
         $name = 'host.example.com';
         $prio = 0;
@@ -164,6 +134,16 @@ class IPSECKEYRecordValidatorTest extends TestCase
         $defaultTTL = 86400;
 
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('gateway must be a valid domain name', $result->getFirstError());
+    }
+
+    public function testValidateWithInvalidGatewayHostnameLabel()
+    {
+        $content = '10 3 2 bad..gateway.example.com AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==';
+
+        $result = $this->validator->validate($content, 'host.example.com', 0, 3600, 86400);
 
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('gateway must be a valid domain name', $result->getFirstError());
@@ -241,15 +221,6 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
     public function testValidateWithInvalidHostname()
     {
-        // Mock the hostname validator to fail validation
-        $hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $hostnameValidatorMock->method('validate')
-            ->willReturn(ValidationResult::failure('Invalid hostname'));
-
-        // Inject the mock into the validator instance
-        $reflectionProperty = new \ReflectionProperty(IPSECKEYRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $hostnameValidatorMock);
-
         $content = '10 1 2 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==';
         $name = '-invalid-hostname.example.com'; // Invalid hostname
         $prio = 0;
@@ -259,7 +230,7 @@ class IPSECKEYRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        $this->assertStringContainsString('Invalid hostname', $result->getFirstError());
+        $this->assertSame('A hostname can not start or end with a dash.', $result->getFirstError());
     }
 
     public function testValidateWithInvalidTTL()
@@ -273,7 +244,15 @@ class IPSECKEYRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        // We don't check the exact error message as it comes from the TTL validator
+        $this->assertSame('TTL value cannot be negative. It must be 0 or higher.', $result->getFirstError());
+    }
+
+    public function testValidateWithNonNumericTTL()
+    {
+        $result = $this->validator->validate('10 1 2 192.0.2.1 AQNRU3mG7TVTO2BkR47usntb102uFJtugbo6BSGvgqt4AQ==', 'host.example.com', 0, 'abc', 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid value for TTL field. It must be numeric.', $result->getFirstError());
     }
 
     public function testValidateWithDefaultTTL()
@@ -288,20 +267,11 @@ class IPSECKEYRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals(86400, $data['ttl']);
+        $this->assertSame(86400, $data['ttl']);
     }
 
     public function testValidateWithNoKeyForAlgorithm0()
     {
-        // Mock the hostname validator for basic validation
-        $hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $hostnameValidatorMock->method('validate')
-            ->willReturn(ValidationResult::success(['hostname' => 'host.example.com']));
-
-        // Inject the mock into the validator instance
-        $reflectionProperty = new \ReflectionProperty(IPSECKEYRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $hostnameValidatorMock);
-
         // In IPSECKEY records, the validator requires 5 fields minimum according to validateIPSECKEYContent
         // So we must include a key field even with algorithm 0
         $content = '10 1 0 192.0.2.1 EMPTY_KEY';

@@ -520,37 +520,37 @@ class AddRecordControllerTest extends SeamControllerTestCase
 
     public function testTheRestoredRowsAreCappedAtTheRowLimit(): void
     {
-        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, AddRecordController::MAX_ROWS + 20));
+        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, 120));
         $this->post(['multi_record_mode' => '1', 'records' => $rows]);
 
         $halt = $this->haltOf($this->makeController());
 
         $formData = (new FormStateService($this->session))->getFormData(substr($halt->target, strlen('/zones/12/records/add?form_id=')));
-        $this->assertCount(AddRecordController::MAX_ROWS, $formData['saved_records']);
+        $this->assertCount(100, $formData['saved_records']);
         $this->assertCount(0, $this->addCalls);
     }
 
     public function testMoreRowsThanTheLimitAreRefusedWholeEvenWhenTheFormArrivedComplete(): void
     {
-        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, AddRecordController::MAX_ROWS + 1));
+        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, 101));
         $this->post(['multi_record_mode' => '1', 'form_complete' => '1', 'records' => $rows]);
 
         $halt = $this->haltOf($this->makeController());
 
         $this->assertCount(0, $this->addCalls);
         $formData = (new FormStateService($this->session))->getFormData(substr($halt->target, strlen('/zones/12/records/add?form_id=')));
-        $this->assertSame(sprintf('At most %d rows can be added at a time.', AddRecordController::MAX_ROWS), $formData['errorMessage']);
-        $this->assertCount(AddRecordController::MAX_ROWS, $formData['saved_records']);
+        $this->assertSame('At most 100 rows can be added at a time.', $formData['errorMessage']);
+        $this->assertCount(100, $formData['saved_records']);
     }
 
     public function testExactlyTheRowLimitIsAccepted(): void
     {
-        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, AddRecordController::MAX_ROWS));
+        $rows = array_map(static fn(int $i): array => ['name' => "h$i", 'type' => 'A', 'content' => '192.0.2.1'], range(1, 100));
         $this->post(['multi_record_mode' => '1', 'form_complete' => '1', 'records' => $rows]);
 
         $halt = $this->haltOf($this->makeController());
 
-        $this->assertCount(AddRecordController::MAX_ROWS, $this->addCalls);
+        $this->assertCount(100, $this->addCalls);
         $this->assertSame('/zones/12/edit', $halt->target);
     }
 
@@ -559,8 +559,8 @@ class AddRecordControllerTest extends SeamControllerTestCase
         $controller = $this->makeController();
         $controller->run();
 
-        $this->assertSame(AddRecordController::MAX_ROWS, $this->renderedParams()['max_rows']);
-        $this->assertSame(sprintf('At most %d rows can be added at a time.', AddRecordController::MAX_ROWS), $this->renderedParams()['row_limit_message']);
+        $this->assertSame(100, $this->renderedParams()['max_rows']);
+        $this->assertSame('At most 100 rows can be added at a time.', $this->renderedParams()['row_limit_message']);
     }
 
     public function testIncompleteRowsAreSkippedSilently(): void

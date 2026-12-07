@@ -6,9 +6,6 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\TKEYRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
-use Poweradmin\Domain\Service\DnsValidation\TTLValidator;
-use Poweradmin\Domain\Service\Validation\ValidationResult;
-use ReflectionProperty;
 
 /**
  * Tests for the TKEYRecordValidator
@@ -16,46 +13,10 @@ use ReflectionProperty;
 class TKEYRecordValidatorTest extends TestCase
 {
     private TKEYRecordValidator $validator;
-    private HostnameValidator $hostnameValidator;
-    private HostnameValidator $hostnameValidatorMock;
-    private TTLValidator $ttlValidatorMock;
 
     protected function setUp(): void
     {
-        $this->hostnameValidator = new HostnameValidator(new HostnamePolicy(true, true));
-
-        // Mock the validators we need
-        $this->hostnameValidatorMock = $this->createMock(HostnameValidator::class);
-        $this->hostnameValidatorMock->method('validate')
-            ->willReturnCallback(function ($hostname, $wildcard) {
-                if (strpos($hostname, '-invalid') !== false) {
-                    return ValidationResult::failure('Invalid hostname');
-                }
-                return ValidationResult::success(['hostname' => $hostname]);
-            });
-
-        $this->ttlValidatorMock = $this->createMock(TTLValidator::class);
-        $this->ttlValidatorMock->method('validate')
-            ->willReturnCallback(function ($ttl, $defaultTTL) {
-                if ($ttl === -1) {
-                    return ValidationResult::failure('Invalid TTL value');
-                }
-                if (empty($ttl)) {
-                    return ValidationResult::success($defaultTTL);
-                }
-                return ValidationResult::success($ttl);
-            });
-
-        // Create the validator instance
-        $this->validator = new TKEYRecordValidator($this->hostnameValidator);
-
-        // Inject the mock hostname validator
-        $reflectionProperty = new ReflectionProperty(TKEYRecordValidator::class, 'hostnameValidator');
-        $reflectionProperty->setValue($this->validator, $this->hostnameValidatorMock);
-
-        // Inject the mock TTL validator
-        $reflectionProperty = new ReflectionProperty(TKEYRecordValidator::class, 'ttlValidator');
-        $reflectionProperty->setValue($this->validator, $this->ttlValidatorMock);
+        $this->validator = new TKEYRecordValidator(new HostnameValidator(new HostnamePolicy(true, true)));
     }
 
     public function testValidateWithValidDataUsingTimestamp()
@@ -200,7 +161,7 @@ class TKEYRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        // We don't check the exact error message as it comes from the hostname validator
+        $this->assertSame('A hostname can not start or end with a dash.', $result->getFirstError());
     }
 
     public function testValidateWithInvalidTTL()
@@ -214,7 +175,15 @@ class TKEYRecordValidatorTest extends TestCase
         $result = $this->validator->validate($content, $name, $prio, $ttl, $defaultTTL);
 
         $this->assertFalse($result->isValid());
-        // We don't check the exact error message as it comes from the TTL validator
+        $this->assertSame('TTL value cannot be negative. It must be 0 or higher.', $result->getFirstError());
+    }
+
+    public function testValidateWithNonNumericTTL()
+    {
+        $result = $this->validator->validate('hmac-sha256.example.com. 1609459200 1640995200 3 0 MTIzNDU2Nzg5MA==', 'key.example.com', 0, 'abc', 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame('Invalid value for TTL field. It must be numeric.', $result->getFirstError());
     }
 
     public function testValidateWithDefaultTTL()
@@ -229,7 +198,7 @@ class TKEYRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid());
         $data = $result->getData();
-        $this->assertEquals(86400, $data['ttl']);
+        $this->assertSame(86400, $data['ttl']);
     }
 
     public function testValidateWithInvalidPriority()
@@ -244,5 +213,25 @@ class TKEYRecordValidatorTest extends TestCase
 
         $this->assertFalse($result->isValid());
         $this->assertStringContainsString('Priority field', $result->getFirstError());
+    }
+
+    public function testValidateWithCustomAlgorithmNameWithInvalidLabel()
+    {
+        $content = 'bad..algorithm.example.com. 1609459200 1640995200 3 0 MTIzNDU2Nzg5MA==';
+
+        $result = $this->validator->validate($content, 'key.example.com', 0, 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('algorithm name', $result->getFirstError());
+    }
+
+    public function testValidateWithValidCustomAlgorithmName()
+    {
+        $content = 'custom.example.com. 1609459200 1640995200 3 0 MTIzNDU2Nzg5MA==';
+
+        $result = $this->validator->validate($content, 'key.example.com', 0, 3600, 86400);
+
+        $this->assertTrue($result->isValid());
+        $this->assertTrue($result->hasWarnings());
     }
 }

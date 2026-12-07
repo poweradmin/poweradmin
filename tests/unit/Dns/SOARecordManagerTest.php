@@ -228,17 +228,23 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
     public function testGetNextSerialUsesBootstrapTimezone(): void
     {
         $originalTz = date_default_timezone_get();
+        // A zone whose calendar date differs from UTC; the threshold of 11 leaves an hour of margin
+        $now = time();
+        $tz = (int)gmdate('G', $now) >= 11 ? 'Etc/GMT-14' : 'Etc/GMT+12';
 
-        // Simulate bootstrap setting the timezone before getNextSerial is called
-        date_default_timezone_set('Pacific/Auckland');
-        $expectedDate = date('Ymd');
+        try {
+            date_default_timezone_set($tz);
+            $before = (new \DateTimeImmutable('now', new \DateTimeZone($tz)))->format('Ymd');
+            $result = (string)$this->soaRecordManager->getNextSerial('2020010100');
+            $after = (new \DateTimeImmutable('now', new \DateTimeZone($tz)))->format('Ymd');
 
-        // getNextSerial relies on the globally set timezone (set at bootstrap)
-        $result = $this->soaRecordManager->getNextSerial('2020010100');
-
-        $this->assertStringStartsWith($expectedDate, (string)$result);
-
-        date_default_timezone_set($originalTz);
+            $this->assertMatchesRegularExpression('/^20\d{6}00$/', $result);
+            $this->assertContains(substr($result, 0, 8), [$before, $after]);
+            $this->assertNotSame(gmdate('Ymd', $now), substr($result, 0, 8));
+            $this->assertSame('2099010101', $this->soaRecordManager->getNextSerial('2099010100'));
+        } finally {
+            date_default_timezone_set($originalTz);
+        }
     }
 
     public function testExpandSerialPlaceholderUsesCurrentSerial(): void
@@ -258,11 +264,12 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
     public function testExpandSerialPlaceholderFallsBackWhenOldContentIsEmpty(): void
     {
         $newContent = 'ns1.example.com hostmaster.example.com [SERIAL] 7200 1800 1209600 86400';
-        $expectedPrefix = date('Ymd');
 
+        $dateBefore = (new \DateTimeImmutable())->format('Ymd');
         $result = SOARecordManager::expandSerialPlaceholder($newContent, '');
 
-        $this->assertStringContainsString(' ' . $expectedPrefix . '00 ', $result);
+        $this->assertMatchesRegularExpression('/ 20\d{6}00 7200 /', $result);
+        $this->assertContains(substr($result, strpos($result, ' 20') + 1, 8), [$dateBefore, (new \DateTimeImmutable())->format('Ymd')]);
         $this->assertStringNotContainsString('[SERIAL]', $result);
     }
 
@@ -270,11 +277,12 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
     {
         $newContent = 'ns1.example.com hostmaster.example.com [SERIAL] 7200 1800 1209600 86400';
         $oldContent = 'ns1.example.com hostmaster.example.com bogus 7200 1800 1209600 86400';
-        $expectedPrefix = date('Ymd');
 
+        $dateBefore = (new \DateTimeImmutable())->format('Ymd');
         $result = SOARecordManager::expandSerialPlaceholder($newContent, $oldContent);
 
-        $this->assertStringContainsString(' ' . $expectedPrefix . '00 ', $result);
+        $this->assertMatchesRegularExpression('/ 20\d{6}00 7200 /', $result);
+        $this->assertContains(substr($result, strpos($result, ' 20') + 1, 8), [$dateBefore, (new \DateTimeImmutable())->format('Ymd')]);
         $this->assertStringNotContainsString('[SERIAL]', $result);
     }
 

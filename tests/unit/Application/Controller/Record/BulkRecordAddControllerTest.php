@@ -151,11 +151,11 @@ final class BulkRecordAddControllerTest extends SeamControllerTestCase
     public function testAListAboveTheCapIsRefusedWholeAndHandedBackForSplitting(): void
     {
         $this->records->expects($this->never())->method('createRecord');
-        $text = self::lines(BulkRecordAddController::MAX_LINES + 1);
+        $text = self::lines(1001);
 
         $this->submit($text);
 
-        $this->assertSame([['error', sprintf('At most %d records per bulk add; split the list.', BulkRecordAddController::MAX_LINES)]], $this->messagesFor('bulk_record_add'));
+        $this->assertSame([['error', 'At most 1000 records per bulk add; split the list.']], $this->messagesFor('bulk_record_add'));
         $this->assertSame('bulk_record_add.html', $this->renderedTemplate());
         $this->assertSame($text, $this->renderedParams()['records_text']);
         $this->assertSame([], $this->renderedParams()['failed_records']);
@@ -163,11 +163,11 @@ final class BulkRecordAddControllerTest extends SeamControllerTestCase
 
     public function testBlankLinesDoNotCountTowardsTheCap(): void
     {
-        $this->records->expects($this->exactly(BulkRecordAddController::MAX_LINES))->method('createRecord')->willReturn(RecordWriteResult::ok(1));
+        $this->records->expects($this->exactly(1000))->method('createRecord')->willReturn(RecordWriteResult::ok(1));
 
-        $this->submit(self::lines(BulkRecordAddController::MAX_LINES) . "\n\n   \n\n");
+        $this->submit(self::lines(1000) . "\n\n   \n\n");
 
-        $this->assertSame([['success', sprintf('%d record(s) have been added successfully.', BulkRecordAddController::MAX_LINES)]], $this->messagesFor('edit'));
+        $this->assertSame([['success', '1000 record(s) have been added successfully.']], $this->messagesFor('edit'));
     }
 
     public function testTheListIsWrittenInOneTransactionWithOneSerialBumpAndOneFinalize(): void

@@ -43,7 +43,11 @@ class ModuleManifestTest extends TestCase
     {
         $registry = $this->allEnabled();
 
-        $this->assertSame(array_keys(ModuleManifest::MODULES), array_keys($registry->getEnabledModules()));
+        $this->assertSame(
+            ['csv_export', 'zone_import_export', 'whois', 'rdap', 'dns_wizards', 'email_previews', 'secondary_zone_import'],
+            array_keys($registry->getEnabledModules())
+        );
+        $this->assertSame('whois', $registry->getEnabledModules()['whois']->getName());
         foreach ($registry->getEnabledModules() as $name => $module) {
             $this->assertInstanceOf(ModuleInterface::class, $module, $name);
             $this->assertSame($name, $module->getName(), $name);

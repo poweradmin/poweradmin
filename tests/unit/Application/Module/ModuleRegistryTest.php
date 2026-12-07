@@ -199,7 +199,12 @@ class ModuleRegistryTest extends TestCase
         $registry = new ModuleRegistry($config);
         $registry->loadModules();
 
-        $this->assertSame(array_keys(ModuleManifest::MODULES), array_keys($registry->getEnabledModules()));
+        $this->assertSame(
+            ['csv_export', 'zone_import_export', 'whois', 'rdap', 'dns_wizards', 'email_previews', 'secondary_zone_import'],
+            array_keys($registry->getEnabledModules())
+        );
+        $this->assertInstanceOf(SecondaryZoneImportModule::class, $registry->getEnabledModules()['secondary_zone_import']);
+        // Invariant: every manifest entry loads as the class the manifest names
         foreach ($registry->getEnabledModules() as $name => $module) {
             $this->assertInstanceOf(ModuleManifest::MODULES[$name], $module);
         }

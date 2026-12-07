@@ -31,6 +31,7 @@ use Poweradmin\Application\Service\Auth\SamlConfigurationService;
 use Poweradmin\Application\Service\Auth\SamlService;
 use Poweradmin\Application\Service\Auth\UserProvisioningService;
 use Poweradmin\Application\Service\Web\AuditService;
+use Poweradmin\Domain\Port\SessionInterface;
 use Poweradmin\Domain\Service\Auth\MfaService;
 use Poweradmin\Domain\Service\Auth\PasswordEncryptionService;
 use Poweradmin\Domain\Service\Auth\SessionKeys;
@@ -181,7 +182,8 @@ final class SamlServiceSignInResetTest extends TestCase
     public function testTheNoProviderFailureLogsNoSessionId(): void
     {
         $_COOKIE = [];
-        $session = new ArraySession();
+        $session = $this->createMock(SessionInterface::class);
+        $session->method('id')->willReturn('0123456789abcdef0123456789abcdef');
         $logger = new class extends AbstractLogger {
             /** @var list<string> */
             public array $lines = [];
@@ -206,7 +208,7 @@ final class SamlServiceSignInResetTest extends TestCase
         );
 
         $this->assertNull($service->handleAssertion());
-        $this->assertStringNotContainsString($session->id(), implode("\n", $logger->lines));
-        $this->assertStringContainsString(substr(hash('sha256', $session->id()), 0, 12), implode("\n", $logger->lines));
+        $this->assertStringNotContainsString('0123456789abcdef0123456789abcdef', implode("\n", $logger->lines));
+        $this->assertStringContainsString('"session_fingerprint":"3eb1bd439947"', implode("\n", $logger->lines));
     }
 }
