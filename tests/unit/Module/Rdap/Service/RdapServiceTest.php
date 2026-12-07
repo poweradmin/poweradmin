@@ -25,8 +25,8 @@ namespace Poweradmin\Tests\Unit\Module\Rdap\Service;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Infrastructure\Network\EnvironmentProxyContext;
 use Poweradmin\Module\Rdap\Service\RdapService;
-use ReflectionClass;
-use ReflectionMethod;
+use Poweradmin\Domain\Port\ProxyContextInterface;
+use LogicException;
 
 class RdapServiceTest extends TestCase
 {
@@ -59,55 +59,83 @@ class RdapServiceTest extends TestCase
         file_put_contents($this->testDataFile, $content);
     }
 
-    private function getValidationMethod(): ReflectionMethod
+    /** Builds a service whose proxy hook records each outbound request and aborts it before any network I/O. */
+    private function serviceWithRecordingProxy(): array
     {
-        $reflection = new ReflectionClass($this->rdapService);
-        $method = $reflection->getMethod('isValidRdapUrl');
-        return $method;
+        $proxy = new class implements ProxyContextInterface {
+            /** @var array<int, array{options: array, url: string}> */
+            public array $calls = [];
+
+            public function applyTo(array $options, string $url): array
+            {
+                $this->calls[] = ['options' => $options, 'url' => $url];
+                throw new LogicException('request reached the transport');
+            }
+        };
+
+        return [new RdapService($proxy, $this->testDataFile), $proxy];
+    }
+
+    /** Whether query() lets the request through to the transport for this server URL and domain. */
+    private function queryReachesTransport(string $serverUrl, string $domain = 'example.com'): bool
+    {
+        [$service, $proxy] = $this->serviceWithRecordingProxy();
+        try {
+            $this->assertNull($service->query($domain, $serverUrl));
+        } catch (LogicException) {
+            // the recording proxy aborted the request
+        }
+
+        return count($proxy->calls) === 1;
     }
 
     public function testValidRdapUrls(): void
     {
-        $method = $this->getValidationMethod();
-
-        $validUrls = [
-            'https://rdap.verisign.com/com/v1/domain/example.com',
-            'https://rdap.verisign.com/net/v1/domain/test.net',
-            'https://rdap.identitydigital.services/rdap/domain/example.org',
-            'https://example.rdap.server/domain/test.example',
-            'http://test.rdap.server:8080/domain/example.test',
+        $validServers = [
+            'https://rdap.verisign.com/com/v1/',
+            'https://rdap.verisign.com/net/v1',
+            'https://rdap.identitydigital.services/rdap/',
+            'https://example.rdap.server/',
+            'http://test.rdap.server:8080/',
         ];
 
-        foreach ($validUrls as $url) {
-            $this->assertTrue(
-                $method->invoke($this->rdapService, $url),
-                "URL should be valid: $url"
-            );
+        foreach ($validServers as $server) {
+            $this->assertTrue($this->queryReachesTransport($server), "Server should be accepted: $server");
         }
+
+        [$service, $proxy] = $this->serviceWithRecordingProxy();
+        try {
+            $service->query('example.com', 'https://rdap.verisign.com/com/v1');
+        } catch (LogicException) {
+        }
+        $this->assertSame('https://rdap.verisign.com/com/v1/domain/example.com', $proxy->calls[0]['url']);
+
+        [$service, $proxy] = $this->serviceWithRecordingProxy();
+        try {
+            $service->query('example.com', 'https://rdap.verisign.com/com/v1/');
+        } catch (LogicException) {
+        }
+        $this->assertSame('https://rdap.verisign.com/com/v1/domain/example.com', $proxy->calls[0]['url']);
     }
 
     public function testInvalidRdapUrls(): void
     {
-        $method = $this->getValidationMethod();
-
-        $invalidUrls = [
+        $invalidServers = [
             'https://rdap.verisign.com/com/v1/../../../etc/passwd',
             'https://rdap.verisign.com/com/v1/domain/../../secrets',
-            'ftp://rdap.verisign.com/com/v1/domain/example.com',
+            'ftp://rdap.verisign.com/com/v1/',
             'file:///etc/passwd',
             'javascript:alert(1)',
             'not-a-url',
-            'http://',
-            'https://',
             '',
+            'http:///',
+            'https:///',
+            'https://rdap.verisign.com/a\\b/',
             'https://rdap.verisign.com/com/v1\\..\\..\\etc\\passwd',
         ];
 
-        foreach ($invalidUrls as $url) {
-            $this->assertFalse(
-                $method->invoke($this->rdapService, $url),
-                "URL should be invalid: $url"
-            );
+        foreach ($invalidServers as $server) {
+            $this->assertFalse($this->queryReachesTransport($server), "Server should be refused: $server");
         }
     }
 
@@ -151,19 +179,23 @@ class RdapServiceTest extends TestCase
 
     public function testSetRequestTimeout(): void
     {
-        $reflectionClass = new ReflectionClass($this->rdapService);
-        $property = $reflectionClass->getProperty('requestTimeout');
+        $timeoutSent = function (?int $set): int {
+            [$service, $proxy] = $this->serviceWithRecordingProxy();
+            if ($set !== null) {
+                $service->setRequestTimeout($set);
+            }
+            try {
+                $service->query('example.com', 'https://rdap.verisign.com/com/v1/');
+            } catch (LogicException) {
+            }
 
-        $this->assertEquals(10, $property->getValue($this->rdapService));
+            return $proxy->calls[0]['options']['http']['timeout'];
+        };
 
-        $this->rdapService->setRequestTimeout(15);
-        $this->assertEquals(15, $property->getValue($this->rdapService));
-
-        $this->rdapService->setRequestTimeout(0);
-        $this->assertEquals(1, $property->getValue($this->rdapService));
-
-        $this->rdapService->setRequestTimeout(-5);
-        $this->assertEquals(1, $property->getValue($this->rdapService));
+        $this->assertSame(10, $timeoutSent(null));
+        $this->assertSame(15, $timeoutSent(15));
+        $this->assertSame(1, $timeoutSent(0));
+        $this->assertSame(1, $timeoutSent(-5));
     }
 
     public function testMissingDataFile(): void
@@ -267,19 +299,15 @@ class RdapServiceTest extends TestCase
 
     public function testSecurityAgainstPathTraversal(): void
     {
-        $method = $this->getValidationMethod();
-
-        $pathTraversalAttempts = [
-            'https://rdap.verisign.com/com/v1/domain/../../../etc/passwd',
-            'https://rdap.verisign.com/com/v1/domain/....//....//etc/passwd',
-            'https://rdap.verisign.com/com/v1/domain/\..\..\windows\system32\config\sam',
+        $attempts = [
+            ['https://rdap.verisign.com/com/v1/domain/../../../etc/passwd', 'example.com'],
+            ['https://rdap.verisign.com/com/v1/domain/....//....//etc/passwd', 'example.com'],
+            ['https://rdap.verisign.com/com/v1/domain/\\..\\..\\windows\\system32\\config\\sam', 'example.com'],
+            ['https://rdap.verisign.com/com/v1/', '../../etc/passwd'],
         ];
 
-        foreach ($pathTraversalAttempts as $maliciousUrl) {
-            $this->assertFalse(
-                $method->invoke($this->rdapService, $maliciousUrl),
-                "Path traversal attempt should be blocked: $maliciousUrl"
-            );
+        foreach ($attempts as [$server, $domain]) {
+            $this->assertFalse($this->queryReachesTransport($server, $domain), "Path traversal attempt should be blocked: $server $domain");
         }
     }
 }

@@ -4,7 +4,11 @@ namespace Poweradmin\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Application\Boot\BootContext;
+use Poweradmin\Application\Module\ModuleRegistry;
 use Poweradmin\Application\Routing\SymfonyRouter;
+use Poweradmin\Infrastructure\Session\ArraySession;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
 use TestHelpers\BootContexts;
 use TestHelpers\FakeConfiguration;
@@ -207,30 +211,50 @@ class SymfonyRouterTest extends TestCase
         $this->assertFalse($router->isRouteFound());
     }
 
-    public function testIsApiRoute(): void
+    public function testApiRoutesGetRouteParametersSeparatelyFromRequestData(): void
     {
-        $_SERVER['REQUEST_URI'] = '/api/v2/zones';
+        RouteProbeController::reset();
+        $_SERVER['REQUEST_URI'] = '/api/probe/7';
 
-        $router = new SymfonyRouter(BootContexts::over(new FakeConfiguration()));
+        $this->probeRouter()->process();
 
-        // Use reflection to test private method
-        $reflection = new \ReflectionClass($router);
-        $method = $reflection->getMethod('isApiRoute');
-
-        $this->assertTrue($method->invoke($router));
+        $this->assertSame(2, count(RouteProbeController::$received));
+        $this->assertSame([], RouteProbeController::$received[0]);
+        $this->assertSame(['id' => '7'], RouteProbeController::$received[1]);
     }
 
-    public function testIsNotApiRoute(): void
+    public function testEncodedApiPathIsStillTreatedAsApiRoute(): void
     {
-        $_SERVER['REQUEST_URI'] = '/users';
+        RouteProbeController::reset();
+        $_SERVER['REQUEST_URI'] = '/%61pi/probe/7';
 
-        $router = new SymfonyRouter(BootContexts::over(new FakeConfiguration()));
+        $this->probeRouter()->process();
 
-        // Use reflection to test private method
-        $reflection = new \ReflectionClass($router);
-        $method = $reflection->getMethod('isApiRoute');
+        $this->assertSame(2, count(RouteProbeController::$received));
+        $this->assertSame(['id' => '7'], RouteProbeController::$received[1]);
+    }
 
-        $this->assertFalse($method->invoke($router));
+    public function testWebRoutesGetParametersAndRouteNameMergedIntoRequestData(): void
+    {
+        RouteProbeController::reset();
+        $_SERVER['REQUEST_URI'] = '/probe/7';
+
+        $this->probeRouter()->process();
+
+        $this->assertSame(1, count(RouteProbeController::$received));
+        $this->assertSame(['id' => '7', 'page' => 'probe_web'], RouteProbeController::$received[0]);
+    }
+
+    private function probeRouter(): SymfonyRouter
+    {
+        // process() merges the request globals into the controller arguments
+        $_GET = [];
+        $_POST = [];
+        $config = new FakeConfiguration(['modules' => ['probe.enabled' => true]]);
+        $registry = new ModuleRegistry($config, ['probe' => RouteProbeModule::class]);
+        $registry->loadModules();
+
+        return new SymfonyRouter(new BootContext($config, new NullLogger(), $registry, new ArraySession()));
     }
 
     public function testUrlGeneration(): void
