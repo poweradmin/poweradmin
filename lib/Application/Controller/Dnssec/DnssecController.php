@@ -70,8 +70,10 @@ class DnssecController extends BaseController
             } else {
                 $unsigned = $this->services()->zoneSigningService()->unsign($zone_id, $zone_name);
                 [$type, $message] = ZoneSigningMessages::forUnsign($unsigned);
-                $this->setMessage('dnssec', $type, $message);
-                if ($unsigned->outcome === ZoneSigningOutcome::UNSIGNED) {
+                $isUnsigned = $unsigned->outcome === ZoneSigningOutcome::UNSIGNED;
+                // A successful unsign lands on the zone edit page, which reads only its own messages
+                $this->setMessage($isUnsigned ? 'edit' : 'dnssec', $type, $message);
+                if ($isUnsigned) {
                     // Redirect to edit page since DNSSEC is no longer relevant
                     $this->redirect('/zones/' . $zone_id . '/edit');
                     return;
