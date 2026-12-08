@@ -352,6 +352,8 @@ class DnsDataService
         bool $includeComments,
         int $page
     ): array {
+        // Search results carry local zone ids, so a fresh install needs the zones table filled first
+        $this->zoneSyncService?->syncIfStale();
         return $this->zoneSearch()->searchZones(
             $parameters,
             $permissionView,
@@ -386,6 +388,7 @@ class DnsDataService
         bool $includeComments,
         int $page
     ): array {
+        $this->zoneSyncService?->syncIfStale();
         return $this->recordSearch()->searchRecords(
             $parameters,
             $permissionView,
