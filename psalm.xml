@@ -78,10 +78,12 @@
             </errorLevel>
         </TaintedTextWithQuotes>
         <!-- The domain is urlencoded into a fixed base URL and isValidRdapUrl()
-             pins the scheme to http/https before the fetch. -->
+             pins the scheme to http/https before the fetch. The zone export URL
+             comes from the configured pdns_api url, never from request input. -->
         <TaintedFile>
             <errorLevel type="suppress">
                 <file name="lib/Module/Rdap/Service/RdapService.php" />
+                <file name="lib/Module/ZoneImportExport/Controller/ZoneFileExportController.php" />
             </errorLevel>
         </TaintedFile>
         <MissingClosureParamType errorLevel="info" />
