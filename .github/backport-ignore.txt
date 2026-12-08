@@ -77,3 +77,19 @@ release/4.3.x::fix(auth): refuse SAML responses that do not answer a sign-in sta
 release/4.2.x::fix(auth): refuse SAML responses that do not answer a sign-in started from this browser
 release/4.3.x::fix(docker): reject a non-numeric DB_PORT and warn when localhost makes MySQL ignore it (closes #1672)
 release/4.2.x::fix(docker): reject a non-numeric DB_PORT and warn when localhost makes MySQL ignore it (closes #1672)
+
+# 4.5.x and 4.4.x took these under adapted titles (2c356fb9c / 05c0f7cbe, 5ad4d7085 / 56b3ec571);
+# 4.3.x and 4.2.x take critical fixes only.
+fix(config): allow PATCH in API CORS and answer the Apache API preflight
+fix(docker): deny manifest, config and runtime files in the shipped web server configs
+release/4.3.x::fix(docker): stop exporting the admin credentials into the server environment
+release/4.2.x::fix(docker): stop exporting the admin credentials into the server environment
+
+# Entrypoint, startup and recovery code format changes rest on master-only settings; stable takes fixes only.
+fix(docker): skip admin creation when an active superuser already exists
+fix(docker): create the generated settings.php with mode 640 on every run
+fix(docker): stop changing the whole custom config directory at startup
+fix(docker): reject leading-zero numbers and unknown log facilities, stop globbing list values
+fix(docker): warn on an unrecognised boolean value and accept whole numbers for the zone limit defaults
+fix(auth): default the Docker image to 20-character recovery codes and accept codes of any earlier length
+fix(auth): store MFA recovery codes with bcrypt and keep 10-character codes
