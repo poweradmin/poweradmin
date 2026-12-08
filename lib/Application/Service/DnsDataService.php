@@ -305,6 +305,8 @@ class DnsDataService
             );
         }
 
+        // Search results carry local zone ids, so a fresh install needs the zones table filled first
+        $this->zoneSyncService?->syncIfStale();
         return $this->searchZonesApi($parameters, $permissionView, $sortBy, $sortDirection, $rowAmount, $includeComments, $page);
     }
 
@@ -355,6 +357,7 @@ class DnsDataService
             );
         }
 
+        $this->zoneSyncService?->syncIfStale();
         return $this->searchRecordsApi($parameters, $permissionView, $sortBy, $sortDirection, $groupRecords, $rowAmount, $includeComments, $page);
     }
 
