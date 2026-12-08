@@ -143,6 +143,12 @@ class EditPermTemplControllerTargetTest extends TestCase
         } catch (\Throwable) {
             // showForm() needs a rendering stack; refusing before it is what matters here.
         }
+
+        // A type the request rules let through is refused on the edit form, which shows only its own messages
+        if (($type['template_type'] ?? '') === '') {
+            $this->assertNotEmpty($messages->getMessages('edit_perm_templ'));
+        }
+        $this->assertEmpty($messages->getMessages('list_perm_templ'));
     }
 
     /**

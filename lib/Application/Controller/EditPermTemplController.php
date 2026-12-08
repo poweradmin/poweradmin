@@ -103,7 +103,7 @@ class EditPermTemplController extends BaseController
         // The request rules let an absent field through, and the repository would
         // then file the template as a user template.
         if (!in_array($this->getRequest()['template_type'] ?? null, PermissionTemplateType::values(), true)) {
-            $this->setMessage('list_perm_templ', 'error', $this->translateWriteError(''));
+            $this->setMessage('edit_perm_templ', 'error', $this->translateWriteError(''));
             $this->showForm();
             return;
         }
@@ -119,7 +119,7 @@ class EditPermTemplController extends BaseController
 
         $result = $this->permissionTemplateWriteService->update($this->callerId(), $templateId, $request);
         if (!$result['success']) {
-            $this->setMessage('list_perm_templ', 'error', $this->translateWriteError($result['message']));
+            $this->setMessage('edit_perm_templ', 'error', $this->translateWriteError($result['message']));
             $this->showForm();
             return;
         }
