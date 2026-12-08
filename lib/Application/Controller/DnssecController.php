@@ -123,7 +123,7 @@ class DnssecController extends BaseController
                         }
                         $auditService = new AuditService($this->db);
                         $auditService->logDnssecUnsignZone($zone_id, (string)$zone_name);
-                        $this->setMessage('dnssec', 'success', _('Zone has been unsigned successfully.'));
+                        $this->setMessage('edit', 'success', _('Zone has been unsigned successfully.'));
                         // Redirect to edit page since DNSSEC is no longer relevant
                         $this->redirect('/zones/' . $zone_id . '/edit');
                         return;
