@@ -380,6 +380,17 @@ input[type=number]::-webkit-outer-spin-button {
     margin: 0;
 }
 
+/* Firefox draws its spinner over the value in narrow fields such as TTL */
+input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Room for a full 86400 in every engine */
+.ttl-input {
+    min-width: 6rem;
+}
+
 .alert .btn-close {
     position: absolute;
     top: 50%;
