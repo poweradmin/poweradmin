@@ -128,7 +128,7 @@ class ZoneTemplateBlankNameTest extends SqliteIntegrationTestCase
 
         $this->assertSame(
             [['type' => 'error', 'content' => "Template name can't be an empty string."]],
-            (new MessageService())->getMessages('save_zone_template')
+            (new MessageService())->getMessages('save-zone-template')
         );
         $this->assertSame(0, (int)$this->db->query('SELECT COUNT(*) FROM zone_templ')->fetchColumn());
     }

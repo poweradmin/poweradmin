@@ -128,7 +128,7 @@ class EditZoneMetadataController extends BaseController
             $this->validateCsrfToken();
             $rawMetadata = $this->request->getPostParam('metadata', []);
             if (!is_array($rawMetadata)) {
-                $this->setMessage('zone_metadata', 'error', _('Failed to update zone metadata.'));
+                $this->setMessage('edit_zone_metadata', 'error', _('Failed to update zone metadata.'));
                 $this->renderPage($zoneId, $zone, $this->loadMetadata($zoneId, $zone['name']), $canEditMetadata);
                 return;
             }
@@ -148,7 +148,7 @@ class EditZoneMetadataController extends BaseController
             }
 
             if (!empty($validationErrors)) {
-                $this->setMessage('zone_metadata', 'error', $validationErrors[0]);
+                $this->setMessage('edit_zone_metadata', 'error', $validationErrors[0]);
                 $this->renderPage($zoneId, $zone, $submittedMetadata, $canEditMetadata);
                 return;
             }
@@ -158,7 +158,7 @@ class EditZoneMetadataController extends BaseController
                 fn(): array => $this->loadMetadata($zoneId, $zone['name'])
             );
             if (!empty($restrictionErrors)) {
-                $this->setMessage('zone_metadata', 'error', $restrictionErrors[0]);
+                $this->setMessage('edit_zone_metadata', 'error', $restrictionErrors[0]);
                 $this->renderPage($zoneId, $zone, $submittedMetadata, $canEditMetadata);
                 return;
             }
@@ -169,7 +169,7 @@ class EditZoneMetadataController extends BaseController
                 $zoneId
             );
             if (!empty($dnssecErrors)) {
-                $this->setMessage('zone_metadata', 'error', $dnssecErrors[0]);
+                $this->setMessage('edit_zone_metadata', 'error', $dnssecErrors[0]);
                 $this->renderPage($zoneId, $zone, $submittedMetadata, $canEditMetadata);
                 return;
             }
@@ -188,12 +188,12 @@ class EditZoneMetadataController extends BaseController
                     LegacyLogger::value(implode(',', $kinds))
                 ), $zoneId);
 
-                $this->setMessage('zone_metadata', 'success', _('Zone metadata has been updated successfully.'));
+                $this->setMessage('edit_zone_metadata', 'success', _('Zone metadata has been updated successfully.'));
                 $this->redirect('/zones/' . $zoneId . '/metadata');
                 return;
             }
 
-            $this->setMessage('zone_metadata', 'error', _('Failed to update zone metadata.'));
+            $this->setMessage('edit_zone_metadata', 'error', _('Failed to update zone metadata.'));
             $this->renderPage($zoneId, $zone, $submittedMetadata, $canEditMetadata);
             return;
         }

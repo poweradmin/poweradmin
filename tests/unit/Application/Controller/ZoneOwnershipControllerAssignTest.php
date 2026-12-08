@@ -104,7 +104,7 @@ class ZoneOwnershipControllerAssignTest extends SqliteIntegrationTestCase
 
     private function errorOf(ZoneOwnershipController $controller): ?string
     {
-        $messages = $controller->getMessages('zone_ownership');
+        $messages = $controller->getMessages('zone-ownership');
 
         return $messages[0]['content'] ?? null;
     }
