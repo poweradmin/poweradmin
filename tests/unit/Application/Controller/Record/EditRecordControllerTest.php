@@ -554,11 +554,13 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->storedRecord = null;
         $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'www', 'type' => 'A', 'content' => '192.0.2.9']);
 
-        // The save reports "Record not found." first, then the form does too
+        // The form stops on the missing row with its own error page
         $halt = $this->haltOf($this->makeController());
 
         $this->assertSame('Record not found.', $halt->target);
-        $this->assertSame([['error', 'Record not found.']], $this->messagesFor('edit'));
+        // No flash message is left behind to pop up later on an unrelated page
+        $this->assertSame([], $this->messagesFor('edit'));
+        $this->assertSame([], $this->messagesFor('edit_record'));
     }
 
     public function testAMissingZoneNameStopsTheSaveAndTheForm(): void
@@ -573,7 +575,9 @@ class EditRecordControllerTest extends SeamControllerTestCase
 
         $this->assertSame(RequestHalted::KIND_ERROR, $halt->kind);
         $this->assertSame('Zone not found.', $halt->target);
-        $this->assertSame([['error', 'Zone not found.']], $this->messagesFor('edit'));
+        // No flash message is left behind to pop up later on an unrelated page
+        $this->assertSame([], $this->messagesFor('edit'));
+        $this->assertSame([], $this->messagesFor('edit_record'));
     }
 
     // -------------------------------------------------------------- SOA serial

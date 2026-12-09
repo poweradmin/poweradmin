@@ -52,7 +52,7 @@ class QuickRemoveGroupZoneController extends BaseController
         $this->checkPermission(Permission::PERM_USER_IS_UEBERUSER, _('You do not have permission to manage group zones.'));
 
         if (!$this->isPost()) {
-            $this->setMessage('edit_group', 'error', _('Invalid request method.'));
+            $this->setMessage('list_groups', 'error', _('Invalid request method.'));
             $this->redirect('/groups');
             return;
         }
@@ -61,7 +61,7 @@ class QuickRemoveGroupZoneController extends BaseController
         $zoneId = isset($this->requestData['zone_id']) ? (int)$this->requestData['zone_id'] : 0;
 
         if ($groupId <= 0 || $zoneId <= 0) {
-            $this->setMessage('edit_group', 'error', _('Invalid group or zone ID.'));
+            $this->setMessage('list_groups', 'error', _('Invalid group or zone ID.'));
             $this->redirect('/groups');
             return;
         }

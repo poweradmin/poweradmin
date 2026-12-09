@@ -72,7 +72,7 @@ class AddPermTemplController extends BaseController
 
         $result = $this->permissionTemplateWriteService()->create($this->callerId(), $this->getRequest());
         if (!$result['success']) {
-            $this->setMessage('list_perm_templ', 'error', $this->translateWriteError($result['message']));
+            $this->setMessage('add_perm_templ', 'error', $this->translateWriteError($result['message']));
             $this->showForm();
             return;
         }

@@ -54,7 +54,7 @@ class QuickRemoveGroupMemberController extends BaseController
         $this->checkPermission(Permission::PERM_USER_IS_UEBERUSER, _('You do not have permission to manage group members.'));
 
         if (!$this->isPost()) {
-            $this->setMessage('edit_group', 'error', _('Invalid request method.'));
+            $this->setMessage('list_groups', 'error', _('Invalid request method.'));
             $this->redirect('/groups');
             return;
         }
@@ -63,7 +63,7 @@ class QuickRemoveGroupMemberController extends BaseController
         $memberId = isset($this->requestData['user_id']) ? (int)$this->requestData['user_id'] : 0;
 
         if ($groupId <= 0 || $memberId <= 0) {
-            $this->setMessage('edit_group', 'error', _('Invalid group or user ID.'));
+            $this->setMessage('list_groups', 'error', _('Invalid group or user ID.'));
             $this->redirect('/groups');
             return;
         }

@@ -54,7 +54,7 @@ class RemoveUserGroupController extends BaseController
         $this->checkPermission(Permission::PERM_USER_IS_UEBERUSER, _('You do not have permission to manage group memberships.'));
 
         if (!$this->isPost()) {
-            $this->setMessage('edit_user', 'error', _('Invalid request method.'));
+            $this->setMessage('users', 'error', _('Invalid request method.'));
             $this->redirect('/users');
             return;
         }
@@ -63,7 +63,7 @@ class RemoveUserGroupController extends BaseController
         $groupId = isset($this->requestData['group_id']) ? (int)$this->requestData['group_id'] : 0;
 
         if ($targetUserId <= 0 || $groupId <= 0) {
-            $this->setMessage('edit_user', 'error', _('Invalid group or user ID.'));
+            $this->setMessage('users', 'error', _('Invalid group or user ID.'));
             $this->redirect('/users');
             return;
         }

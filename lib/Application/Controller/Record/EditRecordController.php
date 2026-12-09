@@ -278,8 +278,8 @@ class EditRecordController extends BaseController
     private function requestRecordEdit(int $zid): bool
     {
         $zone_name = $this->services()->domainRepository()->getDomainNameById($zid);
+        // The form this falls back to stops on the same missing zone with its own error page
         if ($zone_name === null) {
-            $this->setMessage('edit', 'error', _('Zone not found.'));
             return false;
         }
 
@@ -334,14 +334,14 @@ class EditRecordController extends BaseController
     {
         $rid = $this->httpRequest->getPostParam('rid');
         $old_record_info = $this->services()->recordRepository()->getRecordFromId($rid);
+        // The form this falls back to stops on the same missing record with its own error page
         if ($old_record_info === null) {
-            $this->setMessage('edit', 'error', _('Record not found.'));
             return false;
         }
 
         $zone_name = $this->services()->domainRepository()->getDomainNameById($zid);
+        // The form this falls back to stops on the same missing zone with its own error page
         if ($zone_name === null) {
-            $this->setMessage('edit', 'error', _('Zone not found.'));
             return false;
         }
 
