@@ -150,7 +150,8 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
             if (strpos($content, '%') === false) {
                 $content = '%' . $content . '%';
             }
-            $contentFilter = " AND $records_table.content LIKE :content_filter";
+            $like = $this->likeOperator();
+            $contentFilter = " AND $records_table.content $like :content_filter";
             $params[':content_filter'] = $content;
         }
 
@@ -314,7 +315,8 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
             if (strpos($content, '%') === false) {
                 $content = '%' . $content . '%';
             }
-            $contentFilter = " AND $records_table.content LIKE :content_filter";
+            $like = $this->likeOperator();
+            $contentFilter = " AND $records_table.content $like :content_filter";
             $params[':content_filter'] = $content;
         }
 
@@ -356,12 +358,12 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
         $tableNameService = new TableNameService($this->config);
         $comments_table = $tableNameService->getTable(PdnsTable::COMMENTS);
         $links_table = 'record_comment_links';
-        $db_type = $this->config->get('database', 'type');
-        $castId = DbCompat::castToString($db_type, "$records_table.id");
+        $castId = DbCompat::castToString($this->db_type, "$records_table.id");
+        $like = $this->likeOperator();
 
         return " OR EXISTS (
                 SELECT 1 FROM $comments_table c
-                WHERE c.comment LIKE :search_string_comment
+                WHERE c.comment $like :search_string_comment
                 AND (EXISTS (
                         SELECT 1 FROM $links_table rcl
                         WHERE rcl.comment_id = c.id AND rcl.record_id = $castId
@@ -394,11 +396,12 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
         $params[':search_string2'] = $this->buildRawSearchString($parameters);
 
         // Build WHERE conditions
-        $whereConditions = "($records_table.name LIKE :search_string1 OR $records_table.content LIKE :search_string2";
+        $like = $this->likeOperator();
+        $whereConditions = "($records_table.name $like :search_string1 OR $records_table.content $like :search_string2";
         $whereConditions .= $this->idnNameCondition($records_table, "$records_table.name", (string)($parameters['query'] ?? ''), 'idnrec', $params);
 
         if ($reverse) {
-            $whereConditions .= " OR $records_table.name LIKE :reverse_search_string1 OR $records_table.content LIKE :reverse_search_string2";
+            $whereConditions .= " OR $records_table.name $like :reverse_search_string1 OR $records_table.content $like :reverse_search_string2";
             $params[':reverse_search_string1'] = $reverse_search_string;
             $params[':reverse_search_string2'] = $reverse_search_string;
         }
@@ -440,11 +443,12 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
         $params[':search_string2'] = $this->buildRawSearchString($parameters);
 
         // Build WHERE conditions
-        $whereConditions = "($records_table.name LIKE :search_string1 OR $records_table.content LIKE :search_string2";
+        $like = $this->likeOperator();
+        $whereConditions = "($records_table.name $like :search_string1 OR $records_table.content $like :search_string2";
         $whereConditions .= $this->idnNameCondition($records_table, "$records_table.name", (string)($parameters['query'] ?? ''), 'idnrec', $params);
 
         if ($reverse) {
-            $whereConditions .= " OR $records_table.name LIKE :reverse_search_string1 OR $records_table.content LIKE :reverse_search_string2";
+            $whereConditions .= " OR $records_table.name $like :reverse_search_string1 OR $records_table.content $like :reverse_search_string2";
             $params[':reverse_search_string1'] = $reverse_search_string;
             $params[':reverse_search_string2'] = $reverse_search_string;
         }

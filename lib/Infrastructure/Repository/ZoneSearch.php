@@ -274,18 +274,19 @@ final class ZoneSearch extends BaseSearch implements ZoneSearchInterface
         $params[':search_string1'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "(($domains_table.name LIKE :search_string1";
+        $like = $this->likeOperator();
+        $whereConditions = "(($domains_table.name $like :search_string1";
         $whereConditions .= $this->idnNameCondition($domains_table, "$domains_table.name", (string)($parameters['query'] ?? ''), 'idnzone', $params);
 
         if ($reverse) {
-            $whereConditions .= " OR $domains_table.name LIKE :reverse_search_string";
+            $whereConditions .= " OR $domains_table.name $like :reverse_search_string";
             $params[':reverse_search_string'] = $reverse_search_string;
         }
 
         $whereConditions .= ')';
 
         if ($iface_zone_comments && $parameters['comments']) {
-            $whereConditions .= " OR z.comment LIKE :search_string_comment";
+            $whereConditions .= " OR z.comment $like :search_string_comment";
             $params[':search_string_comment'] = $this->buildRawSearchString($parameters);
         }
 
@@ -319,11 +320,12 @@ final class ZoneSearch extends BaseSearch implements ZoneSearchInterface
         $params[':search_string1'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "(($domains_table.name LIKE :search_string1";
+        $like = $this->likeOperator();
+        $whereConditions = "(($domains_table.name $like :search_string1";
         $whereConditions .= $this->idnNameCondition($domains_table, "$domains_table.name", (string)($parameters['query'] ?? ''), 'idnzone', $params);
 
         if ($reverse) {
-            $whereConditions .= " OR $domains_table.name LIKE :reverse_search_string";
+            $whereConditions .= " OR $domains_table.name $like :reverse_search_string";
             $params[':reverse_search_string'] = $reverse_search_string;
         }
 
@@ -331,7 +333,7 @@ final class ZoneSearch extends BaseSearch implements ZoneSearchInterface
 
         // Same gate as the row query, or the total counts comment matches the rows hide
         if ($this->config->get('interface', 'show_zone_comments', true) && $parameters['comments']) {
-            $whereConditions .= " OR z.comment LIKE :search_string_comment";
+            $whereConditions .= " OR z.comment $like :search_string_comment";
             $params[':search_string_comment'] = $this->buildRawSearchString($parameters);
         }
 
