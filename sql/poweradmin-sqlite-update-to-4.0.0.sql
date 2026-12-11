@@ -62,7 +62,7 @@ INSERT INTO perm_items (id, name, descr) VALUES
 
 -- Add created_by column to zone_templ table
 ALTER TABLE zone_templ ADD COLUMN created_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
-UPDATE zone_templ SET created_by = owner WHERE owner != 0;
+UPDATE zone_templ SET created_by = owner WHERE owner != 0 AND owner IN (SELECT id FROM users);
 
 -- Add user_preferences table
 CREATE TABLE user_preferences (
@@ -98,6 +98,7 @@ CREATE INDEX idx_needs_sync ON zone_template_sync(needs_sync);
 INSERT OR IGNORE INTO zone_template_sync (zone_id, zone_templ_id, needs_sync, last_synced)
 SELECT z.id, z.zone_templ_id, 0, datetime('now')
 FROM zones z
+JOIN zone_templ zt ON zt.id = z.zone_templ_id
 WHERE z.zone_templ_id > 0;
 
 -- Add password_reset_tokens table for password reset functionality
