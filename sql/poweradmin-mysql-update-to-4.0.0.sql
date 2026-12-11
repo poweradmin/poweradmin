@@ -64,7 +64,7 @@ INSERT INTO `perm_items` (`id`, `name`, `descr`) VALUES
 
 -- Add created_by column to zone_templ table
 ALTER TABLE `zone_templ` ADD COLUMN `created_by` int(11) DEFAULT NULL;
-UPDATE `zone_templ` SET `created_by` = `owner` WHERE `owner` != 0;
+UPDATE `zone_templ` SET `created_by` = `owner` WHERE `owner` != 0 AND `owner` IN (SELECT `id` FROM `users`);
 ALTER TABLE `zone_templ` ADD CONSTRAINT `fk_zone_templ_users` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 -- Add user_preferences table
@@ -97,10 +97,11 @@ CREATE TABLE `zone_template_sync` (
     CONSTRAINT `fk_zone_template_sync_templ` FOREIGN KEY (`zone_templ_id`) REFERENCES `zone_templ` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Initialize sync records for existing zone-template relationships
+-- Skip zones whose template was deleted, they would break the foreign key
 INSERT INTO zone_template_sync (zone_id, zone_templ_id, needs_sync, last_synced)
 SELECT z.id, z.zone_templ_id, 0, NOW()
 FROM zones z
+JOIN zone_templ zt ON zt.id = z.zone_templ_id
 WHERE z.zone_templ_id > 0
 ON DUPLICATE KEY UPDATE zone_id = zone_id;
 
