@@ -275,6 +275,15 @@ class DbCompatTest extends TestCase
         $this->assertSame('LOWER(email) = LOWER(?)', DbCompat::caseInsensitiveEquals('sqlite', 'email'));
     }
 
+    public function testCaseInsensitiveLikeUsesIlikeOnPostgresOnly(): void
+    {
+        $this->assertSame('ILIKE', DbCompat::caseInsensitiveLike('pgsql'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('mysql'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('mysqli'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('sqlite'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike(null));
+    }
+
     public function testBinaryCompareForcesByteComparisonOnMySQLOnly(): void
     {
         $this->assertSame('BINARY secret_key', DbCompat::binaryCompare('mysql', 'secret_key'));

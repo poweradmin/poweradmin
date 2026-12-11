@@ -47,6 +47,11 @@ abstract class BaseSearch
         $this->ipValidator = $ipValidator ?? new IPAddressValidator();
     }
 
+    protected function likeOperator(): string
+    {
+        return DbCompat::caseInsensitiveLike($this->db_type);
+    }
+
     /**
      * Builds the search string for the given parameters.
      *
