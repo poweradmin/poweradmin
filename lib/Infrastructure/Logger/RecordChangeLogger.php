@@ -28,6 +28,7 @@ use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Domain\Database\DbCompat;
 
 /**
  * Writes before/after record and zone snapshots to log_record_changes, grouped into log_changesets rows.
@@ -600,7 +601,7 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         }
 
         if (isset($filters['comment']) && trim((string) $filters['comment']) !== '') {
-            $conditions[] = 'cs.comment LIKE :comment';
+            $conditions[] = 'cs.comment ' . DbCompat::caseInsensitiveLike($this->config->get('database', 'type', 'mysql')) . ' :comment';
             $params[':comment'] = ['%' . trim((string) $filters['comment']) . '%', PDO::PARAM_STR];
         }
 

@@ -116,7 +116,7 @@ class DbGroupLogger
     {
         if (!empty($filters['name'])) {
             $query = str_replace('FROM log_groups', 'FROM log_groups INNER JOIN user_groups ON user_groups.id = log_groups.group_id', $query);
-            $conditions[] = "user_groups.name LIKE :search_by ESCAPE '!'";
+            $conditions[] = "user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'";
             $params[':search_by'] = ["%" . DbCompat::escapeLike($filters['name']) . "%", PDO::PARAM_STR];
         }
 

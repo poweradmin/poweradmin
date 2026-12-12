@@ -197,7 +197,7 @@ class DbZoneLogger
             $zonesTableIsCanonical = $this->backendProvider !== null && $this->backendProvider->allocatesZoneIdsLocally();
             $zoneName = CanonicalZoneSql::zoneNameJoin($zonesTableIsCanonical, 'log_zones.zone_id', $domainsTable);
             $query = str_replace('FROM log_zones', 'FROM log_zones ' . $zoneName['join'], $query);
-            $conditions[] = "{$zoneName['name']} LIKE :search_by ESCAPE '!'";
+            $conditions[] = "{$zoneName['name']} " . DbCompat::caseInsensitiveLike($this->config->get('database', 'type', 'mysql')) . " :search_by ESCAPE '!'";
             $params[':search_by'] = ["%" . DbCompat::escapeLike($filters['name']) . "%", PDO::PARAM_STR];
         }
 

@@ -217,6 +217,18 @@ class RecordRepositoryFilteredRecordsTest extends TestCase
         $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r) => $r->name, $this->filtered($repo, content: 'www.example')));
     }
 
+    #[DataProvider('engines')]
+    public function testSearchAndContentFiltersIgnoreCaseOnEveryEngine(string $engine): void
+    {
+        $repo = $this->open($engine);
+
+        $this->assertCount(2, $this->filtered($repo, search: 'MAIL'));
+        $this->assertCount(1, $this->filtered($repo, search: 'V=SPF1'));
+        $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r) => $r->name, $this->filtered($repo, content: 'WWW.EXAMPLE')));
+        $this->assertSame(2, $repo->getFilteredRecordCount(self::ZONE_ID, false, 'MAIL'));
+        $this->assertSame(1, $repo->getFilteredRecordCount(self::ZONE_ID, false, '', '', 'WWW.EXAMPLE'));
+    }
+
     #[DataProvider('otherEngines')]
     public function testEveryEngineReturnsTheSameRecordsAsSQLite(string $engine): void
     {
