@@ -117,6 +117,9 @@ final class SessionKeys
     public const ADD_RECORD_ERROR = 'add_record_error';
     public const ADD_RECORD_LAST_DATA = 'add_record_last_data';
     public const ADD_RECORD_ZONE_ID = 'add_record_zone_id';
+
+    // One-time reveal of a new or regenerated API key secret
+    public const API_KEY_REVEAL = 'api_key_reveal';
     public const ZONE_IMPORT_DATA = 'zone_import_data';
     public const FORM_DATA = 'form_data';
 

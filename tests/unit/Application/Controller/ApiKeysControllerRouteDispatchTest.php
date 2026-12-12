@@ -41,6 +41,8 @@ class ApiKeysControllerRouteDispatchTest extends TestCase
         $this->assertSame('edit', $this->actionFor('api_keys_edit'));
         $this->assertSame('delete', $this->actionFor('api_keys_delete'));
         $this->assertSame('regenerate', $this->actionFor('api_keys_regenerate'));
+        $this->assertSame('created', $this->actionFor('api_keys_created'));
+        $this->assertSame('regenerated', $this->actionFor('api_keys_regenerated'));
         $this->assertSame('toggle', $this->actionFor('api_keys_toggle'));
     }
 

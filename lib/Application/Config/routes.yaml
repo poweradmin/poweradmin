@@ -468,6 +468,20 @@ api_keys_regenerate:
     id: '\d+'
   methods: [GET, POST]
 
+api_keys_created:
+  path: /settings/api-keys/{id}/created
+  controller: Poweradmin\Application\Controller\ApiKeysController::run
+  requirements:
+    id: '\d+'
+  methods: [GET]
+
+api_keys_regenerated:
+  path: /settings/api-keys/{id}/regenerated
+  controller: Poweradmin\Application\Controller\ApiKeysController::run
+  requirements:
+    id: '\d+'
+  methods: [GET]
+
 api_keys_toggle:
   path: /settings/api-keys/{id}/toggle
   controller: Poweradmin\Application\Controller\ApiKeysController::run
