@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -316,7 +316,7 @@ class SPFWizard extends AbstractDnsWizard
         if (!empty($formData['includes'])) {
             $includes = array_filter(array_map('trim', explode("\n", $formData['includes'])));
             foreach ($includes as $include) {
-                if (!$this->isValidDomain($include)) {
+                if (!$this->isValidSpfDomain($include)) {
                     $errors[] = sprintf(_('Invalid include domain: %s'), $include);
                 }
             }
@@ -450,6 +450,14 @@ class SPFWizard extends AbstractDnsWizard
             '-' => 'fail',
             default => 'softfail'
         };
+    }
+
+    /**
+     * Include targets may carry underscore labels (_spf.google.com), unlike isValidDomain().
+     */
+    private function isValidSpfDomain(string $domain): bool
+    {
+        return (bool) preg_match('/^(?:[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?\.)*[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?$/', rtrim($domain, '.'));
     }
 
     /**
