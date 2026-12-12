@@ -326,6 +326,7 @@ final class CurlFactory implements CurlFactoryInterface
         }
 
         self::normalizeStringableProxyCredentialOptions($conf);
+        self::refuseExpectReplay($request, $conf);
 
         if (\in_array($multiplex, [Multiplexing::REQUIRE_EAGER, Multiplexing::REQUIRE_WAIT], true)) {
             self::assertRequiredMultiplexAuthSupported($conf);
@@ -544,6 +545,24 @@ final class CurlFactory implements CurlFactoryInterface
 
         if ('https' !== $easy->request->getUri()->getScheme() && $proxy->hasProxy()) {
             throw new RequestException('Required multiplexing cannot be guaranteed for cleartext requests sent through a proxy.', $easy->request);
+        }
+    }
+
+    /**
+     * libcurl replays a request that draws a 417 response, but resends an
+     * Expect header from the request unchanged, so the replay draws another 417
+     * until the redirect limit fails the transfer. Challenge-response
+     * authentication also resends, so a raw CURLOPT_HTTPAUTH keeps replays.
+     *
+     * @param array<int|string, mixed> $conf
+     */
+    private static function refuseExpectReplay(RequestInterface $request, array &$conf): void
+    {
+        if (
+            !\array_key_exists(\CURLOPT_HTTPAUTH, $conf)
+            && Psr7\Utils::caselessContains($request->getHeaderLine('Expect'), '100-continue')
+        ) {
+            $conf[\CURLOPT_MAXREDIRS] = 0;
         }
     }
 
@@ -1083,6 +1102,14 @@ final class CurlFactory implements CurlFactoryInterface
         EasyHandle $easy,
         CurlFactoryInterface $factory
     ): PromiseInterface {
+        if (self::isRefusedExpectReplay($easy)) {
+            /** @var ResponseInterface $response */
+            $response = $easy->response;
+            // The 417 response is the outcome, less the body libcurl discarded.
+            $easy->response = $response->withoutHeader('Content-Length')->withoutHeader('Content-Encoding');
+            $easy->errno = 0;
+        }
+
         /** @var (callable(TransferStats): mixed)|null $onStats */
         $onStats = $easy->options['on_stats'] ?? null;
         $stats = $onStats !== null ? self::createStats($easy) : null;
@@ -1242,6 +1269,8 @@ final class CurlFactory implements CurlFactoryInterface
                     .'libcurl\'s automatic retry. The request was not retried '
                     .'because a retry replays the same response. See '
                     .'https://bugs.php.net/bug.php?id=47204 for more information.';
+        } elseif ($easy->errno === 0 && $easy->response === null) {
+            $ctx['error'] = 'The connection closed before a complete response header block was received';
         }
 
         return self::createRejection($easy, $ctx);
@@ -1289,30 +1318,54 @@ final class CurlFactory implements CurlFactoryInterface
         //   streamed request body (https://bugs.php.net/bug.php?id=47204);
         //   builds with it can still report 65 when the body is not seekable.
         //
-        // - errno === 0: libcurl reported success yet no usable response
-        //   reached us. This is the legacy curl_multi silent-failure variant of
-        //   the same rewind problem. libcurl 7.61.1 fixed it to surface as
+        // - errno === 0 with nothing received: libcurl reported success yet no
+        //   byte of a response reached us. This is the legacy silent-failure
+        //   variant of the same rewind problem, which libcurl only reaches
+        //   before receiving anything. libcurl 7.61.1 fixed it to surface as
         //   CURLE_SEND_FAIL_REWIND instead (curl/curl@d6cf930), so this arm is
         //   only load-bearing for libcurl < 7.61.1 and may be removed once the
-        //   minimum supported libcurl is >= 7.61.1.
-        return $easy->errno === 0 || $easy->errno === self::CURLE_SEND_FAIL_REWIND;
+        //   minimum supported libcurl is >= 7.61.1. A response that was cut
+        //   off is not retried, as the server had started to answer. Nor is
+        //   a tunnelled request that got no answer, which libcurl < 7.73.0
+        //   reports as success: the header size counts the proxy's CONNECT
+        //   reply that is kept from the header callback.
+        return $easy->errno === self::CURLE_SEND_FAIL_REWIND
+            || (
+                $easy->errno === 0
+                && $easy->headers === []
+                && $easy->responseBodyBytes === 0
+                && \curl_getinfo($easy->handle, \CURLINFO_HEADER_SIZE) === 0
+            );
     }
 
     /**
-     * Whether the transfer failed because libcurl could not rewind the
-     * request body to resend it in reply to a response, such as a 401 or
-     * 407 during multi-pass authentication, or a 417 that makes libcurl
-     * retry an Expect: 100-continue upload without the expectation. Rewinds
-     * for replays that follow no response, such as a reused connection that
-     * died or a refused HTTP/2 stream, retry through
-     * shouldRetryFailedRewind() instead. Followed redirects also rewind,
-     * but the built-in handlers never enable them.
+     * Whether the transfer failed because libcurl could not rewind the request
+     * body to resend it in reply to a response, such as a 401 or 407 during
+     * multi-pass authentication, or a 417 that makes libcurl replay an Expect:
+     * 100-continue upload. Rewinds for replays that follow no response, such as
+     * a reused connection that died or a refused HTTP/2 stream, retry through
+     * shouldRetryFailedRewind() instead. Followed redirects also rewind, but
+     * the built-in handlers never enable them.
      */
     private static function isResponseRewindFailure(EasyHandle $easy): bool
     {
         return $easy->errno === self::CURLE_SEND_FAIL_REWIND
             && $easy->response !== null
             && !self::hasLocalFailure($easy);
+    }
+
+    /**
+     * Whether the redirect limit stopped libcurl replaying an Expect:
+     * 100-continue request after a 417 response.
+     */
+    private static function isRefusedExpectReplay(EasyHandle $easy): bool
+    {
+        return $easy->errno === \CURLE_TOO_MANY_REDIRECTS
+            && $easy->response !== null
+            && $easy->response->getStatusCode() === 417
+            && $easy->progressException === null
+            && !$easy->progressAborted
+            && Psr7\Utils::caselessContains($easy->request->getHeaderLine('Expect'), '100-continue');
     }
 
     private static function createErrorContext(EasyHandle $easy): array
@@ -3211,7 +3264,8 @@ final class CurlFactory implements CurlFactoryInterface
 
                 $startingResponse = false;
             } else {
-                $easy->headers[] = $value;
+                // Leading whitespace marks a folded line for the header parser.
+                $easy->headers[] = \rtrim($h, " \n\r\t\0\x0B");
             }
 
             return \strlen($h);

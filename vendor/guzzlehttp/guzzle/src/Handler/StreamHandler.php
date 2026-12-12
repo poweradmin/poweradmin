@@ -705,13 +705,14 @@ final class StreamHandler
             $normalizedKeys = HeaderProcessor::normalizeHeaderKeys($headers);
             if (isset($normalizedKeys['content-encoding'])) {
                 $encoding = $headers[$normalizedKeys['content-encoding']];
-                if ($encoding[0] === 'gzip' || $encoding[0] === 'deflate') {
+                $contentCoding = Psr7\Utils::asciiToLower($encoding[0]);
+                if ($contentCoding === 'gzip' || $contentCoding === 'deflate') {
                     if (empty($options['stream']) && $declaredLength !== null && $declaredLength !== '0') {
                         $encodedBody = new EncodedBodyStream($stream, $declaredLength);
                         $stream = $encodedBody;
                     }
 
-                    $stream = new InflateBodyStream($stream, $encoding[0] === 'deflate');
+                    $stream = new InflateBodyStream($stream, $contentCoding === 'deflate');
                     $headers['x-encoded-content-encoding'] = $headers[$normalizedKeys['content-encoding']];
 
                     // Remove content-encoding header
@@ -1010,6 +1011,11 @@ final class StreamHandler
         $this->addStructuredStreamErrorHandler($context, $streamErrorCodes, $captureStreamErrors);
 
         $uri = $this->resolveHost($request, $options);
+
+        // PHP before 7.4.4 can miss the header and add the URI credentials too.
+        if ($request->getHeader('Authorization') !== []) {
+            $uri = $uri->withUserInfo('');
+        }
 
         $contextResource = $this->createResource(
             static function () use ($context, $params) {
@@ -1814,7 +1820,8 @@ final class StreamHandler
             if (!isset($context['http']['header'])) {
                 $context['http']['header'] = '';
             }
-            $context['http']['header'] .= "\r\nProxy-Authorization: {$parsed['auth']}";
+            // PHP only strips this line from a tunneled request if it is first.
+            $context['http']['header'] = "Proxy-Authorization: {$parsed['auth']}\r\n".$context['http']['header'];
         }
     }
 
