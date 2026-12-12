@@ -77,7 +77,7 @@ class DbGroupLogger
                     FROM log_groups
                     INNER JOIN user_groups
                     ON user_groups.id = log_groups.group_id
-                    WHERE user_groups.name LIKE :search_by ESCAPE '!'
+                    WHERE user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
         ");
         $name = "%" . DbCompat::escapeLike($groupName) . "%";
         $stmt->execute(['search_by' => $name]);
@@ -110,7 +110,7 @@ class DbGroupLogger
         $stmt = $this->db->prepare("
             SELECT log_groups.id, log_groups.event, log_groups.created_at, user_groups.name FROM log_groups
             INNER JOIN user_groups ON user_groups.id = log_groups.group_id
-            WHERE user_groups.name LIKE :search_by ESCAPE '!'
+            WHERE user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
             ORDER BY log_groups.created_at DESC
             LIMIT :limit
             OFFSET :offset");
@@ -204,7 +204,7 @@ class DbGroupLogger
     {
         if (!empty($filters['name'])) {
             $query = str_replace('FROM log_groups', 'FROM log_groups INNER JOIN user_groups ON user_groups.id = log_groups.group_id', $query);
-            $conditions[] = "user_groups.name LIKE :search_by ESCAPE '!'";
+            $conditions[] = "user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'";
             $params[':search_by'] = ["%" . DbCompat::escapeLike($filters['name']) . "%", PDO::PARAM_STR];
         }
 

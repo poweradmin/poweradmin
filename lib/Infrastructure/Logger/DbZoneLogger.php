@@ -86,7 +86,7 @@ class DbZoneLogger
                 SELECT count(zones.id) as number_of_logs
                 FROM log_zones
                 INNER JOIN zones ON " . CanonicalZoneSql::canonicalIdColumn('zones') . " = log_zones.zone_id
-                WHERE zones.zone_name IS NOT NULL AND zones.zone_name LIKE :search_by ESCAPE '!'
+                WHERE zones.zone_name IS NOT NULL AND zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
             ");
         } else {
             $pdns_db_name = $this->config->get('database', 'pdns_db_name');
@@ -96,7 +96,7 @@ class DbZoneLogger
                 SELECT count($domains_table.id) as number_of_logs
                 FROM log_zones
                 INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id
-                WHERE $domains_table.name LIKE :search_by ESCAPE '!'
+                WHERE $domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
             ");
         }
 
@@ -133,7 +133,7 @@ class DbZoneLogger
                 SELECT log_zones.id, log_zones.event, log_zones.created_at, zones.zone_name as name
                 FROM log_zones
                 INNER JOIN zones ON " . CanonicalZoneSql::canonicalIdColumn('zones') . " = log_zones.zone_id
-                WHERE zones.zone_name IS NOT NULL AND zones.zone_name LIKE :search_by ESCAPE '!'
+                WHERE zones.zone_name IS NOT NULL AND zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
                 ORDER BY log_zones.created_at DESC
                 LIMIT :limit
                 OFFSET :offset");
@@ -145,7 +145,7 @@ class DbZoneLogger
                 SELECT log_zones.id, log_zones.event, log_zones.created_at, $domains_table.name
                 FROM log_zones
                 INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id
-                WHERE $domains_table.name LIKE :search_by ESCAPE '!'
+                WHERE $domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'
                 ORDER BY log_zones.created_at DESC
                 LIMIT :limit
                 OFFSET :offset");
@@ -320,12 +320,12 @@ class DbZoneLogger
         if (!empty($filters['name'])) {
             if ($this->isApiBackend()) {
                 $query = str_replace('FROM log_zones', 'FROM log_zones INNER JOIN zones ON ' . CanonicalZoneSql::canonicalIdColumn('zones') . ' = log_zones.zone_id', $query);
-                $conditions[] = "zones.zone_name LIKE :search_by ESCAPE '!'";
+                $conditions[] = "zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'";
             } else {
                 $pdns_db_name = $this->config->get('database', 'pdns_db_name');
                 $domains_table = $pdns_db_name ? "$pdns_db_name.domains" : "domains";
                 $query = str_replace('FROM log_zones', "FROM log_zones INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id", $query);
-                $conditions[] = "$domains_table.name LIKE :search_by ESCAPE '!'";
+                $conditions[] = "$domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by ESCAPE '!'";
             }
             $params[':search_by'] = ["%" . DbCompat::escapeLike($filters['name']) . "%", PDO::PARAM_STR];
         }

@@ -26,6 +26,7 @@ use InvalidArgumentException;
 use PDO;
 use Poweradmin\Domain\Service\UserContextService;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
+use Poweradmin\Infrastructure\Database\DbCompat;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 
 class RecordChangeLogger
@@ -593,7 +594,7 @@ class RecordChangeLogger
         }
 
         if (isset($filters['comment']) && trim((string) $filters['comment']) !== '') {
-            $conditions[] = 'cs.comment LIKE :comment';
+            $conditions[] = 'cs.comment ' . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . ' :comment';
             $params[':comment'] = ['%' . trim((string) $filters['comment']) . '%', PDO::PARAM_STR];
         }
 

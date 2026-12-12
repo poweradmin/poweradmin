@@ -427,12 +427,14 @@ class SqlRecordRepository implements RecordRepositoryInterface
 
         $params = [':zone_id' => $zone_id, ':domain_id_apex' => $zone_id];
 
+        $like = DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME));
+
         $search_condition = '';
         if (!empty($search_term)) {
             if (strpos($search_term, '%') === false) {
                 $search_term = '%' . $search_term . '%';
             }
-            $search_condition = " AND ($records_table.name LIKE :search_term1 OR $records_table.content LIKE :search_term2)";
+            $search_condition = " AND ($records_table.name $like :search_term1 OR $records_table.content $like :search_term2)";
             $params[':search_term1'] = $search_term;
             $params[':search_term2'] = $search_term;
         }
@@ -448,7 +450,7 @@ class SqlRecordRepository implements RecordRepositoryInterface
             if (strpos($content_filter, '%') === false) {
                 $content_filter = '%' . $content_filter . '%';
             }
-            $content_condition = " AND $records_table.content LIKE :content_filter";
+            $content_condition = " AND $records_table.content $like :content_filter";
             $params[':content_filter'] = $content_filter;
         }
 
@@ -507,12 +509,14 @@ class SqlRecordRepository implements RecordRepositoryInterface
 
         $params = [':zone_id' => $zone_id];
 
+        $like = DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME));
+
         $search_condition = '';
         if (!empty($search_term)) {
             if (strpos($search_term, '%') === false) {
                 $search_term = '%' . $search_term . '%';
             }
-            $search_condition = " AND ($records_table.name LIKE :search_term1 OR $records_table.content LIKE :search_term2)";
+            $search_condition = " AND ($records_table.name $like :search_term1 OR $records_table.content $like :search_term2)";
             $params[':search_term1'] = $search_term;
             $params[':search_term2'] = $search_term;
         }
@@ -528,7 +532,7 @@ class SqlRecordRepository implements RecordRepositoryInterface
             if (strpos($content_filter, '%') === false) {
                 $content_filter = '%' . $content_filter . '%';
             }
-            $content_condition = " AND $records_table.content LIKE :content_filter";
+            $content_condition = " AND $records_table.content $like :content_filter";
             $params[':content_filter'] = $content_filter;
         }
 
