@@ -441,4 +441,16 @@ final class DbCompat
             default => "LOWER($column) = LOWER($placeholder)",
         };
     }
+
+    /**
+     * LIKE operator that ignores case on every backend. PostgreSQL LIKE is
+     * case-sensitive, while MySQL (_ci collations) and SQLite (ASCII) are not.
+     *
+     * @param string|null $db_type The type of database (e.g., "mysql", "sqlite", etc.)
+     * @return string The operator to put between the column and the pattern
+     */
+    public static function caseInsensitiveLike(?string $db_type): string
+    {
+        return $db_type === 'pgsql' ? 'ILIKE' : 'LIKE';
+    }
 }

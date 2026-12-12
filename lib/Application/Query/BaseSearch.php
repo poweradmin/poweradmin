@@ -103,4 +103,9 @@ abstract class BaseSearch
     {
         DbCompat::restoreSqlMode($this->db, $this->db_type, $originalSqlMode);
     }
+
+    protected function likeOperator(): string
+    {
+        return DbCompat::caseInsensitiveLike($this->db_type);
+    }
 }

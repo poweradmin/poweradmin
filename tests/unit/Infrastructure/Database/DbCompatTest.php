@@ -265,4 +265,13 @@ class DbCompatTest extends TestCase
         $this->assertSame('CAST(records.id AS TEXT)', DbCompat::castToString('sqlite', 'records.id'));
         $this->assertSame('CAST(records.id AS VARCHAR)', DbCompat::castToString('pgsql', 'records.id'));
     }
+
+    public function testCaseInsensitiveLikeUsesIlikeOnPostgresOnly(): void
+    {
+        $this->assertSame('ILIKE', DbCompat::caseInsensitiveLike('pgsql'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('mysql'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('mysqli'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike('sqlite'));
+        $this->assertSame('LIKE', DbCompat::caseInsensitiveLike(null));
+    }
 }

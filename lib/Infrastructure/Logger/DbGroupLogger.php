@@ -23,6 +23,7 @@
 namespace Poweradmin\Infrastructure\Logger;
 
 use PDO;
+use Poweradmin\Infrastructure\Database\DbCompat;
 use Poweradmin\Infrastructure\Repository\DbUserGroupRepository;
 
 class DbGroupLogger
@@ -71,7 +72,7 @@ class DbGroupLogger
                     FROM log_groups
                     INNER JOIN user_groups
                     ON user_groups.id = log_groups.group_id
-                    WHERE user_groups.name LIKE :search_by
+                    WHERE user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
         ");
         $name = "%$groupName%";
         $stmt->execute(['search_by' => $name]);
@@ -104,7 +105,7 @@ class DbGroupLogger
         $stmt = $this->db->prepare("
             SELECT log_groups.id, log_groups.event, log_groups.created_at, user_groups.name FROM log_groups
             INNER JOIN user_groups ON user_groups.id = log_groups.group_id
-            WHERE user_groups.name LIKE :search_by
+            WHERE user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
             ORDER BY log_groups.created_at DESC
             LIMIT :limit
             OFFSET :offset");
@@ -198,7 +199,7 @@ class DbGroupLogger
     {
         if (!empty($filters['name'])) {
             $query = str_replace('FROM log_groups', 'FROM log_groups INNER JOIN user_groups ON user_groups.id = log_groups.group_id', $query);
-            $conditions[] = "user_groups.name LIKE :search_by";
+            $conditions[] = "user_groups.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by";
             $params[':search_by'] = ["%" . $filters['name'] . "%", PDO::PARAM_STR];
         }
 

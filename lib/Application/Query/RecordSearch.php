@@ -133,7 +133,7 @@ class RecordSearch extends BaseSearch
             if (strpos($content, '%') === false) {
                 $content = '%' . $content . '%';
             }
-            $contentFilter = " AND $records_table.content LIKE :content_filter";
+            $contentFilter = " AND $records_table.content {$this->likeOperator()} :content_filter";
             $params[':content_filter'] = $content;
         }
 
@@ -288,7 +288,7 @@ class RecordSearch extends BaseSearch
             if (strpos($content, '%') === false) {
                 $content = '%' . $content . '%';
             }
-            $contentFilter = " AND $records_table.content LIKE :content_filter";
+            $contentFilter = " AND $records_table.content {$this->likeOperator()} :content_filter";
             $params[':content_filter'] = $content;
         }
 
@@ -330,10 +330,10 @@ class RecordSearch extends BaseSearch
         $params[':search_string2'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "($records_table.name LIKE :search_string1 OR $records_table.content LIKE :search_string2";
+        $whereConditions = "($records_table.name {$this->likeOperator()} :search_string1 OR $records_table.content {$this->likeOperator()} :search_string2";
 
         if ($reverse) {
-            $whereConditions .= " OR $records_table.name LIKE :reverse_search_string1 OR $records_table.content LIKE :reverse_search_string2";
+            $whereConditions .= " OR $records_table.name {$this->likeOperator()} :reverse_search_string1 OR $records_table.content {$this->likeOperator()} :reverse_search_string2";
             $params[':reverse_search_string1'] = $reverse_search_string;
             $params[':reverse_search_string2'] = $reverse_search_string;
         }
@@ -349,7 +349,7 @@ class RecordSearch extends BaseSearch
                 LEFT JOIN $links_table rcl ON rcl.comment_id = c.id
                 WHERE (rcl.record_id = $castId
                     OR (c.domain_id = $records_table.domain_id AND c.name = $records_table.name AND c.type = $records_table.type))
-                AND c.comment LIKE :search_string_comment
+                AND c.comment {$this->likeOperator()} :search_string_comment
             )";
             $params[':search_string_comment'] = $search_string;
         }
@@ -385,10 +385,10 @@ class RecordSearch extends BaseSearch
         $params[':search_string2'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "($records_table.name LIKE :search_string1 OR $records_table.content LIKE :search_string2";
+        $whereConditions = "($records_table.name {$this->likeOperator()} :search_string1 OR $records_table.content {$this->likeOperator()} :search_string2";
 
         if ($reverse) {
-            $whereConditions .= " OR $records_table.name LIKE :reverse_search_string1 OR $records_table.content LIKE :reverse_search_string2";
+            $whereConditions .= " OR $records_table.name {$this->likeOperator()} :reverse_search_string1 OR $records_table.content {$this->likeOperator()} :reverse_search_string2";
             $params[':reverse_search_string1'] = $reverse_search_string;
             $params[':reverse_search_string2'] = $reverse_search_string;
         }
@@ -405,7 +405,7 @@ class RecordSearch extends BaseSearch
                 LEFT JOIN $links_table rcl ON rcl.comment_id = c.id
                 WHERE (rcl.record_id = $castId
                     OR (c.domain_id = $records_table.domain_id AND c.name = $records_table.name AND c.type = $records_table.type))
-                AND c.comment LIKE :search_string_comment
+                AND c.comment {$this->likeOperator()} :search_string_comment
             )";
             $params[':search_string_comment'] = $search_string;
         }

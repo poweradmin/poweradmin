@@ -87,7 +87,7 @@ class DbZoneLogger
                 SELECT count(zones.id) as number_of_logs
                 FROM log_zones
                 INNER JOIN zones ON COALESCE(zones.domain_id, zones.id) = log_zones.zone_id
-                WHERE zones.zone_name IS NOT NULL AND zones.zone_name LIKE :search_by
+                WHERE zones.zone_name IS NOT NULL AND zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
             ");
         } else {
             $pdns_db_name = $this->config->get('database', 'pdns_db_name');
@@ -97,7 +97,7 @@ class DbZoneLogger
                 SELECT count($domains_table.id) as number_of_logs
                 FROM log_zones
                 INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id
-                WHERE $domains_table.name LIKE :search_by
+                WHERE $domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
             ");
         }
 
@@ -134,7 +134,7 @@ class DbZoneLogger
                 SELECT log_zones.id, log_zones.event, log_zones.created_at, zones.zone_name as name
                 FROM log_zones
                 INNER JOIN zones ON COALESCE(zones.domain_id, zones.id) = log_zones.zone_id
-                WHERE zones.zone_name IS NOT NULL AND zones.zone_name LIKE :search_by
+                WHERE zones.zone_name IS NOT NULL AND zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
                 ORDER BY log_zones.created_at DESC
                 LIMIT :limit
                 OFFSET :offset");
@@ -146,7 +146,7 @@ class DbZoneLogger
                 SELECT log_zones.id, log_zones.event, log_zones.created_at, $domains_table.name
                 FROM log_zones
                 INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id
-                WHERE $domains_table.name LIKE :search_by
+                WHERE $domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
                 ORDER BY log_zones.created_at DESC
                 LIMIT :limit
                 OFFSET :offset");
@@ -322,12 +322,12 @@ class DbZoneLogger
         if (!empty($filters['name'])) {
             if ($this->isApiBackend()) {
                 $query = str_replace('FROM log_zones', 'FROM log_zones INNER JOIN zones ON COALESCE(zones.domain_id, zones.id) = log_zones.zone_id', $query);
-                $conditions[] = "zones.zone_name LIKE :search_by";
+                $conditions[] = "zones.zone_name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by";
             } else {
                 $pdns_db_name = $this->config->get('database', 'pdns_db_name');
                 $domains_table = $pdns_db_name ? "$pdns_db_name.domains" : "domains";
                 $query = str_replace('FROM log_zones', "FROM log_zones INNER JOIN $domains_table ON $domains_table.id = log_zones.zone_id", $query);
-                $conditions[] = "$domains_table.name LIKE :search_by";
+                $conditions[] = "$domains_table.name " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by";
             }
             $params[':search_by'] = ["%" . $filters['name'] . "%", PDO::PARAM_STR];
         }

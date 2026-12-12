@@ -259,17 +259,17 @@ class ZoneSearch extends BaseSearch
         $params[':search_string1'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "(($domains_table.name LIKE :search_string1";
+        $whereConditions = "(($domains_table.name {$this->likeOperator()} :search_string1";
 
         if ($reverse) {
-            $whereConditions .= " OR $domains_table.name LIKE :reverse_search_string";
+            $whereConditions .= " OR $domains_table.name {$this->likeOperator()} :reverse_search_string";
             $params[':reverse_search_string'] = $reverse_search_string;
         }
 
         $whereConditions .= ')';
 
         if ($iface_zone_comments && $parameters['comments']) {
-            $whereConditions .= " OR z.comment LIKE :search_string_comment";
+            $whereConditions .= " OR z.comment {$this->likeOperator()} :search_string_comment";
             $params[':search_string_comment'] = $search_string;
         }
 
@@ -303,10 +303,10 @@ class ZoneSearch extends BaseSearch
         $params[':search_string1'] = $search_string;
 
         // Build WHERE conditions
-        $whereConditions = "(($domains_table.name LIKE :search_string1";
+        $whereConditions = "(($domains_table.name {$this->likeOperator()} :search_string1";
 
         if ($reverse) {
-            $whereConditions .= " OR $domains_table.name LIKE :reverse_search_string";
+            $whereConditions .= " OR $domains_table.name {$this->likeOperator()} :reverse_search_string";
             $params[':reverse_search_string'] = $reverse_search_string;
         }
 
@@ -314,7 +314,7 @@ class ZoneSearch extends BaseSearch
 
         // Same gate as the row query, so the total cannot count comment matches the rows hide
         if ($this->config->get('interface', 'show_zone_comments', true) && $parameters['comments']) {
-            $whereConditions .= " OR z.comment LIKE :search_string_comment";
+            $whereConditions .= " OR z.comment {$this->likeOperator()} :search_string_comment";
             $params[':search_string_comment'] = $search_string;
         }
 
