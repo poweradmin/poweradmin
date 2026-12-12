@@ -295,10 +295,6 @@ class CurlMultiHandler
 
         $multiHandle = \curl_multi_init();
 
-        if (false === $multiHandle) {
-            throw new \RuntimeException('Can not initialize curl multi handle.');
-        }
-
         try {
             foreach ($this->options as $option => $value) {
                 if (true === @curl_multi_setopt($multiHandle, $option, $value)) {
@@ -341,6 +337,14 @@ class CurlMultiHandler
                 unset($this->_mh);
             }
         }
+
+        // Nothing can drive these transfers once the multi handle is gone.
+        $this->handles = [];
+        $this->delays = [];
+        $this->deferredAdds = [];
+        $this->activeProxyTunnelSignatures = [];
+        $this->activeProxyTunnelHandles = [];
+        $this->active = 0;
     }
 
     public function __invoke(RequestInterface $request, array $options): PromiseInterface
@@ -384,9 +388,13 @@ class CurlMultiHandler
                 // Waiting cannot drive native cURL while a callback has the
                 // multi handle busy; fail the wait promptly instead of
                 // self-deadlocking.
-                $idReused = $this->multiExecDepth > 0
-                    ? $this->failNestedWait($id, $waitToken)
-                    : $this->executeUntil($id, $waitToken);
+                try {
+                    $idReused = $this->multiExecDepth > 0
+                        ? $this->failNestedWait($id, $waitToken)
+                        : $this->executeUntil($id, $waitToken);
+                } catch (\Throwable $e) {
+                    throw $this->discardInterruptedRequest($id, $waitToken, $e);
+                }
 
                 // Settling can be queued, and guzzlehttp/promises drains the
                 // queue before deciding a wait function achieved nothing.
@@ -394,7 +402,7 @@ class CurlMultiHandler
 
                 // Never null: assigned below before any wait can invoke this.
                 /** @var Promise $promise */
-                if (!P\Is::pending($promise)) {
+                if (!P\State::isPending($promise)) {
                     return;
                 }
 
@@ -505,15 +513,15 @@ class CurlMultiHandler
      * HTTP/2 request on a handler that multiplexes is rejected, as is any
      * configuration under which the guarantee cannot be verified (custom
      * handle factories control the native handle) or cannot be hardened
-     * (challenge-response authentication retries and Expect 417 retries
-     * re-enter connection selection as internal follows, which disarm
-     * CURLOPT_FRESH_CONNECT). A raw CURLMOPT_PIPELINING multi option, and
-     * deprecated-but-applied raw cURL options that can defeat the declared
-     * protocol version, retry through internal follows, or replace the
-     * managed header list, are rejected by key presence. On runtimes whose
-     * matcher can hand an HTTP/1.x transfer an idle multiplexed connection
-     * (below libcurl 7.77.0, and 8.11.0-8.12.1), accepted transfers force
-     * a fresh connection.
+     * (challenge-response authentication retries re-enter connection
+     * selection as internal follows, which disarm CURLOPT_FRESH_CONNECT).
+     * A raw CURLMOPT_PIPELINING multi option, and deprecated-but-applied
+     * raw cURL options that can defeat the declared protocol version,
+     * retry through internal follows, or replace the managed header list,
+     * are rejected by key presence. On runtimes whose matcher can hand an
+     * HTTP/1.x transfer an idle multiplexed connection (below libcurl
+     * 7.77.0, and 8.11.0-8.12.1), accepted transfers force a fresh
+     * connection.
      */
     private function applyMultiplexNone(EasyHandle $easy, array $options): void
     {
@@ -552,8 +560,8 @@ class CurlMultiHandler
                     // follows, which disarm CURLOPT_FRESH_CONNECT, so the
                     // hardening below cannot cover them; a raw
                     // CURLOPT_HTTPHEADER replaces the managed header list,
-                    // including the Expect suppression the check below
-                    // relies on.
+                    // including the suppression of libcurl's own Expect
+                    // header, whose 417 replay is another such follow.
                     throw new \InvalidArgumentException(\sprintf('The "multiplex" request option cannot be Multiplexing::NONE combined with the raw %s cURL option on a CurlMultiHandler that permits multiplexing; remove the raw option, or set the "multiplex" client or CurlMultiHandler constructor option to Multiplexing::NONE.', $constant));
                 }
             }
@@ -561,11 +569,7 @@ class CurlMultiHandler
 
         if (Psr7\Utils::caselessContains($easy->request->getHeaderLine('Expect'), '100-continue')) {
             // libcurl arms its Expect handling by a caseless substring scan
-            // of the header value (Curl_compareheader), so any value
-            // containing 100-continue can make a 417 response retry as an
-            // internal follow, which disarms CURLOPT_FRESH_CONNECT; requests
-            // without the header are safe because the factory suppresses
-            // libcurl's automatic Expect.
+            // of the header value (Curl_compareheader).
             throw new \InvalidArgumentException('The "multiplex" request option cannot be Multiplexing::NONE for a request carrying an "Expect: 100-continue" header on a CurlMultiHandler that permits multiplexing; remove the explicitly supplied "Expect" header, set the "expect" request option to false to prevent it being added automatically, or set the "multiplex" client or CurlMultiHandler constructor option to Multiplexing::NONE.');
         }
 
@@ -944,7 +948,7 @@ class CurlMultiHandler
                         // The promise has already escaped, so reject it
                         // rather than throw.
                         $rejection = $this->discardPendingRequest($id, $entry, $e);
-                        if (P\Is::pending($entry['deferred'])) {
+                        if (P\State::isPending($entry['deferred'])) {
                             $entry['deferred']->reject($rejection);
                         }
                     }
@@ -1158,7 +1162,7 @@ class CurlMultiHandler
         if ($displaced !== null) {
             // Never silently discard a tracked entry; settle it first.
             unset($this->handles[$id], $this->delays[$id], $this->deferredAdds[$id]);
-            if (P\Is::pending($displaced['deferred'])) {
+            if (P\State::isPending($displaced['deferred'])) {
                 $message = \sprintf('cURL multi handler transfer %d was displaced by another request that reused its native cURL handle ID.', $id);
                 $displaced['deferred']->reject(new RequestException($message, $displaced['easy']->request, $displaced['easy']->response));
             }
@@ -1229,6 +1233,20 @@ class CurlMultiHandler
     }
 
     /**
+     * Cancels a request whose wait threw, since that rejects its promise.
+     */
+    private function discardInterruptedRequest(int $id, object $waitToken, \Throwable $failure): \Throwable
+    {
+        try {
+            $this->cancel($id, $waitToken);
+        } catch (\Throwable $e) {
+            // Preserve the original failure.
+        }
+
+        return $failure;
+    }
+
+    /**
      * Attaches requests whose native attachment was deferred because they
      * were created from inside a cURL callback.
      */
@@ -1256,7 +1274,7 @@ class CurlMultiHandler
                 // throw. User code may have settled it directly; a settled
                 // promise must not abort the rest of the snapshot.
                 $rejection = $this->discardPendingRequest($id, $entry, $e);
-                if (P\Is::pending($entry['deferred'])) {
+                if (P\State::isPending($entry['deferred'])) {
                     $entry['deferred']->reject($rejection);
                 }
             }
@@ -1395,14 +1413,14 @@ class CurlMultiHandler
                 try {
                     $result = CurlFactory::finish($this, $entry['easy'], $this->factory);
                 } catch (\Throwable $e) {
-                    if (P\Is::pending($entry['deferred'])) {
+                    if (P\State::isPending($entry['deferred'])) {
                         $entry['deferred']->reject($e);
                     }
 
                     continue;
                 }
 
-                if (P\Is::pending($entry['deferred'])) {
+                if (P\State::isPending($entry['deferred'])) {
                     $entry['deferred']->resolve($result);
                 }
             }
