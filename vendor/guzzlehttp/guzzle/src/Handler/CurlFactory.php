@@ -26,7 +26,6 @@ use GuzzleHttp\Psr7\LazyOpenStream;
 use GuzzleHttp\RequestOptions;
 use GuzzleHttp\TransferStats;
 use GuzzleHttp\TransportSharing;
-use GuzzleHttp\Utils;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -91,7 +90,9 @@ final class CurlFactory implements CurlFactoryInterface
     ];
 
     private const CURL_RESPONSE_TRANSFER_ERRORS = [
+        8 => true,  // CURLE_WEIRD_SERVER_REPLY
         18 => true, // CURLE_PARTIAL_FILE
+        23 => true, // CURLE_WRITE_ERROR from libcurl's content decoders
         61 => true, // CURLE_BAD_CONTENT_ENCODING
     ];
 
@@ -253,6 +254,11 @@ final class CurlFactory implements CurlFactoryInterface
         $this->assertOpen();
         self::validateRequestUriScheme($request);
 
+        // A method with a NUL byte and no line break keeps the exception the failed curl_setopt() call throws.
+        if (\strpbrk($request->getMethod(), "\r\n") !== false || (\strpos($request->getMethod(), "\0") === false && 1 !== \preg_match('/^[a-zA-Z0-9\'`#$%&*+.^_|~!-]+$/D', $request->getMethod()))) {
+            throw new RequestException('HTTP method must be a valid HTTP token.', $request);
+        }
+
         $protocolVersion = $request->getProtocolVersion();
 
         if ('' === $protocolVersion) {
@@ -320,11 +326,13 @@ final class CurlFactory implements CurlFactoryInterface
         }
 
         self::normalizeStringableProxyCredentialOptions($conf);
+        self::refuseExpectReplay($request, $conf);
 
         if (\in_array($multiplex, [Multiplexing::REQUIRE_EAGER, Multiplexing::REQUIRE_WAIT], true)) {
             self::assertRequiredMultiplexAuthSupported($conf);
         }
 
+        self::assertSslOptionsSupported($request, $conf);
         self::applyProxyConnectHeaderSuppression($request, $conf);
         self::normalizeCurlHeaderOptions($conf);
         self::applyProxyAuthorizationHeaderHandling($request, $conf, $managedProxyAuthorization);
@@ -541,6 +549,24 @@ final class CurlFactory implements CurlFactoryInterface
     }
 
     /**
+     * libcurl replays a request that draws a 417 response, but resends an
+     * Expect header from the request unchanged, so the replay draws another 417
+     * until the redirect limit fails the transfer. Challenge-response
+     * authentication also resends, so a raw CURLOPT_HTTPAUTH keeps replays.
+     *
+     * @param array<int|string, mixed> $conf
+     */
+    private static function refuseExpectReplay(RequestInterface $request, array &$conf): void
+    {
+        if (
+            !\array_key_exists(\CURLOPT_HTTPAUTH, $conf)
+            && Psr7\Utils::caselessContains($request->getHeaderLine('Expect'), '100-continue')
+        ) {
+            $conf[\CURLOPT_MAXREDIRS] = 0;
+        }
+    }
+
+    /**
      * libcurl forces NTLM-authenticated transfers onto HTTP/1.1: when the
      * server picks NTLM from the offered mask, the connection is closed and the
      * request is retried over HTTP/1.1 whatever HTTP version was asked for,
@@ -591,8 +617,42 @@ final class CurlFactory implements CurlFactoryInterface
             throw new InvalidArgumentException(\sprintf('The "%s" proxy scheme is not supported by the cURL handler.', Psr7\DiagnosticValue::escape($scheme)));
         }
 
+        // libcurl 7.76.0-8.17.0 skips a proxy with undecodable credentials.
+        if (\preg_match('/%[01][0-9A-Fa-f]/', \substr($selectedProxy, 0, (int) \strrpos($selectedProxy, '@'))) !== 0) {
+            throw new InvalidArgumentException('Proxy credentials must not contain percent-encoded control characters.');
+        }
+
+        // libcurl before 7.65.0 reads the proxy host after the first '@'.
+        if (\substr_count($selectedProxy, '@') > 1) {
+            throw new InvalidArgumentException('Invalid proxy URL.');
+        }
+
+        $authority = \explode('://', $selectedProxy, 2)[1] ?? $selectedProxy;
+        $host = \explode('@', $authority, 2)[1] ?? $authority;
+
+        // libcurl 7.47.0-7.51.0 skips a proxy with a host of '.'.
+        if (\preg_match('#^\.(?:[:/]|$)#D', $host) !== 0) {
+            throw new InvalidArgumentException('Invalid proxy URL.');
+        }
+
         if ($scheme === 'https' && !CurlVersion::supportsHttpsProxy()) {
             throw new RequestException('HTTPS proxies are not supported by the installed libcurl; libcurl 7.54.0 or newer built with HTTPS-proxy support is required.', $request);
+        }
+    }
+
+    /**
+     * @param array<int|string, mixed> $conf
+     */
+    private static function assertSslOptionsSupported(
+        #[\SensitiveParameter]
+        RequestInterface $request,
+        #[\SensitiveParameter]
+        array $conf
+    ): void {
+        // Rejected rather than isolated on a fresh connection: below 7.83.1
+        // libcurl's TLS session cache ignores SSL options as well.
+        if (\array_key_exists(\CURLOPT_SSL_OPTIONS, $conf) && !CurlVersion::supportsSslOptionsReuseMatching()) {
+            throw new RequestException('The CURLOPT_SSL_OPTIONS cURL option requires libcurl 7.83.1 or newer.', $request);
         }
     }
 
@@ -830,6 +890,7 @@ final class CurlFactory implements CurlFactoryInterface
         self::addSupportedCurlOption($options, 'CURLOPT_RESOLVE');
         self::addSupportedCurlOption($options, 'CURLOPT_SSL_CIPHER_LIST');
         self::addSupportedCurlOption($options, 'CURLOPT_SSL_EC_CURVES');
+        self::addSupportedCurlOption($options, 'CURLOPT_SSL_OPTIONS');
         self::addSupportedCurlOption($options, 'CURLOPT_TCP_FASTOPEN');
         self::addSupportedCurlOption($options, 'CURLOPT_TCP_KEEPALIVE');
         self::addSupportedCurlOption($options, 'CURLOPT_TCP_KEEPIDLE');
@@ -1041,6 +1102,14 @@ final class CurlFactory implements CurlFactoryInterface
         EasyHandle $easy,
         CurlFactoryInterface $factory
     ): PromiseInterface {
+        if (self::isRefusedExpectReplay($easy)) {
+            /** @var ResponseInterface $response */
+            $response = $easy->response;
+            // The 417 response is the outcome, less the body libcurl discarded.
+            $easy->response = $response->withoutHeader('Content-Length')->withoutHeader('Content-Encoding');
+            $easy->errno = 0;
+        }
+
         /** @var (callable(TransferStats): mixed)|null $onStats */
         $onStats = $easy->options['on_stats'] ?? null;
         $stats = $onStats !== null ? self::createStats($easy) : null;
@@ -1200,6 +1269,8 @@ final class CurlFactory implements CurlFactoryInterface
                     .'libcurl\'s automatic retry. The request was not retried '
                     .'because a retry replays the same response. See '
                     .'https://bugs.php.net/bug.php?id=47204 for more information.';
+        } elseif ($easy->errno === 0 && $easy->response === null) {
+            $ctx['error'] = 'The connection closed before a complete response header block was received';
         }
 
         return self::createRejection($easy, $ctx);
@@ -1247,30 +1318,54 @@ final class CurlFactory implements CurlFactoryInterface
         //   streamed request body (https://bugs.php.net/bug.php?id=47204);
         //   builds with it can still report 65 when the body is not seekable.
         //
-        // - errno === 0: libcurl reported success yet no usable response
-        //   reached us. This is the legacy curl_multi silent-failure variant of
-        //   the same rewind problem. libcurl 7.61.1 fixed it to surface as
+        // - errno === 0 with nothing received: libcurl reported success yet no
+        //   byte of a response reached us. This is the legacy silent-failure
+        //   variant of the same rewind problem, which libcurl only reaches
+        //   before receiving anything. libcurl 7.61.1 fixed it to surface as
         //   CURLE_SEND_FAIL_REWIND instead (curl/curl@d6cf930), so this arm is
         //   only load-bearing for libcurl < 7.61.1 and may be removed once the
-        //   minimum supported libcurl is >= 7.61.1.
-        return $easy->errno === 0 || $easy->errno === self::CURLE_SEND_FAIL_REWIND;
+        //   minimum supported libcurl is >= 7.61.1. A response that was cut
+        //   off is not retried, as the server had started to answer. Nor is
+        //   a tunnelled request that got no answer, which libcurl < 7.73.0
+        //   reports as success: the header size counts the proxy's CONNECT
+        //   reply that is kept from the header callback.
+        return $easy->errno === self::CURLE_SEND_FAIL_REWIND
+            || (
+                $easy->errno === 0
+                && $easy->headers === []
+                && $easy->responseBodyBytes === 0
+                && \curl_getinfo($easy->handle, \CURLINFO_HEADER_SIZE) === 0
+            );
     }
 
     /**
-     * Whether the transfer failed because libcurl could not rewind the
-     * request body to resend it in reply to a response, such as a 401 or
-     * 407 during multi-pass authentication, or a 417 that makes libcurl
-     * retry an Expect: 100-continue upload without the expectation. Rewinds
-     * for replays that follow no response, such as a reused connection that
-     * died or a refused HTTP/2 stream, retry through
-     * shouldRetryFailedRewind() instead. Followed redirects also rewind,
-     * but the built-in handlers never enable them.
+     * Whether the transfer failed because libcurl could not rewind the request
+     * body to resend it in reply to a response, such as a 401 or 407 during
+     * multi-pass authentication, or a 417 that makes libcurl replay an Expect:
+     * 100-continue upload. Rewinds for replays that follow no response, such as
+     * a reused connection that died or a refused HTTP/2 stream, retry through
+     * shouldRetryFailedRewind() instead. Followed redirects also rewind, but
+     * the built-in handlers never enable them.
      */
     private static function isResponseRewindFailure(EasyHandle $easy): bool
     {
         return $easy->errno === self::CURLE_SEND_FAIL_REWIND
             && $easy->response !== null
             && !self::hasLocalFailure($easy);
+    }
+
+    /**
+     * Whether the redirect limit stopped libcurl replaying an Expect:
+     * 100-continue request after a 417 response.
+     */
+    private static function isRefusedExpectReplay(EasyHandle $easy): bool
+    {
+        return $easy->errno === \CURLE_TOO_MANY_REDIRECTS
+            && $easy->response !== null
+            && $easy->response->getStatusCode() === 417
+            && $easy->progressException === null
+            && !$easy->progressAborted
+            && Psr7\Utils::caselessContains($easy->request->getHeaderLine('Expect'), '100-continue');
     }
 
     private static function createErrorContext(EasyHandle $easy): array
@@ -1410,7 +1505,7 @@ final class CurlFactory implements CurlFactoryInterface
         );
 
         if ('' !== $sanitizedError) {
-            $safeUri = Psr7\Utils::redactUriForMessage($uri);
+            $safeUri = Psr7\UriRedactor::redactUriForMessage($uri);
             if ($safeUri !== '' && false === \strpos($sanitizedError, $safeUri)) {
                 $message .= \sprintf(' for %s', $safeUri);
             }
@@ -1523,7 +1618,44 @@ final class CurlFactory implements CurlFactoryInterface
             return $error;
         }
 
-        return Psr7\Utils::redactUserInfoInString($error, $proxy);
+        $authority = \strpos($proxy, '://') === false ? $proxy : \substr($proxy, \strpos($proxy, '://') + 3);
+        $userInfo = \substr($authority, 0, (int) \strrpos($authority, '@'));
+        $error = self::redactTruncatedProxyUserInfo($error, $userInfo);
+        $error = self::redactProxyUserInfoNamedAsHost($error, $userInfo);
+
+        return Psr7\UriRedactor::redactUserInfoInString($error, $proxy);
+    }
+
+    private static function redactTruncatedProxyUserInfo(string $error, string $userInfo): string
+    {
+        // libcurl cuts errors at 255 bytes, which can drop the userinfo's "@".
+        if (\strlen($error) !== 255 || \strpos($error, $userInfo.'@') !== false) {
+            return $error;
+        }
+
+        for ($length = \min(\strlen($userInfo), 255); $length > 0; --$length) {
+            if (\substr_compare($error, $userInfo, -$length, $length) === 0) {
+                return \substr($error, 0, -$length).'***';
+            }
+        }
+
+        return $error;
+    }
+
+    private static function redactProxyUserInfoNamedAsHost(string $error, string $userInfo): string
+    {
+        // Older libcurl takes what follows the first "@" for the proxy host.
+        $head = (string) \strstr($userInfo, '@', true);
+        $rest = \ltrim((string) \strstr($userInfo, '@'), '@');
+
+        if ($rest === '' || \strpos($error, '://') !== false || \strpos($error, $head.'@') !== false) {
+            return $error;
+        }
+
+        // libcurl 7.80.0 to 7.83.0 percent-decodes the host twice.
+        $decoded = \rawurldecode($rest);
+
+        return \str_replace([$rest.'@', $decoded.'@', \rawurldecode($decoded).'@'], '***@', $error);
     }
 
     /**
@@ -2159,7 +2291,7 @@ final class CurlFactory implements CurlFactoryInterface
         EasyHandle $easy
     ): array {
         $uri = $easy->request->getUri();
-        $protocols = Utils::normalizeProtocols($easy->options['protocols'] ?? ['http', 'https']);
+        $protocols = Protocols::normalize($easy->options['protocols'] ?? ['http', 'https']);
         $scheme = $uri->getScheme();
         if (!\in_array($scheme, $protocols, true)) {
             throw new RequestException(\sprintf('The scheme "%s" is not allowed by the protocols request option.', Psr7\DiagnosticValue::escape($scheme)), $easy->request);
@@ -2506,6 +2638,15 @@ final class CurlFactory implements CurlFactoryInterface
 
             foreach ($values as $value) {
                 $value = (string) $value;
+                if (\strpos("$name$value", "\0") !== false) {
+                    throw new RequestException('Request header fields must not contain a NUL byte.', $easy->request);
+                }
+
+                // A field with a line break keeps the exception normalizeCurlHeaderOptions() throws.
+                if (\strpbrk("$name$value", "\r\n") === false && 1 !== \preg_match('/^[a-zA-Z0-9\'`#$%&*+.^_|~!-]+$/D', (string) $name)) {
+                    throw new RequestException('Request header names must be valid HTTP tokens.', $easy->request);
+                }
+
                 if ($value === '') {
                     // cURL requires a special format for empty headers.
                     // See https://github.com/guzzle/guzzle/issues/1882 for more details.
@@ -2533,8 +2674,6 @@ final class CurlFactory implements CurlFactoryInterface
         foreach (\array_keys($options['_headers']) as $key) {
             if (Psr7\Utils::caselessEquals((string) $key, $name)) {
                 unset($options['_headers'][$key]);
-
-                return;
             }
         }
     }
@@ -2854,7 +2993,7 @@ final class CurlFactory implements CurlFactoryInterface
         }
 
         if (!empty($options['debug'])) {
-            $conf[\CURLOPT_STDERR] = Utils::debugResource($options['debug']);
+            $conf[\CURLOPT_STDERR] = DebugResource::from($options['debug']);
             $conf[\CURLOPT_VERBOSE] = true;
         }
     }
@@ -3125,7 +3264,8 @@ final class CurlFactory implements CurlFactoryInterface
 
                 $startingResponse = false;
             } else {
-                $easy->headers[] = $value;
+                // Leading whitespace marks a folded line for the header parser.
+                $easy->headers[] = \rtrim($h, " \n\r\t\0\x0B");
             }
 
             return \strlen($h);

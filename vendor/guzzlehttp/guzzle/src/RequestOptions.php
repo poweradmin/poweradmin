@@ -12,7 +12,7 @@ use Psr\Http\Message\UriInterface;
 /**
  * This class contains a list of built-in Guzzle request options.
  *
- * @see https://github.com/guzzle/guzzle/blob/8.2/docs/request-options.md
+ * @see https://github.com/guzzle/guzzle/blob/8.6/docs/request-options.md
  */
 final class RequestOptions
 {
@@ -279,11 +279,11 @@ final class RequestOptions
      * Multiplexing::NONE is also rejected with a custom "handle_factory", when
      * the handler requires persistent transport sharing (the safeguards can
      * require a fresh connection, which required sharing forbids), when the
-     * request carries an Expect: 100-continue header (its 417 retries select
-     * connections outside the safeguards; remove an explicitly supplied
-     * header, or set the "expect" request option to false to prevent it being
-     * added automatically), and combined with a raw CURLOPT_HTTPAUTH cURL
-     * option, whose authentication retries do the same.
+     * request carries an Expect: 100-continue header (remove an explicitly
+     * supplied header, or set the "expect" request option to false to prevent
+     * it being added automatically), and combined with a raw CURLOPT_HTTPAUTH
+     * cURL option, whose authentication retries select connections outside the
+     * safeguards.
      *
      * On a client whose multi handler permits multiplexing, the ordinary
      * non-streaming default stack - both cURL handlers available and no

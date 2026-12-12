@@ -30,8 +30,8 @@ composer require guzzlehttp/guzzle
 
 | Version | Status       | PHP Version  |
 |---------|--------------|--------------|
-| 8.2     | Latest       | >=7.4,<8.7   |
-| 7.15    | Maintenance  | >=7.2.5,<8.7 |
+| 8.6     | Latest       | >=7.4,<8.7   |
+| 7.17    | Maintenance  | >=7.2.5,<8.7 |
 | 6.5     | End of Life  | >=5.5,<8.0   |
 
 ## Quick Start
@@ -63,12 +63,6 @@ For more examples, see the [Quick Start](docs/quick-start.md).
 - [Package Ecosystem](docs/package-ecosystem.md)
 - [Upgrade Guide](UPGRADING.md)
 - [Changelog](CHANGELOG.md)
-
-We use GitHub issues only to discuss bugs and new features. For support, use
-[Stack Overflow](https://stackoverflow.com/questions/tagged/guzzle), the
-[#guzzle](https://app.slack.com/client/T0D2S9JCT/CE6UAAKL4) channel on
-[PHP-HTTP Slack](https://slack.httplug.io/), or
-[Gitter](https://gitter.im/guzzle/guzzle).
 
 ## Security
 
