@@ -28,6 +28,26 @@ function disablePasswordField() {
     password.disabled = ldap.checked;
 }
 
+// Select-all checkboxes follow their rows: indeterminate when only some are ticked
+function syncSelectAllState() {
+    [['select_zones', 'zone_id[]'], ['select_search_zones', 'zone_id[]'],
+     ['select_records', 'record_id[]'], ['select_edit_records', 'record_id[]']].forEach(function (pair) {
+        const master = document.getElementById(pair[0]);
+        if (!master) return;
+        const rows = Array.from(document.getElementsByName(pair[1])).filter(function (cb) { return cb.type === 'checkbox' && !cb.disabled; });
+        const checked = rows.filter(function (cb) { return cb.checked; }).length;
+        master.checked = rows.length > 0 && checked === rows.length;
+        master.indeterminate = checked > 0 && checked < rows.length;
+    });
+}
+
+document.addEventListener('change', function (event) {
+    if (event.target && event.target.type === 'checkbox') {
+        syncSelectAllState();
+    }
+});
+window.addEventListener('pageshow', syncSelectAllState);
+
 function toggleZoneCheckboxes() {
     const select_state = document.getElementById("select_zones");
     const checkboxes = document.getElementsByName("zone_id[]");
@@ -223,7 +243,18 @@ function checkQueryChange(form) {
 function showPassword(passwordInputId, iconId) {
     const password = document.getElementById(passwordInputId);
     const icon = document.getElementById(iconId);
-    password.type = password.type === "password" ? "text" : "password";
+    const visible = password.type === "password";
+    password.type = visible ? "text" : "password";
     icon.classList.toggle("bi-eye-fill");
     icon.classList.toggle("bi-eye-slash-fill");
+
+    const button = icon.closest('button');
+    if (button) {
+        button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        const label = visible ? button.dataset.hideLabel : button.dataset.showLabel;
+        if (label) {
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+        }
+    }
 }

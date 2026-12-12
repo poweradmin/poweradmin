@@ -62,6 +62,7 @@
                 <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership">
                     {{ macros.csrf_field() }}
                     <div id="user_list" style="max-height: 250px; overflow-y: auto;" class="border rounded p-2">
+                        <div id="no_users_found" class="text-muted text-center py-3" style="display: none;"><i class="bi bi-search me-2"></i>{% trans %}No results found{% endtrans %}</div>
                         {% for user in selectable_owners %}
                         <div class="form-check mb-2 user-item" data-username="{{ user['fullname']|lower }} {{ user['username']|lower }}">
                             <input class="form-check-input" type="radio" name="newowner" id="owner_{{ user['id'] }}" value="{{ user['id'] }}">
@@ -132,6 +133,7 @@
                 <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/ownership">
                     {{ macros.csrf_field() }}
                     <div id="group_list" style="max-height: 250px; overflow-y: auto;" class="border rounded p-2">
+                        <div id="no_groups_found" class="text-muted text-center py-3" style="display: none;"><i class="bi bi-search me-2"></i>{% trans %}No groups found{% endtrans %}</div>
                         {% for group in all_groups %}
                         <div class="form-check mb-2 group-item" data-groupname="{{ group.name|lower }}" data-groupdesc="{{ group.description|lower|default('') }}">
                             <input class="form-check-input group-checkbox" type="checkbox" name="newgroup" id="group_{{ group.id }}" value="{{ group.id }}">
@@ -157,6 +159,13 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Shows the empty-state message when a filter hides every row
+    function updateEmptyState(items, emptyEl) {
+        if (emptyEl) {
+            emptyEl.style.display = Array.from(items).some(function(i) { return i.style.display !== 'none'; }) ? 'none' : '';
+        }
+    }
+
     // User search functionality
     const userSearch = document.getElementById('user_search');
     const userItems = document.querySelectorAll('.user-item');
@@ -175,6 +184,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     item.style.display = 'none';
                 }
             });
+            updateEmptyState(userItems, document.getElementById('no_users_found'));
         });
     }
 
@@ -206,6 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     item.style.display = 'none';
                 }
             });
+            updateEmptyState(groupItems, document.getElementById('no_groups_found'));
         });
     }
 

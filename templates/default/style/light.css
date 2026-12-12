@@ -96,6 +96,11 @@ footer a, footer a:hover, footer a:focus {
 }
 
 /* Navigation components */
+.breadcrumb-item {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
 .breadcrumb {
     display: flex;
     flex-wrap: wrap;

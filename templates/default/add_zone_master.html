@@ -124,6 +124,7 @@
                     </div>
                 </div>
                 <div id="user_list" style="max-height: 200px; overflow-y: auto;">
+                    <div id="no_users_found" class="text-muted text-center py-3" style="display: none;"><i class="bi bi-search me-2"></i>{% trans %}No results found{% endtrans %}</div>
                     {% for user in selectable_owners %}
                     <div class="form-check mb-2 user-item" data-username="{{ user['fullname']|lower }} {{ user['username']|lower }}">
                         <input class="form-check-input" type="radio" name="owner" id="owner_{{ user['id'] }}" value="{{ user['id'] }}" {% if user['id'] == owner_value %}checked{% endif %}>
@@ -158,6 +159,7 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect_all_groups">{% trans %}Clear All{% endtrans %}</button>
                 </div>
                 <div id="group_list" style="max-height: 200px; overflow-y: auto;">
+                    <div id="no_groups_found" class="text-muted text-center py-3" style="display: none;"><i class="bi bi-search me-2"></i>{% trans %}No groups found{% endtrans %}</div>
                     {% for group in all_groups %}
                     <div class="form-check mb-2 group-item" data-groupname="{{ group.name|lower }}" data-groupdesc="{{ group.description|lower|default('') }}">
                         <input class="form-check-input group-checkbox" type="checkbox" name="groups[]" id="group_{{ group.id }}" value="{{ group.id }}" {% if selected_groups is defined and group.id in selected_groups %}checked{% endif %}>
@@ -268,6 +270,13 @@ document.addEventListener('DOMContentLoaded', function() {
         radio.addEventListener('change', updateSelectedUserIndicator);
     });
 
+    // Shows the empty-state message when a filter hides every row
+    function updateEmptyState(items, emptyEl) {
+        if (emptyEl) {
+            emptyEl.style.display = Array.from(items).some(function(i) { return i.style.display !== 'none'; }) ? 'none' : '';
+        }
+    }
+
     // User search functionality
     const userSearch = document.getElementById('user_search');
     const clearUserSearch = document.getElementById('clear_user_search');
@@ -285,6 +294,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     item.style.display = 'none';
                 }
             });
+            updateEmptyState(userItems, document.getElementById('no_users_found'));
         });
 
         // Clear user search button
@@ -294,6 +304,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 userItems.forEach(function(item) {
                     item.style.display = '';
                 });
+                updateEmptyState(userItems, document.getElementById('no_users_found'));
                 userSearch.focus();
             });
         }
@@ -317,6 +328,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     item.style.display = 'none';
                 }
             });
+            updateEmptyState(groupItems, document.getElementById('no_groups_found'));
         });
 
         // Clear group search button
@@ -326,6 +338,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 groupItems.forEach(function(item) {
                     item.style.display = '';
                 });
+                updateEmptyState(groupItems, document.getElementById('no_groups_found'));
                 groupSearch.focus();
             });
         }

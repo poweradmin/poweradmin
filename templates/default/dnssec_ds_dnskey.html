@@ -79,10 +79,12 @@
 
 <script>
 (function () {
+    const copiedHTML = '<i class="bi bi-check2 me-1 text-white"></i>{{ 'Copied'|trans|e('js') }}';
+
     function flash(button) {
         const originalHTML = button.innerHTML;
         const wasSecondary = button.classList.contains('btn-secondary');
-        button.innerHTML = '<i class="bi bi-check2 me-1 text-white"></i>{{ 'Copied'|trans|e('js') }}';
+        button.innerHTML = copiedHTML;
         if (wasSecondary) {
             button.classList.remove('btn-secondary');
             button.classList.add('btn-success');
@@ -95,6 +97,18 @@
             }
         }, 1500);
     }
+
+    // Reserve the wider of the two labels so the button does not resize on "Copied"
+    document.fonts.ready.then(function () {
+        document.querySelectorAll('.copy-block').forEach(function (btn) {
+            const original = btn.innerHTML;
+            const before = btn.getBoundingClientRect().width;
+            btn.innerHTML = copiedHTML;
+            const after = btn.getBoundingClientRect().width;
+            btn.innerHTML = original;
+            btn.style.minWidth = Math.ceil(Math.max(before, after)) + 'px';
+        });
+    });
 
     function fallbackCopy(text, button) {
         const ta = document.createElement('textarea');

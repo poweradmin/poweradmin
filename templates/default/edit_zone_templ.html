@@ -184,11 +184,11 @@
                     {% endif %}
 
                     <div class="mt-3">
-                        <button type="submit" class="btn btn-primary btn-sm" name="edit" onclick="return checkZoneTemplateSOA('template-form', '.table', this.name)">
+                        <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm" name="edit" onclick="return checkZoneTemplateSOA('template-form', '.table', this.name)">
                             <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Update{% endtrans %}
                         </button>
                         {% if perm_zone_templ_add or perm_is_godlike %}
-                        <button type="submit" class="btn btn-success btn-sm" name="save_as" onclick="return checkZoneTemplateSOA('template-form', '.table', this.name)">
+                        <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-success btn-sm" name="save_as" onclick="return checkZoneTemplateSOA('template-form', '.table', this.name)">
                             <i class="bi bi-save me-1 text-white"></i>{% trans %}Save As{% endtrans %}
                         </button>
                         {% endif %}

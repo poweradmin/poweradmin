@@ -62,7 +62,7 @@
 
                     <div class="d-flex justify-content-between">
                         <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary btn-sm">
+                            <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm">
                                 <i class="bi bi-key me-1 text-white"></i>{% trans %}Create API Key{% endtrans %}
                             </button>
                             <a href="{{ base_url_prefix }}/settings/api-keys" class="btn btn-secondary btn-sm">

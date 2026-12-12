@@ -63,7 +63,7 @@
                         <div class="input-group input-group-sm">
                             <input class="form-control form-control-sm" type="password" id="password" name="password" autocomplete="new-password"
                                    {% if (not perm_passwd_edit_others and (edit_own_perm and user['uid'] != session_user_id) or is_external_auth or user['uid'] == session_user_id) %}disabled{% endif %}>
-                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" aria-pressed="false" data-show-label="{{ 'Show password'|trans }}" data-hide-label="{{ 'Hide password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
                         </div>
                         {% if is_external_auth %}
                         <small class="text-muted">{% trans with {'%auth_type%': auth_type_label} %}Password managed externally via %auth_type% authentication{% endtrans %}</small>
@@ -155,7 +155,7 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" class="btn btn-primary btn-sm" name="commit">
+                            <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm" name="commit">
                                 <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Update{% endtrans %}
                             </button>
                             <button type="reset" class="btn btn-secondary btn-sm" name="reset">

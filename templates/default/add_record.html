@@ -367,6 +367,7 @@
 
         // Don't remove if it's the last row
         if (tableBody.querySelectorAll('.record-row').length > 1) {
+            const neighbour = row.previousElementSibling || row.nextElementSibling;
             row.remove();
 
             // Reindex the remaining rows
@@ -380,6 +381,10 @@
             });
 
             updateDeleteButtons();
+
+            // The clicked button is gone: keep keyboard focus in the form
+            const next = neighbour ? neighbour.querySelector('.remove-record:not([disabled])') : null;
+            (next || document.getElementById('addRecordButton')).focus();
         }
     }
 

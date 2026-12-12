@@ -73,6 +73,17 @@
 </div>
 
 <script>
+// Reserve the wider of the two labels so the input does not shrink on "Copied!"
+const COPIED_HTML = '<i class="bi bi-check2 me-1 text-white"></i> {{ 'Copied!'|trans|e('js') }}';
+document.fonts.ready.then(function () {
+    const button = document.getElementById('copy-button');
+    const original = button.innerHTML;
+    const plain = button.getBoundingClientRect().width;
+    button.innerHTML = COPIED_HTML;
+    button.style.minWidth = Math.ceil(Math.max(plain, button.getBoundingClientRect().width)) + 'px';
+    button.innerHTML = original;
+});
+
 function copyApiKey() {
     const keyElement = document.getElementById('api-key-value');
     keyElement.select();
@@ -80,7 +91,7 @@ function copyApiKey() {
     
     const button = document.getElementById('copy-button');
     const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="bi bi-check2 me-1 text-white"></i> {{ 'Copied!'|trans|e('js') }}';
+    button.innerHTML = COPIED_HTML;
     button.classList.remove('btn-outline-secondary');
     button.classList.add('btn-success');
     

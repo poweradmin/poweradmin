@@ -40,7 +40,7 @@
 
                     <div class="d-flex justify-content-between">
                         <div>
-                            <button type="submit" name="submit" class="btn btn-sm btn-primary">
+                            <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" name="submit" class="btn btn-sm btn-primary">
                                 <i class="bi bi-save me-1 text-white"></i>{% trans %}Save changes{% endtrans %}
                             </button>
                             <a href="{{ base_url_prefix }}/supermasters" class="btn btn-sm btn-secondary">

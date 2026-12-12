@@ -1355,8 +1355,14 @@
             });
         }
 
-        // Initialize delete button state
+        // Chrome restores ticked boxes after init on Back, so recompute on pageshow too
+        const refreshRecordSelection = () => {
+            updateDeleteButtonState('delete-selected-records', recordCheckboxes);
+            updateEditButtonState(recordCheckboxes);
+            updateSelectedCount(recordCheckboxes);
+        };
         updateDeleteButtonState('delete-selected-records', recordCheckboxes);
+        window.addEventListener('pageshow', refreshRecordSelection);
         
         // Select/deselect all records checkbox
         const selectAllCheckbox = document.getElementById('select_edit_records');

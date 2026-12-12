@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary btn-sm">
+                        <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm">
                             <i class="bi bi-check-circle me-1 text-white"></i>{% trans %}Update Group{% endtrans %}
                         </button>
                         <a href="{{ base_url_prefix }}/groups" class="btn btn-secondary btn-sm">

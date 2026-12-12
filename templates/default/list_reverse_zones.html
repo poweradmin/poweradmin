@@ -336,6 +336,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         refreshDeleteButton();
+        // Back navigation restores ticked boxes after init
+        window.addEventListener('pageshow', refreshDeleteButton);
     }
 });
 </script>

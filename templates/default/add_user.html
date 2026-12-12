@@ -35,7 +35,7 @@
                         <label for="password" class="form-label">{% trans %}Password{% endtrans %} <span class="text-danger">*</span></label>
                         <div class="input-group input-group-sm">
                             <input class="form-control form-control-sm" type="password" id="password" name="password" value="" {% if not ldap_use and not remote_user_use %}required{% endif %} autocomplete="new-password">
-                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" aria-label="{{ 'Show password'|trans }}" aria-pressed="false" data-show-label="{{ 'Show password'|trans }}" data-hide-label="{{ 'Hide password'|trans }}" onclick="showPassword('password', 'eye')"><i class="bi bi-eye-fill text-secondary" id="eye"></i></button>
                             {% if not ldap_use and not remote_user_use %}<div class="invalid-feedback">{% trans %}Provide user password{% endtrans %}</div>{% endif %}
                         </div>
                     </div>
@@ -128,7 +128,7 @@
 
                     <div class="d-flex justify-content-between">
                         <div>
-                            <button type="submit" class="btn btn-primary btn-sm" name="commit">
+                            <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm" name="commit">
                                 <i class="bi bi-person-plus-fill me-1 text-white"></i>{% trans %}Add user{% endtrans %}
                             </button>
                             <a href="{{ base_url_prefix }}/users" class="btn btn-secondary btn-sm">

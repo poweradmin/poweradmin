@@ -48,9 +48,11 @@
 {# --- DNS Management --- #}
 {% if has_dns_management %}
 <div class="card mb-2">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center py-1 px-3" role="button" data-bs-toggle="collapse" data-bs-target="#dns-management" aria-expanded="true">
-        <small class="fw-semibold"><i class="bi bi-globe me-1"></i>{% trans %}DNS Management{% endtrans %}</small>
-        <i class="bi bi-chevron-up collapse-icon small"></i>
+    <div class="card-header bg-light p-0">
+        <button type="button" class="btn w-100 d-flex justify-content-between align-items-center py-1 px-3 border-0 rounded-0 text-start text-reset" data-bs-toggle="collapse" data-bs-target="#dns-management" aria-expanded="true" aria-controls="dns-management">
+            <small class="fw-semibold"><i class="bi bi-globe me-1"></i>{% trans %}DNS Management{% endtrans %}</small>
+            <i class="bi bi-chevron-up collapse-icon small" aria-hidden="true"></i>
+        </button>
     </div>
     <div class="collapse show" id="dns-management">
         <div class="card-body py-2 px-2">
@@ -149,9 +151,11 @@
 {# --- Zone Operations --- #}
 {% if has_zone_operations %}
 <div class="card mb-2">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center py-1 px-3" role="button" data-bs-toggle="collapse" data-bs-target="#zone-operations" aria-expanded="true">
-        <small class="fw-semibold"><i class="bi bi-plus-square me-1"></i>{% trans %}Zone Operations{% endtrans %}</small>
-        <i class="bi bi-chevron-up collapse-icon small"></i>
+    <div class="card-header bg-light p-0">
+        <button type="button" class="btn w-100 d-flex justify-content-between align-items-center py-1 px-3 border-0 rounded-0 text-start text-reset" data-bs-toggle="collapse" data-bs-target="#zone-operations" aria-expanded="true" aria-controls="zone-operations">
+            <small class="fw-semibold"><i class="bi bi-plus-square me-1"></i>{% trans %}Zone Operations{% endtrans %}</small>
+            <i class="bi bi-chevron-up collapse-icon small" aria-hidden="true"></i>
+        </button>
     </div>
     <div class="collapse show" id="zone-operations">
         <div class="card-body py-2 px-2">
@@ -215,9 +219,11 @@
 {# --- Administration --- #}
 {% if has_administration %}
 <div class="card mb-2">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center py-1 px-3" role="button" data-bs-toggle="collapse" data-bs-target="#administration" aria-expanded="true">
-        <small class="fw-semibold"><i class="bi bi-shield-lock me-1"></i>{% trans %}Administration{% endtrans %}</small>
-        <i class="bi bi-chevron-up collapse-icon small"></i>
+    <div class="card-header bg-light p-0">
+        <button type="button" class="btn w-100 d-flex justify-content-between align-items-center py-1 px-3 border-0 rounded-0 text-start text-reset" data-bs-toggle="collapse" data-bs-target="#administration" aria-expanded="true" aria-controls="administration">
+            <small class="fw-semibold"><i class="bi bi-shield-lock me-1"></i>{% trans %}Administration{% endtrans %}</small>
+            <i class="bi bi-chevron-up collapse-icon small" aria-hidden="true"></i>
+        </button>
     </div>
     <div class="collapse show" id="administration">
         <div class="card-body py-2 px-2">
@@ -301,9 +307,11 @@
 {# --- Tools & Modules --- #}
 {% if has_tools %}
 <div class="card mb-2">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center py-1 px-3" role="button" data-bs-toggle="collapse" data-bs-target="#tools-modules" aria-expanded="true">
-        <small class="fw-semibold"><i class="bi bi-tools me-1"></i>{% trans %}Tools{% endtrans %}</small>
-        <i class="bi bi-chevron-up collapse-icon small"></i>
+    <div class="card-header bg-light p-0">
+        <button type="button" class="btn w-100 d-flex justify-content-between align-items-center py-1 px-3 border-0 rounded-0 text-start text-reset" data-bs-toggle="collapse" data-bs-target="#tools-modules" aria-expanded="true" aria-controls="tools-modules">
+            <small class="fw-semibold"><i class="bi bi-tools me-1"></i>{% trans %}Tools{% endtrans %}</small>
+            <i class="bi bi-chevron-up collapse-icon small" aria-hidden="true"></i>
+        </button>
     </div>
     <div class="collapse show" id="tools-modules">
         <div class="card-body py-2 px-2">
@@ -358,9 +366,11 @@
 
 {# --- Account --- #}
 <div class="card mb-2">
-    <div class="card-header bg-light d-flex justify-content-between align-items-center py-1 px-3" role="button" data-bs-toggle="collapse" data-bs-target="#account-section" aria-expanded="true">
-        <small class="fw-semibold"><i class="bi bi-person-circle me-1"></i>{% trans %}Account{% endtrans %}</small>
-        <i class="bi bi-chevron-up collapse-icon small"></i>
+    <div class="card-header bg-light p-0">
+        <button type="button" class="btn w-100 d-flex justify-content-between align-items-center py-1 px-3 border-0 rounded-0 text-start text-reset" data-bs-toggle="collapse" data-bs-target="#account-section" aria-expanded="true" aria-controls="account-section">
+            <small class="fw-semibold"><i class="bi bi-person-circle me-1"></i>{% trans %}Account{% endtrans %}</small>
+            <i class="bi bi-chevron-up collapse-icon small" aria-hidden="true"></i>
+        </button>
     </div>
     <div class="collapse show" id="account-section">
         <div class="card-body py-2 px-2">

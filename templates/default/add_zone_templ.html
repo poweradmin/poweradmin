@@ -54,7 +54,7 @@
                     {% endif %}
                     <div class="d-flex justify-content-between">
                         <div>
-                            <button type="submit" class="btn btn-primary btn-sm" name="commit">
+                            <button type="submit" data-busy-text="{% trans %}Saving...{% endtrans %}" class="btn btn-primary btn-sm" name="commit">
                                 <i class="bi bi-plus-circle me-1 text-white"></i>{% trans %}Add zone template{% endtrans %}
                             </button>
                             <a href="{{ base_url_prefix }}/zones/templates" class="btn btn-secondary btn-sm">

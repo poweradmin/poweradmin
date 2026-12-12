@@ -595,6 +595,8 @@ code {
 
 .breadcrumb-item {
     color: var(--text-light);
+    overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 .breadcrumb-item + .breadcrumb-item::before {

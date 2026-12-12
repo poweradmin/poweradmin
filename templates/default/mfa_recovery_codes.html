@@ -46,7 +46,7 @@
               <button class="btn btn-sm btn-outline-secondary" onclick="printRecoveryCodes()">
                 <i class="bi bi-printer text-secondary"></i> {% trans %}Print{% endtrans %}
               </button>
-              <button class="btn btn-sm btn-outline-secondary" onclick="copyAllCodes()">
+              <button class="btn btn-sm btn-outline-secondary" onclick="copyAllCodes(this)">
                 <i class="bi bi-clipboard text-secondary"></i> {% trans %}Copy all{% endtrans %}
               </button>
               <button class="btn btn-sm btn-outline-secondary" id="download-btn" onclick="downloadCodes()">
@@ -77,19 +77,45 @@
 </div>
 
 <script>
-  function copyAllCodes() {
+  function copyAllCodes(button) {
     var codes = [{% for code in recovery_codes %}"{{ code }}"{% if not loop.last %}, {% endif %}{% endfor %}];
     var text = codes.join("\n");
-    
-    var tempElement = document.createElement('textarea');
-    tempElement.value = text;
-    document.body.appendChild(tempElement);
-    tempElement.select();
-    document.execCommand('copy');
-    document.body.removeChild(tempElement);
-    
+
+    function fallbackCopy() {
+      var tempElement = document.createElement('textarea');
+      tempElement.value = text;
+      document.body.appendChild(tempElement);
+      tempElement.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempElement);
+    }
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+
+    var originalHTML = button.dataset.originalHtml || button.innerHTML;
+    button.dataset.originalHtml = originalHTML;
+    button.innerHTML = copiedLabelHTML;
+    setTimeout(function () { button.innerHTML = originalHTML; }, 1500);
   }
-  
+
+  var copiedLabelHTML = '<i class="bi bi-check2 text-secondary"></i> {{ 'Copied'|trans|e('js') }}';
+
+  // Reserve the wider of the two labels so the button does not resize on "Copied"
+  document.fonts.ready.then(function () {
+    var btn = document.querySelector('[onclick^="copyAllCodes"]');
+    if (!btn) return;
+    var original = btn.innerHTML;
+    var before = btn.getBoundingClientRect().width;
+    btn.innerHTML = copiedLabelHTML;
+    var after = btn.getBoundingClientRect().width;
+    btn.innerHTML = original;
+    btn.style.minWidth = Math.ceil(Math.max(before, after)) + 'px';
+  });
+
   function printRecoveryCodes() {
     var printContents = document.querySelector('.card-body .row').innerHTML;
     var originalContents = document.body.innerHTML;

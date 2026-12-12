@@ -22,7 +22,7 @@
               <p class="mt-3 small">{% trans %}Or manually enter this key in your authenticator app{% endtrans %}</p>
               <div class="input-group mb-3">
                 <input type="text" class="form-control" value="{{ secret }}" readonly id="secret-key">
-                <button class="btn btn-outline-secondary" type="button" onclick="copySecret()" aria-label="{{ 'Copy'|trans }}">
+                <button class="btn btn-outline-secondary" type="button" onclick="copySecret(this)" aria-label="{{ 'Copy'|trans }}">
                   <i class="bi bi-clipboard"></i>
                 </button>
               </div>
@@ -104,13 +104,12 @@
 </div>
 
 <script>
-  function copySecret() {
+  function copySecret(btn) {
     var secretInput = document.getElementById('secret-key');
     secretInput.select();
     document.execCommand('copy');
     
     // Show a small notification
-    var btn = event.currentTarget;
     var originalHTML = btn.innerHTML;
     btn.innerHTML = '<i class="bi bi-check"></i>';
     setTimeout(function() {

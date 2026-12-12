@@ -463,6 +463,11 @@
         // Initialize delete button states
         updateDeleteButtonState('delete-zones-button', zoneCheckboxes);
         updateDeleteButtonState('delete-records-button', recordCheckboxes);
+        // Back navigation restores ticked boxes after init
+        window.addEventListener('pageshow', () => {
+            updateDeleteButtonState('delete-zones-button', zoneCheckboxes);
+            updateDeleteButtonState('delete-records-button', recordCheckboxes);
+        });
         
         // Enhanced checkbox selection
         document.getElementById('select_records')?.addEventListener('change', function() {
