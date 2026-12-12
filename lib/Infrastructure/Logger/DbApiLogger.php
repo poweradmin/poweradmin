@@ -23,6 +23,7 @@
 namespace Poweradmin\Infrastructure\Logger;
 
 use PDO;
+use Poweradmin\Infrastructure\Database\DbCompat;
 
 class DbApiLogger
 {
@@ -120,7 +121,7 @@ class DbApiLogger
     private function buildFilterConditions(array $filters, array &$conditions, array &$params): void
     {
         if (!empty($filters['name'])) {
-            $conditions[] = "log_api.event LIKE :search_by";
+            $conditions[] = "log_api.event " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by";
             $params[':search_by'] = ["%'" . $filters['name'] . "'%", PDO::PARAM_STR];
         }
 

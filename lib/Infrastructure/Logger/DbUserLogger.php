@@ -24,6 +24,7 @@ namespace Poweradmin\Infrastructure\Logger;
 
 use PDO;
 use Poweradmin\Domain\Model\UserEntity;
+use Poweradmin\Infrastructure\Database\DbCompat;
 
 class DbUserLogger
 {
@@ -62,7 +63,7 @@ class DbUserLogger
         $stmt = $this->db->prepare("
                     SELECT count(log_users.id) as number_of_logs
                     FROM log_users
-                    WHERE log_users.event LIKE :search_by
+                    WHERE log_users.event " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
         ");
         $name = "%'$user'%";
         $stmt->execute(['search_by' => $name]);
@@ -93,7 +94,7 @@ class DbUserLogger
 
         $stmt = $this->db->prepare("
             SELECT * FROM log_users
-            WHERE log_users.event LIKE :search_by
+            WHERE log_users.event " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by
             ORDER BY created_at DESC
             LIMIT :limit
             OFFSET :offset");
@@ -192,7 +193,7 @@ class DbUserLogger
     private function buildFilterConditions(array $filters, array &$conditions, array &$params): void
     {
         if (!empty($filters['name'])) {
-            $conditions[] = "log_users.event LIKE :search_by";
+            $conditions[] = "log_users.event " . DbCompat::caseInsensitiveLike((string)$this->db->getAttribute(PDO::ATTR_DRIVER_NAME)) . " :search_by";
             $params[':search_by'] = ["%'" . $filters['name'] . "'%", PDO::PARAM_STR];
         }
 
