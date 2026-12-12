@@ -151,6 +151,7 @@ class BulkRecordAddController extends BaseController
         $useTransaction = $this->services()->dnsBackendProvider()->supportsLocalWriteTransaction();
         $transaction = $this->services()->transaction();
         $failedLine = '';
+        $warnings = [];
 
         if ($useTransaction) {
             $transaction->begin();
@@ -161,8 +162,8 @@ class BulkRecordAddController extends BaseController
             [$success_count, $failed_records] = $this->services()->recordChangeLog()->withChangeset(
                 $zone_id,
                 $change_comment,
-                function () use ($lines, $zone_id, $zone_name, $useTransaction, &$failedLine): array {
-                    return $this->addLines($lines, $zone_id, $zone_name, $useTransaction, $failedLine);
+                function () use ($lines, $zone_id, $zone_name, $useTransaction, &$failedLine, &$warnings): array {
+                    return $this->addLines($lines, $zone_id, $zone_name, $useTransaction, $failedLine, $warnings);
                 }
             );
             if ($useTransaction) {
@@ -193,7 +194,12 @@ class BulkRecordAddController extends BaseController
         }
 
         if (!$failed_records) {
-            $this->setMessage('edit', 'success', sprintf(_('%d record(s) have been added successfully.'), $success_count));
+            $added = sprintf(_('%d record(s) have been added successfully.'), $success_count);
+            if ($warnings !== []) {
+                $this->setMessage('edit', 'warning', $added . ' ' . implode(' ', array_unique($warnings)));
+            } else {
+                $this->setMessage('edit', 'success', $added);
+            }
             $this->redirect('/zones/' . $zone_id . '/edit');
         } else {
             $this->setMessage('bulk_record_add', 'warning', _('Some record(s) could not be added.'));
@@ -208,9 +214,10 @@ class BulkRecordAddController extends BaseController
      *
      * @param list<string> $lines
      * @param string $failedLine Set to the line whose write threw
+     * @param list<string> $warnings Collects the validators' non-blocking warnings of the added lines
      * @return array{0: int, 1: list<array{line: string, message: string}>} Records added, and the refused lines with their reasons
      */
-    private function addLines(array $lines, int $zone_id, string $zone_name, bool $useTransaction, string &$failedLine): array
+    private function addLines(array $lines, int $zone_id, string $zone_name, bool $useTransaction, string &$failedLine, array &$warnings): array
     {
         $parser = new BulkRecordParser();
 
@@ -296,6 +303,7 @@ class BulkRecordAddController extends BaseController
 
             if ($result->success) {
                 $success_count++;
+                array_push($warnings, ...$result->warnings);
                 $nonSoaAdded = $nonSoaAdded || $type !== 'SOA';
             } else {
                 $failed_records[] = ['line' => $line, 'message' => (string)$result->message];

@@ -65,7 +65,7 @@ class DnsValidatorRegistry
             RecordType::A => new ARecordValidator($this->hostnameValidator),
             RecordType::AAAA => new AAAARecordValidator($this->hostnameValidator),
             RecordType::AFSDB => new AFSDBRecordValidator($this->hostnameValidator),
-            RecordType::ALIAS => new ALIASRecordValidator($this->hostnameValidator),
+            RecordType::ALIAS => new ALIASRecordValidator($this->hostnameValidator, $this->backendProvider),
             RecordType::APL => new APLRecordValidator($this->hostnameValidator, $this->config),
             RecordType::BRID => new BRIDRecordValidator($this->hostnameValidator),
             RecordType::CAA => new CAARecordValidator($this->hostnameValidator),

@@ -32,6 +32,9 @@ use Poweradmin\Domain\Service\Validation\Refusal;
  */
 final readonly class RecordWriteResult
 {
+    /**
+     * @param list<string> $warnings Non-blocking notes from the validators
+     */
     private function __construct(
         public bool $success,
         public ?string $message,
@@ -41,8 +44,19 @@ final readonly class RecordWriteResult
         public bool $changed = true,
         public ?string $reason = null,
         public ?array $vacates = null,
-        public ?array $key = null
+        public ?array $key = null,
+        public array $warnings = []
     ) {
+    }
+
+    /**
+     * The same outcome with the validators' non-blocking warnings attached.
+     *
+     * @param list<string> $warnings
+     */
+    public function withWarnings(array $warnings): self
+    {
+        return new self($this->success, $this->message, $this->refusal, $this->field, $this->recordId, $this->changed, $this->reason, $this->vacates, $this->key, $warnings);
     }
 
     /**

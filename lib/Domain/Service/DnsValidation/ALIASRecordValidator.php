@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Domain\Service\DnsValidation;
 
+use Poweradmin\Domain\Port\RecordReadBackendInterface;
 use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 
@@ -46,16 +47,19 @@ class ALIASRecordValidator implements DnsRecordValidatorInterface
 {
     private HostnameValidator $hostnameValidator;
     private TTLValidator $ttlValidator;
+    private ?RecordReadBackendInterface $backendProvider;
 
     /**
      * Constructor
      *
      * @param HostnameValidator $hostnameValidator
+     * @param RecordReadBackendInterface|null $backendProvider Reader for the same-name checks; without it none run
      */
-    public function __construct(HostnameValidator $hostnameValidator)
+    public function __construct(HostnameValidator $hostnameValidator, ?RecordReadBackendInterface $backendProvider = null)
     {
         $this->hostnameValidator = $hostnameValidator;
         $this->ttlValidator = new TTLValidator();
+        $this->backendProvider = $backendProvider;
     }
 
     /**
@@ -66,13 +70,16 @@ class ALIASRecordValidator implements DnsRecordValidatorInterface
      * @param mixed $prio Priority (not used for ALIAS records)
      * @param int|string|null $ttl TTL value
      * @param int $defaultTTL Default TTL value
-     * @param mixed ...$args Additional validator-specific parameters
+     * @param mixed ...$args Additional parameters: [0] => int|string $rid, [1] => string $zone, [2] => list<string> $vacatedIds, [3] => int $zid
      *
      * @return ValidationResult ValidationResult containing validated data or error messages
      */
     public function validate(string $content, string $name, mixed $prio, $ttl, int $defaultTTL, ...$args): ValidationResult
     {
         $warnings = [];
+        $rid = $args[0] ?? 0;
+        $vacatedIds = $args[2] ?? [];
+        $zid = isset($args[3]) ? (int)$args[3] : null;
 
         // 1. Validate ALIAS hostname
         $nameResult = $this->hostnameValidator->validate($name, true);
@@ -115,6 +122,10 @@ class ALIASRecordValidator implements DnsRecordValidatorInterface
         }
         $validatedPrio = $prioResult->getData();
 
+        // 5. Same-name records that change what PowerDNS serves; only a write into a known zone is checked
+        if ($zid !== null) {
+            $warnings = array_merge($warnings, $this->sameNameWarnings($name, $rid, $vacatedIds, $zid));
+        }
 
         $result = [
             'content' => $content,
@@ -124,6 +135,48 @@ class ALIASRecordValidator implements DnsRecordValidatorInterface
         ];
 
         return ValidationResult::success($result, $warnings);
+    }
+
+    /**
+     * PowerDNS expands only the first ALIAS at a name, and only for a query type with no direct record,
+     * so a second ALIAS or an A or AAAA record at the same name leaves part of the write unused.
+     *
+     * @param int|string $rid Record being edited, or -1 / 0 for a new one
+     * @param list<string> $vacatedIds Ids of records the same write removes first
+     *
+     * @return list<string>
+     */
+    private function sameNameWarnings(string $name, int|string $rid, array $vacatedIds, int $zid): array
+    {
+        if ($this->backendProvider === null) {
+            return [];
+        }
+
+        $isNewRecord = is_numeric($rid) && (int)$rid <= 0;
+        $otherAlias = false;
+        $direct = false;
+        foreach ($this->backendProvider->getRecordsByName($zid, $name) as $r) {
+            $id = (string)($r['id'] ?? '');
+            if (in_array($id, $vacatedIds, true) || (!$isNewRecord && $id === (string)$rid) || !empty($r['disabled'])) {
+                continue;
+            }
+            $type = strtoupper((string)($r['type'] ?? ''));
+            if ($type === 'ALIAS') {
+                $otherAlias = true;
+            } elseif ($type === 'A' || $type === 'AAAA') {
+                $direct = true;
+            }
+        }
+
+        $warnings = [];
+        if ($otherAlias) {
+            $warnings[] = _('Another ALIAS record exists with this name. PowerDNS uses only the first one and ignores the rest.');
+        }
+        if ($direct) {
+            $warnings[] = _('An A or AAAA record exists with this name. PowerDNS answers A and AAAA queries from it and does not expand this ALIAS for that type.');
+        }
+
+        return $warnings;
     }
 
     /**

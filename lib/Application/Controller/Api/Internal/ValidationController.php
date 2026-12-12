@@ -145,7 +145,8 @@ class ValidationController extends InternalApiController
         if ($result->isValid()) {
             return $this->returnJsonResponse([
                 'valid' => true,
-                'data' => $result->getData()
+                'data' => $result->getData(),
+                'warnings' => $result->getWarnings()
             ]);
         } else {
             return $this->returnJsonResponse([

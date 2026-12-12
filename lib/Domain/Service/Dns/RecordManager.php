@@ -389,10 +389,10 @@ class RecordManager implements RecordManagerInterface
         if ($prepared instanceof RecordWriteResult) {
             return $prepared;
         }
-        ['name' => $name, 'content' => $content, 'ttl' => $validatedTtl, 'prio' => $validatedPrio] = $prepared;
+        ['name' => $name, 'content' => $content, 'ttl' => $validatedTtl, 'prio' => $validatedPrio, 'warnings' => $warnings] = $prepared;
 
         if ($dryRun) {
-            return RecordWriteResult::ok();
+            return RecordWriteResult::ok()->withWarnings($warnings);
         }
 
         // The row and the serial bump land together; a batch caller already holds its own.
@@ -445,7 +445,7 @@ class RecordManager implements RecordManagerInterface
             $this->finalizeZone($zone_id, false);
         }
 
-        return RecordWriteResult::ok($recordId);
+        return RecordWriteResult::ok($recordId)->withWarnings($warnings);
     }
 
     /**
@@ -453,7 +453,7 @@ class RecordManager implements RecordManagerInterface
      *
      * @param array<int|string, string> $vacated
      * @param list<string> $storedContents
-     * @return RecordWriteResult|array{name: string, content: string, ttl: int, prio: int} The refusal, or the validated values
+     * @return RecordWriteResult|array{name: string, content: string, ttl: int, prio: int, warnings: list<string>} The refusal, or the validated values and the validators' warnings
      */
     private function prepareAdd(int $zone_id, string $name, string $type, string $content, int $ttl, mixed $prio, array $vacated, array $storedContents): RecordWriteResult|array
     {
@@ -510,7 +510,7 @@ class RecordManager implements RecordManagerInterface
             return RecordWriteResult::failure(_('A record with this hostname, type, and content already exists.'), Refusal::CONFLICT, RecordField::DUPLICATE);
         }
 
-        return ['name' => $name, 'content' => $content, 'ttl' => (int)$validatedTtl, 'prio' => (int)$validatedPrio];
+        return ['name' => $name, 'content' => $content, 'ttl' => (int)$validatedTtl, 'prio' => (int)$validatedPrio, 'warnings' => $validationResult->getWarnings()];
     }
 
     /**
@@ -707,7 +707,7 @@ class RecordManager implements RecordManagerInterface
                 'prio' => (int)($recordDetails['prio'] ?? 0),
             ];
 
-            return RecordWriteResult::previewed($keyChanged || $prioChanged ? $stored : null, $key);
+            return RecordWriteResult::previewed($keyChanged || $prioChanged ? $stored : null, $key)->withWarnings($validationResult->getWarnings());
         }
         // Each API write sends the whole RRset, so PowerDNS would hold the passing copy
         $vacated = $this->backendProvider->isApiBackend() ? [] : $vacated;
@@ -733,7 +733,7 @@ class RecordManager implements RecordManagerInterface
         }
 
         if ($dryRun) {
-            return RecordWriteResult::ok();
+            return RecordWriteResult::ok()->withWarnings($validationResult->getWarnings());
         }
 
         if (
@@ -772,7 +772,7 @@ class RecordManager implements RecordManagerInterface
             $this->finalizeZone((int)$record['zid'], $record['type'] !== 'SOA');
         }
 
-        return RecordWriteResult::saved(['name' => $name, 'type' => $record['type'], 'content' => $content]);
+        return RecordWriteResult::saved(['name' => $name, 'type' => $record['type'], 'content' => $content])->withWarnings($validationResult->getWarnings());
     }
 
     /**

@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Dns;
 
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Port\RecordReadBackendInterface;
 use Poweradmin\Domain\Service\DnsValidation\ALIASRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
@@ -226,5 +227,97 @@ class ALIASRecordValidatorTest extends TestCase
         $data = $result->getData();
         $this->assertEquals($content, $data['content']);
         $this->assertEquals($name, $data['name']);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $existing
+     */
+    private function validatorWithRecords(array $existing): ALIASRecordValidator
+    {
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('getRecordsByName')->willReturn($existing);
+
+        return new ALIASRecordValidator($this->hostnameValidator, $backend);
+    }
+
+    private function validateAt(ALIASRecordValidator $validator, int|string $rid, array $vacated = [], ?int $zid = 5): \Poweradmin\Domain\Service\Validation\ValidationResult
+    {
+        return $validator->validate('target.example.com', 'www.example.com', 0, 3600, 86400, $rid, 'example.com', $vacated, $zid);
+    }
+
+    public function testNoWarningWhenNothingElseAtName(): void
+    {
+        $result = $this->validateAt($this->validatorWithRecords([]), 0);
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame([], $result->getWarnings());
+    }
+
+    public function testWarnsAboutSecondAlias(): void
+    {
+        $validator = $this->validatorWithRecords([['id' => 7, 'type' => 'ALIAS', 'disabled' => 0]]);
+
+        $warnings = $this->validateAt($validator, 0)->getWarnings();
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('Another ALIAS record', $warnings[0]);
+    }
+
+    public function testWarnsAboutDirectAddressRecords(): void
+    {
+        $validator = $this->validatorWithRecords([['id' => 8, 'type' => 'AAAA', 'disabled' => 0]]);
+
+        $result = $this->validateAt($validator, 0);
+
+        $this->assertTrue($result->isValid());
+        $this->assertCount(1, $result->getWarnings());
+        $this->assertStringContainsString('A or AAAA record', $result->getWarnings()[0]);
+    }
+
+    public function testBothWarningsTogether(): void
+    {
+        $validator = $this->validatorWithRecords([
+            ['id' => 7, 'type' => 'ALIAS', 'disabled' => 0],
+            ['id' => 8, 'type' => 'A', 'disabled' => 0],
+        ]);
+
+        $this->assertCount(2, $this->validateAt($validator, 0)->getWarnings());
+    }
+
+    public function testEditingTheOnlyAliasDoesNotWarnAboutItself(): void
+    {
+        $validator = $this->validatorWithRecords([['id' => 7, 'type' => 'ALIAS', 'disabled' => 0]]);
+
+        $this->assertSame([], $this->validateAt($validator, 7)->getWarnings());
+        $this->assertSame([], $this->validateAt($validator, '7')->getWarnings());
+    }
+
+    public function testVacatedAndDisabledRecordsAreIgnored(): void
+    {
+        $validator = $this->validatorWithRecords([
+            ['id' => 7, 'type' => 'ALIAS', 'disabled' => 0],
+            ['id' => 8, 'type' => 'A', 'disabled' => 1],
+        ]);
+
+        $this->assertSame([], $this->validateAt($validator, 0, ['7'])->getWarnings());
+    }
+
+    public function testNoLookupWithoutZone(): void
+    {
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->expects($this->never())->method('getRecordsByName');
+        $validator = new ALIASRecordValidator($this->hostnameValidator, $backend);
+
+        $this->assertSame([], $validator->validate('target.example.com', 'www.example.com', 0, 3600, 86400)->getWarnings());
+    }
+
+    public function testWarningsAreNotErrors(): void
+    {
+        $validator = $this->validatorWithRecords([['id' => 7, 'type' => 'ALIAS', 'disabled' => 0]]);
+
+        $result = $this->validateAt($validator, 0);
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame([], $result->getErrors());
     }
 }

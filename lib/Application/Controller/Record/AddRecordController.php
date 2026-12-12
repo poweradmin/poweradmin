@@ -236,7 +236,7 @@ class AddRecordController extends BaseController
         $successCount = 0;
         $failureReasons = [];
         $matchingRecordCount = 0;
-        $ptrWarnings = [];
+        $warnings = [];
         $formId = $this->formStateService()->generateFormId('add_record');
 
         if (empty($records)) {
@@ -290,10 +290,13 @@ class AddRecordController extends BaseController
             if ($added->companionCreated) {
                 $matchingRecordCount++;
             }
+            foreach ($added->record->warnings as $validationWarning) {
+                $warnings[] = $validationWarning;
+            }
             if ($added->companionWarning) {
-                $ptrWarnings[] = $added->companionMessage;
+                $warnings[] = $added->companionMessage;
             } elseif ($added->companion === RecordAddResult::COMPANION_PTR && !$added->companionCreated && $added->companionMessage !== null) {
-                $ptrWarnings[] = _('Record successfully added, but PTR record creation failed: ') . $added->companionMessage;
+                $warnings[] = _('Record successfully added, but PTR record creation failed: ') . $added->companionMessage;
             }
         }
 
@@ -310,6 +313,9 @@ class AddRecordController extends BaseController
             }
             if ($failureReasons !== []) {
                 $message .= ' ' . sprintf(_('%d record(s) failed to be added.'), count($failureReasons));
+                if ($warnings !== []) {
+                    $message .= ' ' . implode(' ', array_unique($warnings));
+                }
                 $errorMessage = end($failureReasons);
 
                 // Store form data with error flag for failed records
@@ -329,9 +335,9 @@ class AddRecordController extends BaseController
                 // Redirect to edit page since some records were already created
                 $this->redirect('/zones/' . $zone_id . '/edit?form_id=' . $formId);
                 return;
-            } elseif (!empty($ptrWarnings)) {
-                // Success with PTR warnings
-                $message .= ' ' . implode(' ', array_unique($ptrWarnings));
+            } elseif (!empty($warnings)) {
+                // Success with warnings from the validators or the PTR companion
+                $message .= ' ' . implode(' ', array_unique($warnings));
                 $this->setMessage('edit', 'warning', $message);
             } else {
                 $this->setMessage('edit', 'success', $message);

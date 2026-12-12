@@ -392,7 +392,11 @@ class EditRecordController extends BaseController
             $this->setMessage($this->returnPage(), 'warning', _('The record was updated, but the PTR record could not be updated: ') . ($edited->ptrMessage ?? ''));
         }
 
-        $this->setMessage($this->returnPage(), 'success', _('The record has been updated successfully.'));
+        if ($edited->write->warnings !== []) {
+            $this->setMessage($this->returnPage(), 'warning', _('The record has been updated successfully.') . ' ' . implode(' ', array_unique($edited->write->warnings)));
+        } else {
+            $this->setMessage($this->returnPage(), 'success', _('The record has been updated successfully.'));
+        }
         $this->returnAfterSave((int)$zid);
 
         return true;

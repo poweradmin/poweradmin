@@ -633,7 +633,7 @@ class ZonesRecordsController extends PublicApiController
             ], $zoneId, $zoneName, $this->formatRecordId(...)) + ['ptr_created' => $ptrCreated];
 
             $message = 'Record created successfully' . $ptrMessage;
-            return $this->returnApiResponse(['record' => $responseData], true, $message, 201);
+            return $this->returnApiResponse(['record' => $responseData] + ($added->record->warnings !== [] ? ['warnings' => $added->record->warnings] : []), true, $message, 201);
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRecordsController::createRecord', 'Failed to create record');
         }
@@ -878,7 +878,7 @@ class ZonesRecordsController extends PublicApiController
                 $this->formatRecordId(...)
             ) + ['ptr_updated' => $edited->ptrUpdated === true];
 
-            return $this->returnApiResponse(['record' => $formattedRecord], true, 'Record updated successfully' . $ptrMessage, 200);
+            return $this->returnApiResponse(['record' => $formattedRecord] + ($edited->write->warnings !== [] ? ['warnings' => $edited->write->warnings] : []), true, 'Record updated successfully' . $ptrMessage, 200);
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRecordsController::updateRecord', 'Failed to update record');
         }

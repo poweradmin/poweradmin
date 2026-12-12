@@ -154,6 +154,9 @@ class DnsRecordValidationService implements DnsRecordValidationServiceInterface
         if ($type === RecordType::CNAME) {
             // CNAME validator expects: $rid, $zone, $vacatedIds, $zid
             $validationResult = $validator->validate($content, $name, $prio, $ttl, $dns_ttl, $rid, $zone, $vacatedIds, $zid);
+        } elseif ($type === RecordType::ALIAS) {
+            // ALIAS validator expects: $rid, $zone, $vacatedIds, $zid
+            $validationResult = $validator->validate($content, $name, $prio, $ttl, $dns_ttl, $rid, $zone, $vacatedIds, $zid);
         } elseif ($type === RecordType::SOA && $validator instanceof SOARecordValidator) {
             $validationResult = $validator->validateSoa($content, $name, $prio, $ttl, $dns_ttl, $dns_hostmaster, $zone);
         } else {
@@ -182,11 +185,12 @@ class DnsRecordValidationService implements DnsRecordValidationServiceInterface
             }
         }
 
+        // Other validators emit informational notes on every valid record; only the ALIAS ones are meant for users
         return ValidationResult::success([
             'content' => $content,
             'name' => $name,
             'prio' => $prio,
             'ttl' => $ttl
-        ]);
+        ], $type === RecordType::ALIAS ? $validationResult->getWarnings() : []);
     }
 }
