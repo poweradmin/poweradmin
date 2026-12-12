@@ -138,13 +138,20 @@ class DeleteDomainController extends BaseController
     private function showDeleteDomain(int $zone_id, bool $requestsDeletion = false): void
     {
         $domainRepository = $this->services()->domainRepository();
-        $zone_info = $this->canViewZones() ? $domainRepository->getZoneInfoFromId($zone_id) : [];
+        $mayView = $this->canViewZones();
+        $zone_info = $mayView ? $domainRepository->getZoneInfoFromId($zone_id) : [];
+        if ($mayView && empty($zone_info['name'])) {
+            // Back after the zone was deleted
+            $this->addSystemMessage('error', _('There is no zone with this ID.'));
+            $this->redirect('/zones/forward');
+            return;
+        }
         $ownershipView = $this->services()->permissionService()->getZoneOwnershipViewPermissionLevel((int)$this->getCurrentUserId());
         $show_zone_owners = $ownershipView === 'all' || ($ownershipView === 'own' && $this->isZoneOwner($zone_id));
         $zone_owners = $show_zone_owners ? $this->services()->userRepository()->getZoneOwnerFullNames($zone_id) : '';
 
         $slave_master_exists = false;
-        if ($zone_info['type'] == 'SLAVE') {
+        if (($zone_info['type'] ?? '') == 'SLAVE') {
             $slave_master = $domainRepository->getDomainMaster($zone_id);
             if ($slave_master) {
                 // Extract first IP from master field (can contain multiple IPs, hostnames, ports)
@@ -156,19 +163,19 @@ class DeleteDomainController extends BaseController
             }
         }
 
-        $idn_zone_name = DnsIdnService::toIdnAlias($zone_info['name']);
+        $idn_zone_name = DnsIdnService::toIdnAlias((string)($zone_info['name'] ?? ''));
 
         $this->setPageTitle(_('Delete zone'));
 
         $this->render('delete_domain.html', [
             'zone_id' => $zone_id,
-            'zone_info' => $zone_info,
+            'zone_info' => $zone_info + ['name' => '', 'type' => ''],
             'idn_zone_name' => $idn_zone_name,
-            'zone_display_name' => DnsIdnService::toDisplay($zone_info['name']),
+            'zone_display_name' => DnsIdnService::toDisplay((string)($zone_info['name'] ?? '')),
             'zone_owners' => $zone_owners,
             'show_zone_owners' => $show_zone_owners,
             'slave_master_exists' => $slave_master_exists,
-            'is_reverse_zone' => DnsHelper::isReverseZoneName($zone_info['name']),
+            'is_reverse_zone' => DnsHelper::isReverseZoneName((string)($zone_info['name'] ?? '')),
             'requests_deletion' => $requestsDeletion,
             'require_change_comment' => (bool)$this->config->get('logging', 'require_change_comment', false),
         ]);

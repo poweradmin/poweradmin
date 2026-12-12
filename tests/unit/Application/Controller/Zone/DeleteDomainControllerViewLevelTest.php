@@ -47,6 +47,7 @@ class DeleteDomainControllerViewLevelTest extends SeamControllerTestCase
     private string $viewLevel = 'all';
     private bool $canDeleteOthers = true;
     private string $changeRequestLevel = 'none';
+    private bool $zoneGone = false;
 
     /** @var DomainRepositoryInterface&MockObject */
     private DomainRepositoryInterface $domains;
@@ -69,7 +70,9 @@ class DeleteDomainControllerViewLevelTest extends SeamControllerTestCase
         $permissions->method('getChangeRequestPermissionLevelForZone')->willReturnCallback(fn(): string => $this->changeRequestLevel);
 
         $this->domains = $this->createMock(DomainRepositoryInterface::class);
-        $this->domains->method('getZoneInfoFromId')->willReturn(['id' => self::ZONE_ID, 'name' => '2.0.192.in-addr.arpa', 'type' => 'MASTER']);
+        $this->domains->method('getZoneInfoFromId')->willReturnCallback(
+            fn(): array => $this->zoneGone ? [] : ['id' => self::ZONE_ID, 'name' => '2.0.192.in-addr.arpa', 'type' => 'MASTER']
+        );
 
         $this->zoneManagement = $this->createMock(ZoneManagementService::class);
         $this->changeRequests = $this->createMock(ZoneChangeRequestService::class);
@@ -136,5 +139,21 @@ class DeleteDomainControllerViewLevelTest extends SeamControllerTestCase
         $this->assertSame('/zones/forward', $halt->target);
         $this->assertSame([['error', 'You do not have permission to view this zone.']], $this->messagesFor('system'));
         $this->assertSame([['success', 'The zone deletion was submitted for approval.']], $this->messagesFor('list_forward_zones'));
+    }
+
+    public function testTheConfirmPageOfAGoneZoneRedirectsToTheZoneListWithAnError(): void
+    {
+        $this->zoneGone = true;
+        $controller = new DeleteDomainController(['id' => (string)self::ZONE_ID], true, $this->environment($this->configure()));
+
+        try {
+            $controller->run();
+            $this->fail('Expected a redirect to the zone list.');
+        } catch (RequestHalted $halt) {
+            $this->assertSame('/zones/forward', $halt->target);
+        }
+
+        $this->assertNull($this->renderedTemplate());
+        $this->assertSame([['error', 'There is no zone with this ID.']], $this->messagesFor('system'));
     }
 }

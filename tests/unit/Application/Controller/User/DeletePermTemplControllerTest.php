@@ -56,6 +56,9 @@ class DeletePermTemplControllerTest extends SeamControllerTestCase
     /** @var AuditService&MockObject */
     private AuditService $audit;
 
+    /** @var array<string, mixed>|false what the repository finds for the id */
+    private array|false $details = ['id' => self::TEMPLATE_ID, 'name' => 'Spare'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -66,7 +69,7 @@ class DeletePermTemplControllerTest extends SeamControllerTestCase
         );
 
         $this->templates = $this->createMock(PermissionTemplateRepositoryInterface::class);
-        $this->templates->method('getPermissionTemplateDetails')->willReturn(['id' => self::TEMPLATE_ID, 'name' => 'Spare']);
+        $this->templates->method('getPermissionTemplateDetails')->willReturnCallback(fn() => $this->details);
 
         $this->audit = $this->createMock(AuditService::class);
 
@@ -168,5 +171,34 @@ class DeletePermTemplControllerTest extends SeamControllerTestCase
         $halt = $this->runConfirmedDelete();
 
         $this->assertSame(RequestHalted::KIND_REDIRECT, $halt->kind);
+    }
+
+    public function testConfirmingTheDeleteOfAGoneTemplateFlashesAnErrorInsteadOfSuccess(): void
+    {
+        $this->details = false;
+        $this->templates->expects($this->never())->method('deletePermissionTemplate');
+        $this->audit->expects($this->never())->method('logPermTemplateDelete');
+
+        $halt = $this->runConfirmedDelete();
+
+        $this->assertSame('/permissions/templates', $halt->target);
+        $this->assertSame([['error', 'Template does not exist.']], $this->messagesFor('list_perm_templ'));
+    }
+
+    public function testTheConfirmPageOfAGoneTemplateRedirectsToTheList(): void
+    {
+        $this->details = false;
+        $this->query(['id' => (string)self::TEMPLATE_ID]);
+        $controller = new DeletePermTemplController(['id' => (string)self::TEMPLATE_ID], true, $this->environment($this->configure()));
+
+        try {
+            $controller->run();
+            $this->fail('Expected a redirect to the template list.');
+        } catch (RequestHalted $halt) {
+            $this->assertSame('/permissions/templates', $halt->target);
+        }
+
+        $this->assertNull($this->renderedTemplate());
+        $this->assertSame([['error', 'Template does not exist.']], $this->messagesFor('list_perm_templ'));
     }
 }
