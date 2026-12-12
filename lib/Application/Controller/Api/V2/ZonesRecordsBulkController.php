@@ -388,7 +388,7 @@ class ZonesRecordsBulkController extends PublicApiController
                 try {
                     $recordType = match ($action) {
                         'create' => $this->performCreateOperation($zoneId, $operation, $zoneType, $zoneName, "Operation $index (create)", $results['warnings']),
-                        'update' => $this->performUpdateOperation($zoneId, $operation, $zoneType, $zoneName),
+                        'update' => $this->performUpdateOperation($zoneId, $operation, $zoneType, $zoneName, "Operation $index (update)", $results['warnings']),
                         'delete' => $this->performDeleteOperation($zoneId, $operation, $zoneType, $zoneName),
                         default => throw new ApiErrorException("Invalid action: $action. Must be 'create', 'update', or 'delete'", 400),
                     };
@@ -546,6 +546,9 @@ class ZonesRecordsBulkController extends PublicApiController
             }
             $this->batchCreated[$batchKey] = true;
         }
+        foreach ($created->warnings as $note) {
+            $warnings[] = "$label: $note";
+        }
         if ($comment !== '' && !$this->validateOnly) {
             $this->services()->recordCommentService()->createCommentForRecord($zoneId, $normalizedName, $type, $comment, $created->recordId, $username);
         }
@@ -619,10 +622,12 @@ class ZonesRecordsBulkController extends PublicApiController
      *
      * @param int $zoneId Zone ID
      * @param array $operation Operation data
+     * @param string $label Prefix for warnings, e.g. "Operation 2 (update)"
+     * @param array<int, string> $warnings Collects the validators' non-blocking warnings
      * @return string|null The record type that was updated, or null when the record already matched and nothing was written
      * @throws Exception If operation fails
      */
-    private function performUpdateOperation(int $zoneId, array $operation, ?string $zoneType = null, ?string $zoneName = null): ?string
+    private function performUpdateOperation(int $zoneId, array $operation, ?string $zoneType = null, ?string $zoneName = null, string $label = 'Operation', array &$warnings = []): ?string
     {
         [$recordId, $existingRecord, $recordData, $comment] = $this->updateRequest($zoneId, $operation, $zoneType, $zoneName);
 
@@ -641,6 +646,9 @@ class ZonesRecordsBulkController extends PublicApiController
                 throw new ApiErrorException('Failed to update record', RefusalStatus::of(Refusal::BACKEND_FAILURE));
             }
             throw new ApiErrorException($result->refusal === Refusal::BACKEND_REJECTED ? $this->recordWriteErrorMessage($result, 'Failed to update record') : (string)$result->message, RefusalStatus::of($result->refusal));
+        }
+        foreach ($result->warnings as $note) {
+            $warnings[] = "$label: $note";
         }
         if ($this->validateOnly) {
             $this->noteRekey($recordId, $existingRecord, $recordData);

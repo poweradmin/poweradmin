@@ -67,4 +67,15 @@ class RecordWriteResultTest extends TestCase
     {
         $this->assertNull(RecordWriteResult::failure('TTL must be a positive number.')->field);
     }
+
+    public function testWithWarningsKeepsTheOutcome(): void
+    {
+        $result = RecordWriteResult::saved(['name' => 'a'])->withWarnings(['note']);
+
+        $this->assertTrue($result->success);
+        $this->assertSame(['note'], $result->warnings);
+        $this->assertSame(['name' => 'a'], $result->key);
+        $this->assertSame([], RecordWriteResult::ok(5)->warnings);
+        $this->assertSame(5, RecordWriteResult::ok(5)->withWarnings(['x'])->recordId);
+    }
 }
