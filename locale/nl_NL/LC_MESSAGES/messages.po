@@ -16953,6 +16953,9 @@ msgstr "Thema wisselen"
 msgid "Pagination"
 msgstr "Paginering"
 
+msgid "Hide password"
+msgstr "Wachtwoord verbergen"
+
 msgid "Show password"
 msgstr "Wachtwoord tonen"
 

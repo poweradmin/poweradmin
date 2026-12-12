@@ -17334,6 +17334,9 @@ msgstr "Basculer le thème"
 msgid "Pagination"
 msgstr "Pagination"
 
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
 msgid "Show password"
 msgstr "Afficher le mot de passe"
 

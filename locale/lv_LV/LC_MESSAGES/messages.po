@@ -16502,6 +16502,9 @@ msgstr "Pārslēgt motīvu"
 msgid "Pagination"
 msgstr "Lappušu numerācija"
 
+msgid "Hide password"
+msgstr "Paslēpt paroli"
+
 msgid "Show password"
 msgstr "Rādīt paroli"
 

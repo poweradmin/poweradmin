@@ -16807,6 +16807,9 @@ msgstr "Perjungti temą"
 msgid "Pagination"
 msgstr "Puslapiavimas"
 
+msgid "Hide password"
+msgstr "Slėpti slaptažodį"
+
 msgid "Show password"
 msgstr "Rodyti slaptažodį"
 

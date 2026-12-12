@@ -16870,6 +16870,9 @@ msgstr "Tukar tema"
 msgid "Pagination"
 msgstr "Penomboran halaman"
 
+msgid "Hide password"
+msgstr "Sembunyikan kata laluan"
+
 msgid "Show password"
 msgstr "Tunjukkan kata laluan"
 

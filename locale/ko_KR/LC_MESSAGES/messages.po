@@ -16503,6 +16503,9 @@ msgstr "테마 전환"
 msgid "Pagination"
 msgstr "페이지 이동"
 
+msgid "Hide password"
+msgstr "비밀번호 숨기기"
+
 msgid "Show password"
 msgstr "비밀번호 표시"
 

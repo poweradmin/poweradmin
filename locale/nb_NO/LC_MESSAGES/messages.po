@@ -16687,6 +16687,9 @@ msgstr "Bytt tema"
 msgid "Pagination"
 msgstr "Sideinndeling"
 
+msgid "Hide password"
+msgstr "Skjul passord"
+
 msgid "Show password"
 msgstr "Vis passord"
 

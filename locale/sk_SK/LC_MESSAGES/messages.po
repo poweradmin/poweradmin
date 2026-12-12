@@ -16677,6 +16677,9 @@ msgstr "Prepnúť motív"
 msgid "Pagination"
 msgstr "Stránkovanie"
 
+msgid "Hide password"
+msgstr "Skryť heslo"
+
 msgid "Show password"
 msgstr "Zobraziť heslo"
 

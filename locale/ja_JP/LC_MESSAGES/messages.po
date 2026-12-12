@@ -16723,6 +16723,9 @@ msgstr "テーマを切り替え"
 msgid "Pagination"
 msgstr "ページネーション"
 
+msgid "Hide password"
+msgstr "パスワードを隠す"
+
 msgid "Show password"
 msgstr "パスワードを表示"
 

@@ -17243,6 +17243,9 @@ msgstr "Comută tema"
 msgid "Pagination"
 msgstr "Paginare"
 
+msgid "Hide password"
+msgstr "Ascunde parola"
+
 msgid "Show password"
 msgstr "Afișează parola"
 

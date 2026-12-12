@@ -16905,6 +16905,9 @@ msgstr "Przełącz motyw"
 msgid "Pagination"
 msgstr "Paginacja"
 
+msgid "Hide password"
+msgstr "Ukryj hasło"
+
 msgid "Show password"
 msgstr "Pokaż hasło"
 

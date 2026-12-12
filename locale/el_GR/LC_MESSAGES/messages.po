@@ -17305,6 +17305,9 @@ msgstr "Εναλλαγή θέματος"
 msgid "Pagination"
 msgstr "Σελιδοποίηση"
 
+msgid "Hide password"
+msgstr "Απόκρυψη κωδικού πρόσβασης"
+
 msgid "Show password"
 msgstr "Εμφάνιση κωδικού πρόσβασης"
 

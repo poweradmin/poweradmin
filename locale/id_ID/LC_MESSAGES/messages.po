@@ -16891,6 +16891,9 @@ msgstr "Ganti tema"
 msgid "Pagination"
 msgstr "Penomoran halaman"
 
+msgid "Hide password"
+msgstr "Sembunyikan kata sandi"
+
 msgid "Show password"
 msgstr "Tampilkan kata sandi"
 

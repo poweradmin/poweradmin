@@ -16564,6 +16564,9 @@ msgstr "Vaihda teemaa"
 msgid "Pagination"
 msgstr "Sivutus"
 
+msgid "Hide password"
+msgstr "Piilota salasana"
+
 msgid "Show password"
 msgstr "Näytä salasana"
 

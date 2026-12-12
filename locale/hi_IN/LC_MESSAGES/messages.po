@@ -16458,6 +16458,9 @@ msgstr "थीम बदलें"
 msgid "Pagination"
 msgstr "पृष्ठ क्रमांकन"
 
+msgid "Hide password"
+msgstr "पासवर्ड छिपाएँ"
+
 msgid "Show password"
 msgstr "पासवर्ड दिखाएँ"
 

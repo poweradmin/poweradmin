@@ -16440,6 +16440,9 @@ msgstr "Vaheta teemat"
 msgid "Pagination"
 msgstr "Lehekülgede loend"
 
+msgid "Hide password"
+msgstr "Peida parool"
+
 msgid "Show password"
 msgstr "Näita parooli"
 

@@ -16465,6 +16465,9 @@ msgstr "تبديل السمة"
 msgid "Pagination"
 msgstr "ترقيم الصفحات"
 
+msgid "Hide password"
+msgstr "إخفاء كلمة المرور"
+
 msgid "Show password"
 msgstr "إظهار كلمة السر"
 

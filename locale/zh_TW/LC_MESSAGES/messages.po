@@ -15667,6 +15667,9 @@ msgstr "切換佈景主題"
 msgid "Pagination"
 msgstr "分頁"
 
+msgid "Hide password"
+msgstr "隱藏密碼"
+
 msgid "Show password"
 msgstr "顯示密碼"
 

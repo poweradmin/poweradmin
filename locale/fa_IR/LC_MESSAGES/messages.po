@@ -16618,6 +16618,9 @@ msgstr "تغییر پوسته"
 msgid "Pagination"
 msgstr "صفحه‌بندی"
 
+msgid "Hide password"
+msgstr "پنهان کردن رمز عبور"
+
 msgid "Show password"
 msgstr "نمایش رمز عبور"
 

@@ -16766,6 +16766,9 @@ msgstr "Skift tema"
 msgid "Pagination"
 msgstr "Sideinddeling"
 
+msgid "Hide password"
+msgstr "Skjul adgangskode"
+
 msgid "Show password"
 msgstr "Vis adgangskode"
 

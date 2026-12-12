@@ -16912,6 +16912,9 @@ msgstr "Переключить тему"
 msgid "Pagination"
 msgstr "Постраничная навигация"
 
+msgid "Hide password"
+msgstr "Скрыть пароль"
+
 msgid "Show password"
 msgstr "Показать пароль"
 

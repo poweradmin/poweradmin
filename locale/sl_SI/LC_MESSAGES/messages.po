@@ -16799,6 +16799,9 @@ msgstr "Preklopi temo"
 msgid "Pagination"
 msgstr "Oštevilčenje strani"
 
+msgid "Hide password"
+msgstr "Skrij geslo"
+
 msgid "Show password"
 msgstr "Pokaži geslo"
 

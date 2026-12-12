@@ -16934,6 +16934,9 @@ msgstr "Téma váltása"
 msgid "Pagination"
 msgstr "Lapozás"
 
+msgid "Hide password"
+msgstr "Jelszó elrejtése"
+
 msgid "Show password"
 msgstr "Jelszó megjelenítése"
 

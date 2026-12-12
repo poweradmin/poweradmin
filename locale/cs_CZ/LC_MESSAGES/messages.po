@@ -16705,6 +16705,9 @@ msgstr "Přepnout motiv"
 msgid "Pagination"
 msgstr "Stránkování"
 
+msgid "Hide password"
+msgstr "Skrýt heslo"
+
 msgid "Show password"
 msgstr "Zobrazit heslo"
 

@@ -15994,6 +15994,9 @@ msgstr "สลับธีม"
 msgid "Pagination"
 msgstr "การแบ่งหน้า"
 
+msgid "Hide password"
+msgstr "ซ่อนรหัสผ่าน"
+
 msgid "Show password"
 msgstr "แสดงรหัสผ่าน"
 

@@ -17070,6 +17070,9 @@ msgstr "Cambiar tema"
 msgid "Pagination"
 msgstr "Paginación"
 
+msgid "Hide password"
+msgstr "Ocultar contraseña"
+
 msgid "Show password"
 msgstr "Mostrar contraseña"
 

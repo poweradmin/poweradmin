@@ -16783,6 +16783,9 @@ msgstr "Temayı değiştir"
 msgid "Pagination"
 msgstr "Sayfalama"
 
+msgid "Hide password"
+msgstr "Parolayı gizle"
+
 msgid "Show password"
 msgstr "Şifreyi göster"
 

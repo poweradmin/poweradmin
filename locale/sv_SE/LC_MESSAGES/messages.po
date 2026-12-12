@@ -16739,6 +16739,9 @@ msgstr "Växla tema"
 msgid "Pagination"
 msgstr "Sidnumrering"
 
+msgid "Hide password"
+msgstr "Dölj lösenord"
+
 msgid "Show password"
 msgstr "Visa lösenord"
 

@@ -16264,6 +16264,9 @@ msgstr "החלף ערכת נושא"
 msgid "Pagination"
 msgstr "ניווט בין עמודים"
 
+msgid "Hide password"
+msgstr "הסתר סיסמה"
+
 msgid "Show password"
 msgstr "הצג סיסמה"
 

@@ -16983,6 +16983,9 @@ msgstr "Превключване на темата"
 msgid "Pagination"
 msgstr "Странициране"
 
+msgid "Hide password"
+msgstr "Скриване на паролата"
+
 msgid "Show password"
 msgstr "Показване на паролата"
 

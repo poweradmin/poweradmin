@@ -16544,6 +16544,9 @@ msgstr "Промени тему"
 msgid "Pagination"
 msgstr "Страничење"
 
+msgid "Hide password"
+msgstr "Сакриј лозинку"
+
 msgid "Show password"
 msgstr "Прикажи лозинку"
 

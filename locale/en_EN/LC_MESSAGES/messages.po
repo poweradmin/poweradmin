@@ -16640,6 +16640,9 @@ msgstr "Toggle theme"
 msgid "Pagination"
 msgstr "Pagination"
 
+msgid "Hide password"
+msgstr "Hide password"
+
 msgid "Show password"
 msgstr "Show password"
 

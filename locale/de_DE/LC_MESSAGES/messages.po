@@ -17129,6 +17129,9 @@ msgstr "Design umschalten"
 msgid "Pagination"
 msgstr "Seitennavigation"
 
+msgid "Hide password"
+msgstr "Passwort verbergen"
+
 msgid "Show password"
 msgstr "Passwort anzeigen"
 

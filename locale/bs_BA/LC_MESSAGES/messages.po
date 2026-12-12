@@ -16396,6 +16396,9 @@ msgstr "Promijeni temu"
 msgid "Pagination"
 msgstr "Straničenje"
 
+msgid "Hide password"
+msgstr "Sakrij lozinku"
+
 msgid "Show password"
 msgstr "Prikaži lozinku"
 

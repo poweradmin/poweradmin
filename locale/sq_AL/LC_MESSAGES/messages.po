@@ -17078,6 +17078,9 @@ msgstr "Ndrysho temën"
 msgid "Pagination"
 msgstr "Faqosja"
 
+msgid "Hide password"
+msgstr "Fshih fjalëkalimin"
+
 msgid "Show password"
 msgstr "Shfaq fjalëkalimin"
 

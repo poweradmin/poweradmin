@@ -16656,6 +16656,9 @@ msgstr "Chuyển đổi giao diện"
 msgid "Pagination"
 msgstr "Phân trang"
 
+msgid "Hide password"
+msgstr "Ẩn mật khẩu"
+
 msgid "Show password"
 msgstr "Hiện mật khẩu"
 

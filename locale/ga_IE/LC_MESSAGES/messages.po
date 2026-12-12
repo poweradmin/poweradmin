@@ -17207,6 +17207,9 @@ msgstr "Scoránaigh an téama"
 msgid "Pagination"
 msgstr "Leathanú"
 
+msgid "Hide password"
+msgstr "Folaigh an pasfhocal"
+
 msgid "Show password"
 msgstr "Taispeáin an pasfhocal"
 
