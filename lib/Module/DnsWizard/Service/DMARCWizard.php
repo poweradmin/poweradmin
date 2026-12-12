@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -193,20 +193,12 @@ class DMARCWizard extends AbstractDnsWizard
 
         // Aggregate reporting (optional)
         if (!empty($formData['rua'])) {
-            $rua = $this->sanitizeInput($formData['rua']);
-            if (!str_starts_with($rua, 'mailto:')) {
-                $rua = "mailto:{$rua}";
-            }
-            $tags[] = "rua={$rua}";
+            $tags[] = 'rua=' . $this->reportUris((string)$formData['rua']);
         }
 
         // Forensic reporting (optional)
         if (!empty($formData['ruf'])) {
-            $ruf = $this->sanitizeInput($formData['ruf']);
-            if (!str_starts_with($ruf, 'mailto:')) {
-                $ruf = "mailto:{$ruf}";
-            }
-            $tags[] = "ruf={$ruf}";
+            $tags[] = 'ruf=' . $this->reportUris((string)$formData['ruf']);
         }
 
         // Forensic reporting options (optional)
@@ -240,6 +232,47 @@ class DMARCWizard extends AbstractDnsWizard
     }
 
     /**
+     * Splits a comma-separated report address list, dropping an optional mailto: prefix per item.
+     *
+     * @return string[]
+     */
+    private function reportAddresses(string $input): array
+    {
+        $addresses = [];
+        foreach (explode(',', $this->sanitizeInput($input)) as $item) {
+            $item = trim($item);
+            if (stripos($item, 'mailto:') === 0) {
+                $item = trim(substr($item, 7));
+            }
+            if ($item !== '') {
+                $addresses[] = $item;
+            }
+        }
+
+        return $addresses;
+    }
+
+    private function reportUris(string $input): string
+    {
+        return implode(',', array_map(static fn(string $address): string => 'mailto:' . $address, $this->reportAddresses($input)));
+    }
+
+    private function areValidReportAddresses(string $input): bool
+    {
+        $addresses = $this->reportAddresses($input);
+        if ($addresses === []) {
+            return false;
+        }
+        foreach ($addresses as $address) {
+            if (!$this->isValidEmail($address)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function validate(array $formData): array
@@ -270,11 +303,11 @@ class DMARCWizard extends AbstractDnsWizard
         }
 
         // Validate email addresses
-        if (!empty($formData['rua']) && !$this->isValidEmail($formData['rua'])) {
+        if (!empty($formData['rua']) && !$this->areValidReportAddresses((string)$formData['rua'])) {
             $errors[] = _('Invalid aggregate report email address');
         }
 
-        if (!empty($formData['ruf']) && !$this->isValidEmail($formData['ruf'])) {
+        if (!empty($formData['ruf']) && !$this->areValidReportAddresses((string)$formData['ruf'])) {
             $errors[] = _('Invalid forensic report email address');
         }
 

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -64,7 +64,7 @@ class DKIMWizard extends AbstractDnsWizard
                             'type' => 'text',
                             'required' => true,
                             'placeholder' => 'default',
-                            'pattern' => '[a-zA-Z0-9_-]+',
+                            'pattern' => '[a-zA-Z0-9_\\-]+',
                             'help' => _('Selector to identify the DKIM key (commonly "default", timestamp like "202501", or service name like "google"). Only alphanumeric characters, hyphens, and underscores allowed.')
                         ],
                         [

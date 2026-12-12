@@ -61,14 +61,14 @@
                     <div class="col-md-5">
                         <label for="network-view" class="form-label small">{% trans %}View{% endtrans %}</label>
                         {% if available_views is not empty %}
-                        <input list="known-views" type="text" class="form-control form-control-sm" id="network-view" name="view" required pattern="[A-Za-z0-9._-]+">
+                        <input list="known-views" type="text" class="form-control form-control-sm" id="network-view" name="view" required pattern="[A-Za-z0-9._\-]+">
                         <datalist id="known-views">
                             {% for v in available_views %}
                             <option value="{{ v }}">
                             {% endfor %}
                         </datalist>
                         {% else %}
-                        <input type="text" class="form-control form-control-sm" id="network-view" name="view" required pattern="[A-Za-z0-9._-]+" placeholder="trusted">
+                        <input type="text" class="form-control form-control-sm" id="network-view" name="view" required pattern="[A-Za-z0-9._\-]+" placeholder="trusted">
                         {% endif %}
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
