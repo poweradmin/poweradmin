@@ -91,6 +91,10 @@ class DeleteZoneTemplController extends BaseController
 
         if ($this->doValidateRequest($this->requestData)) {
             $zone_templ_id = htmlspecialchars($this->getSafeRequestValue('id'));
+            if (!ZoneTemplate::getZoneTemplDetails($this->db, (int)$zone_templ_id)) {
+                $this->redirectTemplateGone();
+                return;
+            }
             $this->zoneTemplate->deleteZoneTempl((int)$zone_templ_id);
 
             $auditService = new AuditService($this->db);
@@ -106,11 +110,21 @@ class DeleteZoneTemplController extends BaseController
     {
         $zone_templ_id = htmlspecialchars($this->getSafeRequestValue('id'));
         $templ_details = ZoneTemplate::getZoneTemplDetails($this->db, (int)$zone_templ_id);
+        if (!$templ_details) {
+            $this->redirectTemplateGone();
+            return;
+        }
 
         $this->setPageTitle(_('Delete Zone Template'));
         $this->render('delete_zone_templ.html', [
             'templ_name' => $templ_details['name'],
             'zone_templ_id' => $zone_templ_id,
         ]);
+    }
+
+    private function redirectTemplateGone(): void
+    {
+        $this->setMessage('list_zone_templ', 'error', _('There is no zone template with this ID.'));
+        $this->redirect('/zones/templates');
     }
 }
