@@ -33,12 +33,15 @@ use Poweradmin\Domain\Model\ZoneSummary;
 use Poweradmin\Domain\Repository\ApiKeyRepositoryInterface;
 use Poweradmin\Domain\Repository\ZoneReadRepositoryInterface;
 use Poweradmin\Domain\Service\Auth\ApiKeyService;
+use Poweradmin\Domain\Service\Auth\SessionKeys;
 
 /**
  * Renders the API key list page and links to the add, edit, delete and regenerate actions.
  */
 class ApiKeysController extends BaseController
 {
+    private const REVEAL_TTL_SECONDS = 300;
+
     private ?ApiKeyService $apiKeyService = null;
     private ?ApiKeyRepositoryInterface $apiKeyRepository = null;
     private ?ZoneReadRepositoryInterface $zoneRepository = null;
@@ -118,6 +121,12 @@ class ApiKeysController extends BaseController
             case 'regenerate':
                 $this->regenerateSecretKey();
                 break;
+            case 'created':
+                $this->showRevealedKey('api_key_created.html', 'created');
+                break;
+            case 'regenerated':
+                $this->showRevealedKey('api_key_regenerated.html', 'regenerated');
+                break;
             case 'toggle':
                 $this->toggleApiKey();
                 break;
@@ -138,6 +147,8 @@ class ApiKeysController extends BaseController
             'api_keys_edit' => 'edit',
             'api_keys_delete' => 'delete',
             'api_keys_regenerate' => 'regenerate',
+            'api_keys_created' => 'created',
+            'api_keys_regenerated' => 'regenerated',
             'api_keys_toggle' => 'toggle',
             default => null,
         };
@@ -148,6 +159,7 @@ class ApiKeysController extends BaseController
      */
     private function listApiKeys(): void
     {
+        $this->forgetExpiredReveals();
         $apiKeys = $this->apiKeyService()->getAllApiKeys();
 
         $this->render('api_keys.html', [
@@ -209,10 +221,7 @@ class ApiKeysController extends BaseController
                 $apiKey = $created->key;
                 $this->services()->auditService()->logApiKeyCreate((int)$apiKey->getId(), $apiKey->getName());
 
-                // Show confirmation with the secret key - user needs to save it
-                $this->render('api_key_created.html', [
-                    'api_key' => $apiKey
-                ]);
+                $this->revealOnce($apiKey, 'created');
                 return;
             }
 
@@ -454,10 +463,7 @@ class ApiKeysController extends BaseController
             if ($regenerated->success) {
                 $this->services()->auditService()->logApiKeyRegenerate($id, $regenerated->key->getName());
 
-                // Show confirmation with the new secret key
-                $this->render('api_key_regenerated.html', [
-                    'api_key' => $regenerated->key
-                ]);
+                $this->revealOnce($regenerated->key, 'regenerated');
                 return;
             }
 
@@ -468,6 +474,87 @@ class ApiKeysController extends BaseController
         $this->render('api_key_regenerate.html', [
             'api_key' => $apiKey
         ]);
+    }
+
+    /**
+     * Parks the plain secret in the session and redirects, so reloading the
+     * page that shows it cannot repeat the POST that made it.
+     */
+    private function revealOnce(ApiKey $apiKey, string $kind): void
+    {
+        $parked = $this->pendingReveals();
+        $parked[(int)$apiKey->getId()] = ['secret' => $apiKey->getSecretKey(), 'kind' => $kind, 'at' => time()];
+        $this->getUserContextService()->setSessionData(SessionKeys::API_KEY_REVEAL, $parked);
+        $this->redirect('/settings/api-keys/' . (int)$apiKey->getId() . '/' . $kind);
+    }
+
+    /**
+     * Parked secrets still waiting for their page, keyed by key id; entries
+     * whose redirect never arrived expire so the plain secret does not linger.
+     *
+     * @return array<int, array{secret: string, kind: string, at: int}>
+     */
+    private function pendingReveals(): array
+    {
+        $parked = $this->getUserContextService()->getSessionData(SessionKeys::API_KEY_REVEAL);
+        if (!is_array($parked)) {
+            return [];
+        }
+        return array_filter($parked, static fn($entry): bool => is_array($entry) && isset($entry['secret'], $entry['kind'], $entry['at'])
+            && time() - (int)$entry['at'] <= self::REVEAL_TTL_SECONDS);
+    }
+
+    /**
+     * Rewrites the parked secrets without expired entries, so an abandoned one leaves the session.
+     */
+    private function forgetExpiredReveals(): void
+    {
+        $context = $this->getUserContextService();
+        if ($context->getSessionData(SessionKeys::API_KEY_REVEAL) === null) {
+            return;
+        }
+        $parked = $this->pendingReveals();
+        if ($parked === []) {
+            $context->unsetSessionData(SessionKeys::API_KEY_REVEAL);
+        } else {
+            $context->setSessionData(SessionKeys::API_KEY_REVEAL, $parked);
+        }
+    }
+
+    /**
+     * Shows the parked secret once; without it (a reload, another key) the list opens instead.
+     */
+    private function showRevealedKey(string $template, string $kind): void
+    {
+        $context = $this->getUserContextService();
+        $parked = $this->pendingReveals();
+        $id = (int)$this->getSafeRequestValue('id');
+        $entry = $parked[$id] ?? null;
+        unset($parked[$id]);
+        if ($parked === []) {
+            $context->unsetSessionData(SessionKeys::API_KEY_REVEAL);
+        } else {
+            $context->setSessionData(SessionKeys::API_KEY_REVEAL, $parked);
+        }
+
+        $stored = $entry !== null && $entry['kind'] === $kind ? $this->apiKeyService()->getApiKey($id) : null;
+        if ($stored === null) {
+            $this->redirect('/settings/api-keys');
+            return;
+        }
+
+        $shown = new ApiKey(
+            $stored->getName(),
+            (string)$entry['secret'],
+            $stored->getCreatedBy(),
+            $stored->getCreatedAt(),
+            null,
+            $stored->isDisabled(),
+            $stored->getExpiresAt(),
+            $id
+        );
+
+        $this->render($template, ['api_key' => $shown]);
     }
 
     /**

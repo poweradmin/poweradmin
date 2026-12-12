@@ -112,6 +112,9 @@ final class SessionKeys
     public const ADD_RECORD_LAST_DATA = 'add_record_last_data';
     public const ADD_RECORD_ZONE_ID = 'add_record_zone_id';
 
+    // One-time reveal of a new or regenerated API key secret
+    public const API_KEY_REVEAL = 'api_key_reveal';
+
     // Misc
     public const PDNS_VERSION_LAST_ATTEMPT = 'pdns_version_last_attempt';
 
