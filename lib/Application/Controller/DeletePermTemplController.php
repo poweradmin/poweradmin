@@ -77,6 +77,10 @@ class DeletePermTemplController extends BaseController
 
         $id = (int)$this->getSafeRequestValue('id');
         $templDetails = $this->permissionTemplate->getPermissionTemplateDetails($id);
+        if (!$templDetails) {
+            $this->redirectTemplateGone();
+            return;
+        }
 
         if (UserManager::deletePermTempl($this->db, $id)) {
             $this->auditLogger->logInfo(sprintf(
@@ -99,11 +103,21 @@ class DeletePermTemplController extends BaseController
     {
         $id = $this->getSafeRequestValue('id');
         $templ_details = $this->permissionTemplate->getPermissionTemplateDetails((int)$id);
+        if (!$templ_details) {
+            $this->redirectTemplateGone();
+            return;
+        }
 
         $this->render('delete_perm_templ.html', [
             'perm_templ_id' => $id,
             'templ_name' => $templ_details['name'],
         ]);
+    }
+
+    private function redirectTemplateGone(): void
+    {
+        $this->setMessage('list_perm_templ', 'error', _('Template does not exist.'));
+        $this->redirect('/permissions/templates');
     }
 
     private function validateSubmitRequest(): bool

@@ -34,6 +34,7 @@ namespace Poweradmin\Application\Controller;
 use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\BaseController;
+use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\UserManager;
 use Poweradmin\Domain\Service\DnsIdnService;
 use Poweradmin\Domain\Service\DnsRecord;
@@ -151,11 +152,18 @@ class DeleteDomainController extends BaseController
     private function showDeleteDomain(int $zone_id): void
     {
         $dnsRecord = new DnsRecord($this->db, $this->getConfig());
+        $mayView = Permission::getViewPermission($this->db) !== 'none';
         $zone_info = $dnsRecord->getZoneInfoFromId($zone_id);
+        if ($mayView && empty($zone_info['name'])) {
+            // Back after the zone was deleted
+            $this->setMessage('list_forward_zones', 'error', _('There is no zone with this ID.'));
+            $this->redirect('/zones/forward');
+            return;
+        }
         $zone_owners = UserManager::getFullnamesOwnersFromFomainId($this->db, $zone_id);
 
         $slave_master_exists = false;
-        if ($zone_info['type'] == 'SLAVE') {
+        if (($zone_info['type'] ?? '') == 'SLAVE') {
             $dnsRecord = new DnsRecord($this->db, $this->getConfig());
             $slave_master = $dnsRecord->getDomainSlaveMaster($zone_id);
             if ($slave_master) {
@@ -167,7 +175,7 @@ class DeleteDomainController extends BaseController
             }
         }
 
-        if (str_starts_with($zone_info['name'], "xn--")) {
+        if (str_starts_with((string)($zone_info['name'] ?? ''), "xn--")) {
             $idn_zone_name = DnsIdnService::toUtf8($zone_info['name']);
         } else {
             $idn_zone_name = "";
@@ -175,11 +183,11 @@ class DeleteDomainController extends BaseController
 
         $this->render('delete_domain.html', [
             'zone_id' => $zone_id,
-            'zone_info' => $zone_info,
+            'zone_info' => $zone_info + ['name' => '', 'type' => ''],
             'idn_zone_name' => $idn_zone_name,
             'zone_owners' => $zone_owners,
             'slave_master_exists' => $slave_master_exists,
-            'is_reverse_zone' => DnsHelper::isReverseZone($zone_info['name']),
+            'is_reverse_zone' => DnsHelper::isReverseZone((string)($zone_info['name'] ?? '')),
         ]);
     }
 }

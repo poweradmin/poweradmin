@@ -175,6 +175,11 @@ class DeleteUserController extends BaseController
 
     public function showQuestion(string $uid): void
     {
+        if (!UserManager::isValidUser($this->db, (int)$uid)) {
+            $this->setMessage('users', 'error', _('User does not exist.'));
+            $this->redirect('/users');
+            return;
+        }
         $name = UserManager::getFullnameFromUserId($this->db, $uid);
         if (!$name) {
             $name = UserEntity::getUserNameById($this->db, $uid);
