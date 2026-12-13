@@ -273,8 +273,12 @@ final class SqlDomainRepository implements DomainRepositoryInterface
         }
 
         $sql_sortby = $sortby == "$domains_table.name" ? SortHelper::getNaturalSortOrder($domains_table, $db_type, $sortDirection) : $sortby . " " . $sortDirection;
+        if ($sortby == "$domains_table.type") {
+            // Most zones share a type: the name tiebreak keeps LIMIT pages from overlapping
+            $sql_sortby .= ", $domains_table.name " . $sortDirection;
+        }
 
-        if ($letterstart != 'all' && $rowamount < Constants::DEFAULT_MAX_ROWS) {
+        if ($rowamount < Constants::DEFAULT_MAX_ROWS) {
             $originalSqlMode = DbCompat::handleSqlMode($this->db, $db_type);
             $pageSort = null;
 
@@ -319,10 +323,10 @@ final class SqlDomainRepository implements DomainRepositoryInterface
                                 FROM $domains_table " . $pageSort['joins'];
                 } else {
                     $select_columns = "$domains_table.id";
-                    if (strpos($sql_sortby, "$domains_table.name") !== false) {
+                    if (strpos($sql_sortby, "$domains_table.type") !== false) {
+                        $select_columns .= ", $domains_table.type, $domains_table.name";
+                    } elseif (strpos($sql_sortby, "$domains_table.name") !== false) {
                         $select_columns .= ", $domains_table.name";
-                    } elseif (strpos($sql_sortby, "$domains_table.type") !== false) {
-                        $select_columns .= ", $domains_table.type";
                     }
 
                     $id_query = "SELECT DISTINCT $select_columns

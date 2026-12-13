@@ -155,11 +155,22 @@ class ListForwardZonesControllerTest extends ZoneListControllerTestCase
     #[DataProvider('rowStartProvider')]
     public function testStartParameterBecomesARowOffset(?string $start, int $expectedOffset): void
     {
-        if ($start !== null) {
-            $this->query(['start' => $start]);
-        }
+        // Enough zones that the requested page exists, listed under Show all
+        $this->query(['letter' => 'all'] + ($start !== null ? ['start' => $start] : []));
+        $this->zoneCount = 100;
         $this->dnsData->expects($this->once())->method('getForwardZones')
             ->with('all', self::USER_ID, 'all', $expectedOffset, 10)
+            ->willReturn([]);
+
+        $this->runController();
+    }
+
+    public function testAStartPastTheLastZoneShowsTheLastPage(): void
+    {
+        $this->query(['letter' => 'all', 'start' => '9']);
+        $this->zoneCount = 25;
+        $this->dnsData->expects($this->once())->method('getForwardZones')
+            ->with('all', self::USER_ID, 'all', 20, 10)
             ->willReturn([]);
 
         $this->runController();

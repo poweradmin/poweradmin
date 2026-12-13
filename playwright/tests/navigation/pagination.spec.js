@@ -7,8 +7,8 @@ import users from '../../fixtures/users.json' with { type: 'json' };
  * Producing a paginated zone list takes two things. The page size is a stored
  * per-user preference that the query parameter writes, and the seeding sets it
  * to 100, so it is shrunk here and restored afterwards for the specs that
- * follow in this worker. And the list has to be filtered to one letter: the SQL
- * backend returns every zone for letter=all, so that view never paginates.
+ * follow in this worker. The list is filtered to one letter so the page count
+ * does not depend on how many zones other specs have created.
  *
  * The page size and sort order are stored per user, so everything runs as a
  * throwaway administrator-template user created for this file. The seeded admin

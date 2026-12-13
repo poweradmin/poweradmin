@@ -188,7 +188,7 @@ class ZoneListTemplateRenderTest extends TestCase
         $this->assertStringNotContainsString('/zones/batch-ptr?id=', $this->renderForwardList(null, false));
     }
 
-    public function testShowAllKeepsThePageLinksWhenThePageHoldsFewerZonesThanMatched(): void
+    public function testShowAllRendersThePageLinksTheControllerProvides(): void
     {
         $pages = [
             'pagination_items' => [
@@ -197,11 +197,8 @@ class ZoneListTemplateRenderTest extends TestCase
             ],
         ];
 
-        $partialPage = $this->renderForwardList(null, true, $pages + ['count_zones_all_letterstart' => 5]);
-        $this->assertStringContainsString('/zones/forward?start=2', $partialPage);
-
-        $wholeList = $this->renderForwardList(null, true, $pages + ['count_zones_all_letterstart' => 2]);
-        $this->assertStringNotContainsString('/zones/forward?start=2', $wholeList);
+        $this->assertStringContainsString('/zones/forward?start=2', $this->renderForwardList(null, true, $pages + ['count_zones_all_letterstart' => 5]));
+        $this->assertStringNotContainsString('/zones/forward?start=2', $this->renderForwardList(null, true, ['pagination_items' => [], 'count_zones_all_letterstart' => 2]));
     }
 
     public function testDeleteUserPageReadsTheModelsThroughArrayAccess(): void

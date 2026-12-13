@@ -246,8 +246,8 @@ class SqlDomainRepositoryPagedIdQueryTest extends SqliteIntegrationTestCase
         foreach (['mysql', 'pgsql'] as $dbType) {
             $inner = $this->innerIdQuery($dbType, 'type', 'DESC');
 
-            $this->assertStringStartsWith('SELECT DISTINCT domains.id, domains.type FROM domains', $inner, $dbType);
-            $this->assertStringEndsWith('ORDER BY domains.type DESC LIMIT 10 OFFSET 0', $inner, $dbType);
+            $this->assertStringStartsWith('SELECT DISTINCT domains.id, domains.type, domains.name FROM domains', $inner, $dbType);
+            $this->assertStringEndsWith('ORDER BY domains.type DESC, domains.name DESC LIMIT 10 OFFSET 0', $inner, $dbType);
         }
     }
 }
