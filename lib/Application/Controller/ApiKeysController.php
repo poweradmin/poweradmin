@@ -182,6 +182,13 @@ class ApiKeysController extends BaseController
         ]);
     }
 
+    private function getRawName(): string
+    {
+        $name = $this->getRequest()['name'] ?? '';
+
+        return is_string($name) ? trim($name) : '';
+    }
+
     /**
      * Add a new API key
      */
@@ -192,11 +199,13 @@ class ApiKeysController extends BaseController
             $this->validateCsrfToken();
 
             // Process form data
-            $name = $this->getSafeRequestValue('name');
+            // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
+            $name = $this->getRawName();
             $expiresAt = $this->getSafeRequestValue('expires_at');
 
             // Validate form data
-            if (empty($name)) {
+            // Invalid UTF-8 would be stored and then break the list page's escaper
+            if (empty($name) || !mb_check_encoding($name, 'UTF-8')) {
                 $this->showError(_('API key name is required.'));
                 return;
             }
@@ -255,12 +264,14 @@ class ApiKeysController extends BaseController
             $this->validateCsrfToken();
 
             // Process form data
-            $name = $this->getSafeRequestValue('name');
+            // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
+            $name = $this->getRawName();
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $disabled = $this->getSafeRequestValue('disabled') === 'on';
 
             // Validate form data
-            if (empty($name)) {
+            // Invalid UTF-8 would be stored and then break the list page's escaper
+            if (empty($name) || !mb_check_encoding($name, 'UTF-8')) {
                 $this->showError(_('API key name is required.'));
                 return;
             }
