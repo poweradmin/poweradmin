@@ -70,14 +70,17 @@ class AddPermTemplController extends BaseController
             return;
         }
 
-        $result = $this->permissionTemplateWriteService()->create($this->callerId(), $this->getRequest());
+        $request = $this->getRequest();
+        $result = $this->permissionTemplateWriteService()->create($this->callerId(), $request);
         if (!$result['success']) {
             $this->setMessage('add_perm_templ', 'error', $this->translateWriteError($result['message']));
             $this->showForm();
             return;
         }
 
-        $this->services()->auditService()->logPermTemplateAdd($this->getSafeRequestValue('templ_name'));
+        // The raw name that was saved; the escaped copy would put entities in the audit line
+        $name = $request['templ_name'] ?? '';
+        $this->services()->auditService()->logPermTemplateAdd(is_string($name) ? $name : '');
 
         $this->setMessage('list_perm_templ', 'success', _('The permission template has been added successfully.'));
         $this->redirect('/permissions/templates');

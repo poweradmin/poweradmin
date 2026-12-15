@@ -57,9 +57,10 @@ class ListViewsController extends BaseController
         if (!empty($this->httpRequest->getPostParams())) {
             $action = $this->getSafeRequestValue('action');
             $view = trim($this->getSafeRequestValue('view'));
-            $zone = trim($this->getSafeRequestValue('zone'));
+            // Raw: this goes to the PowerDNS API as an identifier and is never echoed back
+            $zone = trim($this->httpRequest->getPostString('zone'));
 
-            if ($view === '' || $zone === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $view)) {
+            if ($view === '' || $zone === '' || !mb_check_encoding($zone, 'UTF-8') || !preg_match('/^[A-Za-z0-9._-]+$/', $view)) {
                 $this->setMessage('list_views', 'error', _('Provide a valid view name and zone identifier.'));
             } elseif ($action === 'add') {
                 $ok = $apiClient->addZoneToView($view, $zone);

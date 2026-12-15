@@ -47,7 +47,8 @@ class AuditLineValueTest extends TestCase
 
     public function testInvalidUtf8IsNotDroppedAndStillEncodesAsciiFields(): void
     {
-        $this->assertSame("a\xFF user%3Aadmin", AuditLineValue::of("a\xFF user:admin"));
+        $this->assertSame("a? user%3Aadmin", AuditLineValue::of("a\xFF user:admin"));
+        $this->assertNotFalse(json_encode(AuditLineValue::of("a\xC3(b")));
     }
 
     public function testAUsernameHasEveryColonEncoded(): void

@@ -149,7 +149,8 @@ class EditZoneTemplRecordController extends BaseController
             $auditService->logZoneTemplateRecordEdit(
                 $zone_templ_id,
                 (int)$this->getSafeRequestValue('rid'),
-                $this->getSafeRequestValue('name'),
+                // The raw name that was saved; the escaped copy would put entities in the audit line
+                is_string($postParams['name'] ?? null) ? $postParams['name'] : '',
                 $this->getSafeRequestValue('type')
             );
 

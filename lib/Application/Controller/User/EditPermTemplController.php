@@ -114,7 +114,8 @@ class EditPermTemplController extends BaseController
 
         $this->services()->auditService()->logPermTemplateEdit(
             $templateId,
-            $this->getSafeRequestValue('templ_name'),
+            // The raw name that was saved; the escaped copy would put entities in the audit line
+            is_string($request['templ_name'] ?? null) ? $request['templ_name'] : '',
             $permissionsBefore,
             $this->permissionTemplate()->getPermissionsByTemplateId($templateId, true)
         );

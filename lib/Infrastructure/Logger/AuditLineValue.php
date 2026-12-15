@@ -34,13 +34,11 @@ final class AuditLineValue
      */
     public static function of(string $value): string
     {
-        $value = (string)preg_replace('/[\x00-\x1F\x7F]/', '?', $value);
+        // Invalid UTF-8 would make the log line unencodable for the JSON export
+        $value = (string)preg_replace('/[\x00-\x1F\x7F]/', '?', mb_scrub($value, 'UTF-8'));
 
-        // Unicode letters count too; the log viewer's collation matches "useŕ:" against "user:".
-        // Invalid UTF-8 makes the /u pattern fail, so fall back to the byte-wise one.
-        $encoded = preg_replace('/(?<=[\\p{L}_]):/u', '%3A', $value);
-
-        return $encoded ?? (string)preg_replace('/(?<=[A-Za-z_]):/', '%3A', $value);
+        // Unicode letters count too; the log viewer's collation matches "useŕ:" against "user:"
+        return (string)preg_replace('/(?<=[\\p{L}_]):/u', '%3A', $value);
     }
 
     /**
