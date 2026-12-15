@@ -32,8 +32,8 @@ use Twig\Extra\Intl\IntlExtension;
 use Twig\Loader\FilesystemLoader;
 
 /**
- * The API backend pages the forward zone list even under "Show all", so the page
- * links must stay whenever the page holds fewer zones than the filter matched.
+ * Show all pages by the rows per page setting, so the template always renders
+ * the page links the controller provides.
  */
 class ForwardZoneListPaginationRenderTest extends TestCase
 {
@@ -48,15 +48,9 @@ class ForwardZoneListPaginationRenderTest extends TestCase
     }
 
     #[DataProvider('themeProvider')]
-    public function testShowAllKeepsThePageLinksWhenThePageHoldsFewerZonesThanMatched(string $theme): void
+    public function testShowAllRendersThePageLinksTheControllerProvides(string $theme): void
     {
         $this->assertStringContainsString(self::PAGE_LINKS, $this->render($theme, 'all', 5));
-    }
-
-    #[DataProvider('themeProvider')]
-    public function testShowAllHidesThePageLinksWhenEveryZoneIsOnThePage(string $theme): void
-    {
-        $this->assertStringNotContainsString(self::PAGE_LINKS, $this->render($theme, 'all', 2));
     }
 
     #[DataProvider('themeProvider')]

@@ -114,7 +114,7 @@ class SqlDomainRepositoryGroupSortTest extends TestCase
         $this->db->method('exec')->willReturn(0);
 
         $repository = new SqlDomainRepository($this->db, $this->config);
-        // letter != 'all' AND rowamount < DEFAULT_MAX_ROWS triggers the paginated limited_domains path
+        // rowamount < DEFAULT_MAX_ROWS triggers the paginated limited_domains path
         $repository->getZones('all', 0, 'a', 0, 10, 'group', 'ASC');
 
         $combined = implode("\n", $capturedQueries);

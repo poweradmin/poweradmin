@@ -168,6 +168,10 @@ class ListForwardZonesController extends BaseController
         }
 
         $count_zones_all_letterstart = $dnsDataService->countZones($perm_view, $letter_start);
+        // A stale start (zones deleted, larger page size) shows the last page instead of an empty list
+        if ($count_zones_all_letterstart > 0 && $row_start >= $count_zones_all_letterstart) {
+            $row_start = intdiv($count_zones_all_letterstart - 1, max(1, $iface_rowamount)) * max(1, $iface_rowamount);
+        }
 
         $ownershipMode = new ZoneOwnershipModeService($this->getConfig());
         $perm_ownership_view = Permission::getZoneOwnershipViewPermission($this->db);

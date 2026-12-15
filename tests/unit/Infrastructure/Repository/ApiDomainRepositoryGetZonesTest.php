@@ -242,6 +242,34 @@ class ApiDomainRepositoryGetZonesTest extends TestCase
     }
 
     #[Test]
+    public function getZonesPagesTheAllLetterByRowAmount(): void
+    {
+        $apiZones = [];
+        for ($i = 1; $i <= 30; $i++) {
+            $apiZones[] = ['id' => 300 + $i, 'name' => sprintf('zone%02d.example.com', $i), 'type' => 'NATIVE', 'master' => '', 'dnssec' => false];
+        }
+
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('getZones')->willReturn($apiZones);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('getZoneStats')->willReturn([]);
+        $backend->method('getZoneSoaHealth')->willReturn(['is_disabled' => false, 'is_missing_soa' => false]);
+        $backend->method('countZoneRecords')->willReturn(0);
+
+        $repo = new ApiDomainRepository($this->db, $this->config, $backend);
+
+        $first = array_keys($repo->getZones('all', 0, 'all', 0, 10, 'name', 'ASC'));
+        $third = array_keys($repo->getZones('all', 0, 'all', 20, 10, 'name', 'ASC'));
+
+        $this->assertSame('zone01.example.com', $first[0]);
+        $this->assertCount(10, $first);
+        $this->assertSame('zone21.example.com', $third[0]);
+        $this->assertCount(10, $third);
+        $this->assertSame([], $repo->getZones('all', 0, 'all', 30, 10, 'name', 'ASC'));
+        $this->assertCount(30, $repo->getZones('all', 0, 'all', 0, 9999, 'name', 'ASC'));
+    }
+
+    #[Test]
     public function getZonesCountsRecordsOnlyForTheVisiblePage(): void
     {
         // Regression for #1387: counting every zone rather than the visible page
