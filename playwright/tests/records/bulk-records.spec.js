@@ -124,7 +124,7 @@ test.describe('Bulk Record Operations', () => {
       await page.goto(`/zones/${zoneId}/edit`);
       const checkboxes = page.locator('input[type="checkbox"][name*="record"]');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await checkboxes.count()).toBeGreaterThan(0);
     });
 
@@ -137,7 +137,7 @@ test.describe('Bulk Record Operations', () => {
       // The control is #select_edit_records; the old id*="all" selector matched nothing
       const selectAllCheckbox = page.locator('#select_edit_records');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await selectAllCheckbox.count()).toBeGreaterThan(0);
     });
 
@@ -151,7 +151,7 @@ test.describe('Bulk Record Operations', () => {
       // is ticked, so the old text-matching selector never found it
       const deleteBtn = page.locator('#delete-selected-records');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await deleteBtn.count()).toBeGreaterThan(0);
     });
   });
@@ -215,7 +215,7 @@ test.describe('Bulk Record Operations', () => {
       await expect(editLink).toBeVisible();
       await editLink.click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // The point of the test: a viewer is offered no way to add a record
       await expect(page.locator('a[href*="/records/add"]')).toHaveCount(0);

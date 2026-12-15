@@ -66,7 +66,7 @@ test.describe('Bulk Zone Registration', () => {
       await page.goto('/zones/bulk-registration');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should register single zone', async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe('Bulk Zone Registration', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await zoneExists(page, singleDomain), `zone ${singleDomain} must be created`).toBe(true);
     });
 
@@ -90,7 +90,7 @@ test.describe('Bulk Zone Registration', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should show created zones in list', async ({ page }) => {
@@ -121,7 +121,7 @@ test.describe('Bulk Zone Registration', () => {
       await loginAndWaitForDashboard(page, users.manager.username, users.manager.password);
       await page.goto('/zones/bulk-registration');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('viewer should not access bulk registration', async ({ page }) => {

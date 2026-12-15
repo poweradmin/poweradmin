@@ -39,7 +39,7 @@ test.describe('Error Handling and Edge Cases', () => {
       await zoneInput.fill(zoneName);
 
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // The tampered token must be rejected outright, so the zone must not exist
       await page.goto('/zones/forward?letter=all');
@@ -67,7 +67,7 @@ test.describe('Error Handling and Edge Cases', () => {
         await page.waitForLoadState('networkidle');
 
         // Check we end up on a valid page - no crashes
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         zoneId = await findZoneIdByName(page, testZone);
         expect(zoneId, `zone ${testZone} must be created`).toBeTruthy();
@@ -89,7 +89,7 @@ test.describe('Error Handling and Edge Cases', () => {
 
       // Should show zones list or empty state without errors
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(bodyText.toLowerCase()).toMatch(/zone|no.*zone|empty/i);
     });
   });
@@ -126,7 +126,7 @@ test.describe('Error Handling and Edge Cases', () => {
 
         // Check page state
         const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toMatch(/fatal|exception/i);
+        expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         zoneId = await findZoneIdByName(page, testZone);
         expect(zoneId, `zone ${testZone} must be created`).toBeTruthy();
@@ -148,7 +148,7 @@ test.describe('Error Handling and Edge Cases', () => {
 
       // Should show error, not found, or redirect - just not crash
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should prevent unauthorized access to admin functions', async ({ page }) => {

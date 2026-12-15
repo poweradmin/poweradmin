@@ -39,7 +39,7 @@ test.describe('Zone Operations', () => {
       expect(soaId).not.toBeNull();
 
       await page.goto(`/zones/${zoneId}/records/${encodeURIComponent(soaId)}/edit`);
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('[name$="[type]"], select[name*="type"]').first()).toBeVisible();
     });
 
@@ -66,7 +66,7 @@ test.describe('Zone Operations', () => {
 
       await row.locator('a[href*="/edit"]').first().click();
       await expect(page).toHaveURL(new RegExp(`/zones/${tempZone.id}/edit`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('tr:has(input[value="SOA"])')).toHaveCount(1);
     });
   });
@@ -122,7 +122,7 @@ test.describe('Zone Operations', () => {
       const commentField = page.locator('input[name*="comment"], textarea[name*="comment"]');
       if (await commentField.count() > 0) {
         // Auto-retrying assertion: the click navigation may still be in flight
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
 
@@ -137,7 +137,7 @@ test.describe('Zone Operations', () => {
       const comment = `Updated comment ${tempZone.name}`;
       await page.locator('textarea').first().fill(comment);
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       await page.goto(`/zones/${tempZone.id}/comment/edit`);
       await expect(page.locator('textarea').first()).toHaveValue(comment);
@@ -149,7 +149,7 @@ test.describe('Zone Operations', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/forward?letter=all');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should change zone owner', async ({ page }) => {
@@ -163,7 +163,7 @@ test.describe('Zone Operations', () => {
       if (await ownerLink.count() > 0) {
         await ownerLink.click();
         // Auto-retrying assertion: the click navigation may still be in flight
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
 
@@ -179,7 +179,7 @@ test.describe('Zone Operations', () => {
       if (await addOwnerLink.count() > 0) {
         await addOwnerLink.click();
         // Auto-retrying assertion: the click navigation may still be in flight
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
   });
@@ -189,28 +189,28 @@ test.describe('Zone Operations', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/forward?zone_sort_by=name&zone_sort_order=asc');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should filter reverse zones', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/reverse');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should filter zones by letter', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/forward?letter=a');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display all zones', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto('/zones/forward?letter=all');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 

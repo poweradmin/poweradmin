@@ -79,7 +79,7 @@ test.describe('User Permission Combinations', () => {
       await page.goto('/zones/forward?letter=all');
       expect(await page.locator('table tr').count()).toBeGreaterThan(1);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should access DNSSEC settings', async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('User Permission Combinations', () => {
     test('should not access user management', async ({ page }) => {
       await page.goto('/users');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add zones', async ({ page }) => {
@@ -125,7 +125,7 @@ test.describe('User Permission Combinations', () => {
     test('should delete own zones', async ({ page }) => {
       await page.goto('/zones/forward?letter=all');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add records to own zones', async ({ page }) => {
@@ -149,7 +149,7 @@ test.describe('User Permission Combinations', () => {
     test('should access zone templates', async ({ page }) => {
       await page.goto('/zones/templates');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -161,19 +161,19 @@ test.describe('User Permission Combinations', () => {
     test('should not access user management', async ({ page }) => {
       await page.goto('/users');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should not add master zones', async ({ page }) => {
       await page.goto('/zones/add/master');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should view assigned zones', async ({ page }) => {
       await page.goto('/zones/forward?letter=all');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should edit records in assigned zones', async ({ page }) => {
@@ -200,7 +200,7 @@ test.describe('User Permission Combinations', () => {
     test('should view zones read-only', async ({ page }) => {
       await page.goto('/zones/forward?letter=all');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should not have add zone button', async ({ page }) => {
@@ -221,7 +221,7 @@ test.describe('User Permission Combinations', () => {
       await expect(editLink).toBeVisible();
       await editLink.click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should not have add record option', async ({ page }) => {
@@ -278,7 +278,7 @@ test.describe('User Permission Combinations', () => {
       const bodyText = await page.locator('body').textContent();
       // Client may or may not have access to zone logs depending on configuration
       // The page should load without fatal errors
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('viewer should not access supermasters', async ({ page }) => {

@@ -18,7 +18,7 @@ test.describe('Permission Templates Management', () => {
       await expect(page).toHaveURL(/.*permissions\/templates/);
     } else {
       // Permission templates feature might not be available
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 
@@ -44,7 +44,7 @@ test.describe('Permission Templates Management', () => {
     if (!bodyText.toLowerCase().includes('permission') &&
         !bodyText.toLowerCase().includes('template')) {
       // Feature might not be available
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 

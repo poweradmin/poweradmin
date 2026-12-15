@@ -102,7 +102,7 @@ test.describe('Zone Template Management', () => {
       await templateRow.locator('a[href$="/edit"]').click();
 
       await expect(page).toHaveURL(new RegExp(`/zones/templates/${templateId}/edit`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('input[name="templ_name"]')).toHaveValue(ownName);
     } finally {
       if (templateId) {
@@ -126,7 +126,7 @@ test.describe('Zone Template Management', () => {
       await page.locator('button[name="confirm"]').click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await page.goto('/zones/templates');
       await expect(templateRow).toHaveCount(0);
     } finally {

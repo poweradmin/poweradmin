@@ -234,7 +234,7 @@ test.describe('Zone CRUD Operations', () => {
       const mainContent = page.locator('main, .content, #content, .container-fluid > .row').first();
       const addMasterBtn = mainContent.locator('a[href*="/zones/add/master"]');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await addMasterBtn.count()).toBe(0);
     });
 

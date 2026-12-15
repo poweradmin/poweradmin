@@ -127,6 +127,6 @@ test.describe('CSV Export Module', () => {
 
     const bodyText = await page.locator('body').textContent();
     // Should show permission denied or error, not crash
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 });

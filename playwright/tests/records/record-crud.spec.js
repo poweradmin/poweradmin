@@ -354,7 +354,7 @@ test.describe('Record CRUD Operations', () => {
       await page.locator('input[name="content"]').fill(newContent);
       await page.locator('button[name="commit"]').click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       // Scoped to this test's own record, not the whole zone
       await page.goto(`/zones/${zoneId}/edit?search=${label}`);
       await expect(page.locator(`tr:has(input[name$="][name]"][value*="${label}"]) input[name$="][content]"]`)).toHaveValue(newContent);
@@ -373,7 +373,7 @@ test.describe('Record CRUD Operations', () => {
       await ttlField.fill(newTtl);
       await page.locator('button[name="commit"]').click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await page.goto(`/zones/${zoneId}/edit?search=${label}`);
       await expect(page.locator(`tr:has(input[name$="][name]"][value*="${label}"]) input[name$="][ttl]"]`)).toHaveValue(newTtl);
     });

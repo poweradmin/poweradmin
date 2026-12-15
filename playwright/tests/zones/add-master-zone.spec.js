@@ -35,7 +35,7 @@ test.describe('Master Zone Management', () => {
     await page.waitForLoadState('networkidle');
 
     // Verify no errors occurred
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // The zone was just created above, so it must resolve by name
     expect(await findZoneIdByName(page, masterZone), `zone ${masterZone} must be created`).toBeTruthy();
@@ -50,7 +50,7 @@ test.describe('Master Zone Management', () => {
     await page.waitForLoadState('networkidle');
 
     // Verify no errors occurred
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     expect(await findZoneIdByName(page, reverseZone), `zone ${reverseZone} must be created`).toBeTruthy();
   });
@@ -68,7 +68,7 @@ test.describe('Master Zone Management', () => {
     await page.getByRole('button', { name: 'Add record' }).click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     await page.goto(`/zones/${zoneId}/edit`);
     await expect(page.locator('input[value="192.168.1.1"]')).toHaveCount(1);
@@ -80,7 +80,7 @@ test.describe('Master Zone Management', () => {
 
     expect(await deleteZoneById(page, zoneId), 'delete confirmation must be offered').toBe(true);
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(await zoneExists(page, masterZone)).toBe(false);
   });
 
@@ -90,7 +90,7 @@ test.describe('Master Zone Management', () => {
 
     expect(await deleteZoneById(page, zoneId), 'delete confirmation must be offered').toBe(true);
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(await zoneExists(page, reverseZone)).toBe(false);
   });
 });

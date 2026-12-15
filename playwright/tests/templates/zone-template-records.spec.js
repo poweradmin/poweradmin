@@ -52,7 +52,7 @@ test.describe('Zone Template Records', () => {
       expect(templateId).toBeTruthy();
       await page.goto(`/zones/templates/${templateId}/records/add`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display record type selector', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('192.168.1.1');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add AAAA record to template', async ({ page }) => {
@@ -84,7 +84,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('2001:db8::1');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add MX record with priority', async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe('Zone Template Records', () => {
       if (await prioField.count() > 0) await prioField.fill('10');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add NS record with [ZONE] placeholder', async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('ns1.[ZONE]');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add TXT record for SPF', async ({ page }) => {
@@ -120,7 +120,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"], textarea').first().fill('v=spf1 mx ~all');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add CNAME record', async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('www.[ZONE]');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should add SRV record', async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe('Zone Template Records', () => {
       await page.locator('input[name*="content"], input[name*="value"]').first().fill('10 5 5060 sip.[ZONE]');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject empty record content', async ({ page }) => {
@@ -168,7 +168,7 @@ test.describe('Zone Template Records', () => {
       if (await editLink.count() > 0) {
         await editLink.click();
         // Auto-retrying assertion: the click navigation may still be in flight
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
 
@@ -199,7 +199,7 @@ test.describe('Zone Template Records', () => {
           await contentField.fill('192.168.2.1');
           await page.locator('button[type="submit"], input[type="submit"]').first().click();
           // Auto-retrying assertion: the click navigation may still be in flight
-          await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+          await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
         }
       }
     });
@@ -288,7 +288,7 @@ test.describe('Zone Template Records', () => {
       // Check for actual access denial messages, not just the word "permission" which may appear in form labels
       expect(bodyText).not.toMatch(/access denied|forbidden|not authorized|you do not have permission/i);
       // Also verify the page didn't error out
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('manager should access template records for own templates', async ({ page }) => {

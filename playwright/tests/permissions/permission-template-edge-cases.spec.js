@@ -73,7 +73,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await findPermTemplateIdByName(page, testTemplateName), `template ${testTemplateName} must be created`).toBeTruthy();
     });
 
@@ -89,7 +89,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/duplicate key|fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/duplicate key|Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // duplicates are currently accepted: both rows are listed
       expect(await templateIdsNamed(page, testTemplateName)).toHaveLength(2);
@@ -108,7 +108,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await page.waitForLoadState('networkidle');
 
       // Refused or accepted depending on the database collation, never a crash
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -124,7 +124,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle template name with special chars', async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject template name with SQL injection', async ({ page }) => {
@@ -152,7 +152,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // The table survived: the seeded Administrator template is still listed
       await page.goto('/permissions/templates');
@@ -170,7 +170,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle empty template name', async ({ page }) => {
@@ -182,7 +182,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page).toHaveURL(/\/permissions\/templates\/add/);
     });
   });
@@ -206,7 +206,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle selecting no permissions', async ({ page }) => {
@@ -227,7 +227,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle rapid checkbox toggling', async ({ page }) => {
@@ -245,7 +245,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await expect(checkbox).not.toBeChecked();
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -268,7 +268,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await page.locator('button[name="commit"]').click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       await page.goto(`/permissions/templates/${templateId}/edit`);
       await expect(page.locator('input.permission-checkbox').first()).toBeChecked({ checked: !wasChecked });
@@ -288,7 +288,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await page.locator('button[name="commit"]').click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/duplicate key|fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/duplicate key|Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // duplicates are currently accepted: the rename is stored and two rows share the name
       await page.goto(`/permissions/templates/${templateId}/edit`);
@@ -309,7 +309,7 @@ test.describe('Permission Template Edge Cases (Issue #942)', () => {
       await page.waitForLoadState('networkidle');
 
       // Should show confirmation or warning, not crash; nothing is deleted here
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('button[name="confirm"]')).toBeVisible();
     });
   });

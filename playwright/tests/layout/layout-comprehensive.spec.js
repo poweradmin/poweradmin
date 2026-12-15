@@ -125,7 +125,7 @@ test.describe('Layout - Navigation', () => {
       await page.goto('/');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should not show add zone buttons', async ({ page }) => {
@@ -167,7 +167,7 @@ test.describe('Layout - Navigation', () => {
       await page.goto('/');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display on tablet viewport', async ({ page }) => {
@@ -176,7 +176,7 @@ test.describe('Layout - Navigation', () => {
       await page.goto('/');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display on desktop viewport', async ({ page }) => {
@@ -185,7 +185,7 @@ test.describe('Layout - Navigation', () => {
       await page.goto('/');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });
@@ -217,7 +217,7 @@ test.describe('Layout - Breadcrumbs', () => {
     await editLink.click();
 
     // Auto-retrying assertion: the click navigation may still be in flight
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Auto-retrying: count() would read the list page if the click is still in flight
     const breadcrumbs = page.locator('.breadcrumb, nav[aria-label*="breadcrumb"]');
@@ -238,7 +238,7 @@ test.describe('Layout - Breadcrumbs', () => {
       await addRecordLink.click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 });

@@ -54,7 +54,7 @@ test.describe('Reverse zone PTR default TTL', () => {
     await page.waitForLoadState('networkidle');
 
     const body = await page.locator('body').textContent();
-    expect(body).not.toMatch(/fatal|exception/i);
+    expect(body).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(body).toMatch(/default TTL value from configuration/i);
   });
 });

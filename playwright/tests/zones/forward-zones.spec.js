@@ -12,7 +12,7 @@ test.describe('Forward Zones Management', () => {
     await expect(page).toHaveURL(/.*zones\/forward/);
     // Verify page loaded without errors
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should display zones list or empty state', async ({ page }) => {

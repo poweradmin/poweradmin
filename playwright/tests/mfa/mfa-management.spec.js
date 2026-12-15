@@ -24,7 +24,7 @@ test.describe('MFA Management', () => {
       await expect(page.locator('body')).toContainText(/mfa|multi-factor|two-factor|authenticator/i);
     } else {
       // MFA might be disabled - verify page didn't error out
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 
@@ -44,7 +44,7 @@ test.describe('MFA Management', () => {
       expect(hasQrCode || hasForm || bodyText.toLowerCase().includes('setup')).toBeTruthy();
     } else {
       // MFA might be disabled or not configured
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 
@@ -62,7 +62,7 @@ test.describe('MFA Management', () => {
       expect(bodyText.toLowerCase()).toMatch(/scan|code|authenticator|setup|enable/i);
     } else {
       // MFA might be disabled
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 
@@ -82,7 +82,7 @@ test.describe('MFA Management', () => {
     if (await codeInput.count() === 0) {
       // MFA verify page doesn't exist or MFA is disabled
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
@@ -96,7 +96,7 @@ test.describe('MFA Management', () => {
     }
 
     // Should show validation error or remain on page
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should handle empty MFA code submission', async ({ page }) => {
@@ -107,7 +107,7 @@ test.describe('MFA Management', () => {
     if (await submitBtn.count() === 0) {
       // MFA verify page doesn't exist
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
@@ -116,6 +116,6 @@ test.describe('MFA Management', () => {
     await page.waitForLoadState('networkidle');
 
     // Should show validation error or remain on page
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 });

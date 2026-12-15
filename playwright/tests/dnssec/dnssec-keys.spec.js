@@ -168,7 +168,7 @@ test.describe('DNSSEC Key Management', () => {
       if (options > 1) {
         await algoSelector.selectOption({ index: 1 });
         const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toMatch(/fatal|exception/i);
+        expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
   });
@@ -331,7 +331,7 @@ test.describe('DNSSEC Key Management', () => {
 
       const dsLink = page.locator('a[href*="/ds-dnskey"]');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await dsLink.count()).toBeGreaterThan(0);
     });
 

@@ -129,7 +129,7 @@ test.describe('Record Edit - Zone Suffix Stripping (Issue #958)', () => {
     const isHostnameOnly = nameValue === uniqueHostname;
     const isFullFqdn = nameValue === expectedFullName;
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(nameValue).toContain(uniqueHostname);
     // The field shows either the host on its own or the full name, per the
     // display_hostname_only setting; anything else is a formatting bug

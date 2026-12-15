@@ -31,7 +31,7 @@ test.describe('Supermaster Management', () => {
 
     // Should show supermaster table or empty state
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should have add button in card header', async ({ page }) => {

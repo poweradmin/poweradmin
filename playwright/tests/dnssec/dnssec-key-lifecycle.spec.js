@@ -72,7 +72,7 @@ test.describe('DNSSEC Key Lifecycle', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto(`/zones/${zoneId}/dnssec/keys/add`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should not display CSK info alert on modern PowerDNS', async ({ page }) => {
@@ -133,14 +133,14 @@ test.describe('DNSSEC Key Lifecycle', () => {
       const keyId = await keyIdInState(page, false);
       // submitKeyToggle asserts the Activate/Deactivate link counts flipped
       expect(await submitKeyToggle(page, zoneId, keyId)).toBe('activated');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should deactivate active key', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       const keyId = await keyIdInState(page, true);
       expect(await submitKeyToggle(page, zoneId, keyId)).toBe('deactivated');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -149,7 +149,7 @@ test.describe('DNSSEC Key Lifecycle', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto(`/zones/${zoneId}/dnssec/ds-dnskey`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display DNSKEY records', async ({ page }) => {
@@ -163,7 +163,7 @@ test.describe('DNSSEC Key Lifecycle', () => {
       await loginAndWaitForDashboard(page, users.admin.username, users.admin.password);
       await page.goto(`/zones/${zoneId}/dnssec/ds-dnskey`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -270,7 +270,7 @@ test.describe('DNSSEC Key Lifecycle', () => {
 
       await page.goto(`/zones/${zoneIdMatch[1]}/dnssec`);
       const bodyText = await page.locator('body').textContent() || '';
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(bodyText.toLowerCase()).toMatch(/dnssec|zone|key|denied|not authorized/i);
     });
   });

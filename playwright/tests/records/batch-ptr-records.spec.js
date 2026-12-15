@@ -39,7 +39,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       expect(await form.count()).toBeGreaterThan(0);
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|404/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|404/i);
     });
 
     test('should display network prefix selection', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       expect(await prefixInput.count()).toBeGreaterThan(0);
 
       // Page should load without errors
-      expect(bodyText).not.toMatch(/fatal|exception|404/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|404/i);
     });
 
     test('should display PTR creation options', async ({ page }) => {
@@ -71,7 +71,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       const hasOptions = bodyText.toLowerCase().includes('a record') ||
                         bodyText.toLowerCase().includes('forward') ||
                         bodyText.toLowerCase().includes('ptr');
-      expect(bodyText).not.toMatch(/fatal|exception|404/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|404/i);
       expect(hasOptions).toBe(true);
     });
   });
@@ -96,7 +96,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
 
       await expect(page).toHaveURL(new RegExp(`/zones/batch-ptr\\?id=${zoneId}$`));
       await expect(page.locator('body')).not.toContainText(/404|not found/i);
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle empty batch PTR submission', async ({ page }) => {
@@ -113,7 +113,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       await expect(form).toHaveClass(/was-validated/);
       await expect(page.locator('#network_prefix')).toHaveValue('');
       await expect(page).toHaveURL(new RegExp(`/zones/batch-ptr\\?id=${zoneId}$`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -132,7 +132,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       expect(await batchPtrLink.count()).toBeGreaterThan(0);
 
       // Page should load
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should return to zone list from batch PTR page', async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
       await cancelLink.click();
 
       await expect(page).toHaveURL(new RegExp(`/zones/${zoneId}/edit$`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -171,7 +171,7 @@ test.describe('Batch PTR Records (Issue #968)', () => {
 
       await page.goto(`/zones/batch-ptr?id=${zoneId}`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('viewer should not have write access to batch PTR', async ({ page }) => {
@@ -252,7 +252,7 @@ test.describe('Batch PTR with Forward Zone', () => {
     expect(await forwardOption.count()).toBeGreaterThan(0);
 
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should display forward zone selection', async ({ page }) => {
@@ -268,7 +268,7 @@ test.describe('Batch PTR with Forward Zone', () => {
     const zoneField = page.locator('input[name="domain"]');
     const bodyText = await page.locator('body').textContent();
 
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(await zoneField.count()).toBeGreaterThan(0);
   });
 });

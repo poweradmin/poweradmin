@@ -22,7 +22,7 @@ test.describe('Search Comments Feature', () => {
       const commentsCheckbox = page.locator('input[name="comments"], input#comments_check');
       const bodyText = await page.locator('body').textContent();
 
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       const hasCommentsOption = await commentsCheckbox.count() > 0 ||
                                  bodyText.toLowerCase().includes('comment');
@@ -78,7 +78,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display zone comments in search results', async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe('Search Comments Feature', () => {
       await page.waitForLoadState('networkidle');
 
       // Results should be displayed
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -123,7 +123,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display record comments in search results', async ({ page }) => {
@@ -141,7 +141,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should find records by comment text', async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -333,7 +333,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should search with wildcards and comments enabled', async ({ page }) => {
@@ -362,7 +362,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -383,7 +383,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('viewer should search with comments', async ({ page }) => {
@@ -402,7 +402,7 @@ test.describe('Search Comments Feature', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });

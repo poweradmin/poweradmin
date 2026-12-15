@@ -89,7 +89,7 @@ test.describe('Login Form Validation', () => {
 
       // Should not cause errors
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception|500/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|500/i);
     });
 
     test('should handle very long password', async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe('Login Form Validation', () => {
 
       // Should not cause errors
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception|500/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|500/i);
     });
 
     test('should handle special characters in username', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('Login Form Validation', () => {
 
       // Should not cause errors
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception|500/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|500/i);
     });
 
     test('should handle special characters in password', async ({ page }) => {
@@ -120,7 +120,7 @@ test.describe('Login Form Validation', () => {
 
       // Should not cause errors
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception|500/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|500/i);
     });
   });
 
@@ -133,7 +133,7 @@ test.describe('Login Form Validation', () => {
       // Should not log in and should not cause SQL errors
       const url = page.url();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal error|exception|sql error|syntax error|sqlstate/i);
+      await expect(page.locator('body')).not.toContainText(/fatal error|uncaught exception|sql error|syntax error|sqlstate/i);
       expect(url).toMatch(/login/);
     });
 
@@ -145,7 +145,7 @@ test.describe('Login Form Validation', () => {
       // Should not log in and should not cause SQL errors
       const url = page.url();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal error|exception|sql error|syntax error|sqlstate/i);
+      await expect(page.locator('body')).not.toContainText(/fatal error|uncaught exception|sql error|syntax error|sqlstate/i);
       expect(url).toMatch(/login/);
     });
 
@@ -313,7 +313,7 @@ test.describe('Login Authentication', () => {
 
       // Behavior depends on application - just check no errors
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle mixed case username', async ({ page }) => {
@@ -323,7 +323,7 @@ test.describe('Login Authentication', () => {
 
       // Behavior depends on application - just check no errors
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });

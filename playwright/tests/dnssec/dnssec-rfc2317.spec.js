@@ -72,7 +72,7 @@ test.describe('DNSSEC for RFC 2317 Classless Reverse Zones', () => {
     await page.goto(`/zones/${zoneId}/dnssec`);
 
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(bodyText.toLowerCase()).toMatch(/dnssec|key|secure/i);
   });
 

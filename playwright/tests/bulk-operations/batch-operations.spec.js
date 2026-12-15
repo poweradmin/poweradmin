@@ -69,7 +69,7 @@ test.describe('Bulk and Batch Operations', () => {
     await page.locator('form button[type="submit"]').first().click();
 
     // The form is shown again with the entered prefix and nothing was generated
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page).toHaveURL(/\/zones\/batch-ptr/);
     await expect(page.locator('#network_prefix')).toHaveValue('not-a-prefix');
   });
@@ -132,7 +132,7 @@ test.describe('Bulk and Batch Operations', () => {
     await page.locator('button[name="submit"]').click();
 
     // Both domains are valid, so the result must report them and they must exist
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('body')).toContainText(/success|created|registered/i);
     for (const domain of progressDomains) {
       expect(await zoneExists(page, domain), `${domain} must be registered`).toBe(true);

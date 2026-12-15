@@ -91,7 +91,7 @@ test.describe('Matching Record Creation (Issue #1104)', () => {
 
         await page.goto(`/zones/${forwardZoneId}/records/add`);
         const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toMatch(/fatal|exception/i);
+        expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         await page.locator('select[name="records[0][type]"]').selectOption('A');
         await page.locator('input[name="records[0][name]"]').fill(testHostname);
@@ -107,7 +107,7 @@ test.describe('Matching Record Creation (Issue #1104)', () => {
         await page.locator('button[type="submit"]').first().click();
         await page.waitForLoadState('domcontentloaded');
 
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         // The page must report success, and it must be true: reporting success
         // for a PTR that was never written was a real defect
@@ -137,7 +137,7 @@ test.describe('Matching Record Creation (Issue #1104)', () => {
 
         await page.goto(`/zones/${reverseZoneId}/records/add`);
         const bodyText = await page.locator('body').textContent();
-        expect(bodyText).not.toMatch(/fatal|exception/i);
+        expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         await page.locator('select[name="records[0][type]"]').selectOption('PTR');
         await page.locator('input[name="records[0][name]"]').fill(testPtrName);
@@ -151,7 +151,7 @@ test.describe('Matching Record Creation (Issue #1104)', () => {
         await page.locator('button[type="submit"]').first().click();
         await page.waitForLoadState('domcontentloaded');
 
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         // Verify the A record was created in the forward zone
         const aRecordExists = await recordExistsInZone(

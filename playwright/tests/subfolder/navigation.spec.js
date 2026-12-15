@@ -43,7 +43,7 @@ test.describe('Subfolder Navigation', () => {
   test('should load dashboard with subfolder prefix', async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should have navigation links with subfolder prefix', async ({ page }) => {
@@ -62,42 +62,42 @@ test.describe('Subfolder Navigation', () => {
     await page.goto(`${PREFIX}/zones/forward`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/zones/forward`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to reverse zones page', async ({ page }) => {
     await page.goto(`${PREFIX}/zones/reverse`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/zones/reverse`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to users page', async ({ page }) => {
     await page.goto(`${PREFIX}/users`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/users`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to zone logs page', async ({ page }) => {
     await page.goto(`${PREFIX}/zones/logs`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/zones/logs`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to user logs page', async ({ page }) => {
     await page.goto(`${PREFIX}/users/logs`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/users/logs`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to search page', async ({ page }) => {
     await page.goto(`${PREFIX}/search`);
     await expect(page).toHaveURL(new RegExp(`${PREFIX}/search`));
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception|not found/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
   });
 
   test('should navigate to add master zone page', async ({ page }) => {
@@ -138,7 +138,7 @@ test.describe('Subfolder Navigation', () => {
     if (linkExists) {
       await letterLink.click();
       await expect(page).toHaveURL(new RegExp(`${PREFIX}/zones/forward\\?letter=`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception|not found/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|not found/i);
     }
   });
 

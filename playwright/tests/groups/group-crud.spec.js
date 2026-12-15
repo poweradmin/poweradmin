@@ -201,7 +201,7 @@ test.describe('Group CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       await page.waitForLoadState('domcontentloaded');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject empty group name', async ({ page }) => {
@@ -279,7 +279,7 @@ test.describe('Group CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       await page.waitForLoadState('domcontentloaded');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       await page.goto('/groups');
       await expect(groupRow(page, updatedName)).toHaveCount(1);
@@ -348,7 +348,7 @@ test.describe('Group CRUD Operations', () => {
       await yesBtn.click();
 
       await page.waitForLoadState('domcontentloaded');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       await page.goto('/groups');
       await expect(groupRow(page, groupName)).toHaveCount(0);

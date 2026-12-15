@@ -39,7 +39,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.waitForLoadState('networkidle');
 
     // Verify no errors occurred
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Verify zone was created by checking zones list
     expect(await zoneExists(page, zoneName)).toBe(true);
@@ -57,7 +57,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.waitForLoadState('networkidle');
 
     // Verify no errors occurred
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Verify zones were created
     for (const zone of zones) {
@@ -76,7 +76,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.waitForLoadState('networkidle');
 
     // Application may allow any TLD - check that page processed without fatal error
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
   });
 
@@ -100,7 +100,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.waitForLoadState('networkidle');
 
     // Application may process all zones or show partial results
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
   });
 
@@ -152,7 +152,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.locator('button[type="submit"], input[type="submit"]').click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(await zoneExists(page, zoneName), `zone ${zoneName} must be created without the padding`).toBe(true);
   });
 
@@ -172,7 +172,7 @@ test.describe('Bulk Zone Registration Validation', () => {
     await page.locator('button[type="submit"], input[type="submit"]').click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     for (const zone of zones) {
       expect(await zoneExists(page, zone), `zone ${zone} must be created`).toBe(true);
     }

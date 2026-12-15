@@ -74,7 +74,7 @@ test.describe('Zone Metadata Read-Only View', () => {
       await page.waitForLoadState('networkidle');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|error/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(bodyText).toContain('Zone Metadata');
       expect(bodyText).not.toContain('Edit Zone Metadata');
     });

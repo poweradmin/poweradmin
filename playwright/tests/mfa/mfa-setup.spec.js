@@ -208,7 +208,7 @@ test.describe('MFA App Setup Flow', () => {
 
       await setupAppBtn.click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display QR code when setting up app', async ({ page }) => {

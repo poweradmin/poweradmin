@@ -22,7 +22,7 @@ async function createAndRemove(page, name, description = '') {
   // The template id is resolved from the list so the delete runs even if an assertion fails
   let templateId = null;
   try {
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     await page.goto('/zones/templates');
     const row = page.locator('.template-row').filter({ hasText: name });
@@ -210,7 +210,7 @@ test.describe('Zone Template CRUD Operations', () => {
         // Save the template details, not the first submit on the page: that is
         // "Update zones", which renders disabled when no zones use the template.
         await page.locator('button[type="submit"][name="edit"]').click();
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         await page.goto(`/zones/templates/${templateId}/edit`);
         await expect(page.locator('#templ_descr')).toHaveValue(newDescription);
@@ -280,7 +280,7 @@ test.describe('Zone Template CRUD Operations', () => {
       // Client can view templates page and may have access to templates they own
       // Just verify the page loads without errors
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });

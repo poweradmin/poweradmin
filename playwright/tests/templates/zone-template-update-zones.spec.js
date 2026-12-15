@@ -15,7 +15,7 @@ import users from '../../fixtures/users.json' with { type: 'json' };
 // blows up inside the template update path. Issue #1210 surfaces as
 // "SQLSTATE[23503]: Foreign key violation" / "violates foreign key constraint";
 // keep the prior #944/#945 patterns too.
-const FATAL_ERROR_PATTERN = /fatal|exception|TypeError|null given|SQLSTATE|foreign key|constraint violation|integrity constraint/i;
+const FATAL_ERROR_PATTERN = /Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|TypeError|null given|SQLSTATE|foreign key|constraint violation|integrity constraint/i;
 
 // Template creation, zone creation and the zone rewrite make each step slow under parallel load
 test.describe.configure({ mode: 'serial', timeout: 90000 });

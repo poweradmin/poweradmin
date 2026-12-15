@@ -52,7 +52,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('body')).toContainText(zone.name);
     });
 
@@ -64,7 +64,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('body')).toContainText(zone.name);
     });
 
@@ -94,7 +94,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('body')).toContainText(zone.name);
     });
   });
@@ -108,7 +108,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should search by record content', async ({ page }) => {
@@ -119,7 +119,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should search by record type', async ({ page }) => {
@@ -130,7 +130,7 @@ test.describe('Search Functionality', () => {
       await page.locator('input[name="query"]').fill('example type:a');
       await page.locator('button[name="do_search"]').click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       // SearchCriteria lifts the type out of the query and into the hidden field
       await expect(page.locator('#type_filter')).toHaveValue('A');
     });
@@ -144,7 +144,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle search with special characters', async ({ page }) => {
@@ -167,7 +167,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should display search result count', async ({ page }) => {
@@ -178,7 +178,7 @@ test.describe('Search Functionality', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 

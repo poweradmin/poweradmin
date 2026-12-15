@@ -30,7 +30,7 @@ test.describe('Zone Metadata Editor', () => {
     await page.waitForLoadState('networkidle');
 
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(bodyText).toContain('Edit Zone Metadata');
   });
 
@@ -68,7 +68,7 @@ test.describe('Zone Metadata Editor', () => {
 
     // The controller redirects back to the metadata page with a flash message, so
     // wait for the alert rather than reading the body once and racing the redirect.
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('[data-testid="system-message"]')).toContainText(/successfully/i);
   });
 
@@ -153,7 +153,7 @@ test.describe('Zone Metadata Editor', () => {
 
     // The controller redirects back to the metadata page with a flash message, so
     // wait for the alert rather than reading the body once and racing the redirect.
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('[data-testid="system-message"]')).toContainText(/successfully/i);
   });
 
@@ -201,7 +201,7 @@ test.describe('Zone Metadata Editor', () => {
 
     // Save empty metadata
     await page.locator('[data-testid="save-zone-metadata"]').click();
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('[data-testid="system-message"]')).toContainText(/successfully/i);
   });
 

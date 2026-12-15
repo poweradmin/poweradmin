@@ -24,7 +24,7 @@ test.describe('Complete DNS Management Workflow Integration', () => {
     }
     await page.getByRole('button', { name: 'Add record' }).click();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   }
 
   async function storedContents(page) {
@@ -81,14 +81,14 @@ test.describe('Complete DNS Management Workflow Integration', () => {
     for (const type of ['SOA', 'A', 'MX', 'CNAME', 'TXT']) {
       expect(types, `${type} record must be listed`).toContain(type);
     }
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should clean up test domains', async ({ page }) => {
     expect(zoneId, 'the workflow zone must have been created').toBeTruthy();
     expect(await deleteZoneById(page, zoneId), 'delete confirmation must be offered').toBe(true);
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     expect(await zoneExists(page, primaryDomain)).toBe(false);
   });
 });

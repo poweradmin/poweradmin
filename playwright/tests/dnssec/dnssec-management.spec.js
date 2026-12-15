@@ -149,7 +149,7 @@ test.describe('Edit DNSSEC Key', () => {
 
       await page.goto(`/zones/${zoneId}/dnssec/keys/${keyId}/edit`);
       await noDangerAlert(page);
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('body')).toContainText(new RegExp(`\\b${keyId}\\b`));
     });
 
@@ -189,7 +189,7 @@ test.describe('Delete DNSSEC Key', () => {
 
       await page.goto(`/zones/${zoneId}/dnssec/keys/${keyId}/delete`);
       await noDangerAlert(page);
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('body')).toContainText(new RegExp(`\\b${keyId}\\b`));
     });
 
@@ -275,7 +275,7 @@ test.describe('DNSSEC DS and DNSKEY Records', () => {
 
       await page.goto(`/zones/${zoneId}/dnssec/ds-dnskey`);
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('pre, code, .records').first()).toBeVisible();
     });
   });

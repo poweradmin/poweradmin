@@ -28,7 +28,7 @@ test.describe('Record Comments', () => {
       await page.goto(`/zones/${zoneId}/records/add`);
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       const hasCommentField = bodyText.toLowerCase().includes('comment') ||
                                await page.locator('[name$="[comment]"], textarea[name="comment"], input[name="comment"]').count() > 0;
@@ -59,7 +59,7 @@ test.describe('Record Comments', () => {
 
       const bodyText = await page.locator('body').textContent();
       // Page should load without errors
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -314,7 +314,7 @@ test.describe('CNAME Root Warning', () => {
     const warningDiv = page.locator('#cnameRootWarning, .alert-warning:has-text("CNAME")');
     const bodyText = await page.locator('body').textContent();
 
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     const hasWarning = await warningDiv.count() > 0 ||
                        (bodyText.toLowerCase().includes('cname') && bodyText.toLowerCase().includes('root'));

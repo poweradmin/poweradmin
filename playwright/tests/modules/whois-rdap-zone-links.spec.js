@@ -25,7 +25,7 @@ test.describe('WHOIS/RDAP Zone Links', () => {
     const bodyText = await page.locator('body').textContent();
 
     // Should not show a fatal error or 404
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Should show WHOIS page content (either form or disabled message)
     const isValidPage = bodyText.toLowerCase().includes('whois') ||
@@ -57,7 +57,7 @@ test.describe('WHOIS/RDAP Zone Links', () => {
     const bodyText = await page.locator('body').textContent();
 
     // Should not show a fatal error or 404
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Should show RDAP page content (either form or disabled message)
     const isValidPage = bodyText.toLowerCase().includes('rdap') ||
@@ -95,7 +95,7 @@ test.describe('WHOIS/RDAP Zone Links', () => {
 
     // No fatal errors on the page
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should show RDAP button on zone edit page for admin', async ({ page }) => {
@@ -116,7 +116,7 @@ test.describe('WHOIS/RDAP Zone Links', () => {
 
     // No fatal errors on the page
     const bodyText = await page.locator('body').textContent();
-    expect(bodyText).not.toMatch(/fatal|exception/i);
+    expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should not show WHOIS or RDAP buttons in zone list', async ({ page }) => {

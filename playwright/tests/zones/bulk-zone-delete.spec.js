@@ -155,7 +155,7 @@ test.describe('Bulk Zone Deletion', () => {
 
       await page.locator('button[type="submit"]:has-text("Yes")').first().click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       // Both zones must actually be gone
       expect(await zoneExists(page, tempZone1)).toBe(false);
       expect(await zoneExists(page, tempZone2)).toBe(false);

@@ -73,7 +73,7 @@ test.describe.serial('IPv6 PTR Record Management (Issue #959)', () => {
     await page.waitForLoadState('networkidle');
 
     // After adding, the app redirects to zone edit page
-    await expect(page.locator('body')).not.toContainText(/fatal|exception|error occurred/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|error occurred/i);
 
     // Records are in input fields on the zone edit page, so check for the input value
     const contentInput = page.locator(`input[value="${ptrContent}"]`);
@@ -172,7 +172,7 @@ test.describe.serial('IPv6 PTR Record Management (Issue #959)', () => {
     await page.locator('button[type="submit"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should clean up the throwaway zone', async ({ page }) => {

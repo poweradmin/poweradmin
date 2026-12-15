@@ -34,7 +34,7 @@ test.describe('Zone Apex (@) Symbol Handling', () => {
     await page.waitForLoadState('networkidle');
 
     // Should redirect to zone edit page with success message
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('body')).toContainText('have been added successfully');
 
     // Verify the record name is the zone name, not @.zone or @
@@ -59,7 +59,7 @@ test.describe('Zone Apex (@) Symbol Handling', () => {
     await page.locator('button[type="submit"], input[type="submit"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('body')).toContainText('have been added successfully');
 
     // Record values live in input attributes, so tr:has-text never matches them

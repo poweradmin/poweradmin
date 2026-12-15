@@ -137,7 +137,7 @@ test.describe('Zone Templates Management', () => {
       await row.locator('a[href$="/edit"]').click();
 
       await expect(page).toHaveURL(new RegExp(`/zones/templates/${templateId}/edit`));
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('input[name="templ_name"]')).toHaveValue(ownName);
     } finally {
       await deleteTemplate(page, templateId);

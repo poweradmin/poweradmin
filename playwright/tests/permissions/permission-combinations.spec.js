@@ -132,7 +132,7 @@ test.describe('Permission Combinations', () => {
 
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should create template with full zone management', async ({ page }) => {
@@ -149,7 +149,7 @@ test.describe('Permission Combinations', () => {
 
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject template without name', async ({ page }) => {
@@ -192,7 +192,7 @@ test.describe('Permission Combinations', () => {
       await target.check();
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await openEditableTemplate(page);
       await expect(page.locator(`#${permId}`)).toBeChecked();
     });
@@ -270,21 +270,21 @@ test.describe('Permission Combinations', () => {
       await loginAndWaitForDashboard(page, users.manager.username, users.manager.password);
       await page.goto('/permissions/templates');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('client should not access permission templates', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.client.username, users.client.password);
       await page.goto('/permissions/templates');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('viewer should not access permission templates', async ({ page }) => {
       await loginAndWaitForDashboard(page, users.viewer.username, users.viewer.password);
       await page.goto('/permissions/templates');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });

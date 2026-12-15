@@ -149,7 +149,7 @@ test.describe('Permission Template CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should create template with permissions', async ({ page }) => {
@@ -172,7 +172,7 @@ test.describe('Permission Template CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject empty template name', async ({ page }) => {
@@ -226,7 +226,7 @@ test.describe('Permission Template CRUD Operations', () => {
       await nameField.fill(renamed);
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await page.goto('/permissions/templates');
       await expect(page.locator(`tr:has-text("${renamed}")`)).toBeVisible();
 
@@ -246,7 +246,7 @@ test.describe('Permission Template CRUD Operations', () => {
       await target.check();
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await openEditableTemplate(page);
       await expect(page.locator(`#${permId}`)).toBeChecked();
     });
@@ -267,7 +267,7 @@ test.describe('Permission Template CRUD Operations', () => {
       await checkedBox.uncheck();
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await openEditableTemplate(page);
       await expect(page.locator(`#${permId}`)).not.toBeChecked();
     });

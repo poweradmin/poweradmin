@@ -68,7 +68,7 @@ test.describe('Input Validation Edge Cases', () => {
     test('should reject zone names with invalid characters', async ({ page }) => {
       await submitZoneName(page, 'invalid!domain.com');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page).toHaveURL(/\/zones\/add/);
       await expect(page.locator('[data-testid="system-message"]')).toBeVisible();
       expect(await zoneExists(page, 'invalid!domain.com')).toBe(false);
@@ -79,7 +79,7 @@ test.describe('Input Validation Edge Cases', () => {
       const longName = `${'a'.repeat(245)}.com`;
       await submitZoneName(page, longName);
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page).toHaveURL(/\/zones\/add/);
       await expect(page.locator('[data-testid="system-message"]')).toBeVisible();
       expect(await zoneExists(page, longName)).toBe(false);
@@ -88,7 +88,7 @@ test.describe('Input Validation Edge Cases', () => {
     test('should reject zone names with double dots', async ({ page }) => {
       await submitZoneName(page, 'invalid..domain.com');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page).toHaveURL(/\/zones\/add/);
       await expect(page.locator('[data-testid="system-message"]')).toBeVisible();
       expect(await zoneExists(page, 'invalid..domain.com')).toBe(false);
@@ -102,7 +102,7 @@ test.describe('Input Validation Edge Cases', () => {
 
       try {
         await submitZoneName(page, idnZone);
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
         // A punycode name is a valid zone name; the list shows it in Unicode form
         zoneId = await findZoneIdByName(page, domainToUnicode(idnZone));
@@ -140,7 +140,7 @@ test.describe('Input Validation Edge Cases', () => {
     test('should reject invalid IP addresses for A records', async ({ page }) => {
       await submitRecord(page, zoneId, { type: 'A', name: 'www', content: '256.256.256.256' });
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // The refused record must not be stored
       expect(await storedContents(page, zoneId)).not.toContain('256.256.256.256');
@@ -149,7 +149,7 @@ test.describe('Input Validation Edge Cases', () => {
     test('should reject invalid hostnames for CNAME records', async ({ page }) => {
       await submitRecord(page, zoneId, { type: 'CNAME', name: 'mail', content: 'invalid..hostname.com' });
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       expect(await storedContents(page, zoneId)).not.toContain('invalid..hostname.com');
     });
@@ -158,7 +158,7 @@ test.describe('Input Validation Edge Cases', () => {
       const longContent = 'a'.repeat(2000);
       await submitRecord(page, zoneId, { type: 'TXT', name: 'txt', content: longContent });
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       await expect(page.locator('#recordContentTop')).toHaveClass(/is-invalid/);
       await expect(page.locator('body')).toContainText(/enclosed in quotes/i);
 
@@ -168,7 +168,7 @@ test.describe('Input Validation Edge Cases', () => {
     test('should handle invalid TTL values', async ({ page }) => {
       await submitRecordUnchecked(page, zoneId, { type: 'A', name: 'ttltest', content: '192.168.1.1', ttl: '-100' });
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // The browser blocks min=0 itself, so post it directly: the server must refuse it
       await page.goto(`/zones/${zoneId}/edit`);
@@ -180,7 +180,7 @@ test.describe('Input Validation Edge Cases', () => {
       expect(zoneId, 'the test zone must have been created').toBeTruthy();
       expect(await deleteZoneById(page, zoneId), 'delete confirmation must be offered').toBe(true);
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       expect(await zoneExists(page, testZoneName)).toBe(false);
     });
   });

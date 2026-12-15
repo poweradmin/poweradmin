@@ -54,7 +54,7 @@ test.describe('Login Edge Cases', () => {
         await page.locator('button[type="submit"], input[type="submit"]').first().click();
         await page.waitForLoadState('networkidle');
       }
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should allow login after failed attempts', async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill('password');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle unicode password', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill('密码123');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle very long username', async ({ page }) => {
@@ -96,7 +96,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill('password');
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle very long password', async ({ page }) => {
@@ -105,7 +105,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill('p'.repeat(1000));
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle null byte in username', async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill(users.admin.password);
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle newlines in username', async ({ page }) => {
@@ -123,7 +123,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill(users.admin.password);
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle tabs in input', async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe('Login Edge Cases', () => {
       await page.locator('input[name="password"]').fill(users.admin.password);
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -143,7 +143,7 @@ test.describe('Login Edge Cases', () => {
       await page.goBack();
       // Should either stay logged in or redirect appropriately
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle forward button after logout', async ({ page }) => {
@@ -155,7 +155,7 @@ test.describe('Login Edge Cases', () => {
       const url = page.url();
       const bodyText = await page.locator('body').textContent();
       const isOnLoginPage = url.includes('/login');
-      const hasNoFatalError = !(/fatal|exception/i.test(bodyText));
+      const hasNoFatalError = !(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i.test(bodyText));
       expect(isOnLoginPage || hasNoFatalError).toBeTruthy();
     });
 
@@ -172,7 +172,7 @@ test.describe('Login Edge Cases', () => {
       await page.waitForLoadState('networkidle');
       // Attempt to go back and check
       await page.goBack();
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 

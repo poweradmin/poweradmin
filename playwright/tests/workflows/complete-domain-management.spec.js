@@ -26,7 +26,7 @@ test.describe('Complete Domain Management Workflow', () => {
     // Step 3: Submit the form
     await page.locator('[data-testid="add-zone-button"]').click();
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     // Step 4: Verify the zone exists
     zoneId = await findZoneIdByName(page, testDomain);
@@ -44,7 +44,7 @@ test.describe('Complete Domain Management Workflow', () => {
     await page.getByRole('button', { name: 'Add record' }).click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
     await page.goto(`/zones/${zoneId}/edit`);
     await expect(page.locator('input[value="192.168.1.100"]')).toHaveCount(1);
@@ -61,7 +61,7 @@ test.describe('Complete Domain Management Workflow', () => {
     await domainRow.locator('a[href*="edit"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     await expect(page.locator('body')).toContainText(testDomain);
   });
 

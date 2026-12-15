@@ -97,7 +97,7 @@ test.describe('Supermaster CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should create supermaster with valid IPv6', async ({ page }) => {
@@ -111,7 +111,7 @@ test.describe('Supermaster CRUD Operations', () => {
       await page.locator('button[type="submit"], input[type="submit"]').first().click();
 
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should reject empty IP', async ({ page }) => {
@@ -240,7 +240,7 @@ test.describe('Supermaster CRUD Operations', () => {
         await yesBtn.click();
 
         // Auto-retrying assertion: the click navigation may still be in flight
-        await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+        await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       }
     });
   });

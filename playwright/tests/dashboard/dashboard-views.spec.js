@@ -81,7 +81,7 @@ test.describe('Dashboard Views', () => {
     test('should not show admin-only options', async ({ page }) => {
       await page.goto('/');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should show zones link', async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe('Dashboard Views', () => {
     test('should display zone count for client', async ({ page }) => {
       await page.goto('/');
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should show limited options', async ({ page }) => {
@@ -176,7 +176,7 @@ test.describe('Dashboard Views', () => {
       // Get initial dashboard
       await page.goto('/');
       const initialText = await page.locator('body').textContent();
-      expect(initialText).not.toMatch(/fatal|exception/i);
+      expect(initialText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 

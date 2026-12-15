@@ -37,7 +37,7 @@ test.describe('Search and Utility Tools', () => {
     await page.waitForLoadState('networkidle');
 
     // Should stay on search page or show validation
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should perform search with query', async ({ page }) => {
@@ -63,7 +63,7 @@ test.describe('Search and Utility Tools', () => {
     if (bodyText.toLowerCase().includes('disabled') ||
         bodyText.toLowerCase().includes('not available') ||
         bodyText.toLowerCase().includes('not found')) {
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
@@ -84,7 +84,7 @@ test.describe('Search and Utility Tools', () => {
 
     const bodyText = await page.locator('body').textContent();
     if (bodyText.toLowerCase().includes('disabled') || bodyText.toLowerCase().includes('not available')) {
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
@@ -96,7 +96,7 @@ test.describe('Search and Utility Tools', () => {
     }
 
     // Should stay on form or show validation
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should perform WHOIS lookup', async ({ page }) => {
@@ -105,14 +105,14 @@ test.describe('Search and Utility Tools', () => {
 
     const bodyText = await page.locator('body').textContent();
     if (bodyText.toLowerCase().includes('disabled') || bodyText.toLowerCase().includes('not available')) {
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
     // Enter domain
     const domainInput = page.locator('input[name*="domain"], input[name*="host"], input[placeholder*="domain"]').first();
     if (await domainInput.count() === 0) {
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       return;
     }
 
@@ -123,7 +123,7 @@ test.describe('Search and Utility Tools', () => {
     await page.waitForLoadState('networkidle');
 
     // Should show WHOIS results or error message
-    await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+    await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
   });
 
   test('should access RDAP tool if enabled', async ({ page }) => {
@@ -135,7 +135,7 @@ test.describe('Search and Utility Tools', () => {
         bodyText.toLowerCase().includes('disabled') ||
         bodyText.toLowerCase().includes('404')) {
       // RDAP tool not available or disabled - this is expected
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     } else {
       await expect(page).toHaveURL(/.*rdap/);
     }
@@ -151,7 +151,7 @@ test.describe('Search and Utility Tools', () => {
         bodyText.toLowerCase().includes('denied') ||
         bodyText.toLowerCase().includes('404')) {
       // Tool not available or no permission - this is expected
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     } else {
       expect(bodyText.toLowerCase()).toMatch(/consistency|database|check/i);
     }

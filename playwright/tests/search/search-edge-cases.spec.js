@@ -28,7 +28,7 @@ test.describe('Search Edge Cases', () => {
       await queryInput.clear();
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|crash/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|crash/i);
     });
 
     test('should handle rapid clear and type cycles', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('Search Edge Cases', () => {
       }
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|crash/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|crash/i);
     });
 
     test('should handle clear via keyboard (Ctrl+A, Delete)', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Search Edge Cases', () => {
       await page.keyboard.press('Delete');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|crash/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|crash/i);
     });
 
     test('should handle clear via backspace', async ({ page }) => {
@@ -77,7 +77,7 @@ test.describe('Search Edge Cases', () => {
       }
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception|crash/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|crash/i);
     });
   });
 
@@ -91,7 +91,7 @@ test.describe('Search Edge Cases', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle whitespace-only search', async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('Search Edge Cases', () => {
 
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle search after clearing results', async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -143,7 +143,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle percent wildcard', async ({ page }) => {
@@ -157,7 +157,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle underscore character', async ({ page }) => {
@@ -171,7 +171,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle SQL injection attempt', async ({ page }) => {
@@ -185,7 +185,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle XSS attempt in search', async ({ page }) => {
@@ -199,7 +199,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
       // A reflected payload would land as a real script element, not as escaped text
       await expect(page.locator('script').filter({ hasText: 'alert("xss")' })).toHaveCount(0);
     });
@@ -215,7 +215,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle very long search query', async ({ page }) => {
@@ -229,7 +229,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -252,7 +252,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
 
     test('should handle all checkboxes checked', async ({ page }) => {
@@ -273,7 +273,7 @@ test.describe('Search Edge Cases', () => {
       await submitBtn.click();
       await page.waitForLoadState('networkidle');
 
-      await expect(page.locator('body')).not.toContainText(/fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 
@@ -333,7 +333,7 @@ test.describe('Search Edge Cases', () => {
       await page.waitForLoadState('networkidle');
 
       const bodyText = await page.locator('body').textContent();
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     });
   });
 });

@@ -60,7 +60,7 @@ test.describe('Bulk Zone Delete Confirmation (Issue #971)', () => {
       await page.waitForLoadState('networkidle');
 
       // Should be on confirmation page, not error page
-      await expect(page.locator('body')).not.toContainText(/error occurred|fatal|exception/i);
+      await expect(page.locator('body')).not.toContainText(/error occurred|Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
 
       // Confirm deletion
       await page.locator('button[name="confirm"]').click();

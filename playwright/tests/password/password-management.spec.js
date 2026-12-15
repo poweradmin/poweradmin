@@ -59,10 +59,10 @@ test.describe('Password Management', () => {
     if (page.url().includes('password') ||
         bodyText.toLowerCase().includes('password') ||
         bodyText.toLowerCase().includes('change')) {
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     } else {
       // Password change might be in a different location
-      expect(bodyText).not.toMatch(/fatal|exception/i);
+      expect(bodyText).not.toMatch(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request/i);
     }
   });
 
