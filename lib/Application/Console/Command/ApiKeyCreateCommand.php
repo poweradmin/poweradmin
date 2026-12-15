@@ -75,8 +75,9 @@ final class ApiKeyCreateCommand implements CommandInterface
         }
 
         $name = trim($arguments->value('name') ?? '');
-        if ($name === '' || mb_strlen($name) > 255 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
-            throw new InvalidArgumentException('Option --name expects a label for the key of up to 255 characters, without control characters');
+        // Invalid UTF-8 would be stored and then break the list page's escaper
+        if ($name === '' || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name) > 255 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
+            throw new InvalidArgumentException('Option --name expects a label for the key of up to 255 characters, valid UTF-8, without control characters');
         }
 
         $expiresAt = null;
