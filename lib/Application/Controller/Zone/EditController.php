@@ -478,7 +478,7 @@ class EditController extends BaseController
 
         $this->render('edit.html', $presenter->toTemplateVariables() + [
             'pagination_items' => $paginationVariables['pagination_items'],
-            'api_escape_warning' => $this->isApiBackend(),
+            'api_escape_warning' => $this->apiEscapeWarningApplies(),
             'api_escape_rrsets' => $lookup_reason !== null
                 ? ApiEscapeRisk::affectedRrsets($recordResult['records'])
                 : $this->apiEscapeRiskRrsets($zone_id, $zone_name),

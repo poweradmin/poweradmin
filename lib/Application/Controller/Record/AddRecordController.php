@@ -225,7 +225,7 @@ class AddRecordController extends BaseController
             'saved_records' => $savedRecords,
             'max_rows' => self::MAX_ROWS,
             'row_limit_message' => sprintf(_('At most %d rows can be added at a time.'), self::MAX_ROWS),
-            'api_escape_warning' => $this->isApiBackend(),
+            'api_escape_warning' => $this->apiEscapeWarningApplies(),
             'api_escape_rrsets' => $this->apiEscapeRiskRrsets($zone_id, $zone_name),
         ]);
     }

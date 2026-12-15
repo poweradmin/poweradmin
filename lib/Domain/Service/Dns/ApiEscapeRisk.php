@@ -22,13 +22,24 @@
 
 namespace Poweradmin\Domain\Service\Dns;
 
+use Poweradmin\Domain\Model\PdnsCapabilities;
+
 /**
- * Finds records that PowerDNS Auth 5.1.x would alter when they are written back
+ * Finds records that PowerDNS Auth before 5.1.8 would alter when they are written back
  * through its REST API: it removes one level of backslash escaping from record
  * content (PowerDNS issue 18159), so "a\\b" is stored as "a\b" and "a\"b" is refused.
  */
 final class ApiEscapeRisk
 {
+    /** First 5.1.x release with the fix (PowerDNS issue 18159); 5.2.0 and later have it too */
+    public const FIXED_IN = '5.1.8';
+
+    /** An unknown version counts as affected, so the warning is kept when it cannot be read */
+    public static function serverAffected(PdnsCapabilities $capabilities): bool
+    {
+        return !$capabilities->isAtLeast(self::FIXED_IN);
+    }
+
     public static function affects(string $content): bool
     {
         return str_contains($content, '\\');

@@ -241,7 +241,7 @@ class EditRecordController extends BaseController
             'record_address' => DomainUtility::convertPtrRecToIpAddr((string)$record['name']),
             'iface_add_reverse_record' => $this->config->get('interface', 'add_reverse_record', false),
             'display_hostname_only' => $display_hostname_only,
-            'api_escape_warning' => $this->isApiBackend(),
+            'api_escape_warning' => $this->apiEscapeWarningApplies(),
             // Only this record's RRset is rewritten by the save
             'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$record['name'], (string)$record['type']) ? [$record['name'] . ' ' . $record['type']] : [],
             'search_return' => $this->searchReturn,

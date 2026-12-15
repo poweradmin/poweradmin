@@ -419,7 +419,16 @@ abstract class BaseController
     }
 
     /**
-     * RRsets of the zone that PowerDNS Auth 5.1.x would alter on the next API write
+     * Whether the backslash escaping warning applies: an API backend on a PowerDNS
+     * Auth older than 5.1.8, or one whose version cannot be read.
+     */
+    protected function apiEscapeWarningApplies(): bool
+    {
+        return $this->isApiBackend() && ApiEscapeRisk::serverAffected($this->getPdnsCapabilities());
+    }
+
+    /**
+     * RRsets of the zone that PowerDNS Auth before 5.1.8 would alter on the next API write
      * to them; always empty on the SQL backend, which writes content as entered.
      * Looks only at the zone body the request already holds, since downloading a
      * large zone for a warning can cost PowerDNS gigabytes (#1812).
@@ -428,7 +437,7 @@ abstract class BaseController
      */
     protected function apiEscapeRiskRrsets(int $zoneId, string $zoneName): array
     {
-        if (!$this->isApiBackend()) {
+        if (!$this->apiEscapeWarningApplies()) {
             return [];
         }
 
@@ -436,12 +445,12 @@ abstract class BaseController
     }
 
     /**
-     * Whether the one RRset a save would rewrite holds a record PowerDNS Auth 5.1.x
+     * Whether the one RRset a save would rewrite holds a record PowerDNS Auth before 5.1.8
      * would alter; reads that RRset only.
      */
     protected function apiEscapeRiskAtName(int $zoneId, string $name, string $type): bool
     {
-        if (!$this->isApiBackend()) {
+        if (!$this->apiEscapeWarningApplies()) {
             return false;
         }
 
