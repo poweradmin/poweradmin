@@ -33,7 +33,6 @@ namespace Poweradmin\Application\Controller;
 
 use Exception;
 use Poweradmin\Application\Http\Request;
-use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Application\Service\RecordManagerService;
 use Poweradmin\BaseController;
@@ -357,7 +356,7 @@ class AddRecordController extends BaseController
             'saved_records' => $savedRecords,
             'max_rows' => self::MAX_ROWS,
             'row_limit_message' => sprintf(_('At most %d rows can be added at a time.'), self::MAX_ROWS),
-            'api_escape_warning' => DnsBackendProviderFactory::isApiBackend($this->getConfig()),
+            'api_escape_warning' => $this->apiEscapeWarningApplies(),
             'api_escape_rrsets' => $this->apiEscapeRiskRrsets($zone_id, $zone_name),
         ]);
     }

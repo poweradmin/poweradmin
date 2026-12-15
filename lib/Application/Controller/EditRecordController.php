@@ -32,7 +32,6 @@
 namespace Poweradmin\Application\Controller;
 
 use Poweradmin\Application\Http\Request;
-use Poweradmin\Application\Service\DnsBackendProviderFactory;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Application\Service\RecordCommentSyncService;
 use Poweradmin\Domain\Service\PermissionService;
@@ -202,7 +201,7 @@ class EditRecordController extends BaseController
             'perm_edit' => $perm_edit,
             'user_is_zone_owner' => $user_is_zone_owner,
             'zone_is_editable' => $user_can_edit_zone && !$zone_is_read_only,
-            'api_escape_warning' => DnsBackendProviderFactory::isApiBackend($this->getConfig()),
+            'api_escape_warning' => $this->apiEscapeWarningApplies(),
             // Only this record's RRset is rewritten by the save
             'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$record['name'], (string)$record['type']) ? [$record['name'] . ' ' . $record['type']] : [],
             'iface_record_comments' => $iface_record_comments,
