@@ -181,12 +181,14 @@ class ApiKeysController extends BaseController
             $this->validateCsrfToken();
 
             // Process form data
-            $name = $this->getSafeRequestValue('name');
+            // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
+            $name = $this->getRawNameInput();
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
-            if (empty($name)) {
+            // Invalid UTF-8 would be stored and then break the list page's escaper
+            if (empty($name) || !mb_check_encoding($name, 'UTF-8')) {
                 $this->showError(_('API key name is required.'));
                 return;
             }
@@ -261,13 +263,15 @@ class ApiKeysController extends BaseController
             $this->validateCsrfToken();
 
             // Process form data
-            $name = $this->getSafeRequestValue('name');
+            // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
+            $name = $this->getRawNameInput();
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $disabled = $this->getSafeRequestValue('disabled') === 'on';
             $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
-            if (empty($name)) {
+            // Invalid UTF-8 would be stored and then break the list page's escaper
+            if (empty($name) || !mb_check_encoding($name, 'UTF-8')) {
                 $this->showError(_('API key name is required.'));
                 return;
             }
@@ -533,6 +537,16 @@ class ApiKeysController extends BaseController
         }
 
         $this->redirect('/settings/api-keys');
+    }
+
+    /**
+     * The submitted key name, trimmed and not HTML-escaped.
+     */
+    private function getRawNameInput(): string
+    {
+        $value = $this->requestData['name'] ?? '';
+
+        return is_scalar($value) ? trim((string)$value) : '';
     }
 
     /**
