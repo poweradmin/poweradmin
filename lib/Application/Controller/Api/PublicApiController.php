@@ -166,7 +166,7 @@ abstract class PublicApiController extends AbstractApiController
     }
 
     /**
-     * An API key holder changing their own password, email or username must prove the
+     * An API key holder changing their own password, email, username or sign-in method must prove the
      * current password, as the web form does. Basic auth already carried it.
      *
      * @param array<string, mixed> $stored
@@ -186,14 +186,15 @@ abstract class PublicApiController extends AbstractApiController
         }
 
         $method = (string)($stored['auth_method'] ?? 'sql');
-        if ($identityChange && ($method === 'ldap' || !empty($stored['use_ldap']))) {
+        $methodChange = self::changesSignInMethod($stored, $input);
+        if (($identityChange && ($method === 'ldap' || !empty($stored['use_ldap']))) || ($methodChange && $method !== 'sql')) {
             return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
         }
         if ($method === 'oidc' || $method === 'saml') {
             return null;
         }
 
-        if (!$identityChange && !self::passwordGiven($input)) {
+        if (!$identityChange && !$methodChange && !self::passwordGiven($input)) {
             return null;
         }
 
@@ -205,6 +206,35 @@ abstract class PublicApiController extends AbstractApiController
         [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
 
         return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    /**
+     * Whether the request moves the account to another sign-in method, judged by what
+     * the repository persists: use_ldap cast to int, for the method and the stored flag. A null or non-scalar value counts as a change.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $input
+     */
+    private static function changesSignInMethod(array $stored, array $input): bool
+    {
+        if (!array_key_exists('use_ldap', $input)) {
+            return false;
+        }
+
+        $value = $input['use_ldap'];
+        if (!is_scalar($value)) {
+            return true;
+        }
+
+        $current = (string)($stored['auth_method'] ?? 'sql');
+        if (!empty($stored['use_ldap'])) {
+            $current = 'ldap';
+        }
+        $after = (int)$value === 1
+            ? 'ldap'
+            : (in_array($current, ['oidc', 'saml'], true) ? $current : 'sql');
+
+        return $after !== $current || (int)$value !== (int)($stored['use_ldap'] ?? 0);
     }
 
     /**

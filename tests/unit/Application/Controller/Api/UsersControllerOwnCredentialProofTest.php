@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * PUT /api/v{1,2}/users/{id} by an API key on its own account: a new password, email or
- * username needs current_password, as the web form does. Basic auth is exempt.
+ * username or sign-in method needs current_password, as the web form does. Basic auth is exempt.
  */
 class UsersControllerOwnCredentialProofTest extends TestCase
 {
@@ -51,6 +51,7 @@ class UsersControllerOwnCredentialProofTest extends TestCase
     private UserManagementService $users;
 
     private string $authMethod = 'sql';
+    private int $storedUseLdap = 0;
 
     /** @return array<string, array{class-string}> */
     public static function controllers(): array
@@ -191,6 +192,143 @@ class UsersControllerOwnCredentialProofTest extends TestCase
     }
 
     #[DataProvider('controllers')]
+    public function testAnLdapAccountCannotTurnLdapOffAndSetAPasswordWithoutProof(string $class): void
+    {
+        $this->authMethod = 'ldap';
+        $this->storedUseLdap = 1;
+        $this->users->expects($this->never())->method('updateUser');
+
+        $response = $this->put($class, ['use_ldap' => false, 'password' => 'Attacker-pass-1']);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertStringContainsString('Authentication settings can only be changed by an administrator', (string)$response->getContent());
+    }
+
+    #[DataProvider('controllers')]
+    public function testASqlAccountTurningLdapOnNeedsTheCurrentPassword(string $class): void
+    {
+        $this->users->expects($this->never())->method('updateUser');
+
+        $response = $this->put($class, ['use_ldap' => true]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertStringContainsString('current_password is required to change your own password, email or username', (string)$response->getContent());
+    }
+
+    #[DataProvider('controllers')]
+    public function testASqlAccountTurningLdapOnWithTheCurrentPasswordReachesTheService(string $class): void
+    {
+        $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true, 'user_id' => self::SELF, 'message' => 'ok']);
+
+        $this->assertSame(200, $this->put($class, ['use_ldap' => true, 'current_password' => self::CURRENT])->getStatusCode());
+    }
+
+    #[DataProvider('controllers')]
+    public function testASqlAccountTurningLdapOnWithAWrongCurrentPasswordIsRefused(string $class): void
+    {
+        $this->users->expects($this->never())->method('updateUser');
+
+        $this->assertSame(403, $this->put($class, ['use_ldap' => true, 'current_password' => 'guess'])->getStatusCode());
+    }
+
+    #[DataProvider('controllers')]
+    public function testAnUnchangedUseLdapValueIsNotGated(string $class): void
+    {
+        $this->users->expects($this->exactly(2))->method('updateUser')->willReturn(['success' => true, 'user_id' => self::SELF, 'message' => 'ok']);
+
+        $this->assertSame(200, $this->put($class, ['use_ldap' => false, 'description' => 'edited'])->getStatusCode());
+
+        $this->authMethod = 'ldap';
+        $this->storedUseLdap = 1;
+        $this->assertSame(200, $this->put($class, ['use_ldap' => true, 'description' => 'edited'])->getStatusCode());
+    }
+
+    #[DataProvider('controllers')]
+    public function testAnUnparseableUseLdapOnAnLdapAccountIsAChange(string $class): void
+    {
+        $this->authMethod = 'ldap';
+        $this->storedUseLdap = 1;
+        $this->users->expects($this->never())->method('updateUser');
+
+        foreach (['maybe', null, ['x']] as $value) {
+            $response = $this->put($class, ['use_ldap' => $value]);
+            $this->assertSame(403, $response->getStatusCode());
+            $this->assertStringContainsString('Authentication settings can only be changed by an administrator', (string)$response->getContent());
+        }
+    }
+
+    #[DataProvider('controllers')]
+    public function testAnLdapMethodWithAClearedStoredFlagIsStillAChangeWhenTheFlagIsSet(string $class): void
+    {
+        $this->authMethod = 'ldap';
+        $this->storedUseLdap = 0;
+        $this->users->expects($this->never())->method('updateUser');
+
+        $response = $this->put($class, ['use_ldap' => true]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertStringContainsString('Authentication settings can only be changed by an administrator', (string)$response->getContent());
+    }
+
+    #[DataProvider('controllers')]
+    public function testAUseLdapOfTwoDiffersFromTheStoredFlag(string $class): void
+    {
+        $this->authMethod = 'ldap';
+        $this->storedUseLdap = 1;
+        $this->users->expects($this->never())->method('updateUser');
+
+        $this->assertSame(403, $this->put($class, ['use_ldap' => 2])->getStatusCode());
+    }
+
+    #[DataProvider('controllers')]
+    public function testAnArrayUseLdapOnASqlAccountNeedsTheCurrentPassword(string $class): void
+    {
+        $this->users->expects($this->never())->method('updateUser');
+
+        $this->assertSame(403, $this->put($class, ['use_ldap' => ['x']])->getStatusCode());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function externalMethods(): array
+    {
+        return ['oidc' => ['oidc'], 'saml' => ['saml']];
+    }
+
+    /** @return array<string, array{class-string, string}> */
+    public static function externalMethodsPerController(): array
+    {
+        $out = [];
+        foreach (self::controllers() as $name => [$class]) {
+            foreach (self::externalMethods() as $method => [$m]) {
+                $out[$name . ' ' . $method] = [$class, $m];
+            }
+        }
+
+        return $out;
+    }
+
+    #[DataProvider('externalMethodsPerController')]
+    public function testAnExternalAccountCannotBeMovedToLdapByItsKey(string $class, string $method): void
+    {
+        $this->authMethod = $method;
+        $this->users->expects($this->never())->method('updateUser');
+
+        $response = $this->put($class, ['use_ldap' => true]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertStringContainsString('Authentication settings can only be changed by an administrator', (string)$response->getContent());
+    }
+
+    #[DataProvider('externalMethodsPerController')]
+    public function testTurningLdapOffOnAnExternalAccountIsNotGated(string $class, string $method): void
+    {
+        $this->authMethod = $method;
+        $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true, 'user_id' => self::SELF, 'message' => 'ok']);
+
+        $this->assertSame(200, $this->put($class, ['use_ldap' => false])->getStatusCode());
+    }
+
+    #[DataProvider('controllers')]
     public function testAnAdminEditingAnotherUserIsUnaffected(string $class): void
     {
         // A refusal from the service proves the gate let the request reach it
@@ -218,8 +356,10 @@ class UsersControllerOwnCredentialProofTest extends TestCase
         $permissions = $this->createMock(ApiPermissionService::class);
         $permissions->method('canEditUser')->willReturn(true);
         $permissions->method('canEditUserPassword')->willReturn(true);
+        // The key's owner holds user_edit_others, so SelfEditFieldGuard lets use_ldap through
+        $permissions->method('userHasPermission')->willReturn(true);
 
-        $stored = ['id' => $target, 'username' => 'carol', 'email' => 'carol@example.com', 'auth_method' => $this->authMethod];
+        $stored = ['id' => $target, 'username' => 'carol', 'email' => 'carol@example.com', 'auth_method' => $this->authMethod, 'use_ldap' => $this->storedUseLdap];
         $lookup = $this->createMock(DbUserRepository::class);
         $lookup->method('getUserById')->willReturn($stored);
 
