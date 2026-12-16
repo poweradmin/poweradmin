@@ -68,6 +68,22 @@ class SOARecordValidatorTest extends TestCase
         $this->assertEquals(3600, $data['ttl']);
     }
 
+    public function testValidateDropsTheTrailingDotFromBothNames(): void
+    {
+        $result = $this->validator->validateSoa(
+            'ns1.example.com. hostmaster.example.com. 2023122801 7200 1800 1209600 86400',
+            'example.com',
+            0,
+            3600,
+            86400,
+            'hostmaster@example.com',
+            'example.com'
+        );
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame('ns1.example.com hostmaster.example.com 2023122801 7200 1800 1209600 86400', $result->getData()['content']);
+    }
+
     public function testValidateWithInvalidZoneName()
     {
         $content = "ns1.example.com hostmaster.example.com 2023122801 7200 1800 1209600 86400";
