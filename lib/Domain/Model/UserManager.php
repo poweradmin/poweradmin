@@ -1327,8 +1327,9 @@ class UserManager
                 $query .= ", perm_templ = :templ_id, perm_templ_source = 'admin'";
             }
 
-            // If the user is allowed to change the use_ldap flag, set it.
-            if ($perm_is_godlike == "1") {
+            // Superusers set the sign-in method of other accounts; their own goes through the edit form, which asks for the password.
+            $setsSignInMethod = $perm_is_godlike == "1" && $details['uid'] != $_SESSION["userid"];
+            if ($setsSignInMethod) {
                 $query .= ", use_ldap = :use_ldap, auth_method = :auth_method";
             }
 
@@ -1357,7 +1358,7 @@ class UserManager
             if ($perm_edit_user_templ == "1") {
                 $stmt->bindValue(':templ_id', $details['templ_id'], PDO::PARAM_INT);
             }
-            if ($perm_is_godlike == "1") {
+            if ($setsSignInMethod) {
                 $stmt->bindValue(':use_ldap', $use_ldap, PDO::PARAM_INT);
 
                 $stmt->bindValue(':auth_method', self::resolveAuthMethod((bool) $use_ldap, $userCheck['auth_method'] ?? null), PDO::PARAM_STR);
@@ -1370,7 +1371,7 @@ class UserManager
 
             $stmt->execute();
             $this->resetEmailMfaWhenEditedByOther($details['uid'], $userCheck['email'] ?? null, (string)$details['email']);
-            if ($perm_is_godlike == "1") {
+            if ($setsSignInMethod) {
                 $this->dropSsoLinksOnMoveToLdap(
                     $details['uid'],
                     $userCheck['auth_method'] ?? null,

@@ -76,4 +76,31 @@ class EditUserControllerAuthFieldsTest extends TestCase
 
         $this->assertFalse($auth['use_ldap']);
     }
+
+    /** @return array<string, array{string, bool, bool}> */
+    public static function methodSwitches(): array
+    {
+        return [
+            'sql to ldap' => ['sql', true, true],
+            'ldap to sql' => ['ldap', false, true],
+            'oidc to ldap' => ['oidc', true, true],
+            'saml to ldap' => ['saml', true, true],
+            'sql kept' => ['sql', false, false],
+            'ldap kept' => ['ldap', true, false],
+            'oidc kept when ldap stays off' => ['oidc', false, false],
+            'saml kept when ldap stays off' => ['saml', false, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('methodSwitches')]
+    public function testChangesSignInMethodJudgesWhatIsPersisted(string $stored, bool $useLdap, bool $expected): void
+    {
+        $this->assertSame($expected, EditUserController::changesSignInMethod(['auth_type' => $stored], ['use_ldap' => $useLdap]));
+    }
+
+    public function testChangesSignInMethodTreatsAMissingStoredMethodAsSql(): void
+    {
+        $this->assertFalse(EditUserController::changesSignInMethod([], ['use_ldap' => false]));
+        $this->assertTrue(EditUserController::changesSignInMethod([], ['use_ldap' => true]));
+    }
 }

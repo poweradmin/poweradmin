@@ -132,7 +132,7 @@ class EditUserController extends BaseController
         if ($editId === $this->userContextService->getLoggedInUserId()) {
             // Your own password goes through the change password page, which asks for the current one
             $params['password'] = '';
-            $stepUpError = $this->ownIdentityChangeError($editId, $params);
+            $stepUpError = $this->ownIdentityChangeError($this->getUserDetails($editId), $params);
             if ($stepUpError !== null) {
                 $this->setMessage('edit_user', 'error', $stepUpError);
                 $this->showUserEditForm($editId, $policyConfig);
@@ -235,17 +235,18 @@ class EditUserController extends BaseController
     }
 
     /**
-     * A borrowed session must not redirect the account's mail or rename it without the
-     * password. Accounts without a local password have nothing to confirm.
+     * A borrowed session must not redirect the account's mail, rename it or move its sign-in
+     * method without the password. An account without a local password cannot change its method itself.
      */
-    private function ownIdentityChangeError(int $editId, array $params): ?string
+    private function ownIdentityChangeError(array $stored, array $params): ?string
     {
-        $stored = $this->getUserDetails($editId);
-        if (!self::changesSignInIdentity($stored, $params)) {
+        $identityChange = self::changesSignInIdentity($stored, $params);
+        $methodChange = self::changesSignInMethod($stored, $params);
+        if (!$identityChange && !$methodChange) {
             return null;
         }
         if (in_array($stored['auth_type'] ?? 'sql', self::EXTERNAL_AUTH_METHODS, true)) {
-            return null;
+            return $methodChange ? _('Authentication settings can only be changed by an administrator') : null;
         }
 
         [$confirmed, $message] = $this->passwordChangeService()->confirmCurrentPassword(
@@ -253,6 +254,33 @@ class EditUserController extends BaseController
         );
 
         return $confirmed ? null : $message;
+    }
+
+    /**
+     * On your own profile an unrendered checkbox posts nothing, which must not read as
+     * "switch LDAP off": keep the stored method then.
+     */
+    public static function submittedUseLdap(array $stored, bool $isOwnProfile, bool $checkboxOffered, bool $posted): bool
+    {
+        if ($isOwnProfile && !$checkboxOffered) {
+            return ($stored['auth_type'] ?? '') === 'ldap';
+        }
+
+        return $posted;
+    }
+
+    /**
+     * Whether the edit moves the account to another sign-in method, judged by what
+     * UserManager::editUser() persists for the resolved use_ldap flag.
+     */
+    public static function changesSignInMethod(array $stored, array $params): bool
+    {
+        $current = (string)($stored['auth_type'] ?? 'sql');
+        $after = !empty($params['use_ldap'])
+            ? 'ldap'
+            : (in_array($current, ['oidc', 'saml'], true) ? $current : 'sql');
+
+        return $after !== $current;
     }
 
     /**
@@ -394,6 +422,13 @@ class EditUserController extends BaseController
             $isOwnProfile && !$canEditOthers,
             htmlspecialchars($this->request->getPostParam('username')),
             $this->request->getPostParam('use_ldap') === '1'
+        );
+        // After the restricted branch, whose stored use_ldap reads 0 while LDAP is disabled
+        $auth['use_ldap'] = self::submittedUseLdap(
+            $userData,
+            $isOwnProfile,
+            $this->config->get('ldap', 'enabled', false) && !$this->getUserPermissions($editId)['is_admin'],
+            $auth['use_ldap']
         );
 
         // OIDC/SAML users have their identity fields owned by the IdP
