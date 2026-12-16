@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Domain\Service\User;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Service\User\PasswordPolicyService;
 use Poweradmin\Application\Service\User\UserCommandFactory;
@@ -344,7 +345,34 @@ class UserManagementServicePasswordTest extends TestCase
         $this->assertTrue($result['success']);
     }
 
-    /** Runs the request through the controllers' mapping so the wire outcomes stay pinned. */
+    public static function falsyPasswordsOnExternalAccounts(): array
+    {
+        $cases = [];
+        foreach (['oidc' => 'OIDC', 'saml' => 'SAML'] as $method => $label) {
+            $cases["{$method} string zero"] = [$method, '0', "Cannot set password for {$label} authenticated users"];
+            $cases["{$method} int zero"] = [$method, 0, "Cannot set password for {$label} authenticated users"];
+            $cases["{$method} empty array"] = [$method, [], 'Invalid field types in request body'];
+        }
+
+        return $cases;
+    }
+
+    /** A password of "0", 0 or [] is a supplied password, not an absent one. */
+    #[DataProvider('falsyPasswordsOnExternalAccounts')]
+    public function testFalsyPasswordIsNotTreatedAsAbsentOnExternalAccount(string $method, mixed $password, string $message): void
+    {
+        $this->userRepository->method('getUserById')
+            ->willReturn(['id' => 5, 'username' => 'ext-user', 'email' => 'ext@example.com', 'auth_method' => $method]);
+        $this->userRepository->expects($this->never())->method('updateUser');
+
+        $result = $this->updateUser(5, ['password' => $password]);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString($message, $result['message']);
+        $this->assertSame(Refusal::INVALID_INPUT, $result['refusal']);
+    }
+
+    /** Runs the request through the controllers mapping so the wire outcomes stay pinned. */
     private function updateUser(int $userId, array $input): array
     {
         $command = UserCommandFactory::update($input);
