@@ -25,7 +25,7 @@
  *
  * @package     Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 
@@ -33,8 +33,11 @@ namespace Poweradmin\Application\Controller\Api\V2;
 
 use Poweradmin\Application\Controller\Api\PublicApiController;
 use Poweradmin\Application\Service\GroupMembershipService;
+use Poweradmin\Application\Service\LoginAttemptService;
+use Poweradmin\Application\Service\PasswordChangeService;
 use Poweradmin\Application\Service\PasswordPolicyService;
 use Poweradmin\Application\Service\UserAuthenticationService;
+use Poweradmin\Domain\Enum\AuthMethod;
 use Poweradmin\Domain\Model\Pagination;
 use Poweradmin\Domain\Model\UserGroup;
 use Poweradmin\Domain\Model\UserManager;
@@ -43,6 +46,7 @@ use Poweradmin\Domain\Service\GroupReferenceResolver;
 use Poweradmin\Domain\Service\PermissionService;
 use Poweradmin\Domain\Service\PermissionTemplateAssignmentGuard;
 use Poweradmin\Domain\Service\SelfEditFieldGuard;
+use Poweradmin\Domain\Service\UserContextService;
 use Poweradmin\Domain\Service\UserManagementService;
 use Poweradmin\Domain\Repository\UserGroupRepositoryInterface;
 use Poweradmin\Domain\Repository\UserRepository;
@@ -91,6 +95,7 @@ class UsersController extends PublicApiController
     private GroupMembershipService $membershipService;
     private LegacyLogger $auditLogger;
     private IpAddressRetriever $ipAddressRetriever;
+    private ?PasswordChangeService $passwordChangeService = null;
 
     public function __construct(array $request, array $pathParameters = [])
     {
@@ -738,6 +743,12 @@ class UsersController extends PublicApiController
                     description: 'Whether the user should use LDAP authentication. Must be explicitly included when setting to false - omitting leaves the current value unchanged.',
                     type: 'boolean',
                     example: false
+                ),
+                new OA\Property(
+                    property: 'current_password',
+                    description: 'The caller\'s current password. Required when an API key changes its own password, email or username; Basic auth and other users\' accounts do not need it.',
+                    type: 'string',
+                    format: 'password'
                 )
             ]
         )
@@ -773,6 +784,17 @@ class UsersController extends PublicApiController
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid JSON in request body'),
+                new OA\Property(property: 'data', type: 'null')
+            ]
+        )
+    )]
+    #[OA\Response(
+        response: 403,
+        description: 'Forbidden - no permission to edit this user, or current_password is missing or wrong when an API key changes its own password, email or username',
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'message', type: 'string', example: 'current_password is required to change your own password, email or username'),
                 new OA\Property(property: 'data', type: 'null')
             ]
         )
@@ -848,6 +870,10 @@ class UsersController extends PublicApiController
                 }
             }
 
+            if ($currentUser !== null && ($proofGate = $this->requireOwnCredentialProof($currentUserId, $targetUserId, $currentUser, $input)) !== null) {
+                return $proofGate;
+            }
+
             // Use the domain service to update user
             $result = $this->userManagementService->updateUser($targetUserId, $input);
 
@@ -886,6 +912,56 @@ class UsersController extends PublicApiController
         } catch (\Throwable $e) {
             return $this->handleException($e, 'UsersController::updateUser', 'Failed to update user');
         }
+    }
+
+    /**
+     * An API key holder changing their own password, email or username must prove the
+     * current password, as the web form does. Basic auth already carried it.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $input
+     */
+    private function requireOwnCredentialProof(int $callerId, int $targetUserId, array $stored, array $input): ?JsonResponse
+    {
+        if ($callerId !== $targetUserId || !$this->authenticatedByApiKey()) {
+            return null;
+        }
+
+        $identityChange = SelfEditFieldGuard::changesSignInIdentity($stored, $input);
+        $method = AuthMethod::fromDb($stored['auth_method'] ?? null);
+        if ($identityChange && $method === AuthMethod::LDAP) {
+            return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
+        }
+        if (!$method->allowsLocalPassword()) {
+            return null;
+        }
+
+        if (!$identityChange && !UserManagementService::passwordGiven($input)) {
+            return null;
+        }
+
+        $current = $input['current_password'] ?? null;
+        if (!is_string($current) || $current === '') {
+            return $this->returnApiError('current_password is required to change your own password, email or username', 403);
+        }
+
+        [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
+
+        return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    private function passwordChangeService(): PasswordChangeService
+    {
+        return $this->passwordChangeService ??= new PasswordChangeService(
+            $this->userRepository,
+            new UserAuthenticationService(
+                $this->config->get('security', 'password_encryption', 'bcrypt'),
+                $this->config->get('security', 'password_cost', 12)
+            ),
+            new UserContextService(),
+            new LoginAttemptService($this->db, $this->config),
+            $this->ipAddressRetriever->getClientIp() ?: '0.0.0.0'
+        );
     }
 
     /**

@@ -293,6 +293,14 @@ abstract class PublicApiController extends AbstractApiController
         return $this->authenticatedUserId;
     }
 
+    /**
+     * True when the request authenticated with an API key rather than Basic credentials.
+     */
+    protected function authenticatedByApiKey(): bool
+    {
+        return $this->apiKeyScope !== null;
+    }
+
     protected function getAuthenticatedUsername(): string
     {
         $stmt = $this->db->prepare("SELECT username FROM users WHERE id = :id");
