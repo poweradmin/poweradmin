@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -1127,5 +1127,37 @@ class UserManagementServiceTest extends TestCase
 
         $this->assertFalse($result['success']);
         $this->assertSame('Cannot transfer zones to the user being deleted. Specify a different transfer_to_user_id.', $result['message']);
+    }
+
+    #[Test]
+    public function testCreateUserAcceptsZeroAsPassword(): void
+    {
+        $this->userRepository->method('getUserByUsername')->willReturn(null);
+        $this->userRepository->method('getUserByEmail')->willReturn(null);
+        $this->userRepository->method('permissionTemplateExists')->willReturn(true);
+        $this->userRepository->expects($this->exactly(2))
+            ->method('createUser')
+            ->with($this->callback(fn($data) => is_string($data['password']) && password_verify('0', $data['password'])))
+            ->willReturn(43);
+
+        foreach (['0', 0] as $password) {
+            $result = $this->service->createUser([
+                'username' => 'zerouser',
+                'password' => $password,
+                'email' => 'zero@test.com',
+                'perm_templ' => 3
+            ]);
+
+            $this->assertTrue($result['success']);
+        }
+    }
+
+    #[Test]
+    public function testCreateUserRejectsArrayPassword(): void
+    {
+        $result = $this->service->createUser(['username' => 'testuser', 'password' => ['x']]);
+
+        $this->assertFalse($result['success']);
+        $this->assertEquals('Password is required', $result['message']);
     }
 }

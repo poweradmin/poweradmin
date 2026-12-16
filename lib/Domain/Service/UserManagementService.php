@@ -251,7 +251,7 @@ class UserManagementService
             ];
         }
 
-        if (empty($userData['password'])) {
+        if (!$this->passwordGiven($userData)) {
             return [
                 'success' => false,
                 'message' => 'Password is required'
@@ -294,7 +294,7 @@ class UserManagementService
 
         try {
             // Hash the password before storing
-            $userData['password'] = password_hash($userData['password'], PASSWORD_DEFAULT);
+            $userData['password'] = password_hash((string)$userData['password'], PASSWORD_DEFAULT);
 
             $userId = $this->userRepository->createUser($userData);
 
@@ -387,7 +387,7 @@ class UserManagementService
 
         try {
             // Check if attempting to set password for external auth user
-            if (!empty($userData['password'])) {
+            if ($this->passwordGiven($userData)) {
                 $user = $this->userRepository->getUserById($userId);
                 $authMethod = $user['auth_method'] ?? 'sql';
                 $externalAuthMethods = ['oidc', 'saml', 'ldap'];
@@ -404,7 +404,9 @@ class UserManagementService
                 }
 
                 // Hash password if allowed
-                $userData['password'] = password_hash($userData['password'], PASSWORD_DEFAULT);
+                $userData['password'] = password_hash((string)$userData['password'], PASSWORD_DEFAULT);
+            } elseif (isset($userData['password']) && !is_scalar($userData['password'])) {
+                unset($userData['password']);
             }
 
             $success = $this->userRepository->updateUser($userId, $userData);
@@ -615,5 +617,15 @@ class UserManagementService
             return $intValue > 0 ? $intValue : null;
         }
         return null;
+    }
+
+    /**
+     * A password of "0" counts as given; null, an empty string and non-scalars do not.
+     *
+     * @param array<string, mixed> $userData
+     */
+    private function passwordGiven(array $userData): bool
+    {
+        return isset($userData['password']) && is_scalar($userData['password']) && (string)$userData['password'] !== '';
     }
 }
