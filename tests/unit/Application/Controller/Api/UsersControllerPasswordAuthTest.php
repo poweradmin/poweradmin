@@ -88,4 +88,34 @@ class UsersControllerPasswordAuthTest extends TestCase
         $property = new ReflectionProperty($target, $name);
         $property->setValue($target, $value);
     }
+
+    public static function zeroPasswordProvider(): array
+    {
+        $cases = [];
+        foreach (self::controllerProvider() as $name => [$class]) {
+            $cases[$name . ' string zero'] = [$class, '{"password": "0"}'];
+            $cases[$name . ' int zero'] = [$class, '{"password": 0}'];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('zeroPasswordProvider')]
+    public function testZeroPasswordIsStillGatedByPermission(string $controllerClass, string $body): void
+    {
+        $permission = $this->createMock(ApiPermissionService::class);
+        $permission->method('canEditUser')->with(100, 1)->willReturn(true);
+        $permission->method('canEditUserPassword')->with(100, 1)->willReturn(false);
+
+        $userService = $this->createMock(UserManagementService::class);
+        $userService->expects($this->never())->method('updateUser');
+
+        $controller = $this->makeController($controllerClass, 100, 1, $permission, $userService);
+        $this->setProperty($controller, 'request', Request::create('/', 'PUT', [], [], [], [], $body));
+
+        $response = $this->invokeUpdate($controller);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertStringContainsString('permission to change', (string)$response->getContent());
+    }
 }

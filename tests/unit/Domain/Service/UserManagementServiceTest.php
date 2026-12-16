@@ -1242,4 +1242,37 @@ class UserManagementServiceTest extends TestCase
         $this->assertTrue($result['success']);
         $this->assertEquals('Permission template assigned successfully', $result['message']);
     }
+
+    #[Test]
+    public function testCreateUserAcceptsZeroAsPassword(): void
+    {
+        $this->userRepository->method('getUserByUsername')->willReturn(null);
+        $this->userRepository->method('getUserByEmail')->willReturn(null);
+        $this->userRepository->method('permissionTemplateExists')->willReturn(true);
+        $this->userRepository->expects($this->exactly(2))
+            ->method('createUser')
+            ->with($this->callback(fn($data) => is_string($data['password']) && password_verify('0', $data['password'])))
+            ->willReturn(43);
+
+        foreach (['0', 0] as $password) {
+            $result = $this->service->createUser([
+                'username' => 'zerouser',
+                'password' => $password,
+                'email' => 'zero@test.com',
+                'perm_templ' => 3
+            ]);
+
+            $this->assertTrue($result['success']);
+        }
+    }
+
+    #[Test]
+    public function testCreateUserRejectsArrayPassword(): void
+    {
+        $result = $this->service->createUser(['username' => 'testuser', 'password' => ['x']]);
+
+        $this->assertFalse($result['success']);
+        $this->assertEquals('Password is required', $result['message']);
+        $this->assertSame(400, $result['status']);
+    }
 }

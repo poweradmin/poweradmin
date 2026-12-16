@@ -725,7 +725,7 @@ class UsersController extends PublicApiController
             // Setting another user's password requires user_passwd_edit_others,
             // matching the web flow; without it the password field is not writable.
             if (
-                !empty($input['password'])
+                self::passwordSupplied($input)
                 && !$this->apiPermissionService->canEditUserPassword($currentUserId, $targetUserId)
             ) {
                 return $this->returnApiError('You do not have permission to change this user\'s password', 403);
@@ -1068,5 +1068,15 @@ class UsersController extends PublicApiController
         );
 
         return $error === null ? null : $this->returnApiError($error, 403);
+    }
+
+    /**
+     * A password of "0" counts as supplied; only null, an empty string and non-scalars do not.
+     *
+     * @param array<string, mixed> $input
+     */
+    private static function passwordSupplied(array $input): bool
+    {
+        return isset($input['password']) && is_scalar($input['password']) && (string)$input['password'] !== '';
     }
 }
