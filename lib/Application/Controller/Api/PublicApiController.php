@@ -165,7 +165,7 @@ abstract class PublicApiController extends AbstractApiController
     }
 
     /**
-     * An API key holder changing their own password, email or username must prove the
+     * An API key holder changing their own password, email, username or sign-in method must prove the
      * current password, as the web form does. Basic auth already carried it.
      *
      * @param array<string, mixed> $stored
@@ -185,14 +185,17 @@ abstract class PublicApiController extends AbstractApiController
         }
 
         $method = (string)($stored['auth_method'] ?? 'sql');
-        if ($identityChange && ($method === 'ldap' || !empty($stored['use_ldap']))) {
+        $isLdap = $method === 'ldap' || !empty($stored['use_ldap']);
+        $external = in_array($method, ['oidc', 'saml'], true);
+        $methodChange = self::changesSignInMethod($stored, $input);
+        if (($identityChange && $isLdap) || ($methodChange && ($isLdap || $external))) {
             return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
         }
-        if (in_array($method, ['oidc', 'saml'], true)) {
+        if ($external) {
             return null;
         }
 
-        if (!$identityChange && !self::passwordGiven($input)) {
+        if (!$identityChange && !$methodChange && !self::passwordGiven($input)) {
             return null;
         }
 
@@ -204,6 +207,26 @@ abstract class PublicApiController extends AbstractApiController
         [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
 
         return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    /**
+     * Whether use_ldap moves the account to another sign-in method, judged by what
+     * DbUserRepository::updateUser persists: an (int) cast, so null and junk mean 0.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $input
+     */
+    protected static function changesSignInMethod(array $stored, array $input): bool
+    {
+        if (!array_key_exists('use_ldap', $input)) {
+            return false;
+        }
+
+        $current = (string)($stored['auth_method'] ?? 'sql');
+        $before = $current === 'sql' && !empty($stored['use_ldap']) ? 'ldap' : $current;
+        $after = (int)$input['use_ldap'] === 1 ? 'ldap' : (in_array($current, ['oidc', 'saml'], true) ? $current : 'sql');
+
+        return $after !== $before || (int)$input['use_ldap'] !== (int)($stored['use_ldap'] ?? 0);
     }
 
     /**
