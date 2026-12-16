@@ -33,6 +33,7 @@ Reports from automated scanners are welcome only with a working reproduction.
 - We verify the report and work out which versions are affected.
 - Fixes go to every supported branch that is affected, and patch releases follow.
 - After the releases ship, we publish a GitHub Security Advisory, request a CVE, and credit you unless you'd rather stay anonymous.
+- Credit is given for issues that were not already fixed in the public repository when your report arrived. A report that follows a fix already public, or that cites the fix commit or its patch, is handled as a regular fix and gets no credit. Please say how you found the issue.
 
 Please keep the details private until the advisory is published. Poweradmin is a volunteer project and does not offer a bug bounty.
 
