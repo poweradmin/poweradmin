@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Application\Controller\User;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Poweradmin\Application\Controller\RequestHalted;
 use Poweradmin\Application\Controller\User\EditUserController;
@@ -38,7 +39,7 @@ use Poweradmin\Tests\Unit\Application\Controller\SeamControllerTestCase;
 use ReflectionMethod;
 
 /**
- * Changing your own username or email asks for the current password, counted on
+ * Changing your own username, email or sign-in method asks for the current password, counted on
  * the reauth stage like the change password page; other users' rows are unchanged.
  */
 #[CoversClass(EditUserController::class)]
@@ -50,7 +51,7 @@ class EditUserControllerOwnIdentityTest extends SeamControllerTestCase
     private LoginAttemptService&MockObject $attempts;
 
     /** @param array<string, mixed> $fields */
-    private function submit(int $editId, array $fields, string $authType = 'sql', string $storedEmail = 'jane@example.org'): EditUserController
+    private function submit(int $editId, array $fields, string $authType = 'sql', string $storedEmail = 'jane@example.org', bool $externalEnabled = false): EditUserController
     {
         $apiPermissions = $this->createMock(ApiPermissionService::class);
         $apiPermissions->method('canEditUserPassword')->willReturn(true);
@@ -78,7 +79,7 @@ class EditUserControllerOwnIdentityTest extends SeamControllerTestCase
         $this->post($fields + ['username' => 'jane', 'fullname' => 'Jane', 'email' => $storedEmail, 'description' => '', 'form_state' => $this->formStateServed()]);
 
         return $this->getMockBuilder(EditUserController::class)
-            ->setConstructorArgs([$this->requestData(), true, $this->environment($this->configure())])
+            ->setConstructorArgs([$this->requestData(), true, $this->environment($this->configure($externalEnabled ? ['ldap' => ['enabled' => true], 'remote_user' => ['enabled' => true]] : []))])
             ->onlyMethods(['showUserEditForm'])
             ->getMock();
     }
@@ -211,6 +212,103 @@ class EditUserControllerOwnIdentityTest extends SeamControllerTestCase
     public function testAnExternallyAuthenticatedAccountStillSavesOtherFields(): void
     {
         $controller = $this->submit(self::USER_ID, ['fullname' => 'Jane Q'], 'ldap');
+        $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true]);
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([], $this->messagesFor('edit_user'));
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function methodFlags(): array
+    {
+        return ['ldap' => ['use_ldap'], 'remote_user' => ['use_remote_user']];
+    }
+
+    #[DataProvider('methodFlags')]
+    public function testSwitchingYourOwnSignInMethodNeedsTheCurrentPassword(string $flag): void
+    {
+        $controller = $this->submit(self::USER_ID, [$flag => '1'], 'sql', 'jane@example.org', true);
+        $this->users->expects($this->never())->method('updateUser');
+        $this->attempts->expects($this->once())->method('reserveAttempt')->willReturn(true);
+        $controller->expects($this->once())->method('showUserEditForm');
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([['error', 'You did not enter the correct current password.']], $this->messagesFor('edit_user'));
+    }
+
+    #[DataProvider('methodFlags')]
+    public function testSwitchingYourOwnSignInMethodWithAWrongPasswordIsRefused(string $flag): void
+    {
+        $controller = $this->submit(self::USER_ID, [$flag => '1', 'current_password' => 'guess'], 'sql', 'jane@example.org', true);
+        $this->users->expects($this->never())->method('updateUser');
+        $this->attempts->method('reserveAttempt')->willReturn(true);
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([['error', 'You did not enter the correct current password.']], $this->messagesFor('edit_user'));
+    }
+
+    #[DataProvider('methodFlags')]
+    public function testSwitchingYourOwnSignInMethodWithTheCorrectPasswordSaves(string $flag): void
+    {
+        $controller = $this->submit(self::USER_ID, [$flag => '1', 'current_password' => self::PASSWORD], 'sql', 'jane@example.org', true);
+        $this->attempts->method('reserveAttempt')->willReturn(true);
+        $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true]);
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([], $this->messagesFor('edit_user'));
+    }
+
+    public function testAnUnchangedMethodFlagNeedsNoPassword(): void
+    {
+        $controller = $this->submit(self::USER_ID, ['use_ldap' => '0', 'use_remote_user' => '0', 'fullname' => 'Jane Q'], 'sql', 'jane@example.org', true);
+        $this->attempts->expects($this->never())->method('reserveAttempt');
+        $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true]);
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([], $this->messagesFor('edit_user'));
+    }
+
+    /** @return array<string, array{0: string, 1: array<string, string>}> */
+    public static function nonLocalMethodSwitches(): array
+    {
+        return [
+            'ldap to web server' => ['ldap', ['use_ldap' => '0', 'use_remote_user' => '1']],
+            'web server to ldap' => ['remote_user', ['use_ldap' => '1']],
+            'ldap to sql' => ['ldap', ['use_ldap' => '0']],
+            'oidc to ldap' => ['oidc', ['use_ldap' => '1']],
+        ];
+    }
+
+    /** @param array<string, string> $fields */
+    #[DataProvider('nonLocalMethodSwitches')]
+    public function testAnAccountThatIsNotLocalCannotSwitchItsOwnMethod(string $authType, array $fields): void
+    {
+        $controller = $this->submit(self::USER_ID, $fields, $authType, 'jane@example.org', true);
+        $this->attempts->expects($this->never())->method('recordAttempt');
+        $this->users->expects($this->never())->method('updateUser');
+        $controller->expects($this->once())->method('showUserEditForm');
+
+        $this->update($controller, self::USER_ID);
+
+        $this->assertSame([['error', 'Authentication settings can only be changed by an administrator']], $this->messagesFor('edit_user'));
+    }
+
+    /** @return array<string, array{0: string, 1: array<string, string>}> */
+    public static function keptMethods(): array
+    {
+        return ['ldap' => ['ldap', ['use_ldap' => '1']], 'remote_user' => ['remote_user', ['use_remote_user' => '1']]];
+    }
+
+    /** @param array<string, string> $flags */
+    #[DataProvider('keptMethods')]
+    public function testAnExternalAccountKeepingItsMethodStillSavesOtherFields(string $authType, array $flags): void
+    {
+        $controller = $this->submit(self::USER_ID, $flags + ['fullname' => 'Jane Q'], $authType, 'jane@example.org', true);
         $this->users->expects($this->once())->method('updateUser')->willReturn(['success' => true]);
 
         $this->update($controller, self::USER_ID);

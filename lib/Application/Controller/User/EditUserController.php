@@ -124,12 +124,14 @@ class EditUserController extends BaseController
             return;
         }
 
-        // A borrowed session must not redirect the account's mail or rename it without the password;
-        // an LDAP or web server account cannot change either itself
-        if ($editId === $callerId && SelfEditFieldGuard::changesSignInIdentity($stored, $input)) {
+        // A borrowed session must not redirect the account's mail, rename it or move its sign-in
+        // method without the password; an account that is not local cannot do any of that itself
+        $identityChange = SelfEditFieldGuard::changesSignInIdentity($stored, $input);
+        $methodChange = $this->changesOwnSignInMethod($editId, $stored, $input);
+        if ($editId === $callerId && ($identityChange || $methodChange)) {
             $method = AuthMethod::fromDb($stored['auth_type'] ?? null);
             $error = null;
-            if ($method === AuthMethod::LDAP || $method === AuthMethod::REMOTE_USER) {
+            if (($identityChange && ($method === AuthMethod::LDAP || $method === AuthMethod::REMOTE_USER)) || ($methodChange && !$method->allowsLocalPassword())) {
                 $error = _('Authentication settings can only be changed by an administrator');
             } elseif ($method->allowsLocalPassword()) {
                 [$confirmed, $message] = $this->passwordChangeService()->confirmCurrentPassword((string)$this->httpRequest->getPostParam('current_password', ''));
@@ -338,6 +340,29 @@ class EditUserController extends BaseController
         }
 
         return ($stored['auth_type'] ?? '') === AuthMethod::REMOTE_USER->value;
+    }
+
+    /**
+     * Whether the edit moves the account to another sign-in method, judged by the
+     * command the service applies. An unparseable use_ldap counts as a change.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $input
+     */
+    private function changesOwnSignInMethod(int $editId, array $stored, array $input): bool
+    {
+        $command = UserCommandFactory::update(
+            array_intersect_key($input, ['use_ldap' => true]),
+            $this->remoteUserControlEditable($editId) ? $this->useRemoteUserAfterEdit($editId, $stored) : null
+        );
+        if (is_array($command)) {
+            return true;
+        }
+
+        $current = AuthMethod::fromDb($stored['auth_type'] ?? null);
+        $after = $command->authMethodAfter($current);
+
+        return $after !== null && $after !== $current;
     }
 
     /**
