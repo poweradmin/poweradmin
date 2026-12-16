@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -254,6 +254,72 @@ class UserManagementServicePasswordTest extends TestCase
         $result = $this->userManagementService->updateUser($userId, $userData);
 
         // Should succeed even for OIDC user since no password is being set
+        $this->assertTrue($result['success']);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function zeroPasswordProvider(): array
+    {
+        return ['string zero' => ['0'], 'int zero' => [0]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('zeroPasswordProvider')]
+    public function testZeroPasswordIsRefusedForExternalAuthUser(mixed $password): void
+    {
+        foreach (['oidc', 'saml', 'ldap'] as $method) {
+            $repository = $this->createMock(DbUserRepository::class);
+            $repository->method('getUserById')->willReturn([
+                'id' => 8,
+                'username' => 'external-user',
+                'email' => 'external@example.com',
+                'auth_method' => $method,
+            ]);
+            $repository->expects($this->never())->method('updateUser');
+
+            $service = new UserManagementService($repository, $this->permissionService);
+            $result = $service->updateUser(8, ['password' => $password]);
+
+            $this->assertFalse($result['success']);
+            $this->assertStringContainsString('Cannot set password for ' . strtoupper($method) . ' authenticated users', $result['message']);
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('zeroPasswordProvider')]
+    public function testZeroPasswordIsHashedAndWrittenForSqlUser(mixed $password): void
+    {
+        $this->userRepository->method('getUserById')->willReturn([
+            'id' => 9,
+            'username' => 'sql-user',
+            'email' => 'sql@example.com',
+            'auth_method' => 'sql',
+        ]);
+        $this->userRepository->expects($this->once())
+            ->method('updateUser')
+            ->with(9, $this->callback(fn($data) => is_string($data['password']) && password_verify('0', $data['password'])))
+            ->willReturn(true);
+
+        $result = $this->userManagementService->updateUser(9, ['password' => $password]);
+
+        $this->assertTrue($result['success']);
+    }
+
+    public function testArrayPasswordIsNotWrittenAndDoesNotCrash(): void
+    {
+        $this->userRepository->method('getUserById')->willReturn([
+            'id' => 10,
+            'username' => 'oidc-user',
+            'email' => 'oidc@example.com',
+            'auth_method' => 'oidc',
+        ]);
+        $this->userRepository->expects($this->once())
+            ->method('updateUser')
+            ->with(10, ['fullname' => 'Name'])
+            ->willReturn(true);
+
+        $result = $this->userManagementService->updateUser(10, ['fullname' => 'Name', 'password' => ['x']]);
+
         $this->assertTrue($result['success']);
     }
 }
