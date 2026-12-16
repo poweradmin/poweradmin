@@ -38,6 +38,7 @@ use Poweradmin\Domain\Service\Auth\ApiPermissionService;
 use Poweradmin\Domain\Service\User\GroupReferenceResolver;
 use Poweradmin\Domain\Service\Auth\PermissionTemplateAssignmentGuard;
 use Poweradmin\Domain\Service\Auth\SelfEditFieldGuard;
+use Poweradmin\Domain\Service\User\UpdateUserCommand;
 use Poweradmin\Domain\Service\User\UserManagementService;
 use Poweradmin\Domain\Service\Validation\Refusal;
 use Poweradmin\Domain\Service\Zone\ZoneOwnershipLimit;
@@ -1213,7 +1214,7 @@ class UsersController extends PublicApiController
     }
 
     /**
-     * An API key holder changing their own password, email or username must prove the
+     * An API key holder changing their own password, email, username or sign-in method must prove the
      * current password, as the web form does. Basic auth already carried it.
      *
      * @param array<string, mixed> $stored
@@ -1227,14 +1228,15 @@ class UsersController extends PublicApiController
 
         $identityChange = SelfEditFieldGuard::changesSignInIdentity($stored, $input);
         $method = AuthMethod::fromDb($stored['auth_method'] ?? null);
-        if ($identityChange && ($method === AuthMethod::LDAP || $method === AuthMethod::REMOTE_USER)) {
+        $methodChange = $this->changesSignInMethod($method, $input);
+        if (($identityChange && ($method === AuthMethod::LDAP || $method === AuthMethod::REMOTE_USER)) || ($methodChange && !$method->allowsLocalPassword())) {
             return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
         }
         if (!$method->allowsLocalPassword()) {
             return null;
         }
 
-        if (!$identityChange && !UserCommandFactory::passwordGiven($input)) {
+        if (!$identityChange && !$methodChange && !UserCommandFactory::passwordGiven($input)) {
             return null;
         }
 
@@ -1246,6 +1248,28 @@ class UsersController extends PublicApiController
         [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
 
         return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    /**
+     * Whether the request moves the account to another sign-in method, judged by the
+     * same rule the service applies (use_ldap only: the API takes no use_remote_user). An unparseable use_ldap counts as a change.
+     *
+     * @param array<string, mixed> $input
+     */
+    private function changesSignInMethod(AuthMethod $stored, array $input): bool
+    {
+        if (!array_key_exists('use_ldap', $input)) {
+            return false;
+        }
+
+        $useLdap = filter_var($input['use_ldap'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($useLdap === null) {
+            return true;
+        }
+
+        $after = (new UpdateUserCommand(useLdap: $useLdap))->authMethodAfter($stored);
+
+        return $after !== null && $after !== $stored;
     }
 
     private function passwordChangeService(): PasswordChangeService
