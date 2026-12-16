@@ -205,12 +205,7 @@ class EditUserController extends BaseController
         // A user being converted to a local account (LDAP unchecked) is no longer
         // managed, so the email requirement applies again.
         $user = $this->getUserDetails($editId);
-        $auth = self::resolveAuthFields(
-            $user,
-            $this->isRestrictedSelfEdit($editId),
-            '',
-            $this->request->getPostParam('use_ldap') === '1'
-        );
+        $auth = $this->submittedAuthFields($editId, $user, $this->isRestrictedSelfEdit($editId), '');
         if (!self::isIdpManaged($user['auth_type'] ?? null, $auth['use_ldap'] && $this->isLdapSyncEnabled())) {
             $constraints['email'] = [
                 new Assert\NotBlank(),
@@ -230,16 +225,23 @@ class EditUserController extends BaseController
     }
 
     /**
-     * A borrowed session must not redirect the account's mail or rename it without the
-     * password. Accounts without a local password have nothing to confirm.
+     * A borrowed session must not redirect the account's mail, rename it or move its sign-in
+     * method without the password. An account that is not local cannot move its own method.
      */
     private function ownIdentityChangeError(int $editId, array $params): ?string
     {
         $stored = $this->getUserDetails($editId);
-        if (!self::changesSignInIdentity($stored, $params)) {
+        $identityChange = self::changesSignInIdentity($stored, $params);
+        $methodChange = self::changesSignInMethod($stored, $params);
+        if (!$identityChange && !$methodChange) {
             return null;
         }
-        if (!AuthMethod::fromDb($stored['auth_type'] ?? null)->allowsLocalPassword()) {
+
+        $local = AuthMethod::fromDb($stored['auth_type'] ?? null)->allowsLocalPassword();
+        if ($methodChange && !$local) {
+            return _('Authentication settings can only be changed by an administrator');
+        }
+        if (!$local) {
             return null;
         }
 
@@ -248,6 +250,17 @@ class EditUserController extends BaseController
         );
 
         return $confirmed ? null : $message;
+    }
+
+    /**
+     * Whether the use_ldap value about to be saved moves the account to another auth method,
+     * judged by the rule editUser() applies.
+     */
+    public static function changesSignInMethod(array $stored, array $params): bool
+    {
+        $current = AuthMethod::fromDb($stored['auth_type'] ?? null);
+
+        return AuthMethod::resolve((bool)($params['use_ldap'] ?? false), $current->value) !== $current;
     }
 
     /**
@@ -384,11 +397,11 @@ class EditUserController extends BaseController
 
         // Keep stored username and LDAP flag on self-edit (#1327)
         $userData = $userData ?? $this->getUserDetails($editId);
-        $auth = self::resolveAuthFields(
+        $auth = $this->submittedAuthFields(
+            $editId,
             $userData,
             $isOwnProfile && !$canEditOthers,
-            htmlspecialchars($this->request->getPostParam('username')),
-            $this->request->getPostParam('use_ldap') === '1'
+            htmlspecialchars($this->request->getPostParam('username'))
         );
 
         // OIDC/SAML users have their identity fields owned by the IdP
@@ -558,6 +571,28 @@ class EditUserController extends BaseController
             'show_user_access_templates' => $this->config->get('permissions', 'show_user_access_templates', true),
             'show_group_access_templates' => $this->config->get('permissions', 'show_group_access_templates', true),
         ]);
+    }
+
+    /**
+     * @return array{username: string, use_ldap: bool}
+     */
+    private function submittedAuthFields(int $editId, array $userData, bool $restrictedSelfEdit, string $submittedUsername): array
+    {
+        $auth = self::resolveAuthFields($userData, $restrictedSelfEdit, $submittedUsername, $this->request->getPostParam('use_ldap') === '1');
+        // Without the checkbox on the form, an own profile keeps its stored method
+        if ($editId === $this->userContextService->getLoggedInUserId() && !$this->ldapCheckboxOffered()) {
+            $auth['use_ldap'] = ($userData['auth_type'] ?? '') === AuthMethod::LDAP->value;
+        }
+
+        return $auth;
+    }
+
+    /**
+     * Whether the own-profile form renders the LDAP checkbox, as showUserEditForm() decides.
+     */
+    private function ldapCheckboxOffered(): bool
+    {
+        return (bool)$this->config->get('ldap', 'enabled', false) && !$this->hasPermission('user_is_ueberuser');
     }
 
     private function getUserPermissions(int $editId): array

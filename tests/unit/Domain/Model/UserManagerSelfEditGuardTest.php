@@ -106,6 +106,32 @@ class UserManagerSelfEditGuardTest extends TestCase
         $this->assertNotSame('old', $stored[1]);
     }
 
+    #[Test]
+    public function testOwnRowOfASuperuserKeepsItsStoredAuthMethod(): void
+    {
+        $this->db->exec("UPDATE users SET use_ldap = 1, auth_method = 'ldap' WHERE id = 2");
+        $row = $this->row('alice', 'on');
+        $row['use_ldap'] = '0';
+
+        $result = $this->manager(['user_edit_own', 'user_is_ueberuser'])->updateUserDetails($row);
+
+        $this->assertTrue($result);
+        $this->assertSame([1, 'ldap'], $this->db->query('SELECT use_ldap, auth_method FROM users WHERE id = 2')->fetch(PDO::FETCH_NUM));
+    }
+
+    #[Test]
+    public function testASuperuserStillSetsTheAuthMethodOfAnotherRow(): void
+    {
+        $this->db->exec("INSERT INTO users (id, username, fullname, email, description, perm_templ, active, use_ldap, auth_method)
+            VALUES (3, 'bob', 'Bob', 'bob@example.com', '', 2, 1, 0, 'sql')");
+        $row = ['uid' => 3, 'username' => 'bob', 'fullname' => 'Bob', 'email' => 'bob@example.com', 'templ_id' => 2, 'active' => 'on', 'use_ldap' => '1'];
+
+        $result = $this->manager(['user_edit_own', 'user_edit_others', 'user_is_ueberuser'])->updateUserDetails($row);
+
+        $this->assertTrue($result);
+        $this->assertSame([1, 'ldap'], $this->db->query('SELECT use_ldap, auth_method FROM users WHERE id = 3')->fetch(PDO::FETCH_NUM));
+    }
+
     /**
      * @return list<array{0: mixed}>
      */
