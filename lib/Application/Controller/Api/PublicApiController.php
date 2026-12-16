@@ -25,7 +25,7 @@
  *
  * @package     Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 
@@ -33,12 +33,18 @@ namespace Poweradmin\Application\Controller\Api;
 
 use Poweradmin\Application\Service\DatabaseService;
 use Poweradmin\Application\Service\DnssecProviderFactory;
+use Poweradmin\Application\Service\LoginAttemptService;
+use Poweradmin\Application\Service\PasswordChangeService;
+use Poweradmin\Application\Service\UserAuthenticationService;
 use Poweradmin\Domain\Service\ApiKeyService;
 use Poweradmin\Domain\Service\DatabaseCredentialMapper;
+use Poweradmin\Domain\Service\UserContextService;
+use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 use Poweradmin\Infrastructure\Database\PDODatabaseConnection;
 use Poweradmin\Infrastructure\Logger\Logger;
 use Poweradmin\Infrastructure\Logger\LoggerHandlerFactory;
 use Poweradmin\Infrastructure\Repository\DbApiKeyRepository;
+use Poweradmin\Infrastructure\Repository\DbUserRepository;
 use Poweradmin\Infrastructure\Service\ApiKeyAuthenticationMiddleware;
 use Poweradmin\Infrastructure\Service\BasicAuthenticationMiddleware;
 use Poweradmin\Infrastructure\Service\MessageService;
@@ -57,6 +63,8 @@ abstract class PublicApiController extends AbstractApiController
 
     protected array $pathParameters;
     protected int $authenticatedUserId = 0;
+    protected bool $authenticatedByApiKey = false;
+    protected ?PasswordChangeService $passwordChangeService = null;
     protected LoggerInterface $logger;
 
     /**
@@ -126,6 +134,7 @@ abstract class PublicApiController extends AbstractApiController
         // Get authenticated user ID in a stateless way
         if ($authenticated) {
             $this->authenticatedUserId = $apiKeyMiddleware->getAuthenticatedUserId($this->request);
+            $this->authenticatedByApiKey = true;
         }
 
         // Try Basic auth if API key auth failed and it's enabled
@@ -146,6 +155,82 @@ abstract class PublicApiController extends AbstractApiController
             $response->send();
             exit;
         }
+    }
+
+    /**
+     * True when the request authenticated with an API key rather than Basic credentials.
+     */
+    protected function authenticatedByApiKey(): bool
+    {
+        return $this->authenticatedByApiKey;
+    }
+
+    /**
+     * An API key holder changing their own password, email or username must prove the
+     * current password, as the web form does. Basic auth already carried it.
+     *
+     * @param array<string, mixed> $stored
+     * @param array<string, mixed> $input
+     */
+    protected function requireOwnCredentialProof(int $callerId, int $targetUserId, array $stored, array $input): ?JsonResponse
+    {
+        if ($callerId !== $targetUserId || !$this->authenticatedByApiKey()) {
+            return null;
+        }
+
+        $identityChange = false;
+        foreach (['username', 'email'] as $field) {
+            if (array_key_exists($field, $input) && (string)$input[$field] !== (string)($stored[$field] ?? '')) {
+                $identityChange = true;
+            }
+        }
+
+        $method = (string)($stored['auth_method'] ?? 'sql');
+        if ($identityChange && ($method === 'ldap' || !empty($stored['use_ldap']))) {
+            return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
+        }
+        if ($method === 'oidc' || $method === 'saml') {
+            return null;
+        }
+
+        if (!$identityChange && !self::passwordGiven($input)) {
+            return null;
+        }
+
+        $current = $input['current_password'] ?? null;
+        if (!is_string($current) || $current === '') {
+            return $this->returnApiError('current_password is required to change your own password, email or username', 403);
+        }
+
+        [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
+
+        return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    /**
+     * Mirrors what the repository writes: any present non-null value that is not an empty string.
+     *
+     * @param array<string, mixed> $input
+     */
+    private static function passwordGiven(array $input): bool
+    {
+        return array_key_exists('password', $input)
+            && $input['password'] !== null
+            && (!is_scalar($input['password']) || (string)$input['password'] !== '');
+    }
+
+    private function passwordChangeService(): PasswordChangeService
+    {
+        return $this->passwordChangeService ??= new PasswordChangeService(
+            new DbUserRepository($this->db, $this->config),
+            new UserAuthenticationService(
+                $this->config->get('security', 'password_encryption', 'bcrypt'),
+                (int)$this->config->get('security', 'password_cost', 12)
+            ),
+            new UserContextService(),
+            new LoginAttemptService($this->db, $this->config),
+            (new IpAddressRetriever($_SERVER))->getClientIp() ?: '0.0.0.0'
+        );
     }
 
     /**

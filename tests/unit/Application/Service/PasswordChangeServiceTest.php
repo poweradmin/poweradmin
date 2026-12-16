@@ -161,6 +161,39 @@ class PasswordChangeServiceTest extends TestCase
         $this->assertFalse($confirmed);
     }
 
+    /** An API key has no session: the account comes from the id and is counted like sign-in */
+    public function testConfirmingAnAccountByIdCountsLikeSignInWithoutASession(): void
+    {
+        $this->users->method('getUserById')->with(self::USER_ID)->willReturn(['id' => self::USER_ID, 'username' => 'victim']);
+        $attempts = $this->createMock(LoginAttemptService::class);
+        $attempts->expects($this->exactly(2))->method('reserveAttempt')->with('victim', '203.0.113.9')->willReturn(true);
+        $attempts->expects($this->once())->method('confirmAttempt')->with('victim', '203.0.113.9');
+
+        [$wrong] = $this->confirmById(false, $attempts);
+        [$right] = $this->confirmById(true, $attempts);
+
+        $this->assertFalse($wrong);
+        $this->assertTrue($right);
+    }
+
+    public function testConfirmingAnUnknownAccountByIdFails(): void
+    {
+        $this->users->method('getUserById')->willReturn(null);
+
+        [$confirmed] = $this->confirmById(true, null);
+
+        $this->assertFalse($confirmed);
+    }
+
+    private function confirmById(bool $passwordMatches, ?LoginAttemptService $attempts): array
+    {
+        $_SESSION = [];
+        $auth = $this->createMock(UserAuthenticationService::class);
+        $auth->method('verifyPassword')->willReturn($passwordMatches);
+
+        return (new PasswordChangeService($this->users, $auth, new UserContextService(), $attempts, '203.0.113.9'))->confirmPasswordOfUser(self::USER_ID, 'old');
+    }
+
     private function confirm(array $session, bool $passwordMatches, ?LoginAttemptService $attempts): array
     {
         $_SESSION = $session;

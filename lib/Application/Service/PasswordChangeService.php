@@ -57,6 +57,25 @@ class PasswordChangeService
         return $user === null ? [false, (string)$error] : [true, ''];
     }
 
+    /**
+     * Same proof as confirmCurrentPassword() for a named account instead of the session's,
+     * for callers with no session (API keys).
+     *
+     * @return array{0: bool, 1: string} success flag and, on failure, the message to show
+     */
+    public function confirmPasswordOfUser(int $userId, string $password): array
+    {
+        $username = $this->userRepository->getUserById($userId)['username'] ?? null;
+        $user = is_string($username) ? $this->userRepository->findByUsername($username) : null;
+        if ($user === null || $user->getId() !== $userId) {
+            return [false, _(self::ERROR_MESSAGES['user_not_found'])];
+        }
+
+        $error = $this->verifyAccount($user, $username, $password);
+
+        return $error === null ? [true, ''] : [false, $error];
+    }
+
     public function changePassword(string $oldPassword, string $newPassword): array
     {
         [$user, $error] = $this->reauthenticate($oldPassword);
@@ -87,25 +106,35 @@ class PasswordChangeService
             return [null, _(self::ERROR_MESSAGES['user_not_found'])];
         }
 
+        $error = $this->verifyAccount($user, $username, $password);
+
+        return $error === null ? [$user, null] : [null, $error];
+    }
+
+    /**
+     * @return ?string null when the password is right, else the message to show
+     */
+    private function verifyAccount(User $user, string $username, string $password): ?string
+    {
         if ($user->isLdapUser()) {
-            return [null, _(self::ERROR_MESSAGES['ldap_user'])];
+            return _(self::ERROR_MESSAGES['ldap_user']);
         }
 
         // Counted with sign-in, so a borrowed session cannot guess the password unthrottled
         if ($this->loginAttempts?->isAccountLocked($username, $this->clientIp)) {
-            return [null, _(self::ERROR_MESSAGES['invalid_password'])];
+            return _(self::ERROR_MESSAGES['invalid_password']);
         }
 
         // Counted before the check so parallel guesses cannot all read an empty counter
         if ($this->loginAttempts !== null && !$this->loginAttempts->reserveAttempt($username, $this->clientIp)) {
-            return [null, _(self::ERROR_MESSAGES['invalid_password'])];
+            return _(self::ERROR_MESSAGES['invalid_password']);
         }
 
         if (!$this->authService->verifyPassword($password, $user->getPassword())) {
-            return [null, _(self::ERROR_MESSAGES['invalid_password'])];
+            return _(self::ERROR_MESSAGES['invalid_password']);
         }
         $this->loginAttempts?->confirmAttempt($username, $this->clientIp);
 
-        return [$user, null];
+        return null;
     }
 }
