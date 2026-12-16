@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Application\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Application\Service\LoginAttemptService;
 use Poweradmin\Application\Service\PasswordChangeService;
 use Poweradmin\Application\Service\UserAuthenticationService;
 use Poweradmin\Domain\Model\User;
@@ -81,6 +82,55 @@ class PasswordChangeServiceTest extends TestCase
         [$changed] = $this->service()->changePassword('old', 'new');
 
         $this->assertFalse($changed);
+    }
+
+    /** An API key has no session: the account comes from the id and is counted like sign-in */
+    public function testConfirmingAnAccountByIdCountsLikeSignInWithoutASession(): void
+    {
+        $this->users->method('getUserById')->with(self::USER_ID)->willReturn(['id' => self::USER_ID, 'username' => 'victim']);
+        $attempts = $this->createMock(LoginAttemptService::class);
+        $calls = [];
+        $attempts->expects($this->exactly(2))->method('recordAttempt')
+            ->willReturnCallback(function (string $username, string $ip, bool $successful) use (&$calls): void {
+                $calls[] = [$username, $ip, $successful];
+            });
+
+        [$wrong] = $this->confirmById(false, $attempts);
+        [$right] = $this->confirmById(true, $attempts);
+
+        $this->assertFalse($wrong);
+        $this->assertTrue($right);
+        $this->assertSame([['victim', '203.0.113.9', false], ['victim', '203.0.113.9', true]], $calls);
+    }
+
+    public function testALockedAccountIsRefusedByIdEvenWithTheRightPassword(): void
+    {
+        $this->users->method('getUserById')->willReturn(['id' => self::USER_ID, 'username' => 'victim']);
+        $attempts = $this->createMock(LoginAttemptService::class);
+        $attempts->method('isAccountLocked')->with('victim', '203.0.113.9')->willReturn(true);
+        $attempts->expects($this->never())->method('recordAttempt');
+
+        [$confirmed] = $this->confirmById(true, $attempts);
+
+        $this->assertFalse($confirmed);
+    }
+
+    public function testConfirmingAnUnknownAccountByIdFails(): void
+    {
+        $this->users->method('getUserById')->willReturn(null);
+
+        [$confirmed] = $this->confirmById(true, null);
+
+        $this->assertFalse($confirmed);
+    }
+
+    private function confirmById(bool $passwordMatches, ?LoginAttemptService $attempts): array
+    {
+        $_SESSION = [];
+        $auth = $this->createMock(UserAuthenticationService::class);
+        $auth->method('verifyPassword')->willReturn($passwordMatches);
+
+        return (new PasswordChangeService($this->users, $auth, new UserContextService(), $attempts, '203.0.113.9'))->confirmPasswordOfUser(self::USER_ID, 'old');
     }
 
     private function service(): PasswordChangeService

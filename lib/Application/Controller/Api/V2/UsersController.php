@@ -631,6 +631,12 @@ class UsersController extends PublicApiController
                     description: 'Whether the user should use LDAP authentication. Must be explicitly included when setting to false - omitting leaves the current value unchanged.',
                     type: 'boolean',
                     example: false
+                ),
+                new OA\Property(
+                    property: 'current_password',
+                    description: 'The caller\'s current password. Required when an API key changes its own password, email or username; Basic auth and other users\' accounts do not need it.',
+                    type: 'string',
+                    format: 'password'
                 )
             ]
         )
@@ -666,6 +672,17 @@ class UsersController extends PublicApiController
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid JSON in request body'),
+                new OA\Property(property: 'data', type: 'null')
+            ]
+        )
+    )]
+    #[OA\Response(
+        response: 403,
+        description: 'Forbidden - no permission to edit this user, or current_password is missing or wrong when an API key changes its own password, email or username',
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'message', type: 'string', example: 'current_password is required to change your own password, email or username'),
                 new OA\Property(property: 'data', type: 'null')
             ]
         )
@@ -739,6 +756,10 @@ class UsersController extends PublicApiController
                 if ($selfEditGate !== null) {
                     return $this->returnApiError($selfEditGate, 403);
                 }
+            }
+
+            if ($currentUser !== null && ($proofGate = $this->requireOwnCredentialProof($currentUserId, $targetUserId, $currentUser, $input)) !== null) {
+                return $proofGate;
             }
 
             // Use the domain service to update user
