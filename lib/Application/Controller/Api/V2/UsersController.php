@@ -746,7 +746,7 @@ class UsersController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'current_password',
-                    description: 'The caller\'s current password. Required when an API key changes its own password, email or username; Basic auth and other users\' accounts do not need it.',
+                    description: 'The caller\'s current password. Required when an API key changes its own password, email, username or sign-in method (use_ldap); Basic auth and other users\' accounts do not need it.',
                     type: 'string',
                     format: 'password'
                 )
@@ -790,7 +790,7 @@ class UsersController extends PublicApiController
     )]
     #[OA\Response(
         response: 403,
-        description: 'Forbidden - no permission to edit this user, or current_password is missing or wrong when an API key changes its own password, email or username',
+        description: 'Forbidden - no permission to edit this user, or current_password is missing or wrong when an API key changes its own password, email, username or sign-in method',
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
@@ -915,7 +915,7 @@ class UsersController extends PublicApiController
     }
 
     /**
-     * An API key holder changing their own password, email or username must prove the
+     * An API key holder changing their own password, email, username or sign-in method must prove the
      * current password, as the web form does. Basic auth already carried it.
      *
      * @param array<string, mixed> $stored
@@ -929,14 +929,15 @@ class UsersController extends PublicApiController
 
         $identityChange = SelfEditFieldGuard::changesSignInIdentity($stored, $input);
         $method = AuthMethod::fromDb($stored['auth_method'] ?? null);
-        if ($identityChange && $method === AuthMethod::LDAP) {
+        $methodChange = $this->changesSignInMethod($method, $stored, $input);
+        if (($identityChange && $method === AuthMethod::LDAP) || ($methodChange && !$method->allowsLocalPassword())) {
             return $this->returnApiError('Authentication settings can only be changed by an administrator', 403);
         }
         if (!$method->allowsLocalPassword()) {
             return null;
         }
 
-        if (!$identityChange && !UserManagementService::passwordGiven($input)) {
+        if (!$identityChange && !$methodChange && !UserManagementService::passwordGiven($input)) {
             return null;
         }
 
@@ -948,6 +949,27 @@ class UsersController extends PublicApiController
         [$confirmed, $message] = $this->passwordChangeService()->confirmPasswordOfUser($callerId, $current);
 
         return $confirmed ? null : $this->returnApiError($message, 403);
+    }
+
+    /**
+     * Whether the request moves the account to another sign-in method, judged by the rule
+     * the repository applies to use_ldap. An unparseable use_ldap counts as a change.
+     *
+     * @param array<string, mixed> $storedRow
+     * @param array<string, mixed> $input
+     */
+    private function changesSignInMethod(AuthMethod $stored, array $storedRow, array $input): bool
+    {
+        if (!array_key_exists('use_ldap', $input)) {
+            return false;
+        }
+
+        $useLdap = filter_var($input['use_ldap'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($useLdap === null) {
+            return true;
+        }
+
+        return AuthMethod::resolve($useLdap, $stored->value) !== $stored || (int)$useLdap !== (int)($storedRow['use_ldap'] ?? 0);
     }
 
     private function passwordChangeService(): PasswordChangeService
