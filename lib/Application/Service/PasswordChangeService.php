@@ -38,7 +38,37 @@ class PasswordChangeService
         private readonly UserRepository $userRepository,
         private readonly UserAuthenticationService $authService,
         private readonly UserContextService $userContextService,
+        private readonly ?LoginAttemptService $loginAttempts = null,
+        private readonly string $clientIp = '',
     ) {
+    }
+
+    /**
+     * Proves a named account's current password for callers with no session (API keys),
+     * counted like sign-in so a stolen key cannot guess the password unthrottled.
+     *
+     * @return array{0: bool, 1: string} success flag and, on failure, the message to show
+     */
+    public function confirmPasswordOfUser(int $userId, string $password): array
+    {
+        $username = $this->userRepository->getUserById($userId)['username'] ?? null;
+        $user = is_string($username) ? $this->userRepository->findByUsername($username) : null;
+        if ($user === null || $user->getId() !== $userId) {
+            return [false, _(self::ERROR_MESSAGES['user_not_found'])];
+        }
+
+        if ($user->isLdapUser()) {
+            return [false, _(self::ERROR_MESSAGES['ldap_user'])];
+        }
+
+        if ($this->loginAttempts?->isAccountLocked($username, $this->clientIp)) {
+            return [false, _(self::ERROR_MESSAGES['invalid_password'])];
+        }
+
+        $matches = $this->authService->verifyPassword($password, $user->getPassword());
+        $this->loginAttempts?->recordAttempt($username, $this->clientIp, $matches);
+
+        return $matches ? [true, ''] : [false, _(self::ERROR_MESSAGES['invalid_password'])];
     }
 
     public function changePassword(string $oldPassword, string $newPassword): array
