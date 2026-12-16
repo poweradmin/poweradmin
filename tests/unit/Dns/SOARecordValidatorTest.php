@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -81,6 +81,22 @@ class SOARecordValidatorTest extends TestCase
         $this->assertEquals(0, $data['prio']);
 
         $this->assertEquals(3600, $data['ttl']);
+    }
+
+    public function testValidateDropsTheTrailingDotFromBothNames(): void
+    {
+        $result = $this->validator->validate(
+            'ns1.example.com. hostmaster.example.com. 2023122801 7200 1800 1209600 86400',
+            'example.com',
+            0,
+            3600,
+            86400,
+            'hostmaster@example.com',
+            'example.com'
+        );
+
+        $this->assertTrue($result->isValid());
+        $this->assertSame('ns1.example.com hostmaster.example.com 2023122801 7200 1800 1209600 86400', $result->getData()['content']);
     }
 
     public function testValidateWithInvalidZoneName()
