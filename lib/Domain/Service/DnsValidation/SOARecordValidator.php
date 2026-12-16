@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -203,7 +203,8 @@ class SOARecordValidator implements DnsRecordValidatorInterface
         }
 
         $addr_final = explode('@', $addr_to_check, 2);
-        $final_soa .= " " . str_replace(".", "\\.", $addr_final[0]) . "." . $addr_final[1];
+        // Drop the trailing dot like for the primary nameserver; PowerDNS warns about SOA content that mixes both forms
+        $final_soa .= " " . str_replace(".", "\\.", $addr_final[0]) . "." . preg_replace("/\.$/D", "", $addr_final[1]);
 
         // Process serial number according to RFC 1035 and RFC 1982
         if (isset($fields[2])) {
