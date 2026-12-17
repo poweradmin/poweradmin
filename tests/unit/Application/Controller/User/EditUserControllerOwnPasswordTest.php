@@ -37,7 +37,7 @@ use ReflectionMethod;
 #[CoversClass(EditUserController::class)]
 class EditUserControllerOwnPasswordTest extends SeamControllerTestCase
 {
-    private function preparedFor(int $editId): array
+    private function preparedFor(int $editId, string $password = 'NewSecret123'): array
     {
         $permissions = $this->createMock(PermissionService::class);
         $permissions->method('hasPermission')->willReturnCallback(
@@ -48,7 +48,7 @@ class EditUserControllerOwnPasswordTest extends SeamControllerTestCase
         $apiPermissions->method('canEditUserPassword')->willReturn(true);
         $this->factory->method('apiPermissionService')->willReturn($apiPermissions);
 
-        $this->post(['username' => 'jane', 'fullname' => 'Jane', 'email' => 'jane@example.org', 'description' => '', 'password' => 'NewSecret123']);
+        $this->post(['username' => 'jane', 'fullname' => 'Jane', 'email' => 'jane@example.org', 'description' => '', 'password' => $password]);
         $controller = new EditUserController($this->requestData(), true, $this->environment($this->configure()));
         $stored = ['username' => 'jane', 'fullname' => 'Jane', 'email' => 'jane@example.org', 'auth_type' => 'sql', 'use_ldap' => 0];
 
@@ -63,5 +63,10 @@ class EditUserControllerOwnPasswordTest extends SeamControllerTestCase
     public function testAnotherUsersPasswordIsStillSetWithTheRight(): void
     {
         $this->assertSame('NewSecret123', $this->preparedFor(self::USER_ID + 100)['password'] ?? null);
+    }
+
+    public function testAPasswordOfZeroIsPassedOnSoThePolicyChecksIt(): void
+    {
+        $this->assertSame('0', $this->preparedFor(self::USER_ID + 100, '0')['password'] ?? null);
     }
 }
