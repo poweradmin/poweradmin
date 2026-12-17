@@ -172,8 +172,9 @@ class EditUserController extends BaseController
 
     private function validatePasswordPolicy(int $editId): bool
     {
+        // "0" is a password too, so test for a string rather than for emptiness
         $password = $this->request->getPostParam('password');
-        if (empty($password)) {
+        if (!is_string($password) || $password === '') {
             return true;
         }
 
