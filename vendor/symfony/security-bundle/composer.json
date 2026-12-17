@@ -27,9 +27,9 @@
         "symfony/http-kernel": "^6.4.13|^7.1.6|^8.0",
         "symfony/http-foundation": "^6.4.50|^7.4.23|^8.1.11",
         "symfony/password-hasher": "^6.4|^7.0|^8.0",
-        "symfony/security-core": "^7.4.22|^8.1.10",
+        "symfony/security-core": "^7.4.27|~8.1.15|^8.2.2",
         "symfony/security-csrf": "^6.4|^7.0|^8.0",
-        "symfony/security-http": "^7.4.24|^8.1.12",
+        "symfony/security-http": "^7.4.27|~8.1.15|^8.2.2",
         "symfony/service-contracts": "^2.5|^3"
     },
     "require-dev": {
@@ -40,7 +40,7 @@
         "symfony/dom-crawler": "^6.4|^7.0|^8.0",
         "symfony/expression-language": "^6.4|^7.0|^8.0",
         "symfony/form": "^6.4|^7.0|^8.0",
-        "symfony/framework-bundle": "^6.4.13|^7.1.6|^8.0",
+        "symfony/framework-bundle": "^6.4.49|^7.4.22|^8.1.10",
         "symfony/http-client": "^6.4|^7.0|^8.0",
         "symfony/ldap": "^6.4|^7.0|^8.0",
         "symfony/lock": "^6.4|^7.0|^8.0",
