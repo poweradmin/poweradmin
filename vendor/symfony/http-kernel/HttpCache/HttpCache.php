@@ -17,7 +17,9 @@
 
 namespace Symfony\Component\HttpKernel\HttpCache;
 
+use Symfony\Component\HttpFoundation\Exception\RequestExceptionInterface;
 use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
+use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -211,6 +213,9 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
             $response = $this->invalidate($request, $catch);
         } elseif ($request->headers->has('expect') || !$request->isMethodCacheable()) {
             $response = $this->pass($request, $catch);
+        } elseif ('QUERY' === $request->getMethod() && '' === $request->getContent() && ($request->request->count() || $request->files->count())) {
+            // PHP parsed the body, like a multipart/form-data one, and left no raw content to build the cache key from
+            $response = $this->pass($request, $catch);
         } elseif ($this->options['allow_reload'] && $request->isNoCache()) {
             /*
                 If allow_reload is configured and the client requests "Cache-Control: no-cache",
@@ -301,10 +306,23 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
             try {
                 $this->store->invalidate($request);
 
+                $server = $request->server->all();
+
+                // Request::create() derives headers from $server, so headers set on the request must be copied there
+                foreach ($request->headers->all() as $key => $value) {
+                    $key = strtoupper(str_replace('-', '_', $key));
+
+                    if (\in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH', 'CONTENT_MD5'], true)) {
+                        $server[$key] = implode(', ', $value);
+                    } else {
+                        $server['HTTP_'.$key] = implode(', ', $value);
+                    }
+                }
+
                 // As per the RFC, invalidate Location and Content-Location URLs if present
                 foreach (['Location', 'Content-Location'] as $header) {
                     if ($uri = $response->headers->get($header)) {
-                        $subRequest = Request::create($uri, 'get', [], [], [], $request->server->all());
+                        $subRequest = Request::create($uri, 'get', [], [], [], $server);
 
                         $this->store->invalidate($subRequest);
                     }
@@ -343,7 +361,9 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         } catch (\Exception $e) {
             $this->record($request, 'lookup-failed');
 
-            if ($this->options['debug']) {
+            // Request throws on an invalid host or conflicting forwarded headers only once,
+            // so passing the request on would hide the error from the application
+            if ($this->options['debug'] || $e instanceof RequestExceptionInterface) {
                 throw $e;
             }
 
@@ -395,30 +415,25 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
             $subRequest->setMethod('GET');
         }
 
+        // Send our cached validators only: a 304 for the ones of the client
+        // would not tell whether the cache entry is still valid
+        $subRequest->headers->remove('If-Modified-Since');
+        $subRequest->headers->remove('If-None-Match');
+
         // add our cached last-modified validator
         if ($entry->headers->has('Last-Modified')) {
             $subRequest->headers->set('If-Modified-Since', $entry->headers->get('Last-Modified'));
         }
 
-        // Add our cached etag validator to the environment.
-        // We keep the etags from the client to handle the case when the client
-        // has a different private valid entry which is not cached here.
-        $cachedEtags = $entry->getEtag() ? [$entry->getEtag()] : [];
-        $requestEtags = $request->getETags();
-        if ($etags = array_unique(array_merge($cachedEtags, $requestEtags))) {
-            $subRequest->headers->set('If-None-Match', implode(', ', $etags));
+        // add our cached etag validator
+        if ($entry->getEtag()) {
+            $subRequest->headers->set('If-None-Match', $entry->getEtag());
         }
 
         $response = $this->forward($subRequest, $catch, $entry);
 
         if (304 == $response->getStatusCode()) {
             $this->record($request, 'valid');
-
-            // return the response and not the cache entry if the response is valid but not cached
-            $etag = $response->getEtag();
-            if ($etag && \in_array($etag, $requestEtags, true) && !\in_array($etag, $cachedEtags, true)) {
-                return $response;
-            }
 
             $entry = clone $entry;
             $entry->headers->remove('Date');
@@ -544,7 +559,7 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
 
         if ($this->isPrivateRequest($request) && !$response->headers->hasCacheControlDirective('public')) {
             $response->setPrivate();
-        } elseif ($this->options['default_ttl'] > 0 && null === $response->getTtl() && !$response->headers->getCacheControlDirective('must-revalidate')) {
+        } elseif ($this->options['default_ttl'] > 0 && null === $response->getTtl() && !$response->headers->getCacheControlDirective('must-revalidate') && !$this->isExplicitlyPrivate($response)) {
             $response->setTtl($this->options['default_ttl']);
         }
 
@@ -730,6 +745,17 @@ class HttpCache implements HttpKernelInterface, TerminableInterface
         }
 
         return false;
+    }
+
+    /**
+     * Checks if the Response was marked as private, as opposed to the "private"
+     * directive that ResponseHeaderBag adds when no other directive says so.
+     */
+    private function isExplicitlyPrivate(Response $response): bool
+    {
+        return \Closure::bind(function (): bool {
+            return isset($this->cacheControl['private']);
+        }, $response->headers, HeaderBag::class)();
     }
 
     /**
