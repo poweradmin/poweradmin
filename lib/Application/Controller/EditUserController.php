@@ -304,8 +304,9 @@ class EditUserController extends BaseController
             return true;
         }
 
+        // "0" is a password too, so test for a string rather than for emptiness
         $password = $this->request->getPostParam('password');
-        if (empty($password)) {
+        if (!is_string($password) || $password === '') {
             return true;
         }
 
