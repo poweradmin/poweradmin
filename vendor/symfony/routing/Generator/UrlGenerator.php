@@ -104,12 +104,15 @@ class UrlGenerator implements UrlGeneratorInterface, ConfigurableRequirementsInt
     public function generate(string $name, array $parameters = [], int $referenceType = self::ABSOLUTE_PATH): string
     {
         $route = null;
+        $routeName = $name;
         $locale = $parameters['_locale'] ?? $this->context->getParameter('_locale') ?: $this->defaultLocale;
 
         if (null !== $locale) {
             do {
-                $route = $this->routes->get($name.'.'.$locale);
-                if ($route && ($route->getDefault('_canonical_route') === $name || $this->routes->getAlias($name.'.'.$locale))) {
+                $localizedRoute = $this->routes->get($name.'.'.$locale);
+                if ($localizedRoute && ($localizedRoute->getDefault('_canonical_route') === $name || ($this->routes->getAlias($name.'.'.$locale) && $localizedRoute->getDefault('_locale') === $locale))) {
+                    $route = $localizedRoute;
+                    $routeName = $name.'.'.$locale;
                     break;
                 }
             } while (false !== $locale = strstr($locale, '_', true));
@@ -125,10 +128,11 @@ class UrlGenerator implements UrlGeneratorInterface, ConfigurableRequirementsInt
         $defaults = $route->getDefaults();
         $variables = $compiledRoute->getVariables();
 
-        if (isset($defaults['_canonical_route']) && isset($defaults['_locale'])) {
+        // an alias that ends with the locale of its route is a localized route, as in the compiled generator
+        if (isset($defaults['_locale']) && (isset($defaults['_canonical_route']) || ($this->routes->getAlias($routeName) && str_ends_with($routeName, '.'.$defaults['_locale'])))) {
             if (!\in_array('_locale', $variables, true)) {
                 unset($parameters['_locale']);
-            } elseif (!isset($parameters['_locale'])) {
+            } else {
                 $parameters['_locale'] = $defaults['_locale'];
             }
         }
@@ -173,8 +177,11 @@ class UrlGenerator implements UrlGeneratorInterface, ConfigurableRequirementsInt
                 $important = $token[5] ?? false;
 
                 if (!$optional || $important || !\array_key_exists($varName, $defaults) || (null !== $mergedParams[$varName] && (string) $mergedParams[$varName] !== (string) $defaults[$varName])) {
+                    // "%2F" is kept as is in the generated path (see $decodedChars) and the matcher decodes it to "/"
+                    $decodedValue = str_replace('%2F', '/', $mergedParams[$token[3]] ?? '');
+
                     // check requirement (while ignoring look-around patterns)
-                    if (null !== $this->strictRequirements && !preg_match('#^(?:'.preg_replace('/\(\?(?:=|<=|!|<!)((?:[^()\\\\]+|\\\\.|\((?1)\))*)\)/', '', $token[2]).')$#i'.(empty($token[4]) ? '' : 'u'), $mergedParams[$token[3]] ?? '')) {
+                    if (null !== $this->strictRequirements && !preg_match('#^(?:'.preg_replace('/\(\?(?:=|<=|!|<!)((?:[^()\\\\]+|\\\\.|\((?1)\))*)\)/', '', $token[2]).')$#sD'.(empty($token[4]) ? '' : 'u'), $decodedValue)) {
                         if ($this->strictRequirements) {
                             throw new InvalidParameterException(strtr($message, ['{parameter}' => $varName, '{route}' => $name, '{expected}' => $token[2], '{given}' => $mergedParams[$varName]]));
                         }
@@ -186,7 +193,7 @@ class UrlGenerator implements UrlGeneratorInterface, ConfigurableRequirementsInt
 
                     // browsers resolve "." and ".." path segments even when they are percent-encoded
                     $value = (string) $mergedParams[$varName];
-                    if (false !== strpbrk($value, './') && preg_match('#(?:^|/)\.\.?(?:/|$)#D', $token[1].$value.explode('/', $url, 2)[0])) {
+                    if (false !== strpbrk($decodedValue, './') && preg_match('#(?:^|/)\.\.?(?:/|$)#D', $token[1].$decodedValue.explode('/', str_replace('%2F', '/', $url), 2)[0])) {
                         $message = 'Parameter "{parameter}" for route "{route}" must not add "." or ".." segments to the path ("{given}" given) to generate a corresponding URL.';
 
                         if ($this->strictRequirements) {

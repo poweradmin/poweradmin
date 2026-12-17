@@ -518,6 +518,16 @@ class StreamHandler
             throw new \InvalidArgumentException('Invalid crypto_method request option: minimum TLS version control through a proxy is not supported by your version of PHP');
         }
 
+        // PHP lowers a TLS 1.3 minimum to TLS 1.2 when built without TLS 1.3.
+        if (
+            $scheme === 'https'
+            && isset($options['crypto_method'])
+            && TlsVersion::ordinal('crypto_method', $options['crypto_method']) === 13
+            && !TlsVersion::streamSupportsTls13()
+        ) {
+            throw new \InvalidArgumentException('Invalid crypto_method request option: TLS 1.3 not supported by your version of PHP');
+        }
+
         // Microsoft NTLM authentication only supported with curl handler
         if (isset($options['auth'][2]) && 'ntlm' === $options['auth'][2]) {
             throw new \InvalidArgumentException('Microsoft NTLM authentication only supported with curl handler');
@@ -538,11 +548,17 @@ class StreamHandler
         );
 
         return $this->createResource(
-            function () use ($uri, $contextResource, $context, $options, $request) {
+            function () use ($uri, $contextResource, $options, $request) {
                 $resource = @\fopen((string) $uri->withFragment(''), 'r', false, $contextResource);
 
                 if (false === $resource) {
-                    throw new ConnectException(sprintf('Connection refused for URI %s', Psr7\Utils::redactUserInfo($uri)), $request, null, $context);
+                    throw new ConnectException(sprintf('Connection refused for URI %s', Psr7\Utils::redactUserInfo($uri)), $request);
+                }
+
+                // PHP's HTTP wrapper takes the end of the stream for the end of
+                // the header block.
+                if (\stream_get_meta_data($resource)['eof']) {
+                    throw new RequestException('The connection closed before a complete response header block was received', $request);
                 }
 
                 if (isset($options['read_timeout'])) {
@@ -1260,7 +1276,7 @@ class StreamHandler
         static $args = ['severity', 'message', 'message_code', 'bytes_transferred', 'bytes_max'];
 
         $value = Utils::debugResource($value);
-        $ident = $request->getMethod().' '.$request->getUri()->withFragment('');
+        $ident = $request->getMethod().' '.Psr7\Utils::redactUserInfo($request->getUri()->withFragment(''));
         self::addNotification(
             $params,
             static function (int $code, ...$passed) use ($ident, $value, $map, $args): void {

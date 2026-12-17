@@ -43,9 +43,26 @@ final class EasyHandle
     public $usesPipewait = false;
 
     /**
+     * @var bool Whether this handle was configured to send a request body
+     */
+    public $sendsBody = false;
+
+    /**
      * @var ResponseInterface|null Received response (if any)
      */
     public $response;
+
+    /**
+     * @var ResponseInterface|null Response with a status of 300 or above
+     *                             cleared by a later header block (if any)
+     */
+    public $clearedResponse;
+
+    /**
+     * @var int libcurl's response code when the status line of the response
+     *          arrived
+     */
+    public $responseStartCode = 0;
 
     /**
      * @var RequestInterface Request being sent
@@ -61,6 +78,17 @@ final class EasyHandle
      * @var int cURL error number (if any)
      */
     public $errno = 0;
+
+    /**
+     * @var bool Whether libcurl read from the request body and may still want
+     *           to rewind it
+     */
+    public $bodyRewindPending = false;
+
+    /**
+     * @var bool Whether libcurl resent the request body without rewinding it
+     */
+    public $bodyRewindSkipped = false;
 
     /**
      * @var string|null Effective CURLOPT_PROXY value the handle was created with (if any)
@@ -79,6 +107,12 @@ final class EasyHandle
      * @var \Throwable|null Exception during on_headers (if any)
      */
     public $onHeadersException;
+
+    /**
+     * @var \Throwable|null Exception during a callback other than
+     *                      on_headers (if any)
+     */
+    public $callbackException;
 
     /**
      * @var \Throwable|null Exception during createResponse (if any)

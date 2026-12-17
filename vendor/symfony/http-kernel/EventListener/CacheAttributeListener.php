@@ -120,9 +120,6 @@ class CacheAttributeListener implements EventSubscriberInterface
 
         unset($this->lastModified[$request]);
         unset($this->etags[$request]);
-        // Check if the response has a Vary header that should be considered, ignoring cases where
-        // it's only 'Accept-Language' and the request has the '_vary_by_language' attribute
-        $hasVary = ['Accept-Language'] === $response->getVary() ? !$request->attributes->get('_vary_by_language') : $response->hasVary();
         // Check if cache-control directive was set manually in cacheControl (not auto computed)
         $hasCacheControlDirective = new class($response->headers) extends HeaderBag {
             public function __construct(private parent $headerBag)
@@ -134,10 +131,17 @@ class CacheAttributeListener implements EventSubscriberInterface
                 return \array_key_exists($key, $this->headerBag->cacheControl);
             }
         };
+        // Checked before the attributes are applied, since setSharedMaxAge() makes the response public
+        $hasPublicOrPrivateCacheControlDirective = $hasCacheControlDirective('public') || $hasCacheControlDirective('private');
 
         foreach (array_reverse($attributes) as $cache) {
             if (null !== $cache->smaxage && !$hasCacheControlDirective('s-maxage')) {
-                $response->setSharedMaxAge($this->toSeconds($cache->smaxage));
+                // setSharedMaxAge() would make public a response that the controller made private
+                if ($hasCacheControlDirective('private')) {
+                    $response->headers->addCacheControlDirective('s-maxage', (string) $this->toSeconds($cache->smaxage));
+                } else {
+                    $response->setSharedMaxAge($this->toSeconds($cache->smaxage));
+                }
             }
 
             if ($cache->mustRevalidate) {
@@ -161,15 +165,17 @@ class CacheAttributeListener implements EventSubscriberInterface
             }
 
             if (null !== $cache->expires && !$response->headers->has('Expires')) {
-                $response->setExpires(new \DateTimeImmutable('@'.strtotime($cache->expires, time())));
+                $response->setExpires($this->toDate($cache->expires));
             }
 
-            if (!$hasVary && $cache->vary) {
-                $response->setVary($cache->vary, false);
+            if ($cache->vary && !\in_array('*', $vary = $response->getVary(), true)) {
+                if (\in_array('*', $cache->vary, true)) {
+                    $response->setVary('*');
+                } elseif ($vary = array_udiff($cache->vary, $vary, 'strcasecmp')) {
+                    $response->setVary($vary, false);
+                }
             }
         }
-
-        $hasPublicOrPrivateCacheControlDirective = $hasCacheControlDirective('public') || $hasCacheControlDirective('private');
 
         foreach ($attributes as $cache) {
             if (true === $cache->public && !$hasPublicOrPrivateCacheControlDirective) {
@@ -221,5 +227,17 @@ class CacheAttributeListener implements EventSubscriberInterface
         }
 
         return $time;
+    }
+
+    private function toDate(string $date): \DateTimeImmutable
+    {
+        $parsed = date_parse($date);
+
+        if (!$parsed['error_count'] && !isset($parsed['zone_type']) && false === $parsed['year'] && false === $parsed['month'] && false === $parsed['day']) {
+            // unlike strtotime(), modify() keeps the DST offset of the current time during the repeated hour of a DST change
+            return (new \DateTimeImmutable('@'.time()))->setTimezone(new \DateTimeZone(date_default_timezone_get()))->modify($date);
+        }
+
+        return new \DateTimeImmutable('@'.strtotime($date, time()));
     }
 }
