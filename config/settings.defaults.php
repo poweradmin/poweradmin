@@ -429,6 +429,7 @@ return [
      */
     'api' => [
         'enabled' => false,                            // Enable API functionality (including API keys)
+        // Basic auth does not ask for a second factor; use API keys for MFA accounts
         'basic_auth_enabled' => false,                 // Enable HTTP Basic Authentication for public API endpoints
         'basic_auth_realm' => 'Poweradmin API',        // Realm name for HTTP Basic Authentication
         'docs_enabled' => false,                       // Enable API documentation at /api/docs endpoint
