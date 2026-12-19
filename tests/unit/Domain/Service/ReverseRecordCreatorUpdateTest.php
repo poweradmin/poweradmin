@@ -167,6 +167,22 @@ class ReverseRecordCreatorUpdateTest extends TestCase
         $this->assertSame('You do not have the permission to add a record to this zone.', $result['message']);
     }
 
+    public function testAReverseZoneTheUserCannotEditIsRefusedBeforeTheDuplicateCheckCanAnswer(): void
+    {
+        $domainRepository = $this->createMock(DomainRepositoryInterface::class);
+        $domainRepository->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $domainRepository->method('getDomainNameById')->willReturn('example.com');
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->never())->method('addRecord');
+
+        // No logged-in user: the gate fails closed, so the message cannot say whether a PTR exists.
+        $result = $this->createService($domainRepository, $recordManager)
+            ->createReverseRecord('host', 'A', '192.0.2.10', 1, 3600, 0);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('You do not have the permission to add a record to this zone.', $result['message']);
+    }
+
     public function testARefusedNewReverseZoneKeepsTheOldPtr(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);

@@ -25,7 +25,10 @@ namespace Poweradmin\Domain\Service;
 use Closure;
 use Poweradmin\Application\Service\DnssecProviderFactory;
 use Poweradmin\Application\Service\RecordCommentService;
+use Poweradmin\Domain\Enum\AccessScope;
+use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\RecordType;
+use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Utility\DomainUtility;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -42,6 +45,7 @@ use Poweradmin\Infrastructure\Database\TableNameService;
 use Poweradmin\Infrastructure\Database\PdnsTable;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Infrastructure\Logger\AuditLineValue;
+use Poweradmin\Infrastructure\Repository\DbUserRepository;
 
 class ReverseRecordCreator
 {
@@ -91,6 +95,26 @@ class ReverseRecordCreator
     }
 
     /**
+     * Same edit-rights rule the record manager applies on write, checked up front so a refusal
+     * about existing PTR records is never shown for a reverse zone the user cannot edit.
+     */
+    private function userMayEditZone(int $zoneId): bool
+    {
+        $userId = $this->userContextService->getLoggedInUserId();
+        if ($userId === null) {
+            return false;
+        }
+
+        $permEdit = Permission::getEditPermission($this->db);
+        if ($permEdit == 'none' || ZoneType::isReadOnly($this->domainRepository->getDomainType($zoneId))) {
+            return false;
+        }
+
+        return !AccessScope::fromString($permEdit)->isOwnedOnly()
+            || (new DbUserRepository($this->db, $this->config))->userOwnsZone($userId, $zoneId);
+    }
+
+    /**
      * @param (Closure(int): bool)|null $zoneAllowed Whether the caller may write to the reverse zone, beyond the edit rights the record manager checks
      */
     public function createReverseRecord($name, $type, $content, int $zone_id, $ttl, $prio, string $comment = '', string $account = '', ?Closure $zoneAllowed = null): array
@@ -107,7 +131,7 @@ class ReverseRecordCreator
         if ($zoneRevId === -1) {
             return $this->createErrorResponse(sprintf(_('There is no matching reverse-zone for: %s.'), $contentRev));
         }
-        if ($zoneAllowed !== null && !$zoneAllowed((int)$zoneRevId)) {
+        if (($zoneAllowed !== null && !$zoneAllowed((int)$zoneRevId)) || !$this->userMayEditZone((int)$zoneRevId)) {
             return $this->createErrorResponse(_('You do not have the permission to add a record to this zone.'));
         }
 
