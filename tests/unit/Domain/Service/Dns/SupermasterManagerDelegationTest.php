@@ -49,6 +49,43 @@ class SupermasterManagerDelegationTest extends TestCase
         $this->assertTrue($result->success);
     }
 
+    public function testAddSupermasterStoresNameWithoutTrailingDotAndKeepsCase(): void
+    {
+        $this->mockBackendProvider->expects($this->once())
+            ->method('addSupermaster')
+            ->with('192.168.1.1', 'NS1.Example.com', 'admin')
+            ->willReturn(true);
+
+        $manager = new SupermasterManager($this->mockUsers, $this->mockConfig, $this->mockBackendProvider);
+
+        $this->assertTrue($manager->addSupermaster('192.168.1.1', 'NS1.Example.com.', 'admin')->success);
+    }
+
+    public function testUpdateSupermasterStoresNewNameWithoutTrailingDot(): void
+    {
+        $this->mockBackendProvider->method('getSupermasters')
+            ->willReturn([['master_ip' => '192.168.1.1', 'ns_name' => 'old.example.com.', 'account' => 'admin']]);
+        $this->mockBackendProvider->expects($this->once())
+            ->method('updateSupermaster')
+            ->with('192.168.1.1', 'old.example.com.', '192.168.1.1', 'ns1.example.com', 'admin')
+            ->willReturn(true);
+
+        $manager = new SupermasterManager($this->mockUsers, $this->mockConfig, $this->mockBackendProvider);
+
+        $this->assertTrue($manager->updateSupermaster('192.168.1.1', 'old.example.com.', '192.168.1.1', 'ns1.example.com.', 'admin')->success);
+    }
+
+    public function testAddSupermasterRefusesNameThatIsOnlyDots(): void
+    {
+        $this->mockBackendProvider->expects($this->never())->method('addSupermaster');
+
+        $manager = new SupermasterManager($this->mockUsers, $this->mockConfig, $this->mockBackendProvider);
+        $result = $manager->addSupermaster('192.168.1.1', '.', 'admin');
+
+        $this->assertFalse($result->success);
+        $this->assertSame(SupermasterWriteResult::ERR_INVALID_HOSTNAME, $result->code);
+    }
+
     public function testAddSupermasterValidatesIpBeforeDelegation(): void
     {
         $this->mockBackendProvider->expects($this->never())

@@ -64,6 +64,7 @@ class SupermasterManager
      */
     public function addSupermaster(string $master_ip, string $ns_name, string $account): SupermasterWriteResult
     {
+        $ns_name = self::normalizeNsName($ns_name);
         $refusal = $this->validateFields($master_ip, $ns_name, $account);
         if ($refusal !== null) {
             return $refusal;
@@ -201,6 +202,7 @@ class SupermasterManager
      */
     public function updateSupermaster(string $old_master_ip, string $old_ns_name, string $new_master_ip, string $new_ns_name, string $account): SupermasterWriteResult
     {
+        $new_ns_name = self::normalizeNsName($new_ns_name);
         $refusal = $this->validateFields($new_master_ip, $new_ns_name, $account);
         if ($refusal !== null) {
             return $refusal;
@@ -221,6 +223,14 @@ class SupermasterManager
         return $this->backendProvider->updateSupermaster($old_master_ip, $old_ns_name, $new_master_ip, $new_ns_name, $account)
             ? SupermasterWriteResult::ok()
             : SupermasterWriteResult::refused(SupermasterWriteResult::ERR_BACKEND, _('An error occurred. Please try again.'), Refusal::BACKEND_FAILURE);
+    }
+
+    /**
+     * PowerDNS compares this name with the NS records it receives, which carry no trailing dot, as an exact string.
+     */
+    private static function normalizeNsName(string $ns_name): string
+    {
+        return rtrim(trim($ns_name), '.');
     }
 
     private function validateFields(string $master_ip, string $ns_name, string $account): ?SupermasterWriteResult
