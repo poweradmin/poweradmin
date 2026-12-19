@@ -100,6 +100,15 @@ class UserMfa
 
     public function setSecret(?string $secret): void
     {
+        // The stored TOTP step belongs to the old secret, so a new secret starts fresh.
+        if ($secret !== $this->secret && $this->verificationData !== null) {
+            $data = $this->getVerificationDataAsArray();
+            if (array_key_exists('totp_step', $data)) {
+                unset($data['totp_step']);
+                $this->setVerificationData($data);
+            }
+        }
+
         $this->secret = $secret;
         $this->updatedAt = new DateTime();
     }

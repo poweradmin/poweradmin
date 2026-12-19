@@ -118,6 +118,16 @@ class MfaVerificationAttemptCountIntegrationTest extends TestCase
             {
                 return $this->real->findAllEnabled();
             }
+
+            public function claimAppVerificationData(int $id, ?string $expected, string $new): bool
+            {
+                return $this->real->claimAppVerificationData($id, $expected, $new);
+            }
+
+            public function clearVerificationFailures(int $userId): void
+            {
+                $this->real->clearVerificationFailures($userId);
+            }
         };
     }
 }
