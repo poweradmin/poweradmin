@@ -195,7 +195,8 @@ class EditRecordControllerTest extends SeamControllerTestCase
             $this->audit,
             $this->config,
             new NullLogger(),
-            $this->createStub(ChangeApprovalContext::class)
+            $this->createStub(ChangeApprovalContext::class),
+            $this->createStub(\Poweradmin\Domain\Service\Auth\PermissionService::class)
         ));
     }
 

@@ -198,7 +198,8 @@ class ReverseRecordCreator
         int $prio,
         string $comment = '',
         string $account = '',
-        ?Closure $zoneAllowed = null
+        ?Closure $zoneAllowed = null,
+        ?Closure $createZoneAllowed = null
     ): array {
         $oldIsAddress = $oldType === RecordType::A || $oldType === RecordType::AAAA;
         $newIsAddress = $newType === RecordType::A || $newType === RecordType::AAAA;
@@ -207,9 +208,15 @@ class ReverseRecordCreator
             return $this->createSuccessResponse(_('PTR update skipped: record type is not A or AAAA.'));
         }
 
-        if ($zoneAllowed !== null) {
-            $oldRefused = $oldIsAddress && !$this->reverseZoneAllowed($oldType, $oldContent, $zoneAllowed);
-            if ($oldRefused || ($newIsAddress && !$this->reverseZoneAllowed($newType, $newContent, $zoneAllowed))) {
+        // $createZoneAllowed only limits where the new PTR goes: a stale PTR in a zone the user cannot edit is skipped, not a reason to refuse.
+        $newGate = $zoneAllowed;
+        if ($createZoneAllowed !== null) {
+            $newGate = fn(int $zoneId): bool => ($zoneAllowed === null || $zoneAllowed($zoneId)) && $createZoneAllowed($zoneId);
+        }
+
+        if ($zoneAllowed !== null || $newGate !== null) {
+            $oldRefused = $oldIsAddress && $zoneAllowed !== null && !$this->reverseZoneAllowed($oldType, $oldContent, $zoneAllowed);
+            if ($oldRefused || ($newIsAddress && $newGate !== null && !$this->reverseZoneAllowed($newType, $newContent, $newGate))) {
                 return $this->createErrorResponse(_('You do not have the permission to add a record to this zone.'));
             }
         }
@@ -222,7 +229,7 @@ class ReverseRecordCreator
         }
 
         if ($newIsAddress) {
-            return $this->createReverseRecord($newName, $newType, $newContent, $zone_id, $ttl, $prio, $comment, $account, true, true, false, $zoneAllowed);
+            return $this->createReverseRecord($newName, $newType, $newContent, $zone_id, $ttl, $prio, $comment, $account, true, true, false, $newGate);
         }
 
         return $this->createSuccessResponse(_('Stale PTR record removed.'));

@@ -36,6 +36,7 @@ use Poweradmin\Domain\Model\RecordComment;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
+use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\RecordWriteResult;
 use Poweradmin\Domain\Service\Dns\ReverseRecordCreator;
@@ -98,6 +99,9 @@ class RecordEditServiceTest extends TestCase
     /** @var ChangeApprovalContext&MockObject */
     private ChangeApprovalContext $approval;
 
+    /** @var PermissionService&MockObject */
+    private PermissionService $permissions;
+
     protected function setUp(): void
     {
         $this->writeResult = RecordWriteResult::ok();
@@ -112,6 +116,8 @@ class RecordEditServiceTest extends TestCase
         $this->commentSync = $this->createMock(RecordCommentSyncService::class);
         $this->audit = $this->createMock(AuditLoggerInterface::class);
         $this->approval = $this->createMock(ChangeApprovalContext::class);
+        $this->permissions = $this->createMock(PermissionService::class);
+        $this->permissions->method('canEditZoneContent')->willReturnCallback(fn(int $userId, int $zoneId): bool => $zoneId !== 50);
     }
 
     private function service(): RecordEditService
@@ -132,7 +138,8 @@ class RecordEditServiceTest extends TestCase
             $this->audit,
             $config,
             new NullLogger(),
-            $this->approval
+            $this->approval,
+            $this->permissions
         );
     }
 
@@ -387,6 +394,24 @@ class RecordEditServiceTest extends TestCase
         $this->assertTrue($gate(20));
         $this->assertFalse($gate(30), 'the user must file a change request there');
         $this->assertFalse($gate(40), 'outside the caller limit, such as an API key zone scope');
+        $this->assertTrue($gate(50), 'edit rights apply to the new PTR zone only, a stale PTR elsewhere is merely skipped');
+    }
+
+    public function testTheNewPtrZoneMustBeOneTheUserMayEdit(): void
+    {
+        $createGate = null;
+        $this->reverse->method('updateReverseRecord')->willReturnCallback(
+            function (mixed ...$args) use (&$createGate): array {
+                $createGate = $args['createZoneAllowed'] ?? $args[12] ?? null;
+                return ['success' => true];
+            }
+        );
+
+        $this->service()->edit($this->request(['syncPtr' => true]));
+
+        $this->assertNotNull($createGate);
+        $this->assertTrue($createGate(20));
+        $this->assertFalse($createGate(50), 'a reverse zone the user may not edit, before any refusal names its records');
     }
 
     public function testAFailedPtrSyncIsReportedButDoesNotFailTheEdit(): void

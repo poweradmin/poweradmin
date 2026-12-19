@@ -603,8 +603,8 @@ class ZonesRecordsBulkController extends PublicApiController
     }
 
     /**
-     * The reverse zone of a companion PTR was never checked against the key's zone scope
-     * or the user's review rule, which the batch applied to the requested zone only.
+     * The reverse zone of a companion PTR is checked for the user's edit rights, the key's zone scope
+     * and the user's review rule, which the batch applied to the requested zone only.
      *
      * @return Closure(int): bool
      */
@@ -613,7 +613,8 @@ class ZonesRecordsBulkController extends PublicApiController
         $userId = $this->getAuthenticatedUserId();
         $scope = $this->apiKeyZoneGate();
 
-        return fn(int $zoneId): bool => $this->apiPermissionService->getChangeApprovalMode($userId, $zoneId) !== ChangeApprovalPolicy::MODE_REQUEST
+        return fn(int $zoneId): bool => $this->apiPermissionService->canEditZoneContent($userId, $zoneId, $this->services()->domainRepository()->getDomainType($zoneId))
+            && $this->apiPermissionService->getChangeApprovalMode($userId, $zoneId) !== ChangeApprovalPolicy::MODE_REQUEST
             && ($scope === null || $scope($zoneId));
     }
 

@@ -339,6 +339,7 @@ final class RecordServices
             $this->config,
             $this->logger,
             $this->changeApprovalContext(),
+            $this->services->permissionService(),
             $this->services->zoneCacheFlusher()
         );
     }

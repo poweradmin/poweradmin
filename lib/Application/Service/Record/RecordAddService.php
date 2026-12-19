@@ -180,14 +180,15 @@ class RecordAddService
     }
 
     /**
-     * The companion lands in another zone, so it must not skip that zone's review or the caller's own limit.
+     * The companion lands in another zone, so it must not skip that zone's edit rights, review or the caller's own limit.
      *
      * @param (Closure(int): bool)|null $callerAllows
      * @return Closure(int): bool
      */
     private function companionZoneGate(int $userId, ?Closure $callerAllows): Closure
     {
-        return fn(int $zoneId): bool => $this->approval->modeForZone($userId, $zoneId) !== ChangeApprovalPolicy::MODE_REQUEST
+        return fn(int $zoneId): bool => $this->permissions->canEditZoneContent($userId, $zoneId, $this->domains->getDomainType($zoneId))
+            && $this->approval->modeForZone($userId, $zoneId) !== ChangeApprovalPolicy::MODE_REQUEST
             && ($callerAllows === null || $callerAllows($zoneId));
     }
 

@@ -33,6 +33,7 @@ use Poweradmin\Domain\Port\ZoneCacheFlusherInterface;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\RecordListingInterface;
 use Poweradmin\Domain\Repository\RecordLookupInterface;
+use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Service\Dns\DnsFormatter;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
@@ -66,6 +67,7 @@ class RecordEditService
         private readonly ConfigurationInterface $config,
         private readonly LoggerInterface $logger,
         private readonly ChangeApprovalContext $approval,
+        private readonly PermissionService $permissions,
         private readonly ?ZoneCacheFlusherInterface $zoneCacheFlusher = null
     ) {
     }
@@ -170,7 +172,8 @@ class RecordEditService
                 $request->zoneId,
                 (int)$stored['ttl'],
                 (int)($stored['prio'] ?? 0),
-                zoneAllowed: $this->ptrZoneGate($request)
+                zoneAllowed: $this->ptrZoneGate($request),
+                createZoneAllowed: fn(int $zoneId): bool => $this->permissions->canEditZoneContent($request->userId, $zoneId, $this->domains->getDomainType($zoneId))
             );
         } catch (Exception $e) {
             $this->logger->error('PTR record update failed: {error}', ['error' => $e->getMessage()]);
@@ -184,7 +187,7 @@ class RecordEditService
     }
 
     /**
-     * The PTR lives in another zone, so it must not skip that zone's review or the caller's own limit.
+     * The PTR lives in another zone, so it must not skip that zone's review or the caller's own limit; edit rights are checked on the new PTR zone only.
      *
      * @return Closure(int): bool
      */

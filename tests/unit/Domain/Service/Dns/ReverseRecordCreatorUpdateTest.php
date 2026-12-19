@@ -168,6 +168,39 @@ class ReverseRecordCreatorUpdateTest extends TestCase
         $this->assertSame('You do not have the permission to add a record to this zone.', $result['message']);
     }
 
+    public function testAnOldReverseZoneTheUserCannotEditDoesNotBlockThePtrInTheNewOne(): void
+    {
+        $domainRepository = $this->createMock(DomainRepositoryInterface::class);
+        $domainRepository->method('getBestMatchingZoneIdFromName')->willReturnCallback(
+            fn(string $name): int => str_ends_with($name, '2.0.192.in-addr.arpa') ? 42 : 43
+        );
+        $domainRepository->method('getDomainNameById')->willReturn('example.com');
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->never())->method('deleteRecord');
+        $recordManager->method('addRecordGetId')->willReturn(\Poweradmin\Domain\Service\Dns\RecordWriteResult::ok(1));
+
+        $seen = [];
+        $result = $this->createService($domainRepository, $recordManager, [])->updateReverseRecord(
+            'A',
+            '198.51.100.5',
+            'host.example.com',
+            'A',
+            '192.0.2.5',
+            'host.example.com',
+            1,
+            3600,
+            0,
+            zoneAllowed: fn(int $zoneId): bool => true,
+            createZoneAllowed: function (int $zoneId) use (&$seen): bool {
+                $seen[] = $zoneId;
+                return $zoneId !== 43;
+            }
+        );
+
+        $this->assertSame([42], array_values(array_unique($seen)), 'edit rights are asked for the new PTR zone only');
+        $this->assertNotSame('You do not have the permission to add a record to this zone.', $result['message'] ?? '');
+    }
+
     public function testARefusedOldReverseZoneKeepsTheOldPtrAndWritesNoNewOne(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);

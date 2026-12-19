@@ -136,6 +136,32 @@ class RecordAddServiceTest extends TestCase
         $this->assertFalse($gate(40), 'outside the caller limit, such as an API key zone scope');
     }
 
+    public function testThePtrCompanionGateRefusesAReverseZoneTheUserCannotEdit(): void
+    {
+        $records = $this->createMock(RecordManagerService::class);
+        $records->method('createRecord')->willReturn(RecordWriteResult::ok(1));
+        $permissions = $this->createMock(PermissionService::class);
+        $permissions->method('canEditZoneRecord')->willReturn(true);
+        $permissions->method('canEditZoneContent')->willReturnCallback(fn(int $userId, int $zoneId): bool => $zoneId !== 50);
+        $approval = $this->createMock(ChangeApprovalContext::class);
+        $approval->method('modeForZone')->willReturn(ChangeApprovalPolicy::MODE_DIRECT);
+        $gate = null;
+        $reverse = $this->createMock(ReverseRecordCreator::class);
+        $reverse->method('createReverseRecord')->willReturnCallback(
+            function (mixed ...$args) use (&$gate): array {
+                $gate = $args['zoneAllowed'] ?? $args[11] ?? null;
+                return ['success' => true, 'type' => 'success', 'message' => 'Reverse record added'];
+            }
+        );
+
+        $this->makeService($records, $reverse, permissions: $permissions, approval: $approval)
+            ->add(5, 'example.com', 'www', 'A', '192.0.2.1', 60, 0, '', 7, 'alice', RecordAddResult::COMPANION_PTR);
+
+        $this->assertNotNull($gate);
+        $this->assertTrue($gate(20));
+        $this->assertFalse($gate(50), 'the PTR zone must be one the user may edit, before any refusal names its records');
+    }
+
     public function testFailedPtrCompanionKeepsTheRecordAndWordsTheFailure(): void
     {
         $records = $this->createMock(RecordManagerService::class);
@@ -420,6 +446,7 @@ class RecordAddServiceTest extends TestCase
         if ($permissions === null) {
             $permissions = $this->createMock(PermissionService::class);
             $permissions->method('canEditZoneRecord')->willReturn(true);
+            $permissions->method('canEditZoneContent')->willReturn(true);
         }
 
         return new RecordAddService(

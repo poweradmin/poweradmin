@@ -1057,7 +1057,8 @@ class ZonesRecordsControllerUpdateDeleteTest extends V2ControllerTestCase
             $this->audit,
             $this->editConfig(),
             new NullLogger(),
-            $this->createStub(ChangeApprovalContext::class)
+            $this->createStub(ChangeApprovalContext::class),
+            $this->createStub(\Poweradmin\Domain\Service\Auth\PermissionService::class)
         ));
 
         $ttlResolver = $this->createMock(ReverseTtlResolver::class);
