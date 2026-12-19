@@ -52,6 +52,32 @@ class SupermasterManagerDelegationTest extends TestCase
         $this->assertTrue($result);
     }
 
+    public function testAddSupermasterStoresNameWithoutTrailingDotAndKeepsCase(): void
+    {
+        $stmt = $this->createMock(\PDOStatement::class);
+        $stmt->method('execute');
+        $stmt->method('fetchColumn')->willReturn(false);
+        $this->mockDb->method('prepare')->willReturn($stmt);
+
+        $this->mockBackendProvider->expects($this->once())
+            ->method('addSupermaster')
+            ->with('192.168.1.1', 'NS1.Example.com', 'admin')
+            ->willReturn(true);
+
+        $manager = new SupermasterManager($this->mockDb, $this->mockConfig, $this->mockBackendProvider);
+
+        $this->assertTrue($manager->addSupermaster('192.168.1.1', 'NS1.Example.com.', 'admin'));
+    }
+
+    public function testAddSupermasterRefusesNameThatIsOnlyDots(): void
+    {
+        $this->mockBackendProvider->expects($this->never())->method('addSupermaster');
+
+        $manager = new SupermasterManager($this->mockDb, $this->mockConfig, $this->mockBackendProvider);
+
+        $this->assertFalse($manager->addSupermaster('192.168.1.1', '.', 'admin'));
+    }
+
     public function testAddSupermasterValidatesIpBeforeDelegation(): void
     {
         $this->mockBackendProvider->expects($this->never())

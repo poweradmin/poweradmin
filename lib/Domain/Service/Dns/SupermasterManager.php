@@ -82,6 +82,7 @@ class SupermasterManager implements SupermasterManagerInterface
      */
     public function addSupermaster(string $master_ip, string $ns_name, string $account): bool
     {
+        $ns_name = self::normalizeNsName($ns_name);
         if (!$this->ipAddressValidator->isValidIPv4($master_ip) && !$this->ipAddressValidator->isValidIPv6($master_ip)) {
             $this->messageService->addSystemError(_('This is not a valid IPv4 or IPv6 address.'));
             return false;
@@ -312,6 +313,7 @@ class SupermasterManager implements SupermasterManagerInterface
      */
     public function updateSupermaster(string $old_master_ip, string $old_ns_name, string $new_master_ip, string $new_ns_name, string $account): bool
     {
+        $new_ns_name = self::normalizeNsName($new_ns_name);
         // Validate IP addresses
         if (!$this->ipAddressValidator->isValidIPv4($new_master_ip) && !$this->ipAddressValidator->isValidIPv6($new_master_ip)) {
             $this->messageService->addSystemError(_('This is not a valid IPv4 or IPv6 address.'));
@@ -392,5 +394,13 @@ class SupermasterManager implements SupermasterManagerInterface
         } else {
             return false;
         }
+    }
+
+    /**
+     * PowerDNS compares this name with the NS records it receives, which carry no trailing dot, as an exact string.
+     */
+    private static function normalizeNsName(string $ns_name): string
+    {
+        return rtrim(trim($ns_name), '.');
     }
 }
