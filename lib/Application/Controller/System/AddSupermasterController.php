@@ -25,6 +25,7 @@ namespace Poweradmin\Application\Controller\System;
 use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Service\Dns\SupermasterManager;
 
 /**
  * Handles the add-supermaster form: validates the IP and nameserver, then stores the supermaster entry.
@@ -58,7 +59,7 @@ class AddSupermasterController extends BaseController
 
         $added = $this->services()->supermasterManager()->addSupermaster($master_ip, $ns_name, $account);
         if ($added->success) {
-            $this->services()->auditService()->logSupermasterAdd($master_ip, $ns_name);
+            $this->services()->auditService()->logSupermasterAdd($master_ip, SupermasterManager::normalizeNsName((string)$ns_name));
 
             $this->setMessage('list_supermasters', 'success', _('The supermaster has been added successfully.'));
             $this->redirect('/supermasters');

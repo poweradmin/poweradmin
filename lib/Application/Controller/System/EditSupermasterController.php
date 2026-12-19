@@ -25,6 +25,7 @@ namespace Poweradmin\Application\Controller\System;
 use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\Permission;
+use Poweradmin\Domain\Service\Dns\SupermasterManager;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -94,7 +95,7 @@ class EditSupermasterController extends BaseController
 
         $updated = $supermasterManager->updateSupermaster($old_master_ip, $old_ns_name, $new_master_ip, $new_ns_name, $account);
         if ($updated->success) {
-            $this->services()->auditService()->logSupermasterEdit($old_master_ip, $old_ns_name, $new_master_ip, $new_ns_name);
+            $this->services()->auditService()->logSupermasterEdit($old_master_ip, $old_ns_name, $new_master_ip, SupermasterManager::normalizeNsName((string)$new_ns_name));
 
             $this->setMessage('list_supermasters', 'success', _('The supermaster has been updated successfully.'));
             $this->redirect('/supermasters');

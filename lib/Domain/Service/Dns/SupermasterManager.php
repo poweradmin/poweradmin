@@ -228,7 +228,7 @@ class SupermasterManager
     /**
      * PowerDNS compares this name with the NS records it receives, which carry no trailing dot, as an exact string.
      */
-    private static function normalizeNsName(string $ns_name): string
+    public static function normalizeNsName(string $ns_name): string
     {
         return rtrim(trim($ns_name), '.');
     }
