@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use PragmaRX\Google2FA\Google2FA;
 use Poweradmin\Application\Service\MailService;
 use Poweradmin\Domain\Model\UserMfa;
 use Poweradmin\Domain\Repository\UserMfaRepositoryInterface;
@@ -692,6 +693,110 @@ class MfaServiceTest extends TestCase
 
         $result = $this->service->verifyCode($userId, '123456');
         $this->assertFalse($result);
+    }
+
+    /**
+     * Back the repository mock with one in-memory row so claims behave like the conditional UPDATE.
+     *
+     * @param array{vd: ?string, recovery: ?string} $row
+     */
+    private function fakeAppRow(string $secret, array &$row): void
+    {
+        $this->userMfaRepository->method('findByUserId')->willReturnCallback(
+            function () use ($secret, &$row): UserMfa {
+                return new UserMfa(5, 1, true, $secret, $row['recovery'], UserMfa::TYPE_APP, null, new \DateTime(), null, $row['vd']);
+            }
+        );
+        $this->userMfaRepository->method('claimVerificationData')->willReturnCallback(
+            function (int $id, ?string $expected, string $new) use (&$row): bool {
+                if ($row['vd'] !== $expected) {
+                    return false;
+                }
+                $row['vd'] = $new;
+                return true;
+            }
+        );
+        $this->userMfaRepository->method('save')->willReturnCallback(
+            function (UserMfa $mfa) use (&$row): UserMfa {
+                $row['recovery'] = $mfa->getRecoveryCodes();
+                return $mfa;
+            }
+        );
+    }
+
+    private function totpFor(string $secret, int $stepOffset): string
+    {
+        $google2fa = new Google2FA();
+        return $google2fa->oathTotp($secret, (int)floor(time() / 30) + $stepOffset);
+    }
+
+    #[Test]
+    public function testTotpCodeIsAcceptedOnlyOnce(): void
+    {
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $row = ['vd' => null, 'recovery' => null];
+        $this->fakeAppRow($secret, $row);
+        $code = $this->totpFor($secret, 0);
+
+        $this->assertTrue($this->service->verifyCode(1, $code));
+        $this->assertFalse($this->service->verifyCode(1, $code));
+        $this->assertStringContainsString('totp_step', (string)$row['vd']);
+        $this->assertStringNotContainsString($code, (string)$row['vd']);
+    }
+
+    #[Test]
+    public function testNextTimeStepCodeIsAcceptedAfterReplayIsRefused(): void
+    {
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $row = ['vd' => null, 'recovery' => null];
+        $this->fakeAppRow($secret, $row);
+
+        $this->assertTrue($this->service->verifyCode(1, $this->totpFor($secret, 0)));
+        $this->assertFalse($this->service->verifyCode(1, $this->totpFor($secret, 0)));
+        $this->assertTrue($this->service->verifyCode(1, $this->totpFor($secret, 1)));
+        $this->assertFalse($this->service->verifyCode(1, $this->totpFor($secret, -1)));
+    }
+
+    #[Test]
+    public function testParallelClaimOfTheSameStepLosesAndIsRefused(): void
+    {
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $userMfa = new UserMfa(5, 1, true, $secret, null, UserMfa::TYPE_APP, null, new \DateTime(), null, null);
+        $this->userMfaRepository->method('findByUserId')->willReturn($userMfa);
+        $this->userMfaRepository->expects($this->once())
+            ->method('claimVerificationData')
+            ->with(5, null, $this->stringContains('totp_step'))
+            ->willReturn(false);
+
+        $this->assertFalse($this->service->verifyCode(1, $this->totpFor($secret, 0)));
+    }
+
+    #[Test]
+    public function testRecoveryCodeStillWorksAfterRefusedReplay(): void
+    {
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $seed = UserMfa::create(1, true, $secret);
+        $seed->setRecoveryCodes(['rc-one', 'rc-two']);
+        $row = ['vd' => null, 'recovery' => $seed->getRecoveryCodes()];
+        $this->fakeAppRow($secret, $row);
+        $code = $this->totpFor($secret, 0);
+
+        $this->assertTrue($this->service->verifyCode(1, $code));
+        $this->assertFalse($this->service->verifyCode(1, $code));
+        $this->assertTrue($this->service->verifyCode(1, 'rc-one'));
+        $this->assertFalse($this->service->verifyCode(1, 'rc-one'));
+    }
+
+    #[Test]
+    public function testStoredStepFromTheFutureDoesNotLockTheUserOut(): void
+    {
+        $secret = 'JBSWY3DPEHPK3PXP';
+        $current = (int)floor(time() / 30);
+        $row = ['vd' => json_encode(['totp_step' => $current + 1000]), 'recovery' => null];
+        $this->fakeAppRow($secret, $row);
+
+        $this->assertTrue($this->service->verifyCode(1, $this->totpFor($secret, 0)));
+        $this->assertLessThan($current + 100, json_decode((string)$row['vd'], true)['totp_step']);
     }
 
     private function configureMfaEnforcementSettings(bool $enabled, bool $enforced, bool $skipForExternalAuth): void

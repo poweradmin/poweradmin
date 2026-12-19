@@ -377,18 +377,36 @@ class MfaService
             // This helps if device's clock is slightly out of sync (±30 seconds)
             $window = 1;
 
-            // Use the Google2FA library to verify the TOTP code exactly as intended
-            $isValid = $this->google2fa->verifyKey($secret, $code, $window);
+            // Only a time-step newer than the last accepted one passes, so a code works once
+            $stored = $userMfa->getVerificationDataAsArray();
+            $lastStep = (int)($stored['totp_step'] ?? 0);
+            // A step from the future means the clock was ahead and has been corrected; it would lock the user out
+            $now = $this->google2fa->getTimestamp();
+            if ($lastStep > $now + $window) {
+                $lastStep = 0;
+            }
+            $step = $this->google2fa->verifyKeyNewer($secret, $code, $lastStep, $window, $now);
 
-            if ($isValid) {
-                $this->logger->debug('Valid TOTP code for user ID: {userId}', ['userId' => $userId]);
-                $userMfa->updateLastUsed();
-                $this->userMfaRepository->save($userMfa);
-            } else {
-                $this->logger->debug('Invalid TOTP code for user ID: {userId}', ['userId' => $userId]);
+            if (!is_int($step)) {
+                $this->logger->debug('Invalid or replayed TOTP code for user ID: {userId}', ['userId' => $userId]);
+                return false;
             }
 
-            return $isValid;
+            // The conditional update lets only one of two parallel submissions claim the step
+            $stored['totp_step'] = (int)$step;
+            $claimed = $this->userMfaRepository->claimVerificationData(
+                $userMfa->getId(),
+                $userMfa->getVerificationData(),
+                (string)json_encode($stored)
+            );
+
+            if (!$claimed) {
+                $this->logger->debug('TOTP step already claimed for user ID: {userId}', ['userId' => $userId]);
+                return false;
+            }
+
+            $this->logger->debug('Valid TOTP code for user ID: {userId}', ['userId' => $userId]);
+            return true;
         } catch (Exception $e) {
             $this->logger->error('TOTP verification error: {error}', ['error' => $e->getMessage()]);
             return false;

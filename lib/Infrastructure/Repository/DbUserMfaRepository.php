@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -117,6 +117,24 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
         }
     }
 
+    public function claimVerificationData(int $id, ?string $expected, string $new): bool
+    {
+        $match = $expected === null ? 'verification_data IS NULL' : 'verification_data = :expected';
+        $stmt = $this->db->prepare("
+            UPDATE user_mfa
+            SET verification_data = :new, last_used_at = :now
+            WHERE id = :id AND type = 'app' AND $match
+        ");
+
+        $params = ['id' => $id, 'new' => $new, 'now' => date('Y-m-d H:i:s')];
+        if ($expected !== null) {
+            $params['expected'] = $expected;
+        }
+        $stmt->execute($params);
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function delete(UserMfa $userMfa): bool
     {
         $stmt = $this->db->prepare("
@@ -177,16 +195,20 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
 
     private function update(UserMfa $userMfa): UserMfa
     {
+        // MySQL assigns SET left to right: keep verification_data first so the CASE sees the stored type and secret
         $stmt = $this->db->prepare("
             UPDATE user_mfa
             SET 
+                verification_data = CASE
+                    WHEN type = 'app' AND :type_new = 'app' AND secret = :secret_old THEN verification_data
+                    ELSE :verification_data
+                END,
                 enabled = :enabled,
                 secret = :secret,
                 recovery_codes = :recovery_codes,
                 type = :type,
                 last_used_at = :last_used_at,
-                updated_at = :updated_at,
-                verification_data = :verification_data
+                updated_at = :updated_at
             WHERE id = :id
         ");
 
@@ -199,8 +221,11 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
             'last_used_at' => $userMfa->getLastUsedAt() ? $userMfa->getLastUsedAt()->format('Y-m-d H:i:s') : null,
             'updated_at' => $userMfa->getUpdatedAt() ? $userMfa->getUpdatedAt()->format('Y-m-d H:i:s') : null,
             'verification_data' => $userMfa->getVerificationData(),
+            'type_new' => $userMfa->getType(),
+            'secret_old' => $userMfa->getSecret(),
         ];
 
+        // A stale in-memory model must not roll back the TOTP step claimed meanwhile
         $stmt->execute($params);
 
         return $userMfa;

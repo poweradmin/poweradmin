@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -49,6 +49,16 @@ interface UserMfaRepositoryInterface
      * @return UserMfa The saved UserMfa object with updated ID if it was created
      */
     public function save(UserMfa $userMfa): UserMfa;
+
+    /**
+     * Atomically replace the verification data of an app-type row, only while it still holds the expected value
+     *
+     * @param int $id The MFA settings ID
+     * @param string|null $expected The verification data the caller read
+     * @param string $new The verification data to store
+     * @return bool True if this call won the claim
+     */
+    public function claimVerificationData(int $id, ?string $expected, string $new): bool;
 
     /**
      * Delete MFA settings

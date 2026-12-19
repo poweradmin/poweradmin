@@ -174,6 +174,7 @@ class MfaSetupController extends BaseController
         // a previous email verification code was stored
         $userMfa->setSecret($this->mfaService->generateSecretKey());
         $userMfa->setType(UserMfa::TYPE_APP);
+        $userMfa->setVerificationData([]);
         $this->mfaService->saveUserMfa($userMfa);
 
         $this->logger->debug('[MfaSetupController] Generated new secret for app-based MFA for user {user_id}', ['user_id' => $userId]);
