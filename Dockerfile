@@ -41,7 +41,7 @@
 #     -e PA_ADMIN_PASSWORD=your-secure-password \
 #     poweradmin
 
-FROM dunglas/frankenphp:1.14.0-php8.4-alpine@sha256:f81693fa548684eb12964eeab78d86325b75c5cd91289c09ffc4dd4404a641e5
+FROM dunglas/frankenphp:1.14.1-php8.4-alpine@sha256:17810f101de4580194aefcf6489540b9328db56345c8f0b4508a90b6187d0567
 
 LABEL org.opencontainers.image.source="https://github.com/poweradmin/poweradmin"
 LABEL org.opencontainers.image.licenses="GPL-3.0-or-later"
