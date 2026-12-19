@@ -308,22 +308,20 @@ class MfaService
      */
     private function recordVerificationOutcome(int $userId, bool $isValid): void
     {
-        $userMfa = $this->userMfaRepository->findByUserId($userId);
-
-        if (!$userMfa || !$isValid) {
+        if (!$isValid) {
             return;
         }
 
-        $metadata = $userMfa->getVerificationDataAsArray();
+        $userMfa = $this->userMfaRepository->findByUserId($userId);
+        $metadata = $userMfa ? $userMfa->getVerificationDataAsArray() : [];
 
         // Nothing accrued, so skip the write a clean verification would add.
         if (empty($metadata['failed_attempts']) && empty($metadata['locked_until'])) {
             return;
         }
 
-        unset($metadata['failed_attempts'], $metadata['locked_until']);
-        $userMfa->setVerificationData($metadata);
-        $this->userMfaRepository->save($userMfa);
+        // A whole-row save would not persist this for an app row, see DbUserMfaRepository::update().
+        $this->userMfaRepository->clearVerificationFailures($userId);
     }
 
     /**
@@ -437,18 +435,42 @@ class MfaService
             // This helps if device's clock is slightly out of sync (±30 seconds)
             $window = 1;
 
-            // Use the Google2FA library to verify the TOTP code exactly as intended
-            $isValid = $this->google2fa->verifyKey($secret, $code, $window);
+            // A code is accepted once: only a time step newer than the last accepted one passes,
+            // and the step is claimed atomically so parallel requests cannot both use it.
+            for ($attempt = 0; $attempt < 3; $attempt++) {
+                if ($attempt > 0) {
+                    $userMfa = $this->userMfaRepository->findByUserId($userId);
+                    if (!$userMfa || !$userMfa->getSecret()) {
+                        return false;
+                    }
+                    $secret = $userMfa->getSecret();
+                }
 
-            if ($isValid) {
-                $this->logger->debug('Valid TOTP code for user ID: {userId}', ['userId' => $userId]);
-                $userMfa->updateLastUsed();
-                $this->userMfaRepository->save($userMfa);
-            } else {
-                $this->logger->debug('Invalid TOTP code for user ID: {userId}', ['userId' => $userId]);
+                $storedData = $userMfa->getVerificationData();
+                $metadata = $userMfa->getVerificationDataAsArray();
+                // 0 rather than null: the library returns a bare true, not the step, for null.
+                $lastStep = (int)($metadata['totp_step'] ?? 0);
+                // A step from the future means the clock was ahead once; ignoring it avoids a lockout.
+                $now = $this->google2fa->getTimestamp();
+                if ($lastStep > $now + $window) {
+                    $lastStep = 0;
+                }
+
+                $step = $this->google2fa->verifyKeyNewer($secret, $code, $lastStep, $window, $now);
+                if (!is_int($step)) {
+                    $this->logger->debug('Invalid or already used TOTP code for user ID: {userId}', ['userId' => $userId]);
+                    return false;
+                }
+
+                $metadata['totp_step'] = (int)$step;
+                if ($this->userMfaRepository->claimAppVerificationData($userMfa->getId(), $storedData, json_encode($metadata))) {
+                    $this->logger->debug('Valid TOTP code for user ID: {userId}', ['userId' => $userId]);
+                    return true;
+                }
             }
 
-            return $isValid;
+            $this->logger->debug('TOTP step claim lost for user ID: {userId}', ['userId' => $userId]);
+            return false;
         } catch (Exception $e) {
             $this->logger->error('TOTP verification error: {error}', ['error' => $e->getMessage()]);
             return false;

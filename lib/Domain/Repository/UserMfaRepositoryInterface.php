@@ -72,6 +72,25 @@ interface UserMfaRepositoryInterface
     public function reserveVerificationAttempt(int $userId, int $maxAttempts, int $lockSeconds): bool;
 
     /**
+     * Drop the failed-attempt count and lockout, keeping the rest of the verification data.
+     *
+     * @param int $userId The user ID
+     */
+    public function clearVerificationFailures(int $userId): void;
+
+    /**
+     * Atomically replace the verification data of an app-type record.
+     *
+     * Succeeds only while the stored value still equals $expected, so of two
+     * parallel callers holding the same value exactly one wins.
+     *
+     * @param int $id The MFA settings ID
+     * @param string|null $expected The verification data the caller read
+     * @param string $new The verification data to store
+     */
+    public function claimAppVerificationData(int $id, ?string $expected, string $new): bool;
+
+    /**
      * Get all users with MFA enabled
      *
      * @return array<UserMfa> Array of UserMfa objects for users with MFA enabled

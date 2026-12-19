@@ -204,6 +204,65 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
         }
     }
 
+    public function clearVerificationFailures(int $userId): void
+    {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $lock = $this->db->prepare("UPDATE user_mfa SET user_id = user_id WHERE user_id = :user_id");
+            $lock->execute(['user_id' => $userId]);
+
+            $select = $this->db->prepare("SELECT verification_data FROM user_mfa WHERE user_id = :user_id");
+            $select->execute(['user_id' => $userId]);
+            $row = $select->fetch(PDO::FETCH_ASSOC);
+
+            if ($row) {
+                $metadata = json_decode((string)($row['verification_data'] ?? ''), true);
+                $metadata = is_array($metadata) ? $metadata : [];
+
+                if (isset($metadata['failed_attempts']) || isset($metadata['locked_until'])) {
+                    unset($metadata['failed_attempts'], $metadata['locked_until']);
+                    $update = $this->db->prepare("UPDATE user_mfa SET verification_data = :data WHERE user_id = :user_id");
+                    $update->execute(['data' => json_encode($metadata), 'user_id' => $userId]);
+                }
+            }
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+        } catch (PDOException $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->logger->error('DbUserMfaRepository::clearVerificationFailures failed: {error}', ['error' => $e->getMessage()]);
+            throw $e;
+        }
+    }
+
+    public function claimAppVerificationData(int $id, ?string $expected, string $new): bool
+    {
+        $match = $expected === null ? 'verification_data IS NULL' : 'verification_data = :old';
+        $stmt = $this->db->prepare("
+            UPDATE user_mfa
+            SET verification_data = :new, last_used_at = :now
+            WHERE id = :id AND type = :type AND $match
+        ");
+
+        $stmt->bindValue(':new', $new);
+        $stmt->bindValue(':now', date('Y-m-d H:i:s'));
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->bindValue(':type', UserMfa::TYPE_APP);
+        if ($expected !== null) {
+            $stmt->bindValue(':old', $expected);
+        }
+        $stmt->execute();
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function findAllEnabled(): array
     {
         $db_type = $this->config->get('database', 'type');
@@ -254,16 +313,24 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
 
     private function update(UserMfa $userMfa): UserMfa
     {
+        // An app row keeps its stored verification_data (the last TOTP step) while its secret is
+        // unchanged, so a stale whole-row save cannot roll the step back. It is listed first
+        // because MySQL evaluates SET left to right and would otherwise see the new secret/type.
+        $app = "'" . UserMfa::TYPE_APP . "'";
+        $verificationData = $userMfa->getType() === UserMfa::TYPE_APP
+            ? "CASE WHEN type = $app AND secret = :stored_secret THEN verification_data ELSE :verification_data END"
+            : ':verification_data';
+
         $stmt = $this->db->prepare("
             UPDATE user_mfa
-            SET 
+            SET
+                verification_data = $verificationData,
                 enabled = :enabled,
                 secret = :secret,
                 recovery_codes = :recovery_codes,
                 type = :type,
                 last_used_at = :last_used_at,
-                updated_at = :updated_at,
-                verification_data = :verification_data
+                updated_at = :updated_at
             WHERE id = :id
         ");
 
@@ -277,6 +344,9 @@ class DbUserMfaRepository implements UserMfaRepositoryInterface
             'updated_at' => $userMfa->getUpdatedAt() ? $userMfa->getUpdatedAt()->format('Y-m-d H:i:s') : null,
             'verification_data' => $userMfa->getVerificationData(),
         ];
+        if ($userMfa->getType() === UserMfa::TYPE_APP) {
+            $params['stored_secret'] = $userMfa->getSecret();
+        }
 
         $stmt->execute($params);
 
