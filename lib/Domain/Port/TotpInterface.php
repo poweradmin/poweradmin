@@ -41,6 +41,14 @@ interface TotpInterface
     public function verify(#[\SensitiveParameter] string $secret, string $code, int $window = 1): bool;
 
     /**
+     * Like verify(), but only accepts a code from a time step newer than $lastStep.
+     *
+     * @param int|null $lastStep Time step of the last accepted code, null if none
+     * @return int|false The matched time step, false when no code in the window is newer
+     */
+    public function verifyNewer(#[\SensitiveParameter] string $secret, string $code, ?int $lastStep, int $window = 1): int|false;
+
+    /**
      * The otpauth:// URI an authenticator app scans.
      */
     public function provisioningUri(string $issuer, string $account, #[\SensitiveParameter] string $secret): string;

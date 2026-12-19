@@ -130,6 +130,31 @@ final class DbUserMfaRepository implements UserMfaRepositoryInterface
         return $stmt->execute(['id' => $userMfa->getId()]);
     }
 
+    public function claimTotpStep(int $id, #[\SensitiveParameter] ?string $secret, ?string $expectedData, string $newData): bool
+    {
+        if ($secret === null) {
+            return false;
+        }
+
+        $dataCondition = $expectedData === null ? 'verification_data IS NULL' : 'verification_data = :expected';
+        $stmt = $this->db->prepare("
+            UPDATE user_mfa
+            SET verification_data = :new_data, last_used_at = :now
+            WHERE id = :id AND type = 'app' AND secret = :secret AND $dataCondition
+        ");
+
+        $stmt->bindValue('new_data', $newData);
+        $stmt->bindValue('now', (new DateTime())->format('Y-m-d H:i:s'));
+        $stmt->bindValue('id', $id, PDO::PARAM_INT);
+        $stmt->bindValue('secret', $secret);
+        if ($expectedData !== null) {
+            $stmt->bindValue('expected', $expectedData);
+        }
+        $stmt->execute();
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function findAllEnabled(): array
     {
         $db_type = $this->config->get('database', 'type');
@@ -180,17 +205,23 @@ final class DbUserMfaRepository implements UserMfaRepositoryInterface
 
     private function update(UserMfa $userMfa): UserMfa
     {
+        // For an app row with an unchanged secret the stored TOTP step is kept, so a
+        // stale in-memory model cannot roll it back and re-open a spent code.
+        // MySQL assigns SET left to right: keep verification_data first so the CASE sees the stored type and secret
         $stmt = $this->db->prepare("
             UPDATE user_mfa
             SET 
+                verification_data = CASE
+                    WHEN type = 'app' AND type = :new_type AND secret = :current_secret THEN verification_data
+                    ELSE :verification_data
+                END,
                 enabled = :enabled,
                 secret = :secret,
                 recovery_codes = :recovery_codes,
                 type = :type,
                 last_used_at = :last_used_at,
                 created_at = :created_at,
-                updated_at = :updated_at,
-                verification_data = :verification_data
+                updated_at = :updated_at
             WHERE id = :id
         ");
 
@@ -204,6 +235,8 @@ final class DbUserMfaRepository implements UserMfaRepositoryInterface
             'created_at' => $userMfa->getCreatedAt()->format('Y-m-d H:i:s'),
             'updated_at' => $userMfa->getUpdatedAt() ? $userMfa->getUpdatedAt()->format('Y-m-d H:i:s') : null,
             'verification_data' => $userMfa->getVerificationData(),
+            'new_type' => $userMfa->getType(),
+            'current_secret' => $userMfa->getSecret(),
         ];
 
         $stmt->execute($params);

@@ -379,12 +379,21 @@ class MfaService
             // This helps if device's clock is slightly out of sync (±30 seconds)
             $window = 1;
 
-            $isValid = $this->totp->verify($secret, $code, $window);
+            $lastStep = $userMfa->getVerificationDataAsArray()['totp_step'] ?? null;
+            $step = $this->totp->verifyNewer((string) $secret, $code, is_int($lastStep) ? $lastStep : null, $window);
+
+            // Only the time step is stored, never the code; the claim is atomic so a replay in parallel loses
+            $isValid = $step !== false && $this->userMfaRepository->claimTotpStep(
+                $userMfa->getId(),
+                $secret,
+                $userMfa->getVerificationData(),
+                (string) json_encode(['totp_step' => $step])
+            );
 
             if ($isValid) {
                 $this->logger->debug('Valid TOTP code for user ID: {userId}', ['userId' => $userId]);
-                $userMfa->updateLastUsed();
-                $this->userMfaRepository->save($userMfa);
+            } elseif ($step !== false) {
+                $this->logger->warning('Replayed TOTP code refused for user ID: {userId}', ['userId' => $userId]);
             } else {
                 $this->logger->debug('Invalid TOTP code for user ID: {userId}', ['userId' => $userId]);
             }

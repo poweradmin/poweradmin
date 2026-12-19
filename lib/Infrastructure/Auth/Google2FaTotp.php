@@ -48,6 +48,22 @@ final class Google2FaTotp implements TotpInterface
         return (bool) $this->google2fa->verifyKey($secret, $code, $window);
     }
 
+    public function verifyNewer(#[\SensitiveParameter] string $secret, string $code, ?int $lastStep, int $window = 1): int|false
+    {
+        // One clock read, so a step tick between the clamp and the check cannot admit a spent code
+        $now = $this->google2fa->getTimestamp();
+
+        // A stored step beyond the window means the clock was ahead once; ignore it so codes work again
+        if ($lastStep !== null && $lastStep > $now + $window) {
+            $lastStep = null;
+        }
+
+        // The library returns true instead of the step when the old step is null
+        $step = $this->google2fa->verifyKeyNewer($secret, $code, $lastStep ?? 0, $window, $now);
+
+        return is_int($step) ? $step : false;
+    }
+
     public function provisioningUri(string $issuer, string $account, #[\SensitiveParameter] string $secret): string
     {
         $uri = $this->google2fa->getQRCodeUrl($issuer, $account, $secret);

@@ -54,6 +54,17 @@ interface UserMfaRepositoryInterface
     public function save(UserMfa $userMfa): UserMfa;
 
     /**
+     * Atomically record the TOTP time step just accepted.
+     *
+     * Succeeds only while the stored verification data still equals $expectedData, so
+     * of two parallel requests with the same code only one wins.
+     *
+     * @param string|null $expectedData The verification data read before verifying, null if the column was empty
+     * @return bool True if this call claimed the step
+     */
+    public function claimTotpStep(int $id, #[\SensitiveParameter] ?string $secret, ?string $expectedData, string $newData): bool;
+
+    /**
      * Delete MFA settings
      *
      * @param UserMfa $userMfa The MFA settings to delete

@@ -125,7 +125,20 @@ class UserMfa
     public function setSecret(#[\SensitiveParameter] ?string $secret): void
     {
         $this->secret = $secret;
+        $this->dropTotpStep();
         $this->updatedAt = new DateTime();
+    }
+
+    /**
+     * A new secret restarts the TOTP counter, so the old time step must not outlive it.
+     */
+    private function dropTotpStep(): void
+    {
+        $data = $this->getVerificationDataAsArray();
+        if (array_key_exists('totp_step', $data)) {
+            unset($data['totp_step']);
+            $this->verificationData = $data === [] ? null : json_encode($data);
+        }
     }
 
     public function getRecoveryCodes(): ?string
