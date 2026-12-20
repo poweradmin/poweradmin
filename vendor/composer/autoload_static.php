@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit48865768fa00b8a6465601b68206f9f4
+class ComposerStaticInitb329680f81adb32cc6dbe14566ecd93c
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -1264,6 +1264,7 @@ class ComposerStaticInit48865768fa00b8a6465601b68206f9f4
         'Symfony\\Component\\Validator\\Constraints\\CidrValidator' => __DIR__ . '/..' . '/symfony/validator/Constraints/CidrValidator.php',
         'Symfony\\Component\\Validator\\Constraints\\Collection' => __DIR__ . '/..' . '/symfony/validator/Constraints/Collection.php',
         'Symfony\\Component\\Validator\\Constraints\\CollectionValidator' => __DIR__ . '/..' . '/symfony/validator/Constraints/CollectionValidator.php',
+        'Symfony\\Component\\Validator\\Constraints\\ComparableValuesTrait' => __DIR__ . '/..' . '/symfony/validator/Constraints/ComparableValuesTrait.php',
         'Symfony\\Component\\Validator\\Constraints\\Composite' => __DIR__ . '/..' . '/symfony/validator/Constraints/Composite.php',
         'Symfony\\Component\\Validator\\Constraints\\Compound' => __DIR__ . '/..' . '/symfony/validator/Constraints/Compound.php',
         'Symfony\\Component\\Validator\\Constraints\\CompoundValidator' => __DIR__ . '/..' . '/symfony/validator/Constraints/CompoundValidator.php',
@@ -1764,9 +1765,9 @@ class ComposerStaticInit48865768fa00b8a6465601b68206f9f4
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit48865768fa00b8a6465601b68206f9f4::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit48865768fa00b8a6465601b68206f9f4::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit48865768fa00b8a6465601b68206f9f4::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitb329680f81adb32cc6dbe14566ecd93c::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitb329680f81adb32cc6dbe14566ecd93c::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitb329680f81adb32cc6dbe14566ecd93c::$classMap;
 
         }, null, ClassLoader::class);
     }
