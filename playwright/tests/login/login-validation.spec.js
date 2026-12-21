@@ -133,7 +133,7 @@ test.describe('Login Form Validation', () => {
       // Should not log in and should not cause SQL errors
       const url = page.url();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal error|uncaught exception|sql error|syntax error|sqlstate/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|sql error|syntax error|sqlstate/i);
       expect(url).toMatch(/login/);
     });
 
@@ -145,7 +145,7 @@ test.describe('Login Form Validation', () => {
       // Should not log in and should not cause SQL errors
       const url = page.url();
       // Auto-retrying assertion: the click navigation may still be in flight
-      await expect(page.locator('body')).not.toContainText(/fatal error|uncaught exception|sql error|syntax error|sqlstate/i);
+      await expect(page.locator('body')).not.toContainText(/Fatal error|Uncaught (exception|Error)|Stack trace:|Trace:\s*#0|An error occurred while processing the request|sql error|syntax error|sqlstate/i);
       expect(url).toMatch(/login/);
     });
 
