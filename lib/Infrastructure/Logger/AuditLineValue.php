@@ -47,6 +47,6 @@ final class AuditLineValue
      */
     public static function user(string $username): string
     {
-        return str_replace([':', ' '], ['%3A', '%20'], (string)preg_replace('/[\x00-\x1F\x7F]/', '?', $username));
+        return str_replace([':', ' '], ['%3A', '%20'], (string)preg_replace('/[\x00-\x1F\x7F]/', '?', mb_scrub($username, 'UTF-8')));
     }
 }

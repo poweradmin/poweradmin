@@ -61,4 +61,10 @@ class AuditLineValueTest extends TestCase
         $this->assertSame('admin%20evil', AuditLineValue::user('admin evil'));
         $this->assertSame('evil%20user%3Aadmin', AuditLineValue::user('evil user:admin'));
     }
+
+    public function testAUsernameWithInvalidUtf8StaysEncodable(): void
+    {
+        $this->assertSame('ad?min%3Ax', AuditLineValue::user("ad\xFFmin:x"));
+        $this->assertNotFalse(json_encode(AuditLineValue::user("a\xC3(b")));
+    }
 }
