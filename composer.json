@@ -110,6 +110,13 @@
     },
     "allow-plugins": {
       "cweagans/composer-patches": true
+    },
+    "audit": {
+      "ignore": {
+        "GHSA-wx26-qj9p-3x29": {
+          "reason": "cakephp/database only comes in through phinx; the fix needs PHP 8.2 and 3.x supports 8.1"
+        }
+      }
     }
   },
   "archive": {
