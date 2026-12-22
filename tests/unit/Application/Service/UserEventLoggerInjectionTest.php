@@ -87,6 +87,15 @@ class UserEventLoggerInjectionTest extends TestCase
         $this->assertSame(1, (new \Poweradmin\Infrastructure\Logger\DbUserLogger($db))->countFilteredLogs(['name' => 'john doe']));
     }
 
+    public function testAnInvalidUtf8NameKeepsTheLineEncodable(): void
+    {
+        $_SESSION = ['userlogin' => "ad\xFFmin:x"];
+        $line = $this->capture(UserEventLogger::class, static fn(UserEventLogger $l) => $l->logFailedAuth());
+
+        $this->assertStringContainsString('user:ad?min%3Ax ', $line);
+        $this->assertNotFalse(json_encode($line));
+    }
+
     /** The OIDC callback logs the provider's error parameter, which anyone can send */
     public function testOidcErrorValueIsEscaped(): void
     {
