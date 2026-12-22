@@ -250,7 +250,7 @@ class ListLogZonesController extends BaseController
         if ($format === 'json') {
             header('Content-Type: application/json');
             header('Content-Disposition: attachment; filename="zone-logs-' . date('Y-m-d') . '.json"');
-            echo json_encode($parsed, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+            echo json_encode($parsed, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         } else {
             header('Content-Type: text/csv');
             header('Content-Disposition: attachment; filename="zone-logs-' . date('Y-m-d') . '.csv"');
