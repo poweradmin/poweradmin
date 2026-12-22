@@ -52,15 +52,6 @@ The double `-f` matters: some dev packages are installed as git clones, and a si
 dependency change: the optimized classmap must be regenerated, see "Adding Classes or
 Dependencies" in CONTRIBUTING.md.
 
-## Layout
-
-- `lib/` - application code under the `Poweradmin\` namespace (PSR-4), split into Domain, Application and Infrastructure layers
-- `templates/` - Twig templates, one directory per theme
-- `sql/` - schemas and versioned update scripts per database
-- `tests/` - unit, integration and functional tests; `playwright/` - E2E tests
-- `install/` - web installer; `addons/` - optional extensions
-- Entry points: `index.php`, `dynamic_update.php`, `install/index.php`
-
 ## Architecture
 
 - `pdns_db_name` prefixes PowerDNS tables through `TableNameService`. Poweradmin's own
