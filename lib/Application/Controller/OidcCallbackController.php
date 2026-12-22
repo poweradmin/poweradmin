@@ -134,6 +134,6 @@ class OidcCallbackController extends BaseController
     /** The provider's error code as the audit line carries it: no line breaks, and no "name:" a fail2ban filter could read as a field */
     private static function logValue(string $value): string
     {
-        return str_replace(':', '%3A', (string)preg_replace('/[\x00-\x1F\x7F]/', '?', $value));
+        return str_replace(':', '%3A', (string)preg_replace('/[\x00-\x1F\x7F]/', '?', mb_scrub($value, 'UTF-8')));
     }
 }

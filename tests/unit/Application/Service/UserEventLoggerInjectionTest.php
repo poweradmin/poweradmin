@@ -80,6 +80,14 @@ class UserEventLoggerInjectionTest extends TestCase
         $this->assertSame('x client_ip%3A203.0.113.9 operation%3Alogin_failed?forged', $value);
     }
 
+    public function testOidcErrorValueWithInvalidUtf8StaysEncodable(): void
+    {
+        $value = (new ReflectionMethod(OidcCallbackController::class, 'logValue'))->invoke(null, "x\xFF:y");
+
+        $this->assertSame('x?%3Ay', $value);
+        $this->assertNotFalse(json_encode($value));
+    }
+
     private function assertLineIsSafe(string $line): void
     {
         $this->assertStringContainsString('1.2.3.4', $line);
