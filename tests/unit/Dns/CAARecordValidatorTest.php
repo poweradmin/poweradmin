@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Tests\Unit\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -296,5 +297,47 @@ class CAARecordValidatorTest extends TestCase
         $result = $this->validator->validate('0 iodef "mailto:a"b@example.com"', 'example.com', 0, 3600, 86400);
 
         $this->assertFalse($result->isValid());
+    }
+
+    #[DataProvider('issueParameterProvider')]
+    public function testIssueParameters(string $content, bool $valid): void
+    {
+        $result = $this->validator->validate($content, 'host.example.com', 0, 3600, 86400);
+
+        $this->assertSame($valid, $result->isValid(), $content . ': ' . implode('; ', $result->getErrors()));
+        if ($valid) {
+            $this->assertSame($content, $result->getData()['content']);
+        }
+    }
+
+    /**
+     * RFC 8659 section 4.2 allows whitespace around the issuer domain, the parameters and "=",
+     * and its examples, like those of RFC 8657, write a space after ";".
+     */
+    public static function issueParameterProvider(): array
+    {
+        return [
+            'no space' => ['0 issue "ca1.example.net;account=230123"', true],
+            'RFC 8659 example' => ['0 issue "ca1.example.net; account=230123"', true],
+            'RFC 8657 accounturi and validationmethods' => ['0 issue "example.net; accounturi=https://example.net/account/1234; validationmethods=dns-01"', true],
+            'space before ;' => ['0 issue "example.net ; account=230123"', true],
+            'space around =' => ['0 issue "example.net; account = 230123"', true],
+            'tab after ;' => ["0 issue \"example.net;\taccount=230123\"", true],
+            'spaces inside the quotes' => ['0 issue " example.net "', true],
+            'space after a trailing ;' => ['0 issue "example.net; "', true],
+            'no issuer and a parameter' => ['0 issue "; account=230123"', true],
+            'hyphen in the parameter name' => ['0 issue "example.net; ca-account=230123"', true],
+            'issuewild with a space before ;' => ['0 issuewild "example.net ; account=230123"', true],
+            'only spaces' => ['0 issue "  "', false],
+            'parameter without =' => ['0 issue "example.net; account"', false],
+            'parameter without a name' => ['0 issue "example.net; =230123"', false],
+            'space in the parameter name' => ['0 issue "example.net; my account=230123"', false],
+            'parameter name ending in a hyphen' => ['0 issue "example.net; account-=230123"', false],
+            'empty accounturi' => ['0 issue "example.net; accounturi= "', false],
+            'empty validation method' => ['0 issue "example.net; validationmethods=dns-01, "', false],
+            'space in the domain' => ['0 issue "example net; account=230123"', false],
+            'line break after ;' => ["0 issue \"example.net;\naccount=230123\"", false],
+            'trailing line break in a parameter' => ["0 issue \"example.net; account=230123\n\"", false],
+        ];
     }
 }

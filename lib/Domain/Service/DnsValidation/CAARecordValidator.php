@@ -185,20 +185,19 @@ class CAARecordValidator implements DnsRecordValidatorInterface
             }
 
             // Extract value to check if it's a domain (CA identifier)
-            $unquoted = trim($value, '"');
+            $unquoted = trim($value, "\" \t");
 
             // Empty string inside quotes is not allowed - should be ";" instead
             if (empty($unquoted)) {
                 return ValidationResult::failure(_('Empty value is not allowed. Use ";" to disallow all CAs.'));
             }
 
-            // Validate the CA domain whether or not parameters follow: a bare
-            // `issue "not a domain"` (no `;`) must still be rejected. explode()
-            // yields the whole value as segment 0 when there is no `;`.
-            if ($tag === 'issue') {
-                $segments = explode(';', $unquoted);
-                $domain = $segments[0];
+            // The CA domain is validated even without parameters (segment 0 is the whole value when
+            // there is no `;`). Spaces and tabs may surround the domain and every parameter.
+            $segments = array_map(static fn(string $segment): string => trim($segment, " \t"), explode(';', $unquoted));
+            $domain = $segments[0];
 
+            if ($tag === 'issue') {
                 // Domain part must be a valid hostname (empty = ';...' allows all)
                 if (!empty($domain) && !$this->hostnameValidator->isValid($domain)) {
                     return ValidationResult::failure(_('Invalid CA domain in issue tag.'));
@@ -212,7 +211,7 @@ class CAARecordValidator implements DnsRecordValidatorInterface
                     }
 
                     // Parameter should be in key=value format
-                    if (!preg_match('/^([a-zA-Z0-9]+)=(.*)$/', $segments[$i], $matches)) {
+                    if (!preg_match('/^([a-zA-Z0-9]+(?:-+[a-zA-Z0-9]+)*)[ \t]*=[ \t]*(.*)$/D', $segments[$i], $matches)) {
                         return ValidationResult::failure(_('Issue tag parameters must be in key=value format.'));
                     }
 
@@ -235,8 +234,6 @@ class CAARecordValidator implements DnsRecordValidatorInterface
             } elseif ($tag === 'issuewild') {
                 // RFC 8659 gives issuewild the same issuer-domain-name grammar as
                 // issue, so ";" (no wildcard issuance permitted) is valid here too.
-                $domain = explode(';', $unquoted)[0];
-
                 if (!empty($domain) && !$this->hostnameValidator->isValid($domain)) {
                     return ValidationResult::failure(_('Invalid CA domain in issuewild tag.'));
                 }
