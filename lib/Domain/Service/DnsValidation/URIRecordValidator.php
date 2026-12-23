@@ -272,7 +272,7 @@ class URIRecordValidator implements DnsRecordValidatorInterface
         $scheme = strtolower($schemeMatches[1]);
 
         // Validate known protocols (suggest to use official schemes)
-        $knownProtocols = ['http', 'https', 'ftp', 'ftps', 'ldap', 'ldaps', 'mailto', 'tel', 'sms', 'bitcoin', 'urn', 'sip', 'sips', 'xmpp', 'ws', 'wss', 'sftp', 'git', 'file'];
+        $knownProtocols = ['http', 'https', 'ftp', 'ftps', 'ldap', 'ldaps', 'mailto', 'tel', 'sms', 'bitcoin', 'nano', 'urn', 'sip', 'sips', 'xmpp', 'ws', 'wss', 'sftp', 'git', 'file'];
         if (!in_array($scheme, $knownProtocols)) {
             $warnings[] = _('URI uses an uncommon protocol. Consider using a standard URI scheme for better compatibility.');
         }
