@@ -187,7 +187,7 @@ class CAARecordValidator implements DnsRecordValidatorInterface
             }
 
             // Extract value to check if it's a domain (CA identifier)
-            $unquoted = trim($value, '"');
+            $unquoted = trim($value, "\" \t");
 
             // Empty string inside quotes is not allowed - should be ";" instead
             if (empty($unquoted)) {
@@ -197,7 +197,8 @@ class CAARecordValidator implements DnsRecordValidatorInterface
             // Check for parameters using ASCII Control characters
             if ($tag === 'issue' && strpos($unquoted, ';') !== false) {
                 // After validating domain, check for parameters
-                $segments = explode(';', $unquoted);
+                // Spaces and tabs may surround the domain and every parameter
+                $segments = array_map(static fn(string $segment): string => trim($segment, " \t"), explode(';', $unquoted));
                 $domain = $segments[0];
 
                 // Domain part must be a valid hostname
@@ -213,7 +214,7 @@ class CAARecordValidator implements DnsRecordValidatorInterface
                     }
 
                     // Parameter should be in key=value format
-                    if (!preg_match('/^([a-zA-Z0-9]+)=(.*)$/', $segments[$i], $matches)) {
+                    if (!preg_match('/^([a-zA-Z0-9]+(?:-+[a-zA-Z0-9]+)*)[ \t]*=[ \t]*(.*)$/D', $segments[$i], $matches)) {
                         return ValidationResult::failure(_('Issue tag parameters must be in key=value format.'));
                     }
 
