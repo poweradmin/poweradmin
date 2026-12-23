@@ -43,8 +43,8 @@ use Poweradmin\Domain\Service\Validation\ValidationResult;
  *
  * URI Scheme Requirements:
  * - Must start with a letter followed by letters, digits, plus, period, or hyphen
- * - Standard protocols (http, https, ftp, etc.) require "://" after the scheme
- * - Special protocols (mailto, tel, sms, etc.) don't require the "//" separator
+ * - Schemes that carry an authority (http, https, ftp, ssh, etc.) require "://" after the scheme
+ * - All other schemes (mailto, tel, sip, nano, etc.) don't require the "//" separator
  * - The URI can contain any valid characters allowed by RFC 3986
  *
  * Security Considerations:
@@ -277,9 +277,11 @@ class URIRecordValidator implements DnsRecordValidatorInterface
             $warnings[] = _('URI uses an uncommon protocol. Consider using a standard URI scheme for better compatibility.');
         }
 
-        // Special protocols that don't require // after scheme (per RFC 3986)
-        $specialProtocols = ['mailto', 'tel', 'sms', 'bitcoin', 'urn'];
-        $requiresSlashes = !in_array($scheme, $specialProtocols);
+        // Only schemes that always carry an authority need "//"; mailto:, sip:, nano: and others do not (RFC 3986)
+        $authorityProtocols = ['http', 'https', 'ftp', 'ftps', 'ldap', 'ldaps', 'ws', 'wss', 'sftp', 'git', 'file', 'ssh', 'telnet', 'rtsp', 'rtsps', 'imap', 'imaps', 'smb', 'nfs', 'tftp', 'irc', 'ircs', 'coap', 'coaps'];
+        // An unknown "scheme" followed by a port is a host:port typo, e.g. example.com:8080/path
+        $looksLikeHostPort = !in_array($scheme, $knownProtocols) && preg_match('/^[^:]+:\d{1,5}([\/?#]|$)/', $uri) === 1;
+        $requiresSlashes = in_array($scheme, $authorityProtocols) || $looksLikeHostPort;
 
         // Validate format for standard protocols
         if ($requiresSlashes && !preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//i', $uri)) {

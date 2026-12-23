@@ -211,6 +211,51 @@ class URIRecordValidatorTest extends TestCase
         }
     }
 
+    #[DataProvider('schemesWithoutAuthorityProvider')]
+    public function testSchemesWithoutAuthorityNeedNoSlashes(string $uri, bool $uncommon)
+    {
+        $result = $this->validator->validate('10 1 "' . $uri . '"', 'uri.example.com', '', 3600, 86400);
+
+        $this->assertTrue($result->isValid(), implode(' ', $result->getErrors()));
+        $warnings = implode(' ', $result->getData()['warnings'] ?? []);
+        $this->assertSame($uncommon, str_contains($warnings, 'uncommon protocol'));
+    }
+
+    public static function schemesWithoutAuthorityProvider(): array
+    {
+        return [
+            'mailto' => ['mailto:user@example.com', false],
+            'sip' => ['sip:user@example.com', false],
+            'xmpp' => ['xmpp:user@example.com', false],
+            'bitcoin' => ['bitcoin:1BoatSLRHtKNngkdXEeobR76b53LETtpyT', false],
+            'nano' => ['nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000', true],
+            'geo' => ['geo:48.2,16.3', true],
+        ];
+    }
+
+    #[DataProvider('authoritySchemesProvider')]
+    public function testAuthoritySchemesStillNeedSlashes(string $uri)
+    {
+        $result = $this->validator->validate('10 1 "' . $uri . '"', 'uri.example.com', '', 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('must include "://"', implode(' ', $result->getErrors()));
+    }
+
+    public static function authoritySchemesProvider(): array
+    {
+        return [
+            'ftp' => ['ftp:files.example.com'],
+            'ldap' => ['ldap:directory.example.com'],
+            'wss' => ['wss:example.com/socket'],
+            'file' => ['file:etc/passwd'],
+            'git' => ['git:example.com/repo.git'],
+            'ssh' => ['ssh:host.example.com'],
+            'host and port' => ['example.com:8080/path'],
+            'host and bare port' => ['localhost:8080'],
+        ];
+    }
+
     #[DataProvider('quotedTargetProvider')]
     public function testQuotedTargetParity(string $content, bool $valid)
     {
