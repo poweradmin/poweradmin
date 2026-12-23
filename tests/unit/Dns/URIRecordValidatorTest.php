@@ -194,6 +194,7 @@ class URIRecordValidatorTest extends TestCase
             '10 1 "ftp://files.example.com/"',
             '10 1 "ldap://directory.example.com/"',
             '10 1 "mailto:user@example.com"',
+            '10 1 "nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000"',
         ];
 
         foreach ($validURIs as $content) {
@@ -228,7 +229,7 @@ class URIRecordValidatorTest extends TestCase
             'sip' => ['sip:user@example.com', false],
             'xmpp' => ['xmpp:user@example.com', false],
             'bitcoin' => ['bitcoin:1BoatSLRHtKNngkdXEeobR76b53LETtpyT', false],
-            'nano' => ['nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000', true],
+            'nano' => ['nano:nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3?amount=1000', false],
             'geo' => ['geo:48.2,16.3', true],
         ];
     }
