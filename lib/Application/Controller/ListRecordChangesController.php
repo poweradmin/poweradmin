@@ -233,7 +233,7 @@ class ListRecordChangesController extends BaseController
                     break;
                 }
                 foreach ($logs as $log) {
-                    $encoded = json_encode($this->buildExportRow($log), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    $encoded = json_encode($this->buildExportRow($log), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                     if ($encoded === false) {
                         continue;
                     }
