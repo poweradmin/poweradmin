@@ -144,6 +144,15 @@ class ServerStatusControllerTest extends TestCase
         $this->assertArrayNotHasKey('slaves', $data);
     }
 
+    public function testOnlyDocumentedFieldsAreReturned(): void
+    {
+        $this->allowAndReturn(self::runningStatus() + ['security_status' => 3, 'display_name' => 'Internal name']);
+
+        $data = self::decode($this->createController()->callGetStatus())['data'];
+
+        $this->assertSame(['running', 'server_id', 'daemon_type', 'version', 'uptime_seconds', 'metrics'], array_keys($data));
+    }
+
     public function testMetricsQueryLimitsTheReturnedMetrics(): void
     {
         $this->allowAndReturn(self::runningStatus());

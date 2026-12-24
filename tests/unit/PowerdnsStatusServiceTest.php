@@ -240,7 +240,11 @@ class PowerdnsStatusServiceTest extends TestCase
         $client->method('getMetrics')->willReturn($metrics);
         (new ReflectionClass(PowerdnsStatusService::class))->getProperty('apiClient')->setValue($service, $client);
 
-        $this->assertSame($expected, $service->getServerStatus()['security_status']);
+        $status = $service->getServerStatus();
+
+        $this->assertSame($expected, $status['security_status']);
+        // API v2 clients read the raw value from the metrics
+        $this->assertSame(array_column($metrics, 'value', 'name'), $status['metrics']);
     }
 
     public static function securityStatusProvider(): array
