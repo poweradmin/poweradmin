@@ -82,6 +82,13 @@ class AuditFieldValueEncodingTest extends TestCase
         $this->assertSame('plain ?error', LegacyLogger::guardLine("plain \xfferror"));
     }
 
+    public function testGuardLineKeepsValidMultibyteText(): void
+    {
+        $message = 'client_ip:1.1.1.1 user:ann operation:access_denied permission:p uri:/zones/ąžuolas.lt/日本/😀';
+
+        $this->assertSame($message, LegacyLogger::guardLine($message));
+    }
+
     public function testGuardLineLeavesOtherMessagesAlone(): void
     {
         $this->assertSame("plain error\nmessage user:x", LegacyLogger::guardLine("plain error\nmessage user:x"));
