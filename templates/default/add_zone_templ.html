@@ -41,6 +41,7 @@
                     {% if can_share %}
                     <div class="mb-3" id="templ-groups">
                         <span class="form-label d-block">{% trans %}Shared with groups{% endtrans %}</span>
+                        <div class="border rounded p-2 mb-1" style="max-height: 16rem; overflow-y: auto">
                         {% for group in shareable_groups %}
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="templ_group_{{ group.id }}" name="templ_groups[]" value="{{ group.id }}" {% if group.id in checked_group_ids %}checked{% endif %}>
@@ -49,6 +50,7 @@
                         {% else %}
                         <div class="form-text text-muted">{% trans %}You are not a member of any group.{% endtrans %}</div>
                         {% endfor %}
+                        </div>
                         <small class="form-text text-muted">{% trans %}Members of these groups can see and use this template, and edit it when they may edit zone templates{% endtrans %}</small>
                     </div>
                     {% endif %}
