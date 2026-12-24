@@ -81,3 +81,21 @@
                     <option value="{{ option }}" {{ current == option ? 'selected' : '' }}>{{ option }}</option>
 {% endfor %}
 {% endmacro %}
+
+{# Upgrade warning from the PowerDNS security-status metric: 2 = recommended, 3 = mandatory,
+   anything else renders nothing. Pass status_url to link to the server status page. #}
+{% macro pdns_security_alert(security_status, version, status_url = '') %}
+{% if security_status in [2, 3] %}
+<div class="alert {{ security_status == 3 ? 'alert-danger' : 'alert-warning' }} py-2" role="alert" data-testid="pdns-security-status">
+    <i class="bi bi-shield-exclamation me-1"></i>
+    {% if security_status == 3 %}
+    {{ 'PowerDNS %version% has a known security problem and must be upgraded.'|trans({'%version%': version}) }}
+    {% else %}
+    {{ 'A PowerDNS upgrade is recommended for security reasons. Running version: %version%.'|trans({'%version%': version}) }}
+    {% endif %}
+    {% if status_url %}
+    <a href="{{ status_url }}" class="alert-link">{% trans %}PowerDNS Server Status{% endtrans %}</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endmacro %}

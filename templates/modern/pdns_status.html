@@ -38,6 +38,8 @@
         {% endif %}
         {% endif %}
 
+        {{ macros.pdns_security_alert(server_status.security_status ?? null, server_status.version ?? '') }}
+
         <div class="row">
             <div class="col-md-6">
                 <div class="card h-100 mb-4">

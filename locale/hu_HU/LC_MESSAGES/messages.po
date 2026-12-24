@@ -16945,3 +16945,9 @@ msgstr "Művelet"
 
 msgid "Class"
 msgstr "Osztály"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "A PowerDNS %version% ismert biztonsági problémát tartalmaz, ezért frissíteni kell."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Biztonsági okokból ajánlott a PowerDNS frissítése. Futó verzió: %version%."

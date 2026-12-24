@@ -161,7 +161,8 @@ class PowerdnsStatusService
                 'server_name' => $this->serverName,
                 'id' => $serverInfo['id'] ?? $this->serverName,
                 'metrics' => $metrics,
-                'metric_categories' => $metricCategories
+                'metric_categories' => $metricCategories,
+                'security_status' => $pdnsServerRunning ? self::securityStatus($metrics) : null
             ];
 
             // Add Prometheus metric info if available
@@ -193,6 +194,19 @@ class PowerdnsStatusService
                 'server_name' => $this->serverName
             ];
         }
+    }
+
+    /**
+     * The upgrade level from PowerDNS's own security polling: 2 (recommended), 3 (mandatory),
+     * or null when there is nothing to warn about (1 = OK, 0 = no data).
+     */
+    private static function securityStatus(array $metrics): ?int
+    {
+        return match ($metrics['security-status'] ?? null) {
+            '2', 2 => 2,
+            '3', 3 => 3,
+            default => null,
+        };
     }
 
     public function checkSlaveServerStatus(array $slaveServers): array

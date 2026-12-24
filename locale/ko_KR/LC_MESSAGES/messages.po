@@ -16514,3 +16514,9 @@ msgstr "작업"
 
 msgid "Class"
 msgstr "클래스"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version%에 알려진 보안 문제가 있으므로 반드시 업그레이드해야 합니다."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "보안상의 이유로 PowerDNS 업그레이드를 권장합니다. 실행 중인 버전: %version%."

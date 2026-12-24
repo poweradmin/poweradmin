@@ -17218,3 +17218,9 @@ msgstr "Oibríocht"
 
 msgid "Class"
 msgstr "Aicme"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "Tá fadhb slándála aitheanta ag PowerDNS %version% agus ní mór é a uasghrádú."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Moltar PowerDNS a uasghrádú ar chúiseanna slándála. Leagan atá ag rith: %version%."

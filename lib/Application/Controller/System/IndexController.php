@@ -87,7 +87,8 @@ class IndexController extends BaseController
             $pdnsServerStatus = [
                 'display' => $serverStatus['display_name'] ?? 'PowerDNS',
                 'running' => $serverStatus['running'] ?? false,
-                'version' => $serverStatus['version'] ?? 'unknown'
+                'version' => $serverStatus['version'] ?? 'unknown',
+                'security_status' => $serverStatus['security_status'] ?? null,
             ];
         }
 

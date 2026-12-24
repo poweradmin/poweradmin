@@ -16451,3 +16451,9 @@ msgstr "Toiming"
 
 msgid "Class"
 msgstr "Klass"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% sisaldab teadaolevat turvaprobleemi ja seda tuleb uuendada."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "PowerDNS-i on turvakaalutlustel soovitatav uuendada. Töötav versioon: %version%."

@@ -75,7 +75,22 @@ class PdnsStatusTemplateRenderTest extends TestCase
         $this->assertMatchesRegularExpression('/>\s*345&micro;s/', $html);
     }
 
-    private function render(string $theme, array $metrics): string
+    #[DataProvider('themeProvider')]
+    public function testSecurityStatusWarnsOnlyWhenAnUpgradeIsNeeded(string $theme): void
+    {
+        $recommended = $this->render($theme, [], ['security_status' => 2, 'version' => '<b>5.0.1']);
+        $this->assertStringContainsString('alert alert-warning py-2', $recommended);
+        $this->assertStringContainsString('upgrade is recommended for security reasons. Running version: &lt;b&gt;5.0.1.', $recommended);
+
+        $mandatory = $this->render($theme, [], ['security_status' => 3]);
+        $this->assertStringContainsString('alert alert-danger py-2', $mandatory);
+        $this->assertStringContainsString('PowerDNS 4.9.4 has a known security problem and must be upgraded.', $mandatory);
+
+        $this->assertStringNotContainsString('pdns-security-status', $this->render($theme, [], ['security_status' => null]));
+        $this->assertStringNotContainsString('pdns-security-status', $this->render($theme, []));
+    }
+
+    private function render(string $theme, array $metrics, array $status = []): string
     {
         $twig = new Environment(new FilesystemLoader([dirname(__DIR__, 3) . '/templates/' . $theme, dirname(__DIR__, 3) . '/templates/default']), ['strict_variables' => true]);
         $twig->addExtension(new TranslationExtension(new Translator('en')));
@@ -86,7 +101,7 @@ class PdnsStatusTemplateRenderTest extends TestCase
 
         return $twig->render('pdns_status.html', [
             'pdns_api_enabled' => true,
-            'server_status' => [
+            'server_status' => $status + [
                 'running' => true,
                 'configured' => true,
                 'display_name' => 'PowerDNS',

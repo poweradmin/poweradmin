@@ -16667,3 +16667,9 @@ msgstr "Thao tác"
 
 msgid "Class"
 msgstr "Lớp"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% có một vấn đề bảo mật đã biết và phải được nâng cấp."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Nên nâng cấp PowerDNS vì lý do bảo mật. Phiên bản đang chạy: %version%."

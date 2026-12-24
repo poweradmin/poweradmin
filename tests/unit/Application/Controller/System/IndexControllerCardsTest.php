@@ -24,13 +24,16 @@ namespace Poweradmin\Tests\Unit\Application\Controller\System;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use Poweradmin\Application\Controller\System\IndexController;
+use Poweradmin\Application\Service\Backend\PowerdnsStatusService;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Service\Auth\PermissionService;
+use Poweradmin\Domain\Service\Auth\SessionKeys;
 use Poweradmin\Infrastructure\Web\BadgeTwigExtension;
 use Poweradmin\Tests\Unit\Application\Controller\SeamControllerTestCase;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
+use Twig\Extra\Intl\IntlExtension;
 use Twig\Loader\FilesystemLoader;
 
 /**
@@ -164,6 +167,7 @@ class IndexControllerCardsTest extends SeamControllerTestCase
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 5) . '/templates/default'), ['strict_variables' => true]);
         $twig->addExtension(new TranslationExtension(new Translator('en')));
         $twig->addExtension(new BadgeTwigExtension());
+        $twig->addExtension(new IntlExtension());
         $twig->addGlobal('base_url_prefix', '');
         $twig->addGlobal('nav', array_fill_keys([
             'batch_ptr', 'bulk_registration', 'database_consistency', 'group_logs', 'permissions', 'record_changes',
@@ -189,6 +193,47 @@ class IndexControllerCardsTest extends SeamControllerTestCase
 
             $params['show_pdns_status_card'] = false;
             $this->assertStringNotContainsString('data-testid="pdns-status-link"', $this->renderDashboard($params), implode(',', $granted));
+        }
+    }
+
+    public function testPdnsSecurityStatusReachesOnlyUsersWhoMayViewTheServerStatus(): void
+    {
+        $status = $this->createMock(PowerdnsStatusService::class);
+        $status->method('getServerStatus')->willReturn(['display_name' => 'PowerDNS', 'running' => true, 'version' => '5.0.1', 'security_status' => 3]);
+        $this->factory->method('powerdnsStatusService')->willReturn($status);
+        // A recent attempt keeps the dashboard's version refresh off the network
+        $this->session->set(SessionKeys::PDNS_VERSION_LAST_ATTEMPT, time());
+        $api = ['pdns_api' => ['url' => 'http://127.0.0.1:8081', 'key' => 'secret']];
+
+        $this->granted = [Permission::PERM_SERVER_STATUS_VIEW];
+        $params = $this->runAndRender($api + ['interface' => ['show_pdns_status' => true]]);
+        $this->assertSame(3, $params['pdns_server_status']['security_status']);
+
+        $this->output->rendered = [];
+        $this->assertNull($this->runAndRender($api + ['interface' => ['show_pdns_status' => false]])['pdns_server_status']);
+
+        $this->granted = [Permission::PERM_SEARCH];
+        $this->output->rendered = [];
+        $this->assertNull($this->runAndRender($api + ['interface' => ['show_pdns_status' => true]])['pdns_server_status']);
+    }
+
+    public function testTheSecurityWarningRendersInBothDashboardLayouts(): void
+    {
+        foreach ([[Permission::PERM_SERVER_STATUS_VIEW], [Permission::PERM_USER_IS_UEBERUSER, Permission::PERM_SERVER_STATUS_VIEW]] as $granted) {
+            $this->granted = $granted;
+            $this->output->rendered = [];
+            $params = $this->runAndRender();
+            $server = ['display' => 'PowerDNS', 'running' => true, 'version' => '5.0.1'];
+
+            foreach ([2 => 'alert-warning', 3 => 'alert-danger'] as $level => $class) {
+                $params['pdns_server_status'] = $server + ['security_status' => $level];
+                $html = $this->renderDashboard($params);
+                $this->assertMatchesRegularExpression('/' . $class . '[^>]*data-testid="pdns-security-status"/', $html, implode(',', $granted));
+                $this->assertStringContainsString('<a href="/tools/pdns-status" class="alert-link">', $html);
+            }
+
+            $params['pdns_server_status'] = $server + ['security_status' => null];
+            $this->assertStringNotContainsString('pdns-security-status', $this->renderDashboard($params));
         }
     }
 }

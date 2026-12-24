@@ -15121,3 +15121,11 @@ msgstr ""
 msgid ""
 "These records were left out of the template because they are not valid: %s"
 msgstr ""
+
+#: templates/default/_macros.html:92
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr ""
+
+#: templates/default/_macros.html:94
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr ""

@@ -228,6 +228,53 @@ class PowerdnsStatusServiceTest extends TestCase
         $this->assertSame(['udp-queries' => '42', 'by-qtype' => [['name' => 'A', 'value' => '3']]], $status['metrics']);
     }
 
+    /**
+     * @param list<array<string, mixed>> $metrics
+     */
+    #[DataProvider('securityStatusProvider')]
+    public function testSecurityStatusIsOnlyReportedWhenAnUpgradeIsNeeded(array $metrics, ?int $expected): void
+    {
+        $service = new PowerdnsStatusService(self::apiConfig(), new ArraySession());
+        $client = $this->createMock(PowerdnsApiClient::class);
+        $client->method('getServerInfo')->willReturn(['id' => 'localhost', 'daemon_type' => 'authoritative', 'version' => '4.9.4']);
+        $client->method('getMetrics')->willReturn($metrics);
+        (new ReflectionClass(PowerdnsStatusService::class))->getProperty('apiClient')->setValue($service, $client);
+
+        $this->assertSame($expected, $service->getServerStatus()['security_status']);
+    }
+
+    public static function securityStatusProvider(): array
+    {
+        $metric = static fn(mixed $value): array => [['name' => 'security-status', 'value' => $value]];
+
+        return [
+            'no data' => [$metric('0'), null],
+            'OK' => [$metric('1'), null],
+            'upgrade recommended' => [$metric('2'), 2],
+            'upgrade mandatory' => [$metric('3'), 3],
+            'integer value' => [$metric(3), 3],
+            'metric missing' => [[], null],
+            'array value' => [$metric(['3']), null],
+            'boolean value' => [$metric(true), null],
+            'not a number' => [$metric('3 problems'), null],
+            'unknown level' => [$metric('4'), null],
+        ];
+    }
+
+    public function testSecurityStatusIsNotReportedForAnUnreachableServer(): void
+    {
+        $service = new PowerdnsStatusService(self::apiConfig(), new ArraySession());
+        $client = $this->createMock(PowerdnsApiClient::class);
+        $client->method('getServerInfo')->willReturn([]);
+        $client->method('getMetrics')->willReturn([['name' => 'security-status', 'value' => '3']]);
+        (new ReflectionClass(PowerdnsStatusService::class))->getProperty('apiClient')->setValue($service, $client);
+
+        $status = $service->getServerStatus();
+
+        $this->assertFalse($status['running']);
+        $this->assertNull($status['security_status']);
+    }
+
     public function testPowerDns52LatencyHistogramBucketsStayOutOfTheCategories(): void
     {
         $service = new PowerdnsStatusService(self::apiConfig(), new ArraySession());

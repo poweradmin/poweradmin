@@ -1,3 +1,5 @@
+{% import '_macros.html' as macros %}
+
 <div class="mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
     <h2 class="h5 mb-0">{% trans %}Welcome{% endtrans %} {{ user_name }}</h2>
     {% if dashboard_stats %}
@@ -40,6 +42,10 @@
     <i class="bi bi-exclamation-triangle me-1"></i>
     {% trans %}DNSSEC is enabled but the PowerDNS API (pdns_api.url and pdns_api.key) is not configured, so signed zones are not rectified after changes and their NSEC/NSEC3 chains go stale. Configure the PowerDNS API.{% endtrans %}
 </div>
+{% endif %}
+
+{% if pdns_server_status %}
+{{ macros.pdns_security_alert(pdns_server_status.security_status ?? null, pdns_server_status.version, base_url_prefix ~ '/tools/pdns-status') }}
 {% endif %}
 
 {% if permissions['user_is_ueberuser'] %}

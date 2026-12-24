@@ -16688,3 +16688,9 @@ msgstr "Operácia"
 
 msgid "Class"
 msgstr "Trieda"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% má známy bezpečnostný problém a musí byť aktualizovaný."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Z bezpečnostných dôvodov sa odporúča aktualizovať PowerDNS. Spustená verzia: %version%."

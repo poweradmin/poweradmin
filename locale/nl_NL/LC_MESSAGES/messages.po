@@ -16964,3 +16964,9 @@ msgstr "Bewerking"
 
 msgid "Class"
 msgstr "Klasse"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% heeft een bekend beveiligingsprobleem en moet worden bijgewerkt."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Een upgrade van PowerDNS wordt om veiligheidsredenen aanbevolen. Actieve versie: %version%."

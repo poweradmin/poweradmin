@@ -16734,3 +16734,9 @@ msgstr "操作"
 
 msgid "Class"
 msgstr "クラス"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% には既知のセキュリティ問題があるため、アップグレードが必要です。"
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "セキュリティ上の理由から、PowerDNS のアップグレードを推奨します。実行中のバージョン: %version%。"

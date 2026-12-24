@@ -16575,3 +16575,9 @@ msgstr "Toiminto"
 
 msgid "Class"
 msgstr "Luokka"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS-versiossa %version% on tunnettu tietoturvaongelma, ja se on päivitettävä."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "PowerDNS:n päivittämistä suositellaan tietoturvasyistä. Käynnissä oleva versio: %version%."

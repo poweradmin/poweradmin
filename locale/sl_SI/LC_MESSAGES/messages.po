@@ -16810,3 +16810,9 @@ msgstr "Operacija"
 
 msgid "Class"
 msgstr "Razred"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "PowerDNS %version% ima znano varnostno težavo in ga je treba nadgraditi."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Iz varnostnih razlogov je priporočljiva nadgradnja PowerDNS. Zagnana različica: %version%."

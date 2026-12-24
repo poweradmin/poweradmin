@@ -17316,3 +17316,9 @@ msgstr "Ενέργεια"
 
 msgid "Class"
 msgstr "Κλάση"
+
+msgid "PowerDNS %version% has a known security problem and must be upgraded."
+msgstr "Το PowerDNS %version% έχει γνωστό πρόβλημα ασφαλείας και πρέπει να αναβαθμιστεί."
+
+msgid "A PowerDNS upgrade is recommended for security reasons. Running version: %version%."
+msgstr "Συνιστάται αναβάθμιση του PowerDNS για λόγους ασφαλείας. Έκδοση σε λειτουργία: %version%."
