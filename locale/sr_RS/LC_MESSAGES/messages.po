@@ -1632,7 +1632,7 @@ msgstr "Кодови за опоравак су регенерисани. Сач
 #: lib/Application/Controller/ListLogApiController.php:52
 #: templates/modern/list_log_api.html:4 templates/modern/header.html:324
 msgid "API Logs"
-msgstr "АПИ логови"
+msgstr "API логови"
 
 #: lib/Application/Controller/ListLogUsersController.php:94
 msgid "Invalid page number."
@@ -1720,20 +1720,20 @@ msgstr "Појединачно"
 
 #: lib/Application/Controller/ApiKeysController.php:74
 msgid "The API feature is disabled in the system configuration."
-msgstr "Функција АПИ је онемогућена у системској конфигурацији."
+msgstr "Функција API је онемогућена у системској конфигурацији."
 
 #: lib/Application/Controller/ApiKeysController.php:83
 msgid "You do not have permission to manage API keys."
-msgstr "Немате дозволу за управљање АПИ кључевима."
+msgstr "Немате дозволу за управљање API кључевима."
 
 #: lib/Application/Controller/ApiKeysController.php:89
 #: templates/modern/api_key_delete.html:5
 msgid "API Keys"
-msgstr "АПИ кључеви"
+msgstr "API кључеви"
 
 #: lib/Application/Controller/ApiKeysController.php:250
 msgid "API key name is required."
-msgstr "Име АПИ кључа је обавезно."
+msgstr "Име API кључа је обавезно."
 
 #: lib/Application/Controller/ApiKeysController.php:260
 msgid "Invalid expiration date format."
@@ -1741,19 +1741,19 @@ msgstr "Неважећи формат датума истека."
 
 #: lib/Domain/Service/ApiKeyService.php:314
 msgid "API key not found or you do not have permission to edit it."
-msgstr "АПИ кључ није пронађен или немате дозволу за уређивање."
+msgstr "API кључ није пронађен или немате дозволу за уређивање."
 
 #: lib/Application/Controller/ApiKeysController.php:277
 msgid "API key updated successfully."
-msgstr "АПИ кључ успешно ажуриран."
+msgstr "API кључ успешно ажуриран."
 
 #: lib/Application/Controller/ApiKeysController.php:318
 msgid "API key deleted successfully."
-msgstr "АПИ кључ успешно обрисан."
+msgstr "API кључ успешно обрисан."
 
 #: lib/Domain/Service/ApiKeyService.php:256
 msgid "API key not found or you do not have permission to delete it."
-msgstr "АПИ кључ није пронађен или немате дозволу за брисање."
+msgstr "API кључ није пронађен или немате дозволу за брисање."
 
 #: lib/Application/Controller/ApiKeysController.php:411
 msgid "disabled"
@@ -1766,7 +1766,7 @@ msgstr "омогућено"
 #: lib/Application/Controller/ApiKeysController.php:412
 #, php-format
 msgid "API key %s successfully."
-msgstr "АПИ кључ %s успешно."
+msgstr "API кључ %s успешно."
 
 #: lib/Application/Controller/BatchPtrRecordController.php:112
 msgid "You do not have the permission to add records to this zone."
@@ -2081,7 +2081,7 @@ msgid ""
 "Failed to sign zone. Zone validation passed, but PowerDNS API returned an "
 "error. Check PowerDNS logs for details."
 msgstr ""
-"Неуспешно потписивање. Валидација прошла, али PowerDNS АПИ јавио грешку."
+"Неуспешно потписивање. Валидација прошла, али PowerDNS API јавио грешку."
 
 #: lib/Application/Controller/DnssecController.php:95
 msgid "Zone is not currently signed with DNSSEC."
@@ -2923,7 +2923,7 @@ msgstr "Немате дозволу за преглед PowerDNS статуса.
 msgid ""
 "The PowerDNS API feature is not configured. Please set the API URL and key "
 "in the system configuration."
-msgstr "Функција PowerDNS АПИ није конфигурисана. Подесите URL и кључ."
+msgstr "Функција PowerDNS API није конфигурисана. Подесите URL и кључ."
 
 #: lib/Application/Controller/ExampleController.php:124
 msgid "You do not have the permission to access this feature."
@@ -3165,7 +3165,7 @@ msgid ""
 "DNSSEC functionality is not available. Please check PowerDNS API "
 "configuration."
 msgstr ""
-"DNSSEC функционалност није доступна. Проверите PowerDNS АПИ конфигурацију."
+"DNSSEC функционалност није доступна. Проверите PowerDNS API конфигурацију."
 
 #: lib/Application/Controller/DnssecToggleKeyController.php:109
 msgid "Zone key has been successfully deactivated."
@@ -8182,28 +8182,28 @@ msgstr "Непознат тип записа."
 
 #: lib/Domain/Service/ApiKeyService.php:176
 msgid "API functionality is disabled."
-msgstr "АПИ функционалност је онемогућена."
+msgstr "API функционалност је онемогућена."
 
 #: lib/Domain/Service/ApiKeyService.php:185
 msgid "You do not have permission to create API keys."
-msgstr "Немате дозволу за креирање АПИ кључева."
+msgstr "Немате дозволу за креирање API кључева."
 
 #: lib/Domain/Service/ApiKeyService.php:192 templates/default/api_keys.html:21
 #: templates/modern/api_keys.html:22
 msgid "You have reached the maximum number of API keys allowed."
-msgstr "Достигли сте максималан број АПИ кључева."
+msgstr "Достигли сте максималан број API кључева."
 
 #: lib/Domain/Service/ApiKeyService.php:323
 msgid "You do not have permission to update API keys."
-msgstr "Немате дозволу за ажурирање АПИ кључева."
+msgstr "Немате дозволу за ажурирање API кључева."
 
 #: lib/Domain/Service/ApiKeyService.php:265
 msgid "You do not have permission to delete API keys."
-msgstr "Немате дозволу за брисање АПИ кључева."
+msgstr "Немате дозволу за брисање API кључева."
 
 #: lib/Domain/Service/ApiKeyService.php:292
 msgid "You do not have permission to regenerate API keys."
-msgstr "Немате дозволу за регенерацију АПИ кључева."
+msgstr "Немате дозволу за регенерацију API кључева."
 
 #: lib/Domain/Service/ZoneValidationService.php:102
 msgid "No SOA record present, or active, in zone. This is required for DNSSEC."
@@ -8418,21 +8418,21 @@ msgstr "Почетна"
 
 #: templates/modern/api_key_regenerated.html:6
 msgid "API Key Regenerated"
-msgstr "АПИ кључ регенерисан"
+msgstr "API кључ регенерисан"
 
 #: templates/modern/api_key_regenerated.html:12
 msgid "API Key Regenerated Successfully"
-msgstr "АПИ кључ успешно регенерисан"
+msgstr "API кључ успешно регенерисан"
 
 #: templates/modern/api_key_regenerated.html:17
 msgid "IMPORTANT: Save your new API key now!"
-msgstr "ВАЖНО: Сачувајте свој нови АПИ кључ сада!"
+msgstr "ВАЖНО: Сачувајте свој нови API кључ сада!"
 
 #: templates/modern/api_key_regenerated.html:18
 msgid ""
 "This is the only time your new API key will be displayed. Please save it now "
 "as you won't be able to see it again."
-msgstr "Ово је једини пут да се нови АПИ кључ приказује. Сачувајте сада."
+msgstr "Ово је једини пут да се нови API кључ приказује. Сачувајте сада."
 
 #: templates/modern/api_key_created.html:23
 msgid "Name:"
@@ -8440,7 +8440,7 @@ msgstr "Назив:"
 
 #: templates/modern/api_key_regenerated.html:28
 msgid "New API Key:"
-msgstr "Нови АПИ кључ:"
+msgstr "Нови API кључ:"
 
 #: templates/modern/list_log_groups.html:176
 msgid "Copy"
@@ -8476,7 +8476,7 @@ msgstr "Активан"
 
 #: templates/modern/api_key_created.html:60
 msgid "Return to API Keys"
-msgstr "Врати се на АПИ кључеве"
+msgstr "Врати се на API кључеве"
 
 #: templates/modern/api_key_created.html:73
 msgid "Copied!"
@@ -8564,7 +8564,7 @@ msgstr "Откажи"
 
 #: templates/modern/api_key_edit.html:6 templates/modern/api_key_edit.html:14
 msgid "Edit API Key"
-msgstr "Уреди АПИ кључ"
+msgstr "Уреди API кључ"
 
 #: lib/Module/ZoneImportExport/templates/import.html:78
 msgid "Name"
@@ -8572,7 +8572,7 @@ msgstr "Назив"
 
 #: templates/default/api_key_edit.html:22 templates/modern/api_key_edit.html:23
 msgid "Please provide a name for this API key"
-msgstr "Унесите име за овај АПИ кључ"
+msgstr "Унесите име за овај API кључ"
 
 #: templates/modern/api_key_edit.html:24 templates/modern/api_key_add.html:24
 msgid "A descriptive name to help you identify this key"
@@ -8588,7 +8588,7 @@ msgstr "Остави празно за кључ који никада не ис�
 
 #: templates/default/api_key_edit.html:35 templates/modern/api_key_edit.html:36
 msgid "Disable this API key"
-msgstr "Онемогући овај АПИ кључ"
+msgstr "Онемогући овај API кључ"
 
 #: templates/default/api_key_edit.html:37 templates/modern/api_key_edit.html:38
 msgid "Disabled keys cannot be used for authentication"
@@ -8596,7 +8596,7 @@ msgstr "Онемогућени кључеви се не могу користи�
 
 #: templates/default/api_key_edit.html:43 templates/modern/api_key_edit.html:44
 msgid "Update API Key"
-msgstr "Ажурирај АПИ кључ"
+msgstr "Ажурирај API кључ"
 
 #: templates/modern/edit_perm_templ.html:58
 msgid "* Required fields"
@@ -8604,7 +8604,7 @@ msgstr "* Обавезна поља"
 
 #: templates/default/api_key_edit.html:59 templates/modern/api_key_edit.html:60
 msgid "API Key Information"
-msgstr "Информације о АПИ кључу"
+msgstr "Информације о API кључу"
 
 #: templates/modern/list_log_groups.html:66
 msgid "Created at"
@@ -8620,7 +8620,7 @@ msgstr "Додатне акције"
 
 #: templates/modern/api_key_regenerate.html:12
 msgid "Regenerate API Key"
-msgstr "Регенериши АПИ кључ"
+msgstr "Регенериши API кључ"
 
 #: templates/modern/api_key_edit.html:100
 msgid "Creates a new key, invalidating the old one"
@@ -8628,7 +8628,7 @@ msgstr "Креира нови кључ, поништавајући стари"
 
 #: templates/modern/api_key_delete.html:12
 msgid "Delete API Key"
-msgstr "Обриши АПИ кључ"
+msgstr "Обриши API кључ"
 
 #: templates/modern/api_key_edit.html:104
 msgid "Permanently removes this key"
@@ -9440,7 +9440,7 @@ msgstr "Користите описна имена и описе да шабло
 
 #: templates/default/list_log_api.html:10 templates/modern/list_log_api.html:10
 msgid "API Activity Logs"
-msgstr "Дневници АПИ активности"
+msgstr "Дневници API активности"
 
 #: templates/modern/list_log_groups.html:14
 msgid "Total logs"
@@ -9839,7 +9839,7 @@ msgstr "Обратите се администратору за датум по�
 
 #: templates/modern/api_key_regenerate.html:17
 msgid "You are about to regenerate the API key"
-msgstr "Регенерисаћете АПИ кључ"
+msgstr "Регенерисаћете API кључ"
 
 #: templates/modern/api_key_regenerate.html:18
 msgid "This action will invalidate the existing key!"
@@ -9850,7 +9850,7 @@ msgid ""
 "If you regenerate this API key, any applications using it will no longer be "
 "able to authenticate until updated with the new key."
 msgstr ""
-"Ако регенеришете АПИ кључ, апликације неће моћи да се аутентификују док се "
+"Ако регенеришете API кључ, апликације неће моћи да се аутентификују док се "
 "не ажурирају."
 
 #: templates/modern/api_key_regenerate.html:20
@@ -9861,11 +9861,11 @@ msgstr "Нови кључ се приказује само једном нако
 
 #: templates/modern/api_key_delete.html:24
 msgid "API Key Details"
-msgstr "Детаљи АПИ кључа"
+msgstr "Детаљи API кључа"
 
 #: templates/modern/api_key_regenerate.html:72
 msgid "Yes, regenerate this API key"
-msgstr "Да, регенериши овај АПИ кључ"
+msgstr "Да, регенериши овај API кључ"
 
 #: templates/modern/api_key_regenerate.html:75
 msgid "No, keep current key"
@@ -10804,7 +10804,7 @@ msgstr "Назад"
 
 #: templates/modern/api_key_add.html:6 templates/modern/api_key_add.html:14
 msgid "Add API Key"
-msgstr "Додај АПИ кључ"
+msgstr "Додај API кључ"
 
 #: templates/default/api_key_add.html:21 templates/modern/api_key_add.html:22
 msgid "My application"
@@ -10812,17 +10812,17 @@ msgstr "Моја апликација"
 
 #: templates/default/api_key_add.html:22 templates/modern/api_key_add.html:23
 msgid "Provide a name for this API key"
-msgstr "Унесите име за овај АПИ кључ"
+msgstr "Унесите име за овај API кључ"
 
 #: templates/default/api_key_add.html:35 templates/modern/api_key_add.html:36
 msgid "Create API Key"
-msgstr "Креирај АПИ кључ"
+msgstr "Креирај API кључ"
 
 #: templates/default/api_key_add.html:52 templates/modern/api_key_add.html:53
 msgid ""
 "When you create a new API key, you will be shown the key only ONCE. Make "
 "sure to save it in a secure place, as you won't be able to retrieve it later."
-msgstr "Нови АПИ кључ се приказује само ЈЕДНОМ. Сачувајте га сигурно."
+msgstr "Нови API кључ се приказује само ЈЕДНОМ. Сачувајте га сигурно."
 
 #: templates/default/api_key_add.html:53 templates/modern/api_key_add.html:54
 msgid "If you lose the key, you'll need to regenerate it."
@@ -11678,25 +11678,25 @@ msgstr "Назад на зону"
 
 #: templates/modern/api_key_created.html:6
 msgid "API Key Created"
-msgstr "АПИ кључ креиран"
+msgstr "API кључ креиран"
 
 #: templates/modern/api_key_created.html:12
 msgid "API Key Created Successfully"
-msgstr "АПИ кључ успешно креиран"
+msgstr "API кључ успешно креиран"
 
 #: templates/modern/api_key_created.html:17
 msgid "IMPORTANT: Save your API key now!"
-msgstr "ВАЖНО: Сачувајте свој АПИ кључ сада!"
+msgstr "ВАЖНО: Сачувајте свој API кључ сада!"
 
 #: templates/modern/api_key_created.html:18
 msgid ""
 "This is the only time your API key will be displayed. Please save it now as "
 "you won't be able to see it again."
-msgstr "Ово је једини пут да се АПИ кључ приказује. Сачувајте га сада."
+msgstr "Ово је једини пут да се API кључ приказује. Сачувајте га сада."
 
 #: templates/modern/api_key_created.html:28
 msgid "API Key:"
-msgstr "АПИ кључ:"
+msgstr "API кључ:"
 
 #: templates/modern/header.html:171
 msgid "Bulk registration"
@@ -12382,7 +12382,7 @@ msgstr "Освежи статус"
 msgid ""
 "PowerDNS API is not configured. Please configure the PowerDNS API URL and "
 "key in your settings."
-msgstr "PowerDNS АПИ није конфигурисан. Подесите URL и кључ."
+msgstr "PowerDNS API није конфигурисан. Подесите URL и кључ."
 
 #: templates/default/pdns_status.html:30 templates/modern/pdns_status.html:31
 msgid "Server Running"
@@ -12544,7 +12544,7 @@ msgstr "Листа шаблона зоне"
 
 #: templates/default/header.html:230 templates/modern/header.html:331
 msgid "API Documentation"
-msgstr "АПИ документација"
+msgstr "API документација"
 
 #: templates/default/header.html:323 templates/modern/header.html:492
 msgid "PowerDNS API error"
@@ -12680,11 +12680,11 @@ msgstr "Зоне ће остати у систему."
 
 #: templates/default/api_keys.html:10 templates/modern/api_keys.html:11
 msgid "API Keys Management"
-msgstr "Управљање АПИ кључевима"
+msgstr "Управљање API кључевима"
 
 #: templates/default/api_keys.html:13 templates/modern/api_keys.html:14
 msgid "Add new API key"
-msgstr "Додај нови АПИ кључ"
+msgstr "Додај нови API кључ"
 
 #: templates/default/api_keys.html:32 templates/modern/api_keys.html:33
 msgid "Created by"
@@ -12704,15 +12704,15 @@ msgstr "Онемогући"
 
 #: templates/default/api_keys.html:98 templates/modern/api_keys.html:99
 msgid "No API keys found."
-msgstr "Нема пронађених АПИ кључева."
+msgstr "Нема пронађених API кључева."
 
 #: templates/default/api_keys.html:111 templates/modern/api_keys.html:112
 msgid "Disable API Key"
-msgstr "Онемогући АПИ кључ"
+msgstr "Онемогући API кључ"
 
 #: templates/default/api_keys.html:116 templates/modern/api_keys.html:117
 msgid "Are you sure you want to disable the API key"
-msgstr "Да ли сте сигурни да желите да онемогућите АПИ кључ"
+msgstr "Да ли сте сигурни да желите да онемогућите API кључ"
 
 #: templates/default/api_keys.html:117 templates/modern/api_keys.html:118
 msgid "External applications using this key will lose access."
@@ -12720,11 +12720,11 @@ msgstr "Спољне апликације које користе овај кљ�
 
 #: templates/default/api_keys.html:141 templates/modern/api_keys.html:142
 msgid "Enable API Key"
-msgstr "Омогући АПИ кључ"
+msgstr "Омогући API кључ"
 
 #: templates/default/api_keys.html:146 templates/modern/api_keys.html:147
 msgid "Are you sure you want to enable the API key"
-msgstr "Да ли сте сигурни да желите да омогућите АПИ кључ"
+msgstr "Да ли сте сигурни да желите да омогућите API кључ"
 
 #: templates/default/api_keys.html:147 templates/modern/api_keys.html:148
 msgid "External applications will be able to authenticate using this key."
@@ -12735,26 +12735,26 @@ msgid ""
 "API keys allow external applications to access the Poweradmin API. Each key "
 "is linked to your user account and inherits your permissions."
 msgstr ""
-"АПИ кључеви омогућавају спољним апликацијама приступ. Сваки је везан за "
+"API кључеви омогућавају спољним апликацијама приступ. Сваки је везан за "
 "налог."
 
 #: templates/modern/api_key_delete.html:17
 msgid "You are about to delete the API key"
-msgstr "Уклонићете АПИ кључ"
+msgstr "Уклонићете API кључ"
 
 #: templates/modern/api_key_delete.html:19
 msgid ""
 "If you delete this API key, any applications using it will no longer be able "
 "to authenticate."
-msgstr "Ако обришете АПИ кључ, апликације га неће моћи користити."
+msgstr "Ако обришете API кључ, апликације га неће моћи користити."
 
 #: templates/modern/api_key_delete.html:71
 msgid "Yes, delete this API key"
-msgstr "Да, обриши овај АПИ кључ"
+msgstr "Да, обриши овај API кључ"
 
 #: templates/modern/api_key_delete.html:74
 msgid "No, keep this API key"
-msgstr "Не, задржи овај АПИ кључ"
+msgstr "Не, задржи овај API кључ"
 
 #: templates/modern/edit_perm_templ.html:19
 msgid "Edit Access Template"
