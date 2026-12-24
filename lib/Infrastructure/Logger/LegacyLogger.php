@@ -92,7 +92,8 @@ class LegacyLogger
 
     private function prepare(string $message): string
     {
-        return $this->protectFields($this->encodeActor($message));
+        // Invalid UTF-8 (a raw byte in a request URI) would make PostgreSQL refuse the insert.
+        return $this->protectFields(mb_scrub($this->encodeActor($message), 'UTF-8'));
     }
 
     private function doLog(string $message, int $priority, ?int $zone_id = null): void

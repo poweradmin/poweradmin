@@ -194,6 +194,19 @@ class UserFieldEncodingTest extends TestCase
         $this->assertSame('client_ip: user:admin%20evil operation:x', $this->encode('client_ip: user:admin evil operation:x'));
     }
 
+    public function testInvalidUtf8IsScrubbedBeforeTheFieldsAreProtected(): void
+    {
+        $_SESSION[SessionKeys::USERLOGIN] = 'admin';
+        $logger = (new ReflectionClass(LegacyLogger::class))->newInstanceWithoutConstructor();
+        $line = (new ReflectionClass(LegacyLogger::class))->getMethod('prepare')->invoke(
+            $logger,
+            "client_ip:10.0.0.1 user:admin operation:access_denied permission:zone_view uri:/x\xffuser:y"
+        );
+
+        $this->assertSame('client_ip:10.0.0.1 user:admin operation:access_denied permission:zone_view uri:/x?user%3Ay', $line);
+        $this->assertNotFalse(json_encode($line));
+    }
+
     private function encode(string $line): string
     {
         $logger = (new ReflectionClass(LegacyLogger::class))->newInstanceWithoutConstructor();
