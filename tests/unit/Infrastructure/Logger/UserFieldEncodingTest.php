@@ -207,6 +207,15 @@ class UserFieldEncodingTest extends TestCase
         $this->assertNotFalse(json_encode($line));
     }
 
+    public function testValidMultibyteLineIsStoredUnchanged(): void
+    {
+        $_SESSION[SessionKeys::USERLOGIN] = 'admin';
+        $logger = (new ReflectionClass(LegacyLogger::class))->newInstanceWithoutConstructor();
+        $message = 'client_ip:10.0.0.1 user:admin operation:access_denied permission:zone_view uri:/zones/ąžuolas.lt/日本/😀';
+
+        $this->assertSame($message, (new ReflectionClass(LegacyLogger::class))->getMethod('prepare')->invoke($logger, $message));
+    }
+
     private function encode(string $line): string
     {
         $logger = (new ReflectionClass(LegacyLogger::class))->newInstanceWithoutConstructor();
