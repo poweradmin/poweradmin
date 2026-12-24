@@ -73,6 +73,15 @@ class AuditFieldValueEncodingTest extends TestCase
         );
     }
 
+    public function testGuardLineScrubsInvalidUtf8(): void
+    {
+        $line = LegacyLogger::guardLine("client_ip:1.1.1.1 user:ann operation:access_denied permission:p uri:/a\xffuser:x");
+
+        $this->assertSame('client_ip:1.1.1.1 user:ann operation:access_denied permission:p uri:/a?user%3Ax', $line);
+        $this->assertNotFalse(json_encode($line));
+        $this->assertSame('plain ?error', LegacyLogger::guardLine("plain \xfferror"));
+    }
+
     public function testGuardLineLeavesOtherMessagesAlone(): void
     {
         $this->assertSame("plain error\nmessage user:x", LegacyLogger::guardLine("plain error\nmessage user:x"));

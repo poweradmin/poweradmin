@@ -64,6 +64,8 @@ class LegacyLogger
     /** Safety net for every audit line: no control characters, and no client_ip, user or operation field after the operation token. */
     public static function guardLine(string $message): string
     {
+        // Invalid UTF-8 (a raw byte in a request URI) would make PostgreSQL refuse the insert.
+        $message = mb_scrub($message, 'UTF-8');
         if (!preg_match('/ operation:/', $message)) {
             return $message;
         }
