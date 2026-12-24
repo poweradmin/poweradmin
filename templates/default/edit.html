@@ -545,7 +545,7 @@
             </td>
             {% endif %}
             {% else %}
-            <td><input class="form-control form-control-sm d-print-none" type="text"
+            <td><input class="form-control form-control-sm d-print-none" type="text" dir="ltr"
                                         name="record[{{ r['id'] }}][name]" value="{{ r['editable_name'] }}" title="{{ r['editable_name'] }}" aria-label="{{ 'Name'|trans }}"><span class="d-none d-print-inline">{{ r['editable_name'] }}</span>{% if r['reverse_address'] ?? null %}<div class="small text-muted" data-testid="record-reverse-address">{{ r['reverse_address'] }}</div>{% endif %}</td>
             <td class="text-center">
                 <input type="hidden" name="record[{{ r['id'] }}][type]" value="{{ r['type'] }}">
@@ -553,7 +553,7 @@
             </td>
             <td>
                 <div id="contentInputContainer{{ r['id'] }}">
-                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm d-print-none" type="text" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}" title="{{ r['content'] }}" aria-label="{{ 'Content'|trans }}">
+                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm d-print-none" type="text" dir="ltr" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}" title="{{ r['content'] }}" aria-label="{{ 'Content'|trans }}">
                 </div>
                 <span class="d-none d-print-inline">{{ r['content'] }}</span>
                 {% if r['soa_fields'] %}<details class="mt-1"><summary class="text-muted small">{% trans %}Details{% endtrans %}</summary>{{ macros.soa_breakdown(r['soa_fields'], 'recordContent' ~ r['id'], r['soa_durations'] ?? {}) }}</details>{% endif %}

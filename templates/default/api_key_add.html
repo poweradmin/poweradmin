@@ -40,7 +40,7 @@
                         {% for op in available_operations %}
                             <div class="form-check">
                                 <input type="checkbox" class="form-check-input" id="op_{{ op }}" name="operations[]" value="{{ op }}">
-                                <label class="form-check-label" for="op_{{ op }}">{{ op|capitalize }}</label>
+                                <label class="form-check-label" for="op_{{ op }}">{{ {'view': 'View'|trans, 'create': 'Create'|trans, 'update': 'Update'|trans, 'delete': 'Delete'|trans}[op] ?? op|capitalize }}</label>
                             </div>
                         {% endfor %}
                         <div class="form-text">{% trans %}Leave all unchecked to allow every operation.{% endtrans %}</div>

@@ -34,7 +34,7 @@
                 <table class="table table-striped table-hover table-sm">
                     <thead class="table-light">
                     <tr>
-                        <th style="min-width: 9rem">{% trans %}Name{% endtrans %}</th>
+                        <th style="min-width: 12rem">{% trans %}Name{% endtrans %}</th>
                         <th><span class="visually-hidden">{% trans %}Class{% endtrans %}</span></th>
                         <th style="min-width: 6rem">{% trans %}Type{% endtrans %}</th>
                         <th style="min-width: 18rem">{% trans %}Content{% endtrans %}</th>
@@ -45,7 +45,7 @@
                         {% endif %}
                         <th>{% trans %}Disabled{% endtrans %}</th>
                         {% if not is_reverse_zone and iface_add_reverse_record and edit_mode != 'request' %}
-                            <th class="text-center">{% trans %}Update PTR{% endtrans %}</th>
+                            <th class="text-center text-nowrap">{% trans %}Update PTR{% endtrans %}</th>
                         {% endif %}
                     </tr>
                     </thead>
@@ -68,10 +68,10 @@
                             <input type="hidden" name="rid" value="{{ record_id }}">
                             <input type="hidden" name="zid" value="{{ zid }}">
                             {% if display_hostname_only %}
-                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" style="min-width: 10rem" value="{{ record['record_name'] }}" aria-label="{{ 'Name'|trans }}">
+                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" style="min-width: 12rem" value="{{ record['record_name'] }}" aria-label="{{ 'Name'|trans }}">
                             .{{ zone_display_name }}
                             {% else %}
-                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" style="min-width: 10rem" value="{{ record['name'] }}" aria-label="{{ 'Name'|trans }}">
+                            <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" style="min-width: 12rem" value="{{ record['name'] }}" aria-label="{{ 'Name'|trans }}">
                             {% endif %}
                             {% if record_address ?? null %}
                             <div class="form-text" data-testid="record-reverse-address">{{ record_address }}</div>
@@ -98,7 +98,7 @@
                         </td>
                         <td style="min-width: 18rem">
                             <div id="contentInputContainer">
-                                <input id="recordContent" class="form-control form-control-sm{% if (field_error ?? '') in ['content', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="content" value="{{ record['content'] }}" aria-label="{{ 'Content'|trans }}" required>
+                                <input id="recordContent" class="form-control form-control-sm{% if (field_error ?? '') in ['content', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="content" dir="ltr" value="{{ record['content'] }}" aria-label="{{ 'Content'|trans }}" required>
                             </div>
                             {% if soa_structured %}
                             <div class="form-text d-none" data-soa-note="recordContent"><i class="bi bi-arrow-down me-1"></i>{% trans %}Edit the SOA fields below{% endtrans %}</div>

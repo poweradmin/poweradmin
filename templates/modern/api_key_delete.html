@@ -10,7 +10,7 @@
     <div class="card-body">
         <div class="alert alert-danger bg-danger bg-opacity-10">
             <h3 class="h5 alert-heading text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>{% trans %}Warning{% endtrans %}</h3>
-            <p>{% trans %}You are about to delete the API key{% endtrans %}: <strong>"{{ api_key.name }}"</strong></p>
+            <p>{% trans %}You are about to delete the API key{% endtrans %}: <strong><bdi>"{{ api_key.name }}"</bdi></strong></p>
             <p>{% trans %}This action cannot be undone. Are you sure you want to proceed?{% endtrans %}</p>
             <p class="mb-0 fw-bold">{% trans %}If you delete this API key, any applications using it will no longer be able to authenticate.{% endtrans %}</p>
         </div>
@@ -25,20 +25,20 @@
                         <tbody>
                             <tr>
                                 <th style="width: 30%">{% trans %}Name{% endtrans %}</th>
-                                <td>{{ api_key.name }}</td>
+                                <td><bdi>{{ api_key.name }}</bdi></td>
                             </tr>
                             <tr>
                                 <th>{% trans %}Created at{% endtrans %}</th>
-                                <td>{{ api_key.createdAt|date('Y-m-d H:i:s') }}</td>
+                                <td><bdi>{{ api_key.createdAt|date('Y-m-d H:i:s') }}</bdi></td>
                             </tr>
                             <tr>
                                 <th>{% trans %}Last used{% endtrans %}</th>
-                                <td>{% if api_key.lastUsedAt %}{{ api_key.lastUsedAt|date('Y-m-d H:i:s') }}{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
+                                <td>{% if api_key.lastUsedAt %}<bdi>{{ api_key.lastUsedAt|date('Y-m-d H:i:s') }}</bdi>{% else %}<span class="text-muted">{% trans %}Never{% endtrans %}</span>{% endif %}</td>
                             </tr>
                             {% if api_key.expiresAt %}
                             <tr>
                                 <th>{% trans %}Expires at{% endtrans %}</th>
-                                <td>{{ api_key.expiresAt|date('Y-m-d H:i:s') }}</td>
+                                <td><bdi>{{ api_key.expiresAt|date('Y-m-d H:i:s') }}</bdi></td>
                             </tr>
                             {% endif %}
                             <tr>
