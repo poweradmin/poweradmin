@@ -77,7 +77,8 @@ class ServerStatusController extends PublicApiController
         parameters: [
             new OA\Parameter(
                 name: 'metrics',
-                description: 'Comma-separated list of metric names to return. Omit to return all metrics.',
+                description: 'Comma-separated list of metric names to return. Omit to return all metrics. '
+                    . 'security-status is 0 for no data, 1 for OK, 2 when an upgrade is recommended for security reasons and 3 when it is mandatory.',
                 in: 'query',
                 required: false,
                 schema: new OA\Schema(type: 'string', example: 'uptime,udp-queries')

@@ -162,6 +162,17 @@ class ServerStatusControllerTest extends TestCase
         $this->assertSame(['uptime' => '86400'], self::decode($response)['data']['metrics']);
     }
 
+    public function testSecurityStatusCanBeRequestedByName(): void
+    {
+        $status = self::runningStatus();
+        $status['metrics']['security-status'] = 3;
+        $this->allowAndReturn($status);
+
+        $response = $this->createController(['metrics' => 'security-status'])->callGetStatus();
+
+        $this->assertSame(['security-status' => '3'], self::decode($response)['data']['metrics']);
+    }
+
     public function testNoMatchingMetricsEncodeAsAnEmptyObject(): void
     {
         $this->allowAndReturn(self::runningStatus());
