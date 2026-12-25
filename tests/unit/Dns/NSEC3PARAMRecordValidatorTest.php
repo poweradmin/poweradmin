@@ -353,4 +353,18 @@ class NSEC3PARAMRecordValidatorTest extends TestCase
 
         $this->assertTrue($apexWarningFound, 'Warning about zone apex not found for subdomain');
     }
+
+    public function testValidateRejectsOddLengthSalt(): void
+    {
+        $result = $this->validator->validate('1 0 0 ABC', 'example.com', '', 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('salt must be -', $result->getFirstError());
+    }
+
+    public function testValidateRejectsSaltLongerThan255Octets(): void
+    {
+        $this->assertTrue($this->validator->validate('1 0 0 ' . str_repeat('ab', 255), 'example.com', '', 3600, 86400)->isValid());
+        $this->assertFalse($this->validator->validate('1 0 0 ' . str_repeat('ab', 256), 'example.com', '', 3600, 86400)->isValid());
+    }
 }
