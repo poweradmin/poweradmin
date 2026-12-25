@@ -134,7 +134,7 @@ class RecordTypesTest extends BaseDnsTest
         $result6 = $validator->validate('42 21 28.764 N 71 00 51.617 W -44m 2000m', 'example.com', 0, 3600, 3600);
         $this->assertTrue($result6->isValid());
 
-        $result7 = $validator->validate('90 59 59.9 N 10 18 E 42849671.91m 1m', 'example.com', 0, 3600, 3600);
+        $result7 = $validator->validate('90 0 0 N 10 18 E 42849671.91m 1m', 'example.com', 0, 3600, 3600);
         $this->assertTrue($result7->isValid());
 
         $result8 = $validator->validate('9 10 S 12 22 33.4 E -100000.00m 2m 34 3m', 'example.com', 0, 3600, 3600);

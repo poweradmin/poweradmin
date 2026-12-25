@@ -332,4 +332,30 @@ class LOCRecordValidatorTest extends TestCase
         $result = $this->validator->validate('x 42 21 54 N 71 06 18 W -24m 30m', 'loc.example.com', 0, 3600, 3600);
         $this->assertFalse($result->isValid());
     }
+
+    public static function beyondRangeCoordinatesProvider(): array
+    {
+        return [
+            'latitude minutes past 90' => ['90 30 0.000 N 0 0 0.000 E 0m', 'Latitude degrees must be between 0 and 90.'],
+            'latitude seconds past 90' => ['90 0 0.500 S 0 0 0.000 E 0m', 'Latitude degrees must be between 0 and 90.'],
+            'longitude minutes past 180' => ['45 0 0.000 N 180 30 0.000 E 0m', 'Longitude degrees must be between 0 and 180.'],
+            'longitude seconds past 180' => ['45 0 0.000 N 180 0 1 W 0m', 'Longitude degrees must be between 0 and 180.'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('beyondRangeCoordinatesProvider')]
+    public function testCoordinatesBeyondThePolesOrAntimeridianAreRejected(string $content, string $error): void
+    {
+        $result = $this->validator->validate($content, 'geo.example.com', '', 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame($error, $result->getFirstError());
+    }
+
+    public function testCoordinatesAtThePolesAndAntimeridianAreAccepted(): void
+    {
+        $result = $this->validator->validate('90 0 0.000 S 180 0 0.000 W 0m', 'geo.example.com', '', 3600, 86400);
+
+        $this->assertTrue($result->isValid(), implode(' ', $result->getErrors()));
+    }
 }
