@@ -228,7 +228,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-primary" role="progressbar" aria-valuenow="{{ udp_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ udp_pct }}%"></div>
+                                                        <div class="progress-bar bg-primary" role="progressbar" aria-label="{{ 'UDP Queries'|trans }}" aria-valuenow="{{ udp_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ udp_pct }}%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% if udp_queries > 1000000 %}
@@ -244,7 +244,7 @@
                                                 
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-info" role="progressbar" aria-valuenow="{{ tcp_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ tcp_pct }}%"></div>
+                                                        <div class="progress-bar bg-info" role="progressbar" aria-label="{{ 'TCP Queries'|trans }}" aria-valuenow="{{ tcp_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ tcp_pct }}%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% if tcp_queries > 1000000 %}
@@ -262,7 +262,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-success" role="progressbar" aria-valuenow="{{ hit_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ hit_pct }}%"></div>
+                                                        <div class="progress-bar bg-success" role="progressbar" aria-label="{{ 'Cache Hits'|trans }}" aria-valuenow="{{ hit_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ hit_pct }}%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% if cache_hits > 1000000 %}
@@ -278,7 +278,7 @@
                                                 
                                                 <div class="d-flex align-items-center mb-3">
                                                     <div class="progress flex-grow-1 me-2" style="height: 10px;">
-                                                        <div class="progress-bar bg-warning" role="progressbar" aria-valuenow="{{ miss_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ miss_pct }}%"></div>
+                                                        <div class="progress-bar bg-warning" role="progressbar" aria-label="{{ 'Cache Misses'|trans }}" aria-valuenow="{{ miss_pct }}" aria-valuemin="0" aria-valuemax="100" style="width: {{ miss_pct }}%"></div>
                                                     </div>
                                                     <div class="text-end" style="min-width: 100px;">
                                                         {% if cache_misses > 1000000 %}
