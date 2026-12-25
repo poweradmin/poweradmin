@@ -134,7 +134,8 @@ test.describe('MFA enabled during a session', () => {
 
   test('should regenerate codes with a current authenticator code', async () => {
     await userPage.goto('/mfa/setup');
-    await userPage.locator('[data-testid="regenerate-codes-mfa-code"]').fill(totp(secret));
+    // A code is accepted once, and the setup test used this period's, so take the next one
+    await userPage.locator('[data-testid="regenerate-codes-mfa-code"]').fill(totp(secret, 1));
     await userPage.locator('button[name="regenerate_codes"]').click();
 
     await expect(userPage.locator('[data-testid="system-message"]')).toContainText(/Recovery codes have been regenerated/i);
