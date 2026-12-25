@@ -203,7 +203,14 @@ class LOCRecordValidator implements DnsRecordValidatorInterface
             . "9([0-5][0-9]{2}|6([0-6][0-9]|7[01]))))))(\.\d\d)?|"
             . "42849672(\.([0-8]\d|9[0-5]))?))[m]?( (\d{1,7}|[1-8]\d{7})(\.\d\d)?[m]?){0,3}$#";
 
-        if (!preg_match($regex, $content)) {
+        if (preg_match($regex, $content, $fields)) {
+            if (self::toDegrees($fields[1], $fields[3], $fields[5] . $fields[6]) > 90) {
+                return ValidationResult::failure(_('Latitude degrees must be between 0 and 90.'));
+            }
+            if (self::toDegrees($fields[7], $fields[9], $fields[11] . $fields[12]) > 180) {
+                return ValidationResult::failure(_('Longitude degrees must be between 0 and 180.'));
+            }
+        } else {
             // If we've reached here but regex still doesn't match, it's likely an issue with precision values
             if (preg_match('/[EW]\s+[\d\.-]+[m]?/', $content)) {
                 // We have at least lat/long/alt but precision values might be wrong
@@ -218,5 +225,10 @@ class LOCRecordValidator implements DnsRecordValidatorInterface
         }
 
         return ValidationResult::success(true);
+    }
+
+    private static function toDegrees(string $degrees, string $minutes, string $seconds): float
+    {
+        return (int)$degrees + (int)$minutes / 60 + (float)$seconds / 3600;
     }
 }
