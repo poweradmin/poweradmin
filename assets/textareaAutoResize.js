@@ -31,8 +31,8 @@ function updateContentInput(selectId, containerId, contentId) {
     const escapedValue = escapeHtml(currentValue);
 
     elements.container.innerHTML = isTextarea
-        ? `<textarea id="${contentId}" class="${currentClasses}" name="${currentName}" rows="1" required>${escapedValue}</textarea>`
-        : `<input id="${contentId}" class="${currentClasses}" type="text" name="${currentName}" value="${escapedValue}" data-testid="record-content-input" required>`;
+        ? `<textarea id="${contentId}" dir="ltr" class="${currentClasses}" name="${currentName}" rows="1" required>${escapedValue}</textarea>`
+        : `<input id="${contentId}" dir="ltr" class="${currentClasses}" type="text" name="${currentName}" value="${escapedValue}" data-testid="record-content-input" required>`;
 
     if (isTextarea) {
         const textarea = document.getElementById(contentId);

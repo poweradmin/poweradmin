@@ -31,7 +31,7 @@
                 <table class="table table-striped table-hover table-sm">
                     <thead class="table-light">
                     <tr>
-                        <th style="min-width: 9rem">{% trans %}Name{% endtrans %}</th>
+                        <th style="min-width: 12rem">{% trans %}Name{% endtrans %}</th>
                         <th>&nbsp;</th>
                         <th style="min-width: 6rem">{% trans %}Type{% endtrans %}</th>
                         <th style="min-width: 18rem">{% trans %}Content{% endtrans %}</th>
@@ -42,7 +42,7 @@
                         {% endif %}
                         <th>{% trans %}Disabled{% endtrans %}</th>
                         {% if not is_reverse_zone and iface_add_reverse_record %}
-                            <th class="text-center">{% trans %}Update PTR{% endtrans %}</th>
+                            <th class="text-center text-nowrap">{% trans %}Update PTR{% endtrans %}</th>
                         {% endif %}
                     </tr>
                     </thead>
@@ -91,7 +91,7 @@
                         </td>
                         <td style="min-width: 18rem">
                             <div id="contentInputContainer">
-                                <input id="recordContent" class="form-control form-control-sm" type="text" name="content" value="{{ record['content'] }}" required>
+                                <input id="recordContent" class="form-control form-control-sm" type="text" name="content" dir="ltr" value="{{ record['content'] }}" required>
                             </div>
                             <div class="invalid-feedback">{% trans %}Provide content{% endtrans %}</div>
                             <div id="cnameRootWarning" class="alert alert-warning mt-1 py-1 px-2 small" style="display: none;">

@@ -449,7 +449,7 @@
             </td>
             {% endif %}
             {% else %}
-            <td class="col-sm-2"><input class="form-control form-control-sm" type="text"
+            <td class="col-sm-2"><input class="form-control form-control-sm" type="text" dir="ltr"
                                         name="record[{{ r['id'] }}][name]" value="{{ r['editable_name'] }}"></td>
             <td class="text-center">
                 <input type="hidden" name="record[{{ r['id'] }}][type]" value="{{ r['type'] }}">
@@ -457,7 +457,7 @@
             </td>
             <td>
                 <div id="contentInputContainer{{ r['id'] }}">
-                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm" type="text" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}">
+                    <input id="recordContent{{ r['id'] }}" class="form-control form-control-sm" type="text" dir="ltr" name="record[{{ r['id'] }}][content]" value="{{ r['content'] }}">
                 </div>
             </td>
             <td><input class="form-control form-control-sm record-priority-field" type="number"
