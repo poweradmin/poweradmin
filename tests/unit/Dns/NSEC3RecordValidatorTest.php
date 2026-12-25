@@ -356,4 +356,12 @@ class NSEC3RecordValidatorTest extends TestCase
         $this->assertFalse($iterationWarningFound, 'Warning about iterations should not be present for 0 iterations');
         $this->assertFalse($saltWarningFound, 'Warning about salt should not be present for empty salt (-)');
     }
+
+    public function testValidateRejectsOddLengthSalt(): void
+    {
+        $result = $this->validator->validate('1 0 0 ABC 01234ABCDEF A NS SOA', 'hash.example.com', '', 3600, 86400);
+
+        $this->assertFalse($result->isValid());
+        $this->assertStringContainsString('salt must be -', $result->getFirstError());
+    }
 }
