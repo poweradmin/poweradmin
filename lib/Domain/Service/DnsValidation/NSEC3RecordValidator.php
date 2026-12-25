@@ -245,7 +245,7 @@ class NSEC3RecordValidator implements DnsRecordValidatorInterface
 
         // Validate salt (- for empty or hex value)
         $salt = $parts[3];
-        if ($salt !== '-' && !preg_match('/^[0-9A-Fa-f]+$/', $salt)) {
+        if ($salt !== '-' && !preg_match('/^(?:[0-9A-Fa-f]{2}){1,255}$/', $salt)) {
             return ValidationResult::failure(_('NSEC3 salt must be - (for empty) or a hexadecimal value.'));
         }
 
