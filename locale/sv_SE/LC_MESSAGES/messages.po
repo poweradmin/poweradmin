@@ -11479,6 +11479,11 @@ msgstr "Redigera"
 msgid "Delete"
 msgstr "Ta bort"
 
+#: templates/default/api_key_add.html:43
+#: templates/default/api_key_edit.html:51
+msgid "Create"
+msgstr "Skapa"
+
 #: templates/default/api_keys.html:96 templates/modern/api_keys.html:96
 msgid "No API keys found."
 msgstr "Inga API-nycklar hittades."

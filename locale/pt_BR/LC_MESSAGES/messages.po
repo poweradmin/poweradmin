@@ -11695,6 +11695,11 @@ msgstr "Editar"
 msgid "Delete"
 msgstr "Excluir"
 
+#: templates/default/api_key_add.html:43
+#: templates/default/api_key_edit.html:51
+msgid "Create"
+msgstr "Criar"
+
 #: templates/default/api_keys.html:96 templates/modern/api_keys.html:96
 msgid "No API keys found."
 msgstr "Nenhuma chave API encontrada."

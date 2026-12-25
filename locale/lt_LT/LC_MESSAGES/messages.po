@@ -11562,6 +11562,11 @@ msgstr "Redaguoti"
 msgid "Delete"
 msgstr "Pašalinti"
 
+#: templates/default/api_key_add.html:43
+#: templates/default/api_key_edit.html:51
+msgid "Create"
+msgstr "Kurti"
+
 #: templates/default/api_keys.html:96 templates/modern/api_keys.html:96
 msgid "No API keys found."
 msgstr "API raktų nerasta."

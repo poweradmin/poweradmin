@@ -11334,6 +11334,11 @@ msgstr "편집"
 msgid "Delete"
 msgstr "삭제"
 
+#: templates/default/api_key_add.html:43
+#: templates/default/api_key_edit.html:51
+msgid "Create"
+msgstr "생성"
+
 #: templates/default/api_keys.html:96 templates/modern/api_keys.html:96
 msgid "No API keys found."
 msgstr "API 키를 찾을 수 없습니다."
