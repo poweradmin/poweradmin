@@ -10082,6 +10082,11 @@ msgstr "Извоз"
 msgid "Delete"
 msgstr "Обриши"
 
+#: templates/default/api_key_add.html:43 templates/modern/api_key_add.html:44
+#: templates/default/api_key_edit.html:51 templates/modern/api_key_edit.html:52
+msgid "Create"
+msgstr "Креирај"
+
 #: templates/modern/dnssec.html:143 templates/modern/dnssec.html:170
 msgid "Import key"
 msgstr "Увези кључ"

@@ -10107,6 +10107,11 @@ msgstr "Vie"
 msgid "Delete"
 msgstr "Poista"
 
+#: templates/default/api_key_add.html:43 templates/modern/api_key_add.html:44
+#: templates/default/api_key_edit.html:51 templates/modern/api_key_edit.html:52
+msgid "Create"
+msgstr "Luo"
+
 #: templates/modern/dnssec.html:143 templates/modern/dnssec.html:170
 msgid "Import key"
 msgstr "Tuo avain"

@@ -10427,6 +10427,11 @@ msgstr "Експортиране"
 msgid "Delete"
 msgstr "Изтриване"
 
+#: templates/default/api_key_add.html:43 templates/modern/api_key_add.html:44
+#: templates/default/api_key_edit.html:51 templates/modern/api_key_edit.html:52
+msgid "Create"
+msgstr "Създаване"
+
 #: templates/modern/dnssec.html:143 templates/modern/dnssec.html:170
 msgid "Import key"
 msgstr "Импортиране на ключ"

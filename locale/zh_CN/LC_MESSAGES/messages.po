@@ -9420,6 +9420,11 @@ msgstr "导出"
 msgid "Delete"
 msgstr "删除"
 
+#: templates/default/api_key_add.html:43 templates/modern/api_key_add.html:44
+#: templates/default/api_key_edit.html:51 templates/modern/api_key_edit.html:52
+msgid "Create"
+msgstr "创建"
+
 #: templates/modern/dnssec.html:143 templates/modern/dnssec.html:170
 msgid "Import key"
 msgstr "导入密钥"
