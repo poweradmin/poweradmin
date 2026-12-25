@@ -46,7 +46,7 @@
                 {% for group in groups %}
                 <tr class="group-row" data-name="{{ group.name|lower }}" data-description="{{ group.description|default('')|lower }}">
                     <td class="narrow-min-w-10">{{ group.name }}</td>
-                    <td class="text-truncate" style="max-width: 30rem;" title="{{ group.description|default('') }}">{{ group.description|default('-') }}</td>
+                    <td><div class="text-truncate" style="max-width: 30rem;" title="{{ group.description|default('') }}">{{ group.description|default('-') }}</div></td>
                     <td class="text-center">
                         <span class="badge bg-success">{{ group.member_count }}</span>
                     </td>
