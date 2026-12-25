@@ -14703,3 +14703,27 @@ msgstr "下列記錄無效，已從範本中排除：%s"
 
 msgid "Skip to main content"
 msgstr "跳至主要內容"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "您沒有權限將此區域變更為該類型。"
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x 會從透過其 API 儲存的記錄中去掉一層反斜線跳脫。儲存與下列"
+"記錄同名同類型的任何記錄也會重寫它們，因此反斜線會遺失，或跳脫的引號被拒絕。"
+"在 PowerDNS 修正此問題之前，請使用 pdnsutil 編輯它們:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"此內容包含反斜線。PowerDNS Auth 5.1.x 會從透過其 API 儲存的記錄中去掉一層反斜"
+"線跳脫，因此儲存結果可能與您輸入的不同。"

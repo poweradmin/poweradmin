@@ -15026,3 +15026,29 @@ msgstr "บันทึกเหล่านี้ถูกละเว้นจ
 
 msgid "Skip to main content"
 msgstr "ข้ามไปยังเนื้อหาหลัก"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "คุณไม่มีสิทธิ์เปลี่ยนโซนนี้เป็นชนิดนั้น"
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x ลบการ escape "
+"เครื่องหมายแบ็กสแลชออกหนึ่งระดับจากเรกคอร์ดที่บันทึกผ่าน API "
+"การบันทึกเรกคอร์ดใดก็ตามที่มีชื่อและประเภทเดียวกับเรกคอร์ดด้านล่างจะเขียนทับเรกคอร์ดเหล่านั้นด้วย "
+"ทำให้แบ็กสแลชหายไปหรือเครื่องหมายคำพูดที่ escape ถูกปฏิเสธ แก้ไขด้วย pdnsutil จนกว่า "
+"PowerDNS จะแก้ไขเรื่องนี้:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"เนื้อหานี้มีเครื่องหมายแบ็กสแลช PowerDNS Auth 5.1.x ลบการ escape "
+"เครื่องหมายแบ็กสแลชออกหนึ่งระดับจากเรกคอร์ดที่บันทึกผ่าน API จึงอาจถูกเก็บไม่ตรงกับที่คุณป้อน"

@@ -16263,3 +16263,32 @@ msgstr "Αυτές οι εγγραφές παραλείφθηκαν από το 
 
 msgid "Skip to main content"
 msgstr "Μετάβαση στο κύριο περιεχόμενο"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Δεν έχετε άδεια να αλλάξετε αυτή τη ζώνη σε αυτόν τον τύπο."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"Το PowerDNS Auth 5.1.x αφαιρεί ένα επίπεδο διαφυγής με ανάποδη κάθετο από "
+"τις εγγραφές που αποθηκεύονται μέσω του API του. Η αποθήκευση οποιασδήποτε "
+"εγγραφής με το ίδιο όνομα και τύπο με τις παρακάτω εγγραφές τις ξαναγράφει "
+"επίσης, οπότε μια ανάποδη κάθετος χάνεται ή ένα διαφυγμένο εισαγωγικό "
+"απορρίπτεται. Επεξεργαστείτε τις με το pdnsutil μέχρι το PowerDNS να το "
+"διορθώσει:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Αυτό το περιεχόμενο περιέχει ανάποδη κάθετο. Το PowerDNS Auth 5.1.x αφαιρεί "
+"ένα επίπεδο διαφυγής με ανάποδη κάθετο από τις εγγραφές που αποθηκεύονται "
+"μέσω του API του, οπότε μπορεί να αποθηκευτεί διαφορετικά από ό,τι "
+"εισαγάγατε."

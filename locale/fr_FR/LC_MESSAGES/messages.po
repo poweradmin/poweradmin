@@ -16290,3 +16290,31 @@ msgstr "Ces enregistrements ont été exclus du modèle car ils ne sont pas vali
 
 msgid "Skip to main content"
 msgstr "Aller au contenu principal"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Vous n'avez pas la permission de changer cette zone vers ce type."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x supprime un niveau d'échappement par antislash des "
+"enregistrements sauvegardés via son API. Sauvegarder un enregistrement ayant "
+"le même nom et le même type que les enregistrements ci-dessous les réécrit "
+"également, si bien qu'un antislash est perdu ou qu'un guillemet échappé est "
+"refusé. Modifiez-les avec pdnsutil jusqu'à ce que PowerDNS corrige ce "
+"problème :"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Ce contenu contient un antislash. PowerDNS Auth 5.1.x supprime un niveau "
+"d'échappement par antislash des enregistrements sauvegardés via son API, il "
+"peut donc être stocké différemment de ce que vous avez saisi."

@@ -15871,3 +15871,30 @@ msgstr "Rekaman ini dihilangkan dari templat karena tidak valid: %s"
 
 msgid "Skip to main content"
 msgstr "Lewati ke konten utama"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Anda tidak memiliki izin untuk mengubah zona ini ke tipe tersebut."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x menghapus satu tingkat escape backslash dari record yang "
+"disimpan melalui API-nya. Menyimpan record apa pun dengan nama dan tipe yang "
+"sama dengan record di bawah ini akan menulis ulang record tersebut juga, "
+"sehingga backslash hilang atau tanda kutip yang di-escape ditolak. Edit "
+"dengan pdnsutil sampai PowerDNS memperbaikinya:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Konten ini mengandung backslash. PowerDNS Auth 5.1.x menghapus satu tingkat "
+"escape backslash dari record yang disimpan melalui API-nya, sehingga isinya "
+"mungkin tersimpan berbeda dari yang Anda masukkan."

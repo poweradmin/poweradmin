@@ -16057,3 +16057,30 @@ msgstr "Këto regjistrime u lanë jashtë modelit sepse nuk janë të vlefshme: 
 
 msgid "Skip to main content"
 msgstr "Kalo te përmbajtja kryesore"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Nuk keni leje për të ndryshuar këtë zonë në atë tip."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x heq një nivel ikjeje të backslash nga regjistrimet e "
+"ruajtura përmes API-t të tij. Ruajtja e çdo regjistrimi me të njëjtin emër "
+"dhe lloj si regjistrimet më poshtë i rishkruan edhe ato, ndaj një backslash "
+"humbet ose një thonjëz me ikje refuzohet. Modifikojini me pdnsutil derisa "
+"PowerDNS ta rregullojë këtë:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Kjo përmbajtje përmban një backslash. PowerDNS Auth 5.1.x heq një nivel "
+"ikjeje të backslash nga regjistrimet e ruajtura përmes API-t të tij, ndaj "
+"mund të ruhet ndryshe nga ç'e keni futur."

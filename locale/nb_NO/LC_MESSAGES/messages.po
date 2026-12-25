@@ -15668,3 +15668,30 @@ msgstr "Disse postene ble utelatt fra malen fordi de ikke er gyldige: %s"
 
 msgid "Skip to main content"
 msgstr "Hopp til hovedinnhold"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Du har ikke tillatelse til å endre denne sonen til den typen."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x fjerner ett nivå med omvendt skråstrek-escaping fra "
+"poster som lagres gjennom API-et. Hvis du lagrer en post med samme navn og "
+"type som postene nedenfor, skrives også disse om, slik at en omvendt "
+"skråstrek går tapt eller et escapet anførselstegn avvises. Rediger dem med "
+"pdnsutil til PowerDNS har rettet dette:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Dette innholdet inneholder en omvendt skråstrek. PowerDNS Auth 5.1.x fjerner "
+"ett nivå med omvendt skråstrek-escaping fra poster som lagres gjennom API-"
+"et, så det kan bli lagret annerledes enn det du skrev inn."

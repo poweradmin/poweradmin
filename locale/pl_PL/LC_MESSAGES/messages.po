@@ -15883,3 +15883,30 @@ msgstr "Te rekordy zostały pominięte w szablonie, ponieważ są nieprawidłowe
 
 msgid "Skip to main content"
 msgstr "Przejdź do głównej treści"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Nie masz uprawnień do zmiany tej strefy na ten typ."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x usuwa jeden poziom escapowania ukośnikiem odwrotnym z "
+"rekordów zapisanych przez jego API. Zapisanie dowolnego rekordu o tej samej "
+"nazwie i typie co poniższe rekordy nadpisuje także je, przez co ukośnik "
+"odwrotny zostaje utracony lub escapowany cudzysłów zostaje odrzucony. Edytuj "
+"je za pomocą pdnsutil, dopóki PowerDNS tego nie naprawi:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Ta zawartość zawiera ukośnik odwrotny. PowerDNS Auth 5.1.x usuwa jeden "
+"poziom escapowania ukośnikiem odwrotnym z rekordów zapisanych przez jego "
+"API, więc może zostać zapisana inaczej, niż wpisano."

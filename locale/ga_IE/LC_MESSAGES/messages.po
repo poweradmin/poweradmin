@@ -16147,3 +16147,30 @@ msgstr "Fágadh na taifid seo amach as an teimpléad toisc nach bhfuil siad bail
 
 msgid "Skip to main content"
 msgstr "Léim go dtí an príomhábhar"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Níl cead agat an crios seo a athrú go dtí an cineál sin."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"Baineann PowerDNS Auth 5.1.x leibhéal amháin d'éalú cúlslais de thaifid a "
+"shábháiltear trína API. Má shábháiltear aon taifead leis an ainm agus an "
+"cineál céanna leis na taifid thíos, athscríobhtar iad siúd freisin, agus mar "
+"sin cailltear cúlslais nó diúltaítear do luachan éalaithe. Cuir in eagar iad "
+"le pdnsutil go dtí go socraíonn PowerDNS é seo:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Tá cúlslais san inneachar seo. Baineann PowerDNS Auth 5.1.x leibhéal amháin "
+"d'éalú cúlslais de thaifid a shábháiltear trína API, mar sin d'fhéadfaí é a "
+"stóráil ar bhealach difriúil leis an méid a chuir tú isteach."

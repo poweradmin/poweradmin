@@ -15752,3 +15752,30 @@ msgstr "Disse poster blev udeladt fra skabelonen, fordi de ikke er gyldige: %s"
 
 msgid "Skip to main content"
 msgstr "Spring til hovedindhold"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Du har ikke tilladelse til at ændre denne zone til den type."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x fjerner ét niveau af backslash-escaping fra poster gemt "
+"via dets API. Hvis du gemmer en post med samme navn og type som posterne "
+"nedenfor, omskrives de også, så en backslash går tabt, eller et escapet "
+"citationstegn afvises. Redigér dem med pdnsutil, indtil PowerDNS har rettet "
+"dette:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Dette indhold indeholder en backslash. PowerDNS Auth 5.1.x fjerner ét niveau "
+"af backslash-escaping fra poster gemt via dets API, så det kan blive gemt "
+"anderledes, end du indtastede."

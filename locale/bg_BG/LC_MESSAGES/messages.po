@@ -15959,3 +15959,31 @@ msgstr "Тези записи са пропуснати от шаблона, з�
 
 msgid "Skip to main content"
 msgstr "Към основното съдържание"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Нямате разрешение да променяте тази зона към този тип."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x премахва едно ниво на екраниране с обратна наклонена "
+"черта от записите, запазени чрез неговия API. Запазването на какъвто и да е "
+"запис със същото име и тип като записите по-долу ги презаписва също, така че "
+"обратната наклонена черта се губи или екранирана кавичка се отхвърля. "
+"Редактирайте ги с pdnsutil, докато PowerDNS не поправи това:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Това съдържание включва обратна наклонена черта. PowerDNS Auth 5.1.x "
+"премахва едно ниво на екраниране с обратна наклонена черта от записите, "
+"запазени чрез неговия API, така че може да бъде съхранено различно от "
+"въведеното от вас."

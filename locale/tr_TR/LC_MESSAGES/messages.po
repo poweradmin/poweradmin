@@ -15766,3 +15766,30 @@ msgstr "Bu kayıtlar geçerli olmadıkları için şablondan çıkarıldı: %s"
 
 msgid "Skip to main content"
 msgstr "Ana içeriğe atla"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Bu zonu o tipe değiştirme izniniz bulunmamaktadır."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x, API'si üzerinden kaydedilen kayıtlardan bir düzey ters "
+"eğik çizgi kaçışını kaldırır. Aşağıdaki kayıtlarla aynı ada ve türe sahip "
+"herhangi bir kaydı kaydetmek onları da yeniden yazar; bu yüzden bir ters "
+"eğik çizgi kaybolur veya kaçışlı bir tırnak reddedilir. PowerDNS bunu "
+"düzeltene kadar bunları pdnsutil ile düzenleyin:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Bu içerik bir ters eğik çizgi içeriyor. PowerDNS Auth 5.1.x, API'si "
+"üzerinden kaydedilen kayıtlardan bir düzey ters eğik çizgi kaçışını "
+"kaldırır; bu yüzden girdiğinizden farklı saklanabilir."

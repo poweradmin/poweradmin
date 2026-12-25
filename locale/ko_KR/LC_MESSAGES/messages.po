@@ -15519,3 +15519,29 @@ msgstr "다음 레코드는 유효하지 않아 템플릿에서 제외되었습�
 
 msgid "Skip to main content"
 msgstr "본문으로 건너뛰기"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "이 존을 해당 유형으로 변경할 권한이 없습니다."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x는 API로 저장된 레코드에서 백슬래시 이스케이프를 한 단계 "
+"제거합니다. 아래 레코드와 이름 및 유형이 같은 레코드를 저장하면 이들도 함께 "
+"다시 쓰여, 백슬래시가 사라지거나 이스케이프된 따옴표가 거부됩니다. PowerDNS"
+"가 이를 수정할 때까지 pdnsutil로 편집하세요:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"이 내용에는 백슬래시가 포함되어 있습니다. PowerDNS Auth 5.1.x는 API로 저장된 "
+"레코드에서 백슬래시 이스케이프를 한 단계 제거하므로, 입력한 내용과 다르게 저"
+"장될 수 있습니다."

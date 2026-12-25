@@ -15921,3 +15921,30 @@ msgstr "Deze records zijn weggelaten uit het sjabloon omdat ze ongeldig zijn: %s
 
 msgid "Skip to main content"
 msgstr "Naar de hoofdinhoud"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "U hebt geen toestemming om deze zone naar dat type te wijzigen."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x verwijdert één niveau van backslash-escaping uit records "
+"die via de API worden opgeslagen. Het opslaan van een record met dezelfde "
+"naam en hetzelfde type als de onderstaande records herschrijft deze ook, "
+"waardoor een backslash verloren gaat of een geëscapete aanhalingsteken wordt "
+"geweigerd. Bewerk ze met pdnsutil totdat PowerDNS dit oplost:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Deze inhoud bevat een backslash. PowerDNS Auth 5.1.x verwijdert één niveau "
+"van backslash-escaping uit records die via de API worden opgeslagen, dus de "
+"inhoud kan anders worden opgeslagen dan u hebt ingevoerd."

@@ -15419,3 +15419,30 @@ msgstr "Need kirjed jäeti mallist välja, kuna need ei ole kehtivad: %s"
 
 msgid "Skip to main content"
 msgstr "Liigu põhisisu juurde"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Teil pole õigust muuta selle tsooni tüüpi selliseks."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x eemaldab oma API kaudu salvestatud kirjetest ühe "
+"kaldkriipsu paojada taseme. Mis tahes kirje salvestamine samal nimel ja "
+"tüübiga kui allolevad kirjed kirjutab ka need ümber, mistõttu kaldkriips "
+"läheb kaduma või paojadaga jutumärk lükatakse tagasi. Muutke neid pdnsutil "
+"abil, kuni PowerDNS selle parandab:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"See sisu sisaldab kaldkriipsu. PowerDNS Auth 5.1.x eemaldab oma API kaudu "
+"salvestatud kirjetest ühe kaldkriipsu paojada taseme, seega võidakse see "
+"salvestada teisiti kui sisestasite."

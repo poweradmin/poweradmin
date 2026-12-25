@@ -15774,3 +15774,30 @@ msgstr "Ti zapisi so bili izpuščeni iz predloge, ker niso veljavni: %s"
 
 msgid "Skip to main content"
 msgstr "Preskoči na glavno vsebino"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Nimate dovoljenja za spremembo te cone v to vrsto."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x odstrani eno raven ubežnega znaka poševnice nazaj v "
+"zapisih, shranjenih prek njegovega API-ja. Shranjevanje katerega koli zapisa "
+"z istim imenom in vrsto kot spodnji zapisi prepiše tudi te, zato se "
+"poševnica nazaj izgubi ali pa je ubežni narekovaj zavrnjen. Urejajte jih s "
+"pdnsutil, dokler PowerDNS tega ne popravi:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Ta vsebina vsebuje poševnico nazaj. PowerDNS Auth 5.1.x odstrani eno raven "
+"ubežnega znaka poševnice nazaj v zapisih, shranjenih prek njegovega API-ja, "
+"zato je lahko shranjena drugače, kot ste jo vnesli."

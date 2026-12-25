@@ -15656,3 +15656,30 @@ msgstr "Các bản ghi này đã bị loại khỏi mẫu vì không hợp lệ:
 
 msgid "Skip to main content"
 msgstr "Chuyển đến nội dung chính"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Bạn không có quyền đổi vùng này sang loại đó."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x loại bỏ một cấp thoát dấu gạch chéo ngược khỏi các bản "
+"ghi được lưu qua API của nó. Lưu bất kỳ bản ghi nào có cùng tên và loại với "
+"các bản ghi bên dưới cũng sẽ ghi lại chúng, nên dấu gạch chéo ngược bị mất "
+"hoặc dấu nháy đã thoát bị từ chối. Hãy chỉnh sửa chúng bằng pdnsutil cho đến "
+"khi PowerDNS khắc phục:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Nội dung này chứa dấu gạch chéo ngược. PowerDNS Auth 5.1.x loại bỏ một cấp "
+"thoát dấu gạch chéo ngược khỏi các bản ghi được lưu qua API của nó, nên nội "
+"dung có thể được lưu khác với những gì bạn đã nhập."

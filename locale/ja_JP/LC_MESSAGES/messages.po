@@ -15724,3 +15724,30 @@ msgstr "これらのレコードは無効なためテンプレートから除外
 
 msgid "Skip to main content"
 msgstr "メインコンテンツへスキップ"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "このゾーンをそのタイプに変更する権限がありません。"
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x は、API 経由で保存されたレコードからバックスラッシュのエ"
+"スケープを 1 段階分取り除きます。以下のレコードと同じ名前とタイプのレコードを"
+"保存すると、これらも書き換えられ、バックスラッシュが失われたり、エスケープさ"
+"れた引用符が拒否されたりします。PowerDNS が修正するまでは pdnsutil で編集して"
+"ください:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"この内容にはバックスラッシュが含まれています。PowerDNS Auth 5.1.x は、API 経"
+"由で保存されたレコードからバックスラッシュのエスケープを 1 段階分取り除くた"
+"め、入力した内容と異なる形で保存される場合があります。"

@@ -15974,3 +15974,30 @@ msgstr "Estes registros foram omitidos do modelo porque não são válidos: %s"
 
 msgid "Skip to main content"
 msgstr "Pular para o conteúdo principal"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "Você não tem permissão para alterar esta zona para esse tipo."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"O PowerDNS Auth 5.1.x remove um nível de escape de barra invertida dos "
+"registros salvos pela sua API. Salvar qualquer registro com o mesmo nome e "
+"tipo dos registros abaixo também os reescreve, e então uma barra invertida é "
+"perdida ou uma aspa com escape é recusada. Edite-os com pdnsutil até o "
+"PowerDNS corrigir isso:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"Este conteúdo contém uma barra invertida. O PowerDNS Auth 5.1.x remove um "
+"nível de escape de barra invertida dos registros salvos pela sua API, então "
+"ele pode ser armazenado de forma diferente do que você digitou."

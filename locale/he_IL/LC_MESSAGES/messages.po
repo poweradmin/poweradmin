@@ -15286,3 +15286,28 @@ msgstr "רשומות אלה הושמטו מהתבנית מפני שאינן תק
 
 msgid "Skip to main content"
 msgstr "דלג לתוכן הראשי"
+
+#: lib/Module/SecondaryZoneImport/Controller/SecondaryZoneImportController.php:171
+msgid "You do not have permission to change this zone to that type."
+msgstr "אין לך רשות לשנות את האזור הזה לסוג זה."
+
+#: templates/default/_partials/api_escape_warning.html:6
+msgid ""
+"PowerDNS Auth 5.1.x removes one level of backslash escaping from records "
+"saved through its API. Saving any record with the same name and type as the "
+"records below rewrites them as well, so a backslash is lost or an escaped "
+"quote is refused. Edit them with pdnsutil until PowerDNS fixes this:"
+msgstr ""
+"PowerDNS Auth 5.1.x מסיר רמה אחת של escape בלוכסן הפוך מרשומות שנשמרו דרך "
+"ה-API שלו. שמירת רשומה כלשהי עם אותו שם וסוג כמו הרשומות שלהלן כותבת אותן "
+"מחדש גם כן, כך שלוכסן הפוך אובד או שמירת מירכאות עם escape נדחית. ערוך אותן "
+"באמצעות pdnsutil עד ש-PowerDNS יתקן זאת:"
+
+#: templates/default/_partials/api_escape_warning.html:16
+msgid ""
+"This content contains a backslash. PowerDNS Auth 5.1.x removes one level of "
+"backslash escaping from records saved through its API, so it may be stored "
+"differently from what you entered."
+msgstr ""
+"תוכן זה מכיל לוכסן הפוך. PowerDNS Auth 5.1.x מסיר רמה אחת של escape בלוכסן "
+"הפוך מרשומות שנשמרו דרך ה-API שלו, ולכן ייתכן שיישמר באופן שונה ממה שהזנת."
