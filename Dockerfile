@@ -72,6 +72,7 @@ RUN apk upgrade --no-cache \
     su-exec \
     && install-php-extensions \
     gettext \
+    gmp \
     intl \
     ldap \
     mysqli \
