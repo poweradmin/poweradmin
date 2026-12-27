@@ -118,8 +118,11 @@ class BulkRecordParser
             return $this->parseSrvRecord($parts, $name, $content, $defaultTtl);
         }
 
-        $prio = isset($parts[3]) && $parts[3] !== '' ? (int)$parts[3] : 0;
-        $ttl = isset($parts[4]) && $parts[4] !== '' ? (int)$parts[4] : $defaultTtl;
+        $numbers = $this->parsePrioAndTtl($parts[3] ?? '', $parts[4] ?? '', $defaultTtl);
+        if (is_string($numbers)) {
+            return $numbers;
+        }
+        [$prio, $ttl] = $numbers;
         [$disabled, $comment] = $this->parseDisabledAndComment($parts, 5);
 
         return [
@@ -147,6 +150,26 @@ class BulkRecordParser
     }
 
     /**
+     * Empty cells take the defaults. Any other whole number goes on as typed, so the record validators judge its range.
+     *
+     * @return array{int, int|null}|string Priority and TTL, or an error message
+     */
+    private function parsePrioAndTtl(string $prio, string $ttl, ?int $defaultTtl): array|string
+    {
+        $prio = trim($prio);
+        $ttl = trim($ttl);
+        // A cast would turn 1h into 1 second
+        if (preg_match('/^(-?\d+)?$/D', $prio) !== 1) {
+            return _('Priority must be between 0 and 65535');
+        }
+        if (preg_match('/^(-?\d+)?$/D', $ttl) !== 1) {
+            return _('Invalid value for TTL field. It must be numeric.');
+        }
+
+        return [(int)$prio, $ttl === '' ? $defaultTtl : (int)$ttl];
+    }
+
+    /**
      * @param array<int, string> $parts
      * @return array{name: string, type: string, content: string, prio: int, ttl: int|null, disabled: int, comment: string}|string
      */
@@ -154,12 +177,14 @@ class BulkRecordParser
     {
         if (str_contains($content, ' ')) {
             // CSV export format: name,SRV,"weight port target",priority,ttl[,disabled][,comment]
-            $prio = isset($parts[3]) && $parts[3] !== '' ? (int)$parts[3] : 0;
-            $ttl = isset($parts[4]) && $parts[4] !== '' ? (int)$parts[4] : $defaultTtl;
+            $numbers = $this->parsePrioAndTtl($parts[3] ?? '', $parts[4] ?? '', $defaultTtl);
+            if (is_string($numbers)) {
+                return $numbers;
+            }
+            [$prio, $ttl] = $numbers;
             [$disabled, $comment] = $this->parseDisabledAndComment($parts, 5);
         } elseif (count($parts) >= 5) {
             // Legacy format: name,SRV,target,weight,port,ttl[,disabled][,comment]
-            $prio = 0;
             $weight = trim($parts[3]);
             $port = trim($parts[4]);
             // 0 is a valid weight and port, so a typo must not be turned into it
@@ -170,7 +195,11 @@ class BulkRecordParser
                 return _('Invalid value for the port field of the SRV record. Must be 0-65535.');
             }
             $content = (int)$weight . ' ' . (int)$port . ' ' . $content;
-            $ttl = isset($parts[5]) && is_numeric($parts[5]) ? (int)$parts[5] : $defaultTtl;
+            $numbers = $this->parsePrioAndTtl('', $parts[5] ?? '', $defaultTtl);
+            if (is_string($numbers)) {
+                return $numbers;
+            }
+            [$prio, $ttl] = $numbers;
             [$disabled, $comment] = $this->parseDisabledAndComment($parts, 6);
         } else {
             return _('Invalid SRV format. Use: name,SRV,"weight port target",priority,ttl or name,SRV,target,weight,port,ttl');
