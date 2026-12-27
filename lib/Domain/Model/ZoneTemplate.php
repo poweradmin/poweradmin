@@ -121,11 +121,12 @@ class ZoneTemplate
         $tld = $domainComponents['tld'];           // Example: 'com' from 'example.com'
 
         // Replace domain in name field
-        $pattern = '/(\.)?' . preg_quote($domain, '/') . '$/';
-        $name = preg_replace($pattern, '$1[ZONE]', $record['name']);
+        // Not inside a longer label: "otherexample.com" is not a name in "example.com"
+        $pattern = '/(?<![A-Za-z0-9_\-\x80-\xff])' . preg_quote($domain, '/') . '$/';
+        $name = preg_replace($pattern, '[ZONE]', $record['name']);
 
         // Replace domain in content field - first handle direct matches
-        $content = preg_replace($pattern, '$1[ZONE]', $record['content']);
+        $content = preg_replace($pattern, '[ZONE]', $record['content']);
 
         // Now handle cases like example-com.mail.protection.outlook.com
         // Look for domain parts that might be used in content like example-com or example-net
