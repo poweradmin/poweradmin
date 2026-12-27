@@ -68,6 +68,30 @@ class ReverseRecordCreatorCreateTest extends TestCase
         $this->assertStringContainsString('already exists', $result['message']);
     }
 
+    public function testCreateReverseRecordRefusesAPtrThatDiffersOnlyInLetterCase(): void
+    {
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('recordExists')->willReturn(false);
+        $backend->method('getRecordsByName')->willReturn([
+            ['id' => 5, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'Host.Example.com'],
+        ]);
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->never())->method('addRecordGetId');
+
+        $service = new ReverseRecordCreator(
+            true,
+            $this->createMock(AuditLoggerInterface::class),
+            $this->createDomainRepository(),
+            $recordManager,
+            $backend
+        );
+
+        $result = $service->createReverseRecord('host', 'A', '192.0.2.10', 1, 3600, 0);
+
+        $this->assertFalse($result['success']);
+        $this->assertStringContainsString('already exists', $result['message']);
+    }
+
     public function testCreateReverseRecordWarnsAboutOtherPtrsForSameAddress(): void
     {
         $backend = $this->createMock(RecordReadBackendInterface::class);
