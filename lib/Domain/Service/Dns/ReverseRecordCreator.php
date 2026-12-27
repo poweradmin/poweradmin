@@ -166,7 +166,7 @@ class ReverseRecordCreator
             if ($zoneAllowed !== null && !$zoneAllowed((int)($r['domain_id'] ?? 0))) {
                 continue;
             }
-            if (rtrim((string)$r['content'], '.') === rtrim((string)$name, '.')) {
+            if (strcasecmp(rtrim((string)$r['content'], '.'), rtrim((string)$name, '.')) === 0) {
                 $recordId = $r['id'] ?? 0;
                 if (!empty($recordId) && $this->recordManager->deleteRecord($recordId)->success) {
                     return true;
@@ -267,7 +267,7 @@ class ReverseRecordCreator
         } else {
             $records = array_filter(
                 $this->recordBackend->findRecordsByContent($ipAddress, $recordType),
-                fn(array $r): bool => rtrim((string)$r['name'], '.') === $hostname
+                fn(array $r): bool => strcasecmp(rtrim((string)$r['name'], '.'), $hostname) === 0
             );
         }
 

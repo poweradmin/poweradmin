@@ -100,6 +100,30 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $this->assertTrue($service->deleteReverseRecord('A', '192.0.2.10', 'host.example.com'));
     }
 
+    public function testDeleteReverseRecordIgnoresTheCaseOfTheHostname(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(99)->willReturn(RecordWriteResult::ok());
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByName')->willReturn([
+            ['id' => 99, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'Host.Example.com.'],
+        ]);
+
+        $this->assertTrue($this->createService(null, $recordManager, $backend)->deleteReverseRecord('A', '192.0.2.10', 'host.example.com'));
+    }
+
+    public function testDeleteForwardRecordIgnoresTheCaseOfTheHostname(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(55)->willReturn(RecordWriteResult::ok());
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByContent')->willReturn([
+            ['id' => 55, 'type' => 'A', 'name' => 'host.example.com', 'content' => '192.0.2.10', 'domain_id' => 1],
+        ]);
+
+        $this->assertTrue($this->createService(null, $recordManager, $backend)->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'Host.Example.com.'));
+    }
+
     public function testDeleteReverseRecordReturnsFalseWhenPtrPointsElsewhere(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
