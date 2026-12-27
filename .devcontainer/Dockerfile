@@ -4,8 +4,8 @@ FROM php:${VARIANT}
 
 RUN apt-get -y update
 
-RUN apt-get install -y git sqlite3 libpq-dev libldap2-dev libicu-dev locales
-RUN docker-php-ext-install intl gettext pdo pdo_mysql pdo_pgsql ldap
+RUN apt-get install -y git sqlite3 libpq-dev libldap2-dev libicu-dev libgmp-dev locales
+RUN docker-php-ext-install intl gettext gmp pdo pdo_mysql pdo_pgsql ldap
 
 # Opt-in debugger: PHP_XDEBUG=1 in .env; the settings come from conf/xdebug.ini (bind-mounted)
 ARG XDEBUG=0
