@@ -71,6 +71,8 @@ class BindZoneFileParser
         $lines = $this->joinMultilineRecords($lines);
 
         $origin = null;
+        $zoneOrigin = null;
+        $fullOrigins = [];
         $defaultTtl = 86400;
         $records = [];
         $warnings = [];
@@ -90,7 +92,17 @@ class BindZoneFileParser
                 $directive = strtoupper($parts[0]);
 
                 if ($directive === '$ORIGIN') {
-                    $origin = isset($parts[1]) ? rtrim($parts[1], '.') : null;
+                    $stated = $parts[1] ?? null;
+                    if ($stated !== null && $origin !== null && self::isRelativeOrigin($stated, $origin, $fullOrigins)) {
+                        // A branch of the zone, so the zone keeps its name
+                        $origin = $stated . '.' . $origin;
+                        continue;
+                    }
+                    $origin = $stated === null ? null : rtrim($stated, '.');
+                    $zoneOrigin = $origin;
+                    if ($origin !== null && $origin !== '') {
+                        $fullOrigins[] = $origin;
+                    }
                     continue;
                 }
 
@@ -125,8 +137,8 @@ class BindZoneFileParser
         }
 
         // If no $ORIGIN directive was found, try to infer it from record names
-        if ($origin === null && !empty($records)) {
-            $origin = $this->inferOrigin($records);
+        if ($zoneOrigin === null && !empty($records)) {
+            $zoneOrigin = $this->inferOrigin($records);
         }
 
         if (count($warnings) > self::MAX_WARNINGS) {
@@ -135,7 +147,7 @@ class BindZoneFileParser
             $warnings[] = sprintf('... and %d more warnings', $extra);
         }
 
-        return new ParsedZoneFile($origin, $defaultTtl, $records, $warnings);
+        return new ParsedZoneFile($zoneOrigin, $defaultTtl, $records, $warnings);
     }
 
     /**
@@ -283,6 +295,27 @@ class BindZoneFileParser
             }
         }
         return false;
+    }
+
+    /**
+     * Whether an $ORIGIN value extends the current origin. One without the trailing dot that names
+     * a parent of it, or an origin already stated in full or a name under that, is a full name.
+     *
+     * @param list<string> $fullOrigins
+     */
+    private static function isRelativeOrigin(string $stated, string $origin, array $fullOrigins): bool
+    {
+        if ($origin === '' || str_ends_with($stated, '.') || str_ends_with('.' . strtolower($origin), '.' . strtolower($stated))) {
+            return false;
+        }
+
+        foreach ($fullOrigins as $full) {
+            if (str_ends_with('.' . strtolower($stated), '.' . strtolower($full))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
