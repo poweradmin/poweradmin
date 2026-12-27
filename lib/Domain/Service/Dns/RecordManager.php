@@ -226,7 +226,8 @@ class RecordManager implements RecordManagerInterface
             && strcasecmp(rtrim((string)$x['name'], '.'), rtrim((string)$y['name'], '.')) === 0
             && strcasecmp((string)$x['type'], (string)$y['type']) === 0
             && (int)$x['prio'] === (int)$y['prio']
-            && self::sameContent($type, self::apiStoredForm($type, (string)$x['content']), self::apiStoredForm($type, (string)$y['content']));
+            // The resolver ignores the last dot too, so an id that lost the dot of a root target still matches
+            && self::sameContent($type, rtrim(self::apiStoredForm($type, (string)$x['content']), '.'), rtrim(self::apiStoredForm($type, (string)$y['content']), '.'));
     }
 
     /**

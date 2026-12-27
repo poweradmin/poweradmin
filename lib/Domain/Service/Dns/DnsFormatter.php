@@ -44,11 +44,12 @@ class DnsFormatter
         };
     }
 
-    /** The form the API backend reads hostname content back in, without the trailing dot. */
+    /** The form the API backend reads hostname content back in, without the trailing dot of a name. */
     public static function stripTrailingDotFromContent(string $type, string $content): string
     {
         $hostnameTypes = ['CNAME', 'NS', 'MX', 'KX', 'PTR', 'SRV', 'AFSDB', 'DNAME', 'ALIAS'];
-        if (in_array($type, $hostnameTypes, true)) {
+        // A lone dot is the root itself: a null MX, or an SRV service that is not available
+        if (in_array($type, $hostnameTypes, true) && $content !== '.' && !str_ends_with($content, ' .')) {
             return rtrim($content, '.');
         }
         return $content;

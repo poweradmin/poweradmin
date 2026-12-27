@@ -24,6 +24,7 @@ namespace Unit\Domain\Service\Dns;
 
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Poweradmin\Domain\Model\Permission;
@@ -265,6 +266,32 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
         $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
 
         $this->assertTrue($manager->editRecord(['rid' => $posted] + $this->edit('KX', '0 kx.example.test.'))->success);
+    }
+
+    #[Test]
+    #[DataProvider('rootTargets')]
+    public function anApiIdFromBeforeRootTargetsKeptTheirDotIsTheRecordItself(string $type, string $oldContent, string $content): void
+    {
+        $stored = RecordIdentifier::encode('example.test', 'www.example.test', $type, $content, 0);
+        $posted = RecordIdentifier::encode('example.test', 'www.example.test', $type, $oldContent, 0);
+        // The backend answers an id with the content the id holds, but lists the RRset as it reads now
+        $this->rrset = [$this->row($posted, $oldContent, $type)];
+        $manager = $this->manager($posted);
+        $this->rrset = [$this->row($stored, $content, $type)];
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $this->assertTrue($manager->editRecord(['rid' => $posted] + $this->edit($type, $content))->success);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function rootTargets(): array
+    {
+        return [
+            'null MX' => ['MX', '', '.'],
+            'SRV' => ['SRV', '0 0 ', '0 0 .'],
+            'CNAME' => ['CNAME', '', '.'],
+        ];
     }
 
     #[Test]

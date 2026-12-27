@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Domain\Model\Zone;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Infrastructure\Api\HttpClient;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
@@ -913,6 +914,39 @@ class ApiDnsBackendProviderIntegrationTest extends TestCase
         $cname = array_values($cnameRecords)[0];
         // Trailing dot should be stripped from CNAME content
         $this->assertStringEndsNotWith('.', $cname['content']);
+    }
+
+    public function testRootTargetsAreReadBackAndCanBeEditedAndDeleted(): void
+    {
+        $zone = $this->uniqueZoneName();
+        $this->createdZones[] = $zone;
+
+        $domainId = $this->provider->createZone($zone, 'NATIVE');
+        $this->assertRecordId($this->provider->addRecordGetId($domainId, $zone, 'MX', '.', 3600, 0));
+        $this->assertRecordId($this->provider->addRecordGetId($domainId, "_sip._tcp.$zone", 'SRV', '0 0 .', 3600, 0));
+
+        $stored = $this->storedByType($domainId, $zone);
+        $this->assertSame('.', $stored['MX']['content']);
+        $this->assertSame('0 0 .', $stored['SRV']['content']);
+        $this->assertTrue($this->provider->recordExists($domainId, $zone, 'MX', '.', 0));
+
+        // Pages opened before an upgrade still hold an id made from the emptied content
+        $oldId = RecordIdentifier::encode($zone, $zone, 'MX', '', 0);
+        $this->assertTrue($this->provider->editRecord($oldId, $zone, 'MX', '.', 7200, 0, 0));
+        $stored = $this->storedByType($domainId, $zone);
+        $this->assertSame('.', $stored['MX']['content']);
+        $this->assertSame(7200, $stored['MX']['ttl']);
+
+        $this->assertTrue($this->provider->deleteRecord($stored['MX']['id']));
+        $this->assertTrue($this->provider->deleteRecord($stored['SRV']['id']));
+        $this->assertArrayNotHasKey('MX', $this->storedByType($domainId, $zone));
+        $this->assertArrayNotHasKey('SRV', $this->storedByType($domainId, $zone));
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function storedByType(int $domainId, string $zone): array
+    {
+        return array_column($this->provider->getZoneRecords($domainId, $zone), null, 'type');
     }
 
     // ---------------------------------------------------------------
