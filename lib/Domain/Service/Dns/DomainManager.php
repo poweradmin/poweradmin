@@ -1140,7 +1140,13 @@ class DomainManager implements DomainManagerInterface
 
         $this->db->beginTransaction();
         try {
+            $soaKept = false;
             if ($zone_template_id != 0) {
+                $templ_records = ZoneTemplate::getZoneTemplRecords($this->db, $zone_template_id);
+                // Nothing would replace the SOA this template wrote earlier once the template has none, so it stays
+                $templateHasSoa = in_array('SOA', array_column($templ_records, 'type'), true);
+                $soaFilter = $templateHasSoa ? '' : " AND r.type <> 'SOA'";
+
                 if ($isApiBackend) {
                     // API mode: encoded RecordIdentifier IDs are kept in the
                     // string-keyed records_zone_templ_api table so we can
@@ -1154,7 +1160,7 @@ class DomainManager implements DomainManagerInterface
                          FROM $records_table r
                          INNER JOIN records_zone_templ rzt ON r.id = rzt.record_id
                          WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id
-                           AND r.domain_id = rzt.domain_id"
+                           AND r.domain_id = rzt.domain_id$soaFilter"
                     );
                     $selectStmt->execute([':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]);
                     $templateRecordsRemoved = $selectStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -1163,12 +1169,12 @@ class DomainManager implements DomainManagerInterface
                     // record and its mapping in one statement; the other backends
                     // delete records here and the mapping is cleared uniformly below.
                     if ($db_type == 'pgsql') {
-                        $query = "DELETE FROM $records_table r USING records_zone_templ rzt WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.id = rzt.record_id AND r.domain_id = rzt.domain_id";
+                        $query = "DELETE FROM $records_table r USING records_zone_templ rzt WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.id = rzt.record_id AND r.domain_id = rzt.domain_id$soaFilter";
                     } elseif ($db_type == 'sqlite') {
                         $query = "DELETE FROM $records_table WHERE id IN (SELECT r.id FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id
-                            WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id)";
+                            WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id$soaFilter)";
                     } else {
-                        $query = "DELETE r FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id";
+                        $query = "DELETE r FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id$soaFilter";
                     }
                     $stmt = $this->db->prepare($query);
                     $stmt->execute(array(':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id));
@@ -1176,8 +1182,20 @@ class DomainManager implements DomainManagerInterface
                     // Clear the template->record mapping for every backend. Otherwise
                     // pgsql/sqlite leave orphaned rows behind, and on SQLite a reused
                     // rowid could later resolve a stale mapping to an unrelated record.
-                    $mappingStmt = $this->db->prepare("DELETE FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id");
-                    $mappingStmt->execute([':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]);
+                    $mappingQuery = "DELETE FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id";
+                    $mappingParams = [':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id];
+                    if (!$templateHasSoa) {
+                        $mappingQuery .= " AND record_id NOT IN (SELECT id FROM $records_table WHERE domain_id = :soa_zone_id AND type = 'SOA')";
+                        $mappingParams[':soa_zone_id'] = $zone_id;
+                    }
+                    $mappingStmt = $this->db->prepare($mappingQuery);
+                    $mappingStmt->execute($mappingParams);
+
+                    if (!$templateHasSoa) {
+                        $linkStmt = $this->db->prepare("SELECT COUNT(*) FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id");
+                        $linkStmt->execute([':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]);
+                        $soaKept = (int)$linkStmt->fetchColumn() > 0;
+                    }
 
                     DbRecordCommentRepository::purgeForRecords($this->db, $tableNameService->getTable(PdnsTable::COMMENTS), array_column($templateRecordsRemoved, 'id'));
 
@@ -1194,8 +1212,6 @@ class DomainManager implements DomainManagerInterface
                 if ($zone_master_add || $zone_slave_add) {
                     $domain = $this->domainRepository->getDomainNameById($zone_id);
 
-                    // Get all records from the template
-                    $templ_records = ZoneTemplate::getZoneTemplRecords($this->db, $zone_template_id);
                     $zoneTemplate = new ZoneTemplate($this->db, $this->config);
 
                     // Commit before API writes to avoid snapshot isolation issues
@@ -1353,6 +1369,11 @@ class DomainManager implements DomainManagerInterface
                         }
                     }
                 }
+            }
+
+            // A written SOA carries the next serial, a kept one still needs it
+            if ($soaKept) {
+                $this->soaRecordManager->updateSOASerial($zone_id);
             }
 
             // Update the zone's template ID
