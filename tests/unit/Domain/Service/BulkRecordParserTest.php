@@ -127,6 +127,52 @@ class BulkRecordParserTest extends TestCase
         $this->assertSame($csvFormat['ttl'], $legacyFormat['ttl']);
     }
 
+    #[DataProvider('mistypedLegacySrvLines')]
+    public function testLegacySrvLineWithAMistypedNumberIsRefused(string $line, string $field): void
+    {
+        $this->assertSame(
+            "Invalid value for the $field field of the SRV record. Must be 0-65535.",
+            $this->parser->parseLine($line, $this->defaultTtl)
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function mistypedLegacySrvLines(): array
+    {
+        return [
+            'word as port' => ['_sip._tcp,SRV,sip.example.com.,5,abc,3600', 'port'],
+            'empty port' => ['_sip._tcp,SRV,sip.example.com.,5,,3600', 'port'],
+            'port with a trailing letter' => ['_sip._tcp,SRV,sip.example.com.,5,5060x,3600', 'port'],
+            'fractional port' => ['_sip._tcp,SRV,sip.example.com.,5,5060.5,3600', 'port'],
+            'negative port' => ['_sip._tcp,SRV,sip.example.com.,5,-1,3600', 'port'],
+            'word as weight' => ['_sip._tcp,SRV,sip.example.com.,abc,5060,3600', 'weight'],
+        ];
+    }
+
+    #[DataProvider('validLegacySrvLines')]
+    public function testLegacySrvLineKeepsValidNumbers(string $line, string $content): void
+    {
+        $result = $this->parser->parseLine($line, $this->defaultTtl);
+
+        $this->assertIsArray($result);
+        $this->assertSame($content, $result['content']);
+        $this->assertSame(3600, $result['ttl']);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function validLegacySrvLines(): array
+    {
+        return [
+            'service not available' => ['_sip._tcp,SRV,.,0,0,3600', '0 0 .'],
+            'spaces around the numbers' => ['_sip._tcp, SRV, sip.example.com., 5 , 5060 , 3600', '5 5060 sip.example.com.'],
+            'empty weight' => ['_sip._tcp,SRV,sip.example.com.,,5060,3600', '0 5060 sip.example.com.'],
+        ];
+    }
+
     public function testInvalidSrvRecordTooFewFields(): void
     {
         $result = $this->parser->parseLine('_sip._tcp,SRV,sip.example.com.,0', $this->defaultTtl);
