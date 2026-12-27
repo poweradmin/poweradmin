@@ -140,6 +140,10 @@ final class BindZoneFileParser
             if ($parsed === null) {
                 $warnings[] = sprintf('Line %d: Could not parse record, skipped', $lineNum + 1);
                 $pendingComment = null;
+                // Indented lines below still belong to the owner this line named
+                if ($line !== '' && $line[0] !== ' ' && $line[0] !== "\t") {
+                    $previousName = $this->ownerName(self::splitTokens($line)[0] ?? '', $origin);
+                }
                 continue;
             }
 
@@ -394,13 +398,8 @@ final class BindZoneFileParser
         if ($hasLeadingWhitespace) {
             $name = $previousName ?? ($origin ? $origin . '.' : '');
         } else {
-            $name = $tokens[$pos];
+            $name = $this->ownerName($tokens[$pos], $origin);
             $pos++;
-        }
-
-        // Resolve special names
-        if ($name === '@') {
-            $name = $origin ? $origin . '.' : '';
         }
 
         // Parse optional TTL and class (can be in either order)
@@ -449,11 +448,6 @@ final class BindZoneFileParser
         $rdataTokens = array_slice($tokens, $pos);
         if (empty($rdataTokens)) {
             return null;
-        }
-
-        // Make name fully qualified (skip if reusing previous name, already absolute)
-        if (!$hasLeadingWhitespace) {
-            $name = $this->makeAbsolute($name, $origin);
         }
 
         // Parse type-specific content
@@ -731,6 +725,11 @@ final class BindZoneFileParser
         }
 
         return $relative . '.' . $origin;
+    }
+
+    private function ownerName(string $token, ?string $origin): string
+    {
+        return $token === '@' ? ($origin ?? '') : $this->makeAbsolute($token, $origin);
     }
 
     /**

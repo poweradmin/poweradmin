@@ -2778,4 +2778,24 @@ ZONE;
     {
         $this->assertFalse(BindZoneFileParser::sameButNameDots('SVCB', '1 svc.example.com. key65000="a  b"', '1 svc.example.com. key65000="a b"'));
     }
+
+    public function testAnIndentedLineAfterASkippedRecordBelongsToTheSkippedOwner(): void
+    {
+        $content = "\$ORIGIN example.com.\n"
+            . "www   300 IN A 192.0.2.1\n"
+            . "ftp   300 IN WKS 192.0.2.2 6 21\n"
+            . "      300 IN A 192.0.2.3\n"
+            . "@     300 IN WKS 192.0.2.2 6 21\n"
+            . "      300 IN A 192.0.2.4\n"
+            . "      300 IN WKS 192.0.2.2 6 21\n"
+            . "      300 IN A 192.0.2.5\n";
+
+        $result = $this->parser->parse($content);
+
+        $this->assertSame(
+            ['www.example.com', 'ftp.example.com', 'example.com', 'example.com'],
+            array_map(fn($r) => $r->name, $result->getRecords())
+        );
+        $this->assertCount(3, $result->getWarnings());
+    }
 }
