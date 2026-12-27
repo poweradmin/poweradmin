@@ -353,4 +353,58 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com.'));
         $this->assertSame([12, 22], $deleted);
     }
+
+    public function testApiLookupsIgnoreTheCaseOfTheHostname(): void
+    {
+        $deleted = [];
+        $domainRepository = $this->createMock(DomainRepositoryInterface::class);
+        $domainRepository->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $service = $this->createApiService($domainRepository, $this->recordingManager($deleted), $this->mixedCaseBackend());
+
+        $this->assertTrue($service->deleteReverseRecord('A', '192.0.2.10', 'host.example.com'));
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'Host.Example.com.'));
+        $this->assertSame([31, 32], $deleted);
+    }
+
+    public function testSqlLookupsIgnoreTheCaseOfTheHostname(): void
+    {
+        $deleted = [];
+        $db = new PDO('sqlite::memory:');
+        $db->exec('CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, content TEXT)');
+        $db->exec("INSERT INTO records (id, domain_id, name, type, content) VALUES
+            (31, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'Host.Example.com'), (32, 2, 'host.example.com', 'A', '192.0.2.10')");
+        $service = new ReverseRecordCreator($db, $this->createConfig(), $this->createMock(LegacyLogger::class), $this->createMock(DomainRepositoryInterface::class), $this->recordingManager($deleted));
+
+        $this->assertTrue($service->deleteReverseRecord('A', '192.0.2.10', 'host.example.com'));
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'Host.Example.com.'));
+        $this->assertSame([31, 32], $deleted);
+    }
+
+    /**
+     * @param list<int> $deleted
+     */
+    private function recordingManager(array &$deleted): RecordManagerInterface
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->method('deleteRecord')->willReturnCallback(function ($id) use (&$deleted): bool {
+            $deleted[] = (int)$id;
+            return true;
+        });
+
+        return $recordManager;
+    }
+
+    private function mixedCaseBackend(): DnsBackendProvider
+    {
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('getRecordsByZoneId')->willReturn([
+            ['id' => 31, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'Host.Example.com.'],
+        ]);
+        $backend->method('searchDnsData')->willReturn(['records' => [
+            ['id' => 32, 'type' => 'A', 'name' => 'host.example.com', 'content' => '192.0.2.10', 'domain_id' => 2],
+        ]]);
+
+        return $backend;
+    }
 }
