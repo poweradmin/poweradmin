@@ -53,7 +53,9 @@ test.describe('Account lockout', () => {
 
       await login(page, user.username, TEMP_USER_PASSWORD);
       await expect(page).toHaveURL(/\/login/);
-      await expect(page.locator(LOGIN_ERROR)).toContainText('Account is temporarily locked');
+      // A locked account shows the same message as a wrong password, so the lock cannot be told apart from it.
+      // Being refused with the right password after the failures is what proves the lock.
+      await expect(page.locator(LOGIN_ERROR)).toContainText('Authentication failed');
     } finally {
       await context.close();
       await deleteUserById(adminPage, user.id);
