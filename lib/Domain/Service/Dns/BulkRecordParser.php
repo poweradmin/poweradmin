@@ -160,9 +160,16 @@ final class BulkRecordParser
         } elseif (count($parts) >= 5) {
             // Legacy format: name,SRV,target,weight,port,ttl[,disabled][,comment]
             $prio = 0;
-            $weight = (int)$parts[3];
-            $port = isset($parts[4]) && is_numeric($parts[4]) ? (int)$parts[4] : 0;
-            $content = "$weight $port $content";
+            $weight = trim($parts[3]);
+            $port = trim($parts[4]);
+            // 0 is a valid weight and port, so a typo must not be turned into it
+            if ($weight !== '' && !ctype_digit($weight)) {
+                return _('Invalid value for the weight field of the SRV record. Must be 0-65535.');
+            }
+            if (!ctype_digit($port)) {
+                return _('Invalid value for the port field of the SRV record. Must be 0-65535.');
+            }
+            $content = (int)$weight . ' ' . (int)$port . ' ' . $content;
             $ttl = isset($parts[5]) && is_numeric($parts[5]) ? (int)$parts[5] : $defaultTtl;
             [$disabled, $comment] = $this->parseDisabledAndComment($parts, 6);
         } else {
