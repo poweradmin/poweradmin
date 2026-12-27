@@ -93,6 +93,8 @@ opcache.validate_timestamps = 0
 opcache.max_accelerated_files = 20000
 opcache.memory_consumption = 192
 opcache.interned_strings_buffer = 16
+realpath_cache_size = 4M
+realpath_cache_ttl = 600
 INIEOF
 
 WORKDIR /app
