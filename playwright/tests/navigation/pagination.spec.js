@@ -71,7 +71,7 @@ async function openPaginatedList(page) {
 /** Enough zones under one letter to fill more than one page of PAGE_SIZE. */
 async function createFillerZones(page, prefix, zones) {
   for (let i = 1; i <= FILLER_COUNT; i++) {
-    const zoneName = `${prefix}-${i}.example.com`;
+    const zoneName = `${prefix}-${String(i).padStart(2, '0')}.example.com`;
     // Tracked before the create so a partial failure is still cleaned up
     zones.push(zoneName);
     await page.goto('/zones/add/master');
@@ -254,11 +254,12 @@ test.describe('Pagination Functionality', () => {
 
     await openPaginatedList(page);
 
-    const firstColumn = () => page.locator('table tbody tr td:first-child')
+    // Column 1 is the bulk-delete checkbox for an administrator; the name is column 2
+    const names = () => page.locator('table tbody tr td:nth-child(2)')
       .evaluateAll(cells => cells.map(c => c.innerText.trim().toLowerCase()));
 
-    const firstPage = await firstColumn();
-    expect(firstPage.length).toBeGreaterThan(0);
+    const firstPage = await names();
+    expect(firstPage.length).toBeGreaterThan(1);
 
     const nextButton = page.locator('a:has-text("Next"), button:has-text("Next")').first();
     await expect(nextButton).toBeVisible();
@@ -267,11 +268,15 @@ test.describe('Pagination Functionality', () => {
     await page.waitForLoadState('domcontentloaded');
 
     // The chosen sort lives in the session, not in the pagination link, so
-    // assert the data order rather than the query string.
-    const secondPage = await firstColumn();
-    const ascending = [...firstPage].sort().join('|') === firstPage.join('|');
-    const expected = ascending ? [...secondPage].sort() : [...secondPage].sort().reverse();
+    // assert the data order across both pages rather than the query string.
+    const secondPage = await names();
+    expect(secondPage.length).toBeGreaterThan(0);
 
-    expect(secondPage.join('|')).toBe(expected.join('|'));
+    const all = [...firstPage, ...secondPage];
+    expect(all.every(n => n.startsWith(LETTER))).toBe(true);
+    expect(new Set(all).size).toBe(all.length);
+    const ascending = [...all].sort().join('|') === all.join('|');
+    const descending = [...all].sort().reverse().join('|') === all.join('|');
+    expect(ascending || descending).toBe(true);
   });
 });
