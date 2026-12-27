@@ -138,11 +138,11 @@ class ReverseRecordCreator
         $fqdn_name = DnsHelper::restoreZoneSuffix($name, $zone_name);
 
         // Check for duplicate PTR record before attempting to add
-        if ($this->ptrRecordExists($zoneRevId, $contentRev, $fqdn_name)) {
+        $existingPtrRecords = $this->getExistingPtrRecords($zoneRevId, $contentRev);
+        if ($this->ptrRecordExists($zoneRevId, $contentRev, $fqdn_name, $existingPtrRecords)) {
             return $this->createErrorResponse(sprintf(_('A PTR record for %s pointing to %s already exists.'), $contentRev, $fqdn_name));
         }
 
-        $existingPtrRecords = $this->getExistingPtrRecords($zoneRevId, $contentRev);
         $hasExistingRecords = !empty($existingPtrRecords);
 
         $isRecordAdded = $this->addReverseRecord($zone_id, $zoneRevId, $name, $contentRev, $ttl, $prio, $comment, $account);
@@ -508,10 +508,18 @@ class ReverseRecordCreator
      * @param int $zone_id Domain ID
      * @param string $name Record name
      * @param string $content Record content
+     * @param string[] $existingContents Hostnames the name already points to
      * @return bool True if identical record exists
      */
-    private function ptrRecordExists(int $zone_id, string $name, string $content): bool
+    private function ptrRecordExists(int $zone_id, string $name, string $content, array $existingContents): bool
     {
+        // Hostnames are case-insensitive, but only MySQL compares the content that way
+        foreach ($existingContents as $existing) {
+            if (strcasecmp($existing, $content) === 0) {
+                return true;
+            }
+        }
+
         $recordRepository = $this->createRecordRepository();
         return $recordRepository->recordExists($zone_id, $name, 'PTR', $content);
     }
