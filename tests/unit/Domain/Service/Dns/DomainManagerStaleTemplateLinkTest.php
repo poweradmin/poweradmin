@@ -25,6 +25,7 @@ namespace Unit\Domain\Service\Dns;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\DomainManager;
+use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
 use Poweradmin\Domain\Service\DnsRecord;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -94,6 +95,41 @@ class DomainManagerStaleTemplateLinkTest extends SqliteIntegrationTestCase
         $this->assertSame(0, $this->scalar("SELECT COUNT(*) FROM records_zone_templ WHERE record_id = 91"));
     }
 
+    #[RunInSeparateProcess]
+    public function testReapplyingATemplateThatNoLongerHasAnSoaKeepsTheOneItWrote(): void
+    {
+        $this->db->exec("INSERT INTO records (id, domain_id, name, type, content, ttl, prio) VALUES (91, " . self::ZONE_ID . ", 'example.com', 'SOA', 'ns1.example.com hm.example.com 2099010105 2 3 4 5', 3600, 0)");
+        $this->db->exec("INSERT INTO records (id, domain_id, name, type, content, ttl, prio) VALUES (92, " . self::ZONE_ID . ", 'old.example.com', 'A', '192.0.2.1', 3600, 0)");
+        foreach ([91, 92] as $recordId) {
+            $this->db->exec("INSERT INTO records_zone_templ (domain_id, record_id, zone_templ_id) VALUES (" . self::ZONE_ID . ", $recordId, " . self::TEMPLATE_ID . ")");
+        }
+
+        $manager = $this->makeDomainManager(true);
+        // Twice, as the kept SOA has to survive every later apply too
+        foreach (['2099010106', '2099010107'] as $serial) {
+            $this->assertTrue($manager->updateZoneRecords('sqlite', 3600, self::ZONE_ID, self::TEMPLATE_ID));
+            $soa = $this->db->query("SELECT id, content FROM records WHERE domain_id = " . self::ZONE_ID . " AND type = 'SOA'")->fetchAll(\PDO::FETCH_ASSOC);
+            $this->assertSame([['id' => 91, 'content' => "ns1.example.com hm.example.com $serial 2 3 4 5"]], $soa);
+        }
+        $names = $this->db->query("SELECT name FROM records WHERE domain_id = " . self::ZONE_ID . " AND type = 'A'")->fetchAll(\PDO::FETCH_COLUMN);
+        $this->assertSame(['www.example.com'], $names);
+        $this->assertSame(2, (int)$this->db->query("SELECT COUNT(*) FROM records_zone_templ WHERE domain_id = " . self::ZONE_ID)->fetchColumn());
+    }
+
+    #[RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\TestWith(['SLAVE'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['slave'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['CONSUMER'])]
+    public function testASecondaryZoneKeepsTheSerialOfItsPrimary(string $zoneType): void
+    {
+        $content = 'ns1.example.com hm.example.com 2099010105 2 3 4 5';
+        $this->db->exec("INSERT INTO records (id, domain_id, name, type, content, ttl, prio) VALUES (91, " . self::ZONE_ID . ", 'example.com', 'SOA', '$content', 3600, 0)");
+        $this->db->exec("INSERT INTO records_zone_templ (domain_id, record_id, zone_templ_id) VALUES (" . self::ZONE_ID . ", 91, " . self::TEMPLATE_ID . ")");
+
+        $this->assertTrue($this->makeDomainManager(true, $zoneType)->updateZoneRecords('sqlite', 3600, self::ZONE_ID, self::TEMPLATE_ID));
+        $this->assertSame([$content], $this->db->query("SELECT content FROM records WHERE type = 'SOA'")->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     public function testDeletingADdnsRecordDropsItsTemplateLink(): void
     {
         $repository = new SqlDynamicDnsRepository($this->db, $this->createMock(DnsRecord::class), 'records');
@@ -107,7 +143,7 @@ class DomainManagerStaleTemplateLinkTest extends SqliteIntegrationTestCase
         return (int)$this->db->query($sql)->fetchColumn();
     }
 
-    private function makeDomainManager(): DomainManager
+    private function makeDomainManager(bool $realSoa = false, string $zoneType = 'MASTER'): DomainManager
     {
         $config = ConfigurationManager::getInstance();
         $reflection = new ReflectionClass(ConfigurationManager::class);
@@ -125,7 +161,7 @@ class DomainManagerStaleTemplateLinkTest extends SqliteIntegrationTestCase
         $soa = $this->createMock(SOARecordManagerInterface::class);
         $soa->method('getSOARecord')->willReturn('');
         $repo = $this->createMock(DomainRepositoryInterface::class);
-        $repo->method('getDomainType')->willReturn('MASTER');
+        $repo->method('getDomainType')->willReturn($zoneType);
         $repo->method('getDomainNameById')->willReturn('example.com');
 
         $backend = $this->dnsBackendStub(false);
@@ -135,6 +171,6 @@ class DomainManagerStaleTemplateLinkTest extends SqliteIntegrationTestCase
             return $stmt->fetchAll(\PDO::FETCH_ASSOC);
         });
 
-        return new DomainManager($this->db, $config, $soa, $repo, $backend);
+        return new DomainManager($this->db, $config, $realSoa ? new SOARecordManager($this->db, $config) : $soa, $repo, $backend);
     }
 }

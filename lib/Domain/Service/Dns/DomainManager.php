@@ -792,7 +792,13 @@ class DomainManager implements DomainManagerInterface
         $conflicts = [];
         $this->db->beginTransaction();
         try {
+            $soaKept = false;
             if ($zone_template_id != 0) {
+                $templ_records = ZoneTemplate::getZoneTemplRecords($this->db, $zone_template_id);
+                // Nothing would replace the SOA this template wrote earlier once the template has none, so it stays
+                $templateHasSoa = in_array('SOA', array_column($templ_records, 'type'), true);
+                $soaFilter = $templateHasSoa ? '' : " AND r.type <> 'SOA'";
+
                 if ($isApiBackend) {
                     // API mode has no record-to-template mapping, so the old logic
                     // matched on name+type+content and could wipe user-authored
@@ -811,17 +817,17 @@ class DomainManager implements DomainManagerInterface
                     $this->deleteRecordComments(
                         'SELECT ' . DbCompat::castToString($db_type, 'rzt.record_id')
                         . " FROM records_zone_templ rzt INNER JOIN $records_table r ON r.id = rzt.record_id"
-                        . ' WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id',
+                        . ' WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id' . $soaFilter,
                         [':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]
                     );
 
                     if ($db_type == 'pgsql') {
-                        $query = "DELETE FROM $records_table r USING records_zone_templ rzt WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.id = rzt.record_id AND r.domain_id = rzt.domain_id";
+                        $query = "DELETE FROM $records_table r USING records_zone_templ rzt WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.id = rzt.record_id AND r.domain_id = rzt.domain_id$soaFilter";
                     } elseif ($db_type == 'sqlite') {
                         $query = "DELETE FROM $records_table WHERE id IN (SELECT r.id FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id"
-                            . " WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id)";
+                            . " WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id$soaFilter)";
                     } else {
-                        $query = "DELETE r FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id";
+                        $query = "DELETE r FROM $records_table r LEFT JOIN records_zone_templ rzt ON r.id = rzt.record_id WHERE rzt.domain_id = :zone_id AND rzt.zone_templ_id = :zone_template_id AND r.domain_id = rzt.domain_id$soaFilter";
                     }
                     $stmt = $this->db->prepare($query);
                     $stmt->execute(array(':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id));
@@ -829,16 +835,26 @@ class DomainManager implements DomainManagerInterface
                     // Clear the template->record mapping for every backend. Otherwise
                     // pgsql/sqlite leave orphaned rows behind, and on SQLite a reused
                     // rowid could later resolve a stale mapping to an unrelated record.
-                    $mappingStmt = $this->db->prepare("DELETE FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id");
-                    $mappingStmt->execute([':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]);
+                    $mappingQuery = "DELETE FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id";
+                    $mappingParams = [':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id];
+                    if (!$templateHasSoa) {
+                        $mappingQuery .= " AND record_id NOT IN (SELECT id FROM $records_table WHERE domain_id = :soa_zone_id AND type = 'SOA')";
+                        $mappingParams[':soa_zone_id'] = $zone_id;
+                    }
+                    $mappingStmt = $this->db->prepare($mappingQuery);
+                    $mappingStmt->execute($mappingParams);
+
+                    if (!$templateHasSoa) {
+                        $linkStmt = $this->db->prepare("SELECT COUNT(*) FROM records_zone_templ WHERE domain_id = :zone_id AND zone_templ_id = :zone_template_id");
+                        $linkStmt->execute([':zone_id' => $zone_id, ':zone_template_id' => $zone_template_id]);
+                        $soaKept = (int)$linkStmt->fetchColumn() > 0;
+                    }
                 }
 
                 // Use the permissions we already checked earlier
                 if ($zone_master_add || $zone_slave_add) {
                     $domain = $this->domainRepository->getDomainNameById($zone_id);
 
-                    // Get all records from the template
-                    $templ_records = ZoneTemplate::getZoneTemplRecords($this->db, $zone_template_id);
                     $zoneTemplate = new ZoneTemplate($this->db, $this->config);
 
                     // Commit before API writes to avoid snapshot isolation issues
@@ -967,6 +983,12 @@ class DomainManager implements DomainManagerInterface
                         }
                     }
                 }
+            }
+
+            // A written SOA carries the next serial, a kept one still needs it. A secondary
+            // follows its primary's serial, and one raised here would stop its transfers.
+            if ($soaKept && !ZoneType::isReadOnly($this->domainRepository->getDomainType($zone_id))) {
+                $this->soaRecordManager->updateSOASerial($zone_id);
             }
 
             // Update the zone's template ID
