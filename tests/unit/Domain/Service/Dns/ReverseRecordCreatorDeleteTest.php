@@ -82,8 +82,7 @@ class ReverseRecordCreatorDeleteTest extends TestCase
 
     public function testDeleteReverseRecordMatchesTrailingDotContent(): void
     {
-        // PowerDNS stores PTR content with a trailing dot - the matcher uses
-        // str_starts_with("$name.") so "host.example.com." should still match.
+        // The backend may hand PTR content back with a trailing dot
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->expects($this->once())
@@ -290,5 +289,55 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $service = $this->createService(null, $recordManager, $backend);
 
         $this->assertFalse($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'host.example.com', fn(int $zoneId): bool => $zoneId !== 1));
+    }
+
+    public function testDeleteReverseRecordLeavesALongerNameThatStartsTheSame(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(12)->willReturn(RecordWriteResult::ok());
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByName')->willReturn([
+            ['id' => 11, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com.au'],
+            ['id' => 12, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com'],
+        ]);
+
+        $this->assertTrue($this->createService(null, $recordManager, $backend)->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+    }
+
+    public function testDeleteReverseRecordDeletesNothingWhenOnlyALongerNameExists(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->never())->method('deleteRecord');
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByName')->willReturn([
+            ['id' => 11, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com.au.'],
+        ]);
+
+        $this->assertFalse($this->createService(null, $recordManager, $backend)->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+    }
+
+    public function testDeleteForwardRecordLeavesALongerNameThatStartsTheSame(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(22)->willReturn(RecordWriteResult::ok());
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByContent')->willReturn([
+            ['id' => 21, 'type' => 'A', 'name' => 'example.com.au', 'content' => '192.0.2.10', 'domain_id' => 1],
+            ['id' => 22, 'type' => 'A', 'name' => 'example.com.', 'content' => '192.0.2.10', 'domain_id' => 2],
+        ]);
+
+        $this->assertTrue($this->createService(null, $recordManager, $backend)->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com.'));
+    }
+
+    public function testDeleteForwardRecordDeletesNothingWhenOnlyALongerNameExists(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->never())->method('deleteRecord');
+        $backend = $this->createMock(RecordReadBackendInterface::class);
+        $backend->method('findRecordsByContent')->willReturn([
+            ['id' => 21, 'type' => 'A', 'name' => 'example.com.au', 'content' => '192.0.2.10', 'domain_id' => 1],
+        ]);
+
+        $this->assertFalse($this->createService(null, $recordManager, $backend)->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com'));
     }
 }
