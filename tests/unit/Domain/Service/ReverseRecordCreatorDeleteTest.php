@@ -119,8 +119,7 @@ class ReverseRecordCreatorDeleteTest extends TestCase
 
     public function testDeleteReverseRecordViaApiBackendMatchesTrailingDotContent(): void
     {
-        // PowerDNS stores PTR content with a trailing dot - the matcher uses
-        // str_starts_with("$name.") so "host.example.com." should still match.
+        // The backend may hand PTR content back with a trailing dot
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $domainRepository->method('getBestMatchingZoneIdFromName')->willReturn(42);
@@ -297,5 +296,61 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $service = $this->createSqlService(null, $recordManager, ['id' => 7, 'domain_id' => 5]);
 
         $this->assertFalse($service->deleteReverseRecord('A', '192.0.2.10', 'host.example.com', fn(int $zoneId): bool => $zoneId !== 5));
+    }
+
+    public function testDeleteReverseRecordViaApiBackendLeavesALongerNameThatStartsTheSame(): void
+    {
+        $domainRepository = $this->createMock(DomainRepositoryInterface::class);
+        $domainRepository->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(12)->willReturn(true);
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('getRecordsByZoneId')->willReturn([
+            ['id' => 11, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com.au'],
+            ['id' => 12, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com'],
+        ]);
+
+        $this->assertTrue($this->createApiService($domainRepository, $recordManager, $backend)->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+    }
+
+    public function testDeleteForwardRecordViaApiBackendLeavesALongerNameThatStartsTheSame(): void
+    {
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->expects($this->once())->method('deleteRecord')->with(22)->willReturn(true);
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('searchDnsData')->willReturn(['records' => [
+            ['id' => 21, 'type' => 'A', 'name' => 'example.com.au', 'content' => '192.0.2.10', 'domain_id' => 1],
+            ['id' => 22, 'type' => 'A', 'name' => 'example.com', 'content' => '192.0.2.10', 'domain_id' => 2],
+        ]]);
+        $service = $this->createApiService($this->createMock(DomainRepositoryInterface::class), $recordManager, $backend);
+
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com.'));
+    }
+
+    public function testSqlLookupsLeaveALongerNameThatStartsTheSame(): void
+    {
+        $deleted = [];
+        $recordManager = $this->createMock(RecordManagerInterface::class);
+        $recordManager->method('deleteRecord')->willReturnCallback(function ($id) use (&$deleted): bool {
+            $deleted[] = (int)$id;
+            return true;
+        });
+        $db = new PDO('sqlite::memory:');
+        $db->exec('CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, content TEXT)');
+        $db->exec("INSERT INTO records (id, domain_id, name, type, content) VALUES
+            (11, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'example.com.au'), (21, 2, 'example.com.au', 'A', '192.0.2.10')");
+        $service = new ReverseRecordCreator($db, $this->createConfig(), $this->createMock(LegacyLogger::class), $this->createMock(DomainRepositoryInterface::class), $recordManager);
+
+        $this->assertFalse($service->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+        $this->assertFalse($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com'));
+
+        $db->exec("INSERT INTO records (id, domain_id, name, type, content) VALUES
+            (12, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'example.com.'), (22, 2, 'example.com', 'A', '192.0.2.10')");
+
+        $this->assertTrue($service->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com.'));
+        $this->assertSame([12, 22], $deleted);
     }
 }
