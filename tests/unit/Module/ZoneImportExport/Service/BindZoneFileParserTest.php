@@ -1229,8 +1229,7 @@ ZONE;
         $records = $result->getRecords();
 
         $this->assertEquals('CNAME', $records[0]->type);
-        // Root "." becomes empty string after rtrim
-        $this->assertEquals('', $records[0]->content);
+        $this->assertEquals('.', $records[0]->content);
     }
 
     public function testParseCnameRelativeTarget(): void
@@ -2813,6 +2812,43 @@ ZONE;
         $kept = $this->parser->parse("@ 300 IN NAPTR 100 10 \"u\" \"E2U+sip\" \"a b\" sip\n")->getRecords()[0]->content;
 
         $this->assertSame('100 10 "u" "E2U+sip" "a b" sip.example.com', BindZoneFileParser::resolveKeptOrigin('NAPTR', $kept, 'example.com'));
+    }
+
+    /**
+     * RFC 7505 null MX, RFC 2782 "service not available" and other targets that name the root
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('rootTargetProvider')]
+    public function testRootTargetIsKept(string $rdata, string $expected): void
+    {
+        $result = $this->parser->parse("\$ORIGIN example.com.\nhost 300 IN $rdata\n");
+
+        $this->assertSame([], $result->getWarnings());
+        $this->assertSame('host.example.com', $result->getRecords()[0]->name);
+        $this->assertSame($expected, $result->getRecords()[0]->content);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function rootTargetProvider(): array
+    {
+        return [
+            'null MX' => ['MX 0 .', '.'],
+            'SRV' => ['SRV 0 0 0 .', '0 0 .'],
+            'DNAME' => ['DNAME .', '.'],
+            'KX' => ['KX 0 .', '0 .'],
+            'AFSDB' => ['AFSDB 1 .', '1 .'],
+            'NAPTR' => ['NAPTR 100 10 "u" "E2U+sip" "!^.*$!sip:a@b.c!" .', '100 10 "u" "E2U+sip" "!^.*$!sip:a@b.c!" .'],
+            'SOA' => ['SOA . . 1 7200 3600 1209600 3600', '. . 1 7200 3600 1209600 3600'],
+            'a full name still loses its dot' => ['MX 10 mail.example.org.', 'mail.example.org'],
+        ];
+    }
+
+    public function testAtSignInTheRootZoneIsTheRootInTargetsAndEmptyInOwners(): void
+    {
+        $record = $this->parser->parse("\$ORIGIN .\n@ 300 IN MX 0 @\n")->getRecords()[0];
+
+        $this->assertSame('', $record->name);
+        $this->assertSame('.', $record->content);
+        $this->assertSame('', $this->parser->parse(". 300 IN NS a.example.net.\n")->getRecords()[0]->name);
     }
 
     public function testUtf8CharactersInsideQuotesAreKept(): void

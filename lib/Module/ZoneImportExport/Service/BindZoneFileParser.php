@@ -549,7 +549,7 @@ final class BindZoneFileParser
                 // PowerDNS reads the subtype from the content; older exports wrote the hostname alone
                 if (count($rdataTokens) >= 2) {
                     $hostname = $this->legacyExport ? $rdataTokens[1] : $this->makeAbsolute($rdataTokens[1], $origin);
-                    $content = $rdataTokens[0] . ' ' . rtrim($hostname, '.');
+                    $content = $rdataTokens[0] . ' ' . ($hostname === '.' ? $hostname : rtrim($hostname, '.'));
                 } else {
                     $hostname = $this->legacyExport ? $rdataTokens[0] : $this->makeAbsolute($rdataTokens[0], $origin);
                     $content = '1 ' . $hostname;
@@ -762,11 +762,16 @@ final class BindZoneFileParser
 
     private function ownerName(string $token, ?string $origin): string
     {
-        return $token === '@' ? ($origin ?? '') : $this->makeAbsolute($token, $origin);
+        // The root owns records under the empty name
+        return match ($token) {
+            '@' => $origin ?? '',
+            '.' => '',
+            default => $this->makeAbsolute($token, $origin),
+        };
     }
 
     /**
-     * Make a name fully qualified (ending with a dot stripped for PowerDNS storage).
+     * Make a name fully qualified, without the trailing dot for PowerDNS storage. The root stays ".".
      */
     private function makeAbsolute(string $name, ?string $origin): string
     {
@@ -776,7 +781,11 @@ final class BindZoneFileParser
 
         // @ means the origin; without one it stays for resolveKeptName() at import
         if ($name === '@') {
-            return $origin ?? $name;
+            return $origin === '' ? '.' : $origin ?? $name;
+        }
+
+        if ($name === '.') {
+            return $name;
         }
 
         // Already fully qualified
