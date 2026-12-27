@@ -83,7 +83,7 @@
                                 <input class="form-control form-control-sm name-field" type="text" name="records[0][name]" value="{{ name }}">
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[0][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" style="min-width: 7.5rem" name="records[0][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     {% set add = '' %}
                                     {% if type == record_type %}
@@ -141,7 +141,7 @@
                                 <input class="form-control form-control-sm name-field" type="text" name="records[{{ loop.index }}][name]" value="{{ rec.name | default('') }}">
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[{{ loop.index }}][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" style="min-width: 7.5rem" name="records[{{ loop.index }}][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     <option {% if rec.type | default('') == record_type %}selected{% endif %} value="{{ record_type }}">{{ record_type }}{% if record_type in deprecated_types %} ({% trans %}deprecated{% endtrans %}){% endif %}</option>
                                     {% endfor %}
