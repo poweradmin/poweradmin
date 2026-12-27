@@ -307,6 +307,10 @@ class AddRecordController extends BaseController
         $formId = $this->request->getQueryParam('form_id');
         if ($formId) {
             $formData = $this->formStateService->getFormData($formId);
+            // Report a refused add through the shared message area of this request
+            if (!empty($formData['error']) && isset($formData['errorMessage']) && $formData['errorMessage'] !== '') {
+                $this->addSystemMessage('error', (string)$formData['errorMessage']);
+            }
         }
 
         // Build saved_records array for multi-row restore

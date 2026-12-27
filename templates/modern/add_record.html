@@ -1,4 +1,8 @@
 {% import '_macros.html' as macros %}
+{# The controller queues the refusal text as a system message; this covers a refusal without one #}
+{% if form_data and form_data.error and not form_data.errorMessage %}
+{% include 'message_alert.html' with {message: {type: 'error', content: 'Record could not be added. Please check the record data and try again.'|trans}} only %}
+{% endif %}
 {{ macros.breadcrumb([
     {label: (is_reverse_zone ? 'Reverse Zones'|trans : 'Forward Zones'|trans), url: base_url_prefix ~ (is_reverse_zone ? '/zones/reverse' : '/zones/forward')},
     {label: zone_display_name, url: base_url_prefix ~ '/zones/' ~ zone_id ~ '/edit'},
@@ -20,17 +24,6 @@
     </div>
 
     <div class="card-body">
-        {% if form_data and form_data.error %}
-        <div class="alert alert-danger py-2 small" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-1"></i>
-            {% if form_data.errorMessage is defined %}
-                {{ form_data.errorMessage }}
-            {% else %}
-                {% trans %}Record could not be added. Please check the record data and try again.{% endtrans %}
-            {% endif %}
-        </div>
-        {% endif %}
-
         <p class="small text-muted mb-3">{% trans %}Create a new DNS record in this zone{% endtrans %}</p>
 
         <form class="needs-validation" method="post" novalidate>
@@ -71,7 +64,7 @@
                                 <input class="form-control form-control-sm name-field" type="text" name="records[0][name]" value="{{ name }}">
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[0][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" style="min-width: 7.5rem" name="records[0][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     {% set add = '' %}
                                     {% if type == record_type %}
@@ -129,7 +122,7 @@
                                 <input class="form-control form-control-sm name-field" type="text" name="records[{{ loop.index }}][name]" value="{{ rec.name | default('') }}">
                             </td>
                             <td>
-                                <select class="form-select form-select-sm record-type-select" name="records[{{ loop.index }}][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
+                                <select class="form-select form-select-sm record-type-select" style="min-width: 7.5rem" name="records[{{ loop.index }}][type]" onchange="updateContentInput(this, this.closest('tr').querySelector('.content-container'), this.closest('tr').querySelector('.record-content')); updatePtrCheckboxVisibility(this); updatePriorityFieldState(this, this.closest('tr').querySelector('input[name*=\'[prio]\']')); updateTtlForType(this, this.closest('tr').querySelector('input[name*=\'[ttl]\']'));">
                                     {% for record_type in types %}
                                     <option {% if rec.type | default('') == record_type %}selected{% endif %} value="{{ record_type }}">{{ record_type }}{% if record_type in deprecated_types %} ({% trans %}deprecated{% endtrans %}){% endif %}</option>
                                     {% endfor %}
@@ -191,7 +184,7 @@
             </div>
 
             <div class="mt-3">
-                <small class="text-muted d-block mb-3">
+                <small class="text-muted d-block mb-3 record-name-tip">
                     <i class="bi bi-info-circle"></i> 
                     {% trans %}Tip: Enter just the hostname (e.g. 'www') and the zone name will be added automatically. Use '@' for the zone apex/root.{% endtrans %}
                 </small>
