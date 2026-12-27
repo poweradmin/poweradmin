@@ -323,6 +323,18 @@ test_rrsets() {
         print_fail "RRSet should contain 3 records, found $record_count"
     fi
 
+    local preview='{"dry_run":true,"name":"www","type":"A","ttl":3600,"records":[{"content":"192.0.2.1"},{"content":"192.0.2.9"}]}'
+    local method
+    for method in POST PUT PATCH; do
+        api_request_v2 "$method" "/zones/$TEST_ZONE_ID/rrsets" "$preview" 200 "Preview RRSet replacement with $method"
+        assert_json "Preview flag" "$LAST_RESPONSE_BODY" '.data.dry_run' "true"
+        assert_json "Added record" "$LAST_RESPONSE_BODY" '.data.changes.added[0].content' "192.0.2.9"
+        assert_json "Removed records" "$LAST_RESPONSE_BODY" '.data.changes.removed | length' "2"
+        assert_json "Unchanged record" "$LAST_RESPONSE_BODY" '.data.changes.unchanged[0].content' "192.0.2.1"
+        api_request_v2 "GET" "/zones/$TEST_ZONE_ID/rrsets/www/A" "" 200 "Read the RRSet after preview"
+        assert_json "Preview left all records intact" "$LAST_RESPONSE_BODY" '.data.rrset.records | map(.content) | sort | join(",")' "192.0.2.1,192.0.2.2,192.0.2.3"
+    done
+
     # Test 5: Update RRSet (replace with 2 records)
     local rrset_update='{
         "name": "www",

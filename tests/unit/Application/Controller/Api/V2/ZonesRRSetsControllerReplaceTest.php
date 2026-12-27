@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -748,5 +748,59 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         }
 
         return $this->callHandler($controller, 'replaceRRSet');
+    }
+
+    public function testInvalidPreviewFlagDoesNotFallBackToWriting(): void
+    {
+        $this->replacer->expects($this->never())->method('replace');
+        $response = $this->replace(['dry_run' => 'typo', 'name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
+        $this->assertSame(400, $response->getStatusCode());
+    }
+
+    public function testPreviewRequiresViewScope(): void
+    {
+        $this->permissions->method('canViewZone')->willReturn(true);
+        $this->scope = new ApiKeyScope(null, [ApiKeyScope::OP_CREATE, ApiKeyScope::OP_UPDATE, ApiKeyScope::OP_DELETE], false);
+        $this->replacer->expects($this->never())->method('replace');
+        $response = $this->replace(['dry_run' => true, 'name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
+    public function testPreviewRequiresZoneViewPermission(): void
+    {
+        $this->permissions->method('canViewZone')->willReturn(false);
+        $this->replacer->expects($this->never())->method('replace');
+        $response = $this->replace(['dry_run' => true, 'name' => 'www', 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
+    public function testPreviewReturnsOnlyTheDiffWithoutReadback(): void
+    {
+        $this->permissions->method('canViewZone')->willReturn(true);
+        $changes = ['added' => [], 'removed' => [], 'unchanged' => []];
+        $this->records->expects($this->never())->method('getRRSetRecords');
+        $this->replacer->expects($this->once())->method('replace')
+            ->with(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'A', 60, $this->anything(), true)
+            ->willReturn(['success' => true, 'message' => 'RRSet preview', 'changes' => $changes]);
+        $response = $this->replace(['dry_run' => true, 'name' => 'www', 'ttl' => 60, 'type' => 'A', 'records' => [['content' => '192.0.2.1']]]);
+        $this->assertSame(['dry_run' => true, 'changes' => $changes], $this->decode($response)['data']);
+    }
+
+    public function testPreviewReportsTxtContentUnquotedLikeTheOtherRRSetResponses(): void
+    {
+        $this->permissions->method('canViewZone')->willReturn(true);
+        $row = static fn(string $content): array => ['content' => $content, 'ttl' => 60, 'priority' => 0, 'disabled' => false];
+        $this->replacer->method('replace')->willReturn(['success' => true, 'message' => 'RRSet preview', 'changes' => [
+            'added' => [$row('"new"')],
+            'removed' => [$row('"old"')],
+            'unchanged' => [$row('"part one" "part two"')],
+        ]]);
+
+        $response = $this->replace(['dry_run' => true, 'name' => 'www', 'ttl' => 60, 'type' => 'txt', 'records' => [['content' => 'new']]]);
+
+        $changes = $this->decode($response)['data']['changes'];
+        $this->assertEquals([$row('new')], $changes['added']);
+        $this->assertEquals([$row('old')], $changes['removed']);
+        $this->assertEquals([$row('"part one" "part two"')], $changes['unchanged']);
     }
 }
