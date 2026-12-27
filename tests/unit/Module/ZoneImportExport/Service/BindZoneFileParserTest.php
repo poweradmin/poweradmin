@@ -2724,6 +2724,47 @@ ZONE;
         $this->assertSame('.', BindZoneFileParser::resolveKeptOrigin('NS', '@', '.'));
     }
 
+    public function testRelativeOriginIsAppendedToTheCurrentOne(): void
+    {
+        $content = "\$ORIGIN example.com.\n@ 300 IN A 192.0.2.1\n\$ORIGIN sub\nwww 300 IN A 192.0.2.2\n\$ORIGIN deep\nwww 300 IN A 192.0.2.3\n";
+
+        $result = $this->parser->parse($content);
+
+        $this->assertSame(['example.com', 'www.sub.example.com', 'www.deep.sub.example.com'], array_map(fn($r) => $r->name, $result->getRecords()));
+        // The import takes the zone name from here
+        $this->assertSame('example.com', $result->getOrigin());
+    }
+
+    public function testAnUndottedFullOriginIsNotDoubled(): void
+    {
+        $content = "\$ORIGIN example.com\nwww 300 IN A 192.0.2.1\n\$ORIGIN sub.Example.com\nwww 300 IN A 192.0.2.2\n\$ORIGIN b.example.com\nwww 300 IN A 192.0.2.4\n\$ORIGIN example.com\nftp 300 IN A 192.0.2.3\n";
+
+        $result = $this->parser->parse($content);
+
+        $this->assertSame(['www.example.com', 'www.sub.Example.com', 'www.b.example.com', 'ftp.example.com'], array_map(fn($r) => $r->name, $result->getRecords()));
+        $this->assertSame('example.com', $result->getOrigin());
+    }
+
+    public function testAnUndottedReturnToAParentOriginIsNotAppended(): void
+    {
+        $content = "\$ORIGIN sub.example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN example.com\nftp 300 IN A 192.0.2.2\n";
+
+        $result = $this->parser->parse($content);
+
+        $this->assertSame('ftp.example.com', $result->getRecords()[1]->name);
+        $this->assertSame('example.com', $result->getOrigin());
+    }
+
+    public function testAnOriginAfterTheRootOriginIsTakenAsWritten(): void
+    {
+        $content = "\$ORIGIN .\nexample.com. 300 IN A 192.0.2.1\n\$ORIGIN example.com\nwww 300 IN A 192.0.2.2\n";
+
+        $result = $this->parser->parse($content);
+
+        $this->assertSame('www.example.com', $result->getRecords()[1]->name);
+        $this->assertSame('example.com', $result->getOrigin());
+    }
+
     public function testWhitespaceInsideQuotesIsKept(): void
     {
         $content = "\$ORIGIN example.com.\n"
