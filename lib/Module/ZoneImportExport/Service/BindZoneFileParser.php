@@ -336,12 +336,53 @@ final class BindZoneFileParser
         return false;
     }
 
+    /**
+     * Split on whitespace outside quoted strings; the quotes stay in the tokens.
+     *
+     * @return list<string>
+     */
+    private static function splitTokens(string $line): array
+    {
+        $tokens = [];
+        $token = '';
+        $inQuote = false;
+        $len = strlen($line);
+        for ($i = 0; $i < $len; $i++) {
+            $char = $line[$i];
+            if (!$inQuote && ctype_space($char)) {
+                if ($token !== '') {
+                    $tokens[] = $token;
+                    $token = '';
+                }
+                continue;
+            }
+            // Record validation refuses these raw, and SPF and CAA values also in escaped form
+            if ($inQuote && preg_match('/\G\\\\?[\t\f\v\r]/', $line, $match, 0, $i)) {
+                $token .= ' ';
+                $i += strlen($match[0]) - 1;
+                continue;
+            }
+            if ($char === '\\' && $i + 1 < $len && ($inQuote || !ctype_space($line[$i + 1]))) {
+                $token .= $char . $line[++$i];
+                continue;
+            }
+            if ($char === '"') {
+                $inQuote = !$inQuote;
+            }
+            $token .= $char;
+        }
+        if ($token !== '') {
+            $tokens[] = $token;
+        }
+
+        return $tokens;
+    }
+
     private function parseRecordLine(string $line, ?string $origin, int $defaultTtl, ?string $previousName): ?ParsedRecord
     {
         // Leading whitespace means reuse previous name
         $hasLeadingWhitespace = $line !== '' && ($line[0] === ' ' || $line[0] === "\t");
-        $tokens = preg_split('/\s+/', trim($line));
-        $tokens = array_values(array_filter($tokens, fn($t) => $t !== ''));
+        $tokens = self::splitTokens($line);
 
         if (count($tokens) < 2) {
             return null;
@@ -622,7 +663,7 @@ final class BindZoneFileParser
         }
 
         $dotted = in_array(strtoupper($type), ['SVCB', 'HTTPS', 'RP'], true);
-        $tokens = explode(' ', $content);
+        $tokens = self::splitTokens($content);
         foreach ($positions as $i) {
             if (isset($tokens[$i])) {
                 $resolved = self::resolveKeptName($tokens[$i], $zoneName);
@@ -652,7 +693,7 @@ final class BindZoneFileParser
             return false;
         }
         $undot = static function (string $value) use ($positions): string {
-            $tokens = preg_split('/\s+/', trim($value));
+            $tokens = self::splitTokens($value);
             foreach ($positions as $i) {
                 if (isset($tokens[$i]) && $tokens[$i] !== '.') {
                     $tokens[$i] = rtrim($tokens[$i], '.');

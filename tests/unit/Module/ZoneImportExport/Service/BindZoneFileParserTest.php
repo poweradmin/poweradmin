@@ -4,9 +4,13 @@ namespace Poweradmin\Tests\Unit\Module\ZoneImportExport\Service;
 
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
+use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
+use Poweradmin\Domain\Service\DnsValidation\HINFORecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\DnsValidation\RPRecordValidator;
+use Poweradmin\Domain\Service\DnsValidation\SPFRecordValidator;
+use Poweradmin\Domain\Service\DnsValidation\TXTRecordValidator;
 use Poweradmin\Module\ZoneImportExport\Service\BindZoneFileParser;
 use Poweradmin\Module\ZoneImportExport\Service\ParsedRecord;
 
@@ -2718,5 +2722,60 @@ ZONE;
     {
         $this->assertSame('example.com', BindZoneFileParser::resolveKeptOrigin('MX', '@', 'example.com..internal'));
         $this->assertSame('.', BindZoneFileParser::resolveKeptOrigin('NS', '@', '.'));
+    }
+
+    public function testWhitespaceInsideQuotesIsKept(): void
+    {
+        $content = "\$ORIGIN example.com.\n"
+            . "@  300  IN  TXT    \"two  spaces\tand a tab\"   \"b\"\n"
+            . "@  300  IN  TXT    \"a\"\"b\"\n"
+            . "@  300  IN  TXT    \"quote \\\"  inside\"\n"
+            . "@  300  IN  CAA    0   issue   \"ca.example.net;  account=1\"\n"
+            . "@  300  IN  NAPTR  100  10  \"u\"  \"E2U+sip\"  \"!^.*$!sip:a  b@example.com!\"  sip.example.com.\n"
+            . "@  300  IN  SVCB   1   svc.example.com.   key65000=\"a  b\"\n"
+            . "@  300  IN  HINFO  \"PC  x\"   \"OS\"\n";
+
+        $this->assertSame(
+            [
+                "\"two  spaces and a tab\" \"b\"",
+                '"a" "b"',
+                '"quote \"  inside"',
+                '0 issue "ca.example.net;  account=1"',
+                '100 10 "u" "E2U+sip" "!^.*$!sip:a  b@example.com!" sip.example.com',
+                '1 svc.example.com. key65000="a  b"',
+                '"PC  x" "OS"',
+            ],
+            array_map(fn($r) => $r->content, $this->parser->parse($content)->getRecords())
+        );
+    }
+
+    public function testOtherWhitespaceInsideQuotesBecomesASpaceThatPassesValidation(): void
+    {
+        $hostnames = new HostnameValidator(new HostnamePolicy(true, true));
+        $cases = [
+            ['TXT', "\"a\tb\\\tc\fd\ve\rf\"", '"a b c d e f"', new TXTRecordValidator($hostnames)],
+            ['HINFO', "\"PC\tx\" \"OS\"", '"PC x" "OS"', new HINFORecordValidator($hostnames)],
+            ['SPF', "\"v=spf1\tip4:192.0.2.0/24\t-all\"", '"v=spf1 ip4:192.0.2.0/24 -all"', new SPFRecordValidator($hostnames)],
+            ['CAA', "0 issue \"ca.example.net;\taccount=1\"", '0 issue "ca.example.net; account=1"', new CAARecordValidator($hostnames)],
+        ];
+
+        foreach ($cases as [$type, $value, $expected, $validator]) {
+            $content = $this->parser->parse("\$ORIGIN example.com.\n@ 300 IN $type $value\n")->getRecords()[0]->content;
+
+            $this->assertSame($expected, $content);
+            $this->assertTrue($validator->validate($content, 'example.com', 0, 300, 300)->isValid(), $type);
+        }
+    }
+
+    public function testANaptrReplacementBehindAQuotedSpaceIsResolvedAtImport(): void
+    {
+        $kept = $this->parser->parse("@ 300 IN NAPTR 100 10 \"u\" \"E2U+sip\" \"a b\" sip\n")->getRecords()[0]->content;
+
+        $this->assertSame('100 10 "u" "E2U+sip" "a b" sip.example.com', BindZoneFileParser::resolveKeptOrigin('NAPTR', $kept, 'example.com'));
+    }
+
+    public function testQuotedWhitespaceCountsWhenComparingWithAStoredRecord(): void
+    {
+        $this->assertFalse(BindZoneFileParser::sameButNameDots('SVCB', '1 svc.example.com. key65000="a  b"', '1 svc.example.com. key65000="a b"'));
     }
 }
