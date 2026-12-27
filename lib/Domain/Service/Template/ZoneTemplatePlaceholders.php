@@ -62,9 +62,10 @@ class ZoneTemplatePlaceholders
         $domainName = $domainComponents['domain'];
         $tld = $domainComponents['tld'];
 
-        $pattern = '/(\\.)?' . preg_quote($domain, '/') . '$/';
-        $name = preg_replace($pattern, '$1[ZONE]', $record['name']);
-        $content = preg_replace($pattern, '$1[ZONE]', $record['content']);
+        // Not inside a longer label: "otherexample.com" is not a name in "example.com"
+        $pattern = '/(?<![A-Za-z0-9_\-\x80-\xff])' . preg_quote($domain, '/') . '$/';
+        $name = preg_replace($pattern, '[ZONE]', $record['name']);
+        $content = preg_replace($pattern, '[ZONE]', $record['content']);
 
         // Content such as example-com.mail.protection.outlook.com cannot use
         // [ZONE] directly, so only the hyphenated domain-tld form is replaced.

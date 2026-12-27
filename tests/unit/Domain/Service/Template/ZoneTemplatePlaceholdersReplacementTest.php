@@ -388,4 +388,29 @@ class ZoneTemplatePlaceholdersReplacementTest extends TestCase
             $this->assertSame('ns1.example.net [HOSTMASTER] [SERIAL] 28800 7200 604800 86400', $content);
         }
     }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('zoneNameEndings')]
+    public function testOnlyAWholeZoneNameBecomesThePlaceholder(string $value, string $expected): void
+    {
+        [$name, $content] = $this->placeholders()->replaceWithTemplatePlaceholders('example.com', ['name' => $value, 'content' => $value, 'type' => 'CNAME']);
+
+        $this->assertSame([$expected, $expected], [$name, $content]);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function zoneNameEndings(): array
+    {
+        return [
+            'zone' => ['example.com', '[ZONE]'],
+            'host' => ['www.example.com', 'www.[ZONE]'],
+            'after a space' => ['10 example.com', '10 [ZONE]'],
+            'after a colon' => ['include:example.com', 'include:[ZONE]'],
+            'after an at sign' => ['user@example.com', 'user@[ZONE]'],
+            'longer label' => ['ns1.otherexample.com', 'ns1.otherexample.com'],
+            'hyphenated label' => ['my-example.com', 'my-example.com'],
+            'underscore label' => ['_example.com', '_example.com'],
+        ];
+    }
 }
