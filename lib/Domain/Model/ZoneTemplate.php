@@ -31,6 +31,7 @@ use Poweradmin\Domain\Service\DomainParsingService;
 use Poweradmin\Domain\Service\DnsValidation\DnsValidatorRegistry;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 use Poweradmin\Domain\Service\ZoneTemplateRecordValidationService;
+use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Infrastructure\Configuration\ConfigurationInterface;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use PDO;
@@ -149,7 +150,7 @@ class ZoneTemplate
                 $parts[0] = '[NS1]';
             }
 
-            if (isset($options['HOSTMASTER']) && $parts[1] === $options['HOSTMASTER']) {
+            if (isset($options['HOSTMASTER']) && in_array($parts[1] ?? null, [$options['HOSTMASTER'], DnsHelper::hostmasterName((string)$options['HOSTMASTER'])], true)) {
                 $parts[1] = '[HOSTMASTER]';
             }
 
@@ -1415,16 +1416,21 @@ class ZoneTemplate
      *
      * @param string $val string to parse containing tokens '[ZONE]' and '[SERIAL]'
      * @param string $domain domain to substitute for '[ZONE]'
+     * @param string|null $recordType record type of $val; SOA content gets the hostmaster as a DNS name
      *
      * @return string interpolated/parsed string
      */
-    public function parseTemplateValue(string $val, string $domain): string
+    public function parseTemplateValue(string $val, string $domain, ?string $recordType = null): string
     {
         $dns_ns1 = $this->config->get('dns', 'ns1');
         $dns_ns2 = $this->config->get('dns', 'ns2');
         $dns_ns3 = $this->config->get('dns', 'ns3');
         $dns_ns4 = $this->config->get('dns', 'ns4');
-        $dns_hostmaster = $this->config->get('dns', 'hostmaster');
+        $dns_hostmaster = (string)$this->config->get('dns', 'hostmaster');
+        // Other types, such as a DMARC TXT with "mailto:[HOSTMASTER]", need the address as configured
+        if ($recordType === RecordType::SOA) {
+            $dns_hostmaster = DnsHelper::hostmasterName($dns_hostmaster);
+        }
 
         // Get SOA parameters for SOA records
         $soa_refresh = $this->config->get('dns', 'soa_refresh');

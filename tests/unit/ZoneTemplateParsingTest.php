@@ -141,4 +141,20 @@ class ZoneTemplateParsingTest extends TestCase
         $result2 = $this->zoneTemplate->parseTemplateValue($template2, 'example.co.uk');
         $this->assertEquals('example.co.uk', $result2);
     }
+
+    public function testAnEmailHostmasterIsADnsNameInSoaContentOnly(): void
+    {
+        $config = $this->createMock(ConfigurationManager::class);
+        $config->method('get')->willReturnCallback(fn($group, $key, $default = null) => ['ns1' => 'ns1.example.net', 'hostmaster' => 'dns.admin@example.net'][$key] ?? ($default ?? ''));
+        $template = new ZoneTemplate($this->mockDb, $config);
+
+        $this->assertSame(
+            'ns1.example.net dns\\.admin.example.net 1 2 3 4 5',
+            $template->parseTemplateValue('[NS1] [HOSTMASTER] 1 2 3 4 5', 'example.com', 'SOA')
+        );
+        $this->assertSame(
+            'v=DMARC1; p=none; rua=mailto:dns.admin@example.net',
+            $template->parseTemplateValue('v=DMARC1; p=none; rua=mailto:[HOSTMASTER]', 'example.com', 'TXT')
+        );
+    }
 }

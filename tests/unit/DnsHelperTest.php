@@ -319,4 +319,25 @@ class DnsHelperTest extends TestCase
         $this->assertFalse(DnsHelper::isWithinZone('testexample.com', 'example.com'));
         $this->assertTrue(DnsHelper::isWithinZone('www.example.com', 'example.com..internal'));
     }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function hostmasters(): array
+    {
+        return [
+            'email' => ['hostmaster@example.com', 'hostmaster.example.com'],
+            'dot in the local part' => ['dns.admin@example.com', 'dns\\.admin.example.com'],
+            'trailing dot' => ['hostmaster@example.com.', 'hostmaster.example.com'],
+            'already a name' => ['hostmaster.example.com', 'hostmaster.example.com'],
+            'escaped name' => ['dns\\.admin.example.com.', 'dns\\.admin.example.com.'],
+            'empty' => ['', ''],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('hostmasters')]
+    public function testHostmasterNameTurnsAnEmailAddressIntoADnsName(string $hostmaster, string $expected): void
+    {
+        $this->assertSame($expected, DnsHelper::hostmasterName($hostmaster));
+    }
 }

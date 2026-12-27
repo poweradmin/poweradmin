@@ -222,7 +222,7 @@ class DomainManager implements DomainManagerInterface
                             }
 
                             $ns1 = $dns_ns1;
-                            $hm = $dns_hostmaster;
+                            $hm = DnsHelper::hostmasterName((string)$dns_hostmaster);
                             $ttl = $dns_ttl;
 
                             // Get SOA parameters from config
@@ -273,7 +273,7 @@ class DomainManager implements DomainManagerInterface
                                         // label and has to be qualified with the zone
                                         $name = DnsHelper::restoreZoneSuffix($zoneTemplate->parseTemplateValue($r["name"], $domain), $domain);
                                         $recordType = $r["type"];
-                                        $content = DnsFormatter::quoteEch($recordType, $zoneTemplate->parseTemplateValue($r["content"], $domain));
+                                        $content = DnsFormatter::quoteEch($recordType, $zoneTemplate->parseTemplateValue($r["content"], $domain, $r["type"]));
                                         $ttl = $r["ttl"];
                                         $prio = intval($r["prio"]);
                                         // A template saved before AFSDB kept its subtype in the content still holds a bare hostname
@@ -874,10 +874,10 @@ class DomainManager implements DomainManagerInterface
                                 $stmt->execute([':zone_id' => $zone_id]);
                                 $content = $this->soaRecordManager->getUpdatedSOARecord($soa_rec);
                                 if ($content == "") {
-                                    $content = $zoneTemplate->parseTemplateValue($r["content"], $domain);
+                                    $content = $zoneTemplate->parseTemplateValue($r["content"], $domain, $r["type"]);
                                 }
                             } else {
-                                $content = DnsFormatter::quoteEch($r["type"], $zoneTemplate->parseTemplateValue($r["content"], $domain));
+                                $content = DnsFormatter::quoteEch($r["type"], $zoneTemplate->parseTemplateValue($r["content"], $domain, $r["type"]));
                             }
 
                             $ttl = $r["ttl"];

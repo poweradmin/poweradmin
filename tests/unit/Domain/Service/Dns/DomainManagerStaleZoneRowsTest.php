@@ -74,4 +74,21 @@ class DomainManagerStaleZoneRowsTest extends SqliteIntegrationTestCase
         $this->assertSame('1', (string)$this->db->query('SELECT COUNT(*) FROM zones_groups WHERE domain_id = 6')->fetchColumn());
         $this->assertSame('1', (string)$this->db->query('SELECT COUNT(*) FROM records_zone_templ WHERE domain_id = 6')->fetchColumn());
     }
+
+    #[RunInSeparateProcess]
+    public function testANewZoneGetsAnEmailHostmasterAsADnsNameInItsSoa(): void
+    {
+        $this->db->exec("INSERT INTO perm_items (id, name) VALUES (41, 'zone_master_add')");
+        $this->db->exec('INSERT INTO perm_templ_items (templ_id, perm_id) VALUES (1, 41)');
+        $backend = $this->dnsBackendStub(false);
+        $backend->method('createZone')->willReturn(5);
+        $backend->expects($this->once())->method('addRecord')
+            ->with(5, 'example.com', 'SOA', 'ns1.example.net dns\\.admin.example.net ' . date('Ymd') . '00 28800 7200 604800 86400', 3600, 0)
+            ->willReturn(true);
+        $config = $this->createMock(ConfigurationManager::class);
+        $config->method('get')->willReturnCallback(fn($group, $key, $default = null) => ['ns1' => 'ns1.example.net', 'hostmaster' => 'dns.admin@example.net', 'ttl' => 3600][$key] ?? $default);
+        $manager = new DomainManager($this->db, $config, $this->createMock(SOARecordManagerInterface::class), $this->createMock(DomainRepositoryInterface::class), $backend);
+
+        $this->assertTrue($manager->addDomain($this->db, 'example.com', 1, 'MASTER', '', 'none'));
+    }
 }
