@@ -172,6 +172,55 @@ class BulkRecordParserTest extends TestCase
         ];
     }
 
+    #[DataProvider('mistypedPrioAndTtlLines')]
+    public function testLineWithAMistypedPriorityOrTtlIsRefused(string $line, string $message): void
+    {
+        $this->assertSame($message, $this->parser->parseLine($line, $this->defaultTtl));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function mistypedPrioAndTtlLines(): array
+    {
+        $ttl = 'Invalid value for TTL field. It must be numeric.';
+        $prio = 'Priority must be between 0 and 65535';
+
+        return [
+            'TTL with a unit' => ['www,A,192.0.2.1,0,1h', $ttl],
+            'letter inside the TTL' => ['www,A,192.0.2.1,0,36o0', $ttl],
+            'fractional TTL' => ['www,A,192.0.2.1,0,3600.5', $ttl],
+            'letter in the priority' => ['@,MX,mail.example.com.,1O,3600', $prio],
+            'SRV TTL with a unit' => ['_sip._tcp,SRV,"0 5060 sip.example.com.",0,1h', $ttl],
+            'word as SRV priority' => ['_sip._tcp,SRV,"0 5060 sip.example.com.",x,3600', $prio],
+            'legacy SRV TTL with a unit' => ['_sip._tcp,SRV,sip.example.com.,0,5060,1h', $ttl],
+        ];
+    }
+
+    #[DataProvider('acceptedPrioAndTtlLines')]
+    public function testPriorityAndTtlAreKeptOrDefaulted(string $line, int $prio, int $ttl): void
+    {
+        $result = $this->parser->parseLine($line, 7200);
+
+        $this->assertIsArray($result);
+        $this->assertSame([$prio, $ttl], [$result['prio'], $result['ttl']]);
+    }
+
+    /**
+     * @return array<string, array{string, int, int}>
+     */
+    public static function acceptedPrioAndTtlLines(): array
+    {
+        return [
+            'spaces around the numbers' => ['@,MX,mail.example.com., 10 , 300 ', 10, 300],
+            'empty cells' => ['@,MX,mail.example.com.,,', 0, 7200],
+            'blank cells' => ['@,MX,mail.example.com., , ', 0, 7200],
+            'TTL of zero' => ['www,A,192.0.2.1,0,0', 0, 0],
+            'negative numbers are left to the validators' => ['@,MX,mail.example.com.,-1,-5', -1, -5],
+            'legacy SRV without a TTL value' => ['_sip._tcp,SRV,sip.example.com.,0,5060,', 0, 7200],
+        ];
+    }
+
     public function testInvalidSrvRecordTooFewFields(): void
     {
         $result = $this->parser->parseLine('_sip._tcp,SRV,sip.example.com.,0', $this->defaultTtl);
