@@ -432,3 +432,36 @@ body.layout-wide .card-body :is(.table, .input-group) :is(.form-control, .form-s
 #main-content:focus {
     outline: 0;
 }
+
+/* Record form widths, search table columns and the stacked record edit table */
+.add-record-content-col { width: 35%; }
+.add-record-content-col .form-control,
+.add-record-content-col textarea,
+.add-record-content-col #contentInputContainer { width: 100%; }
+
+.search-name-col { min-width: 12rem; overflow-wrap: anywhere; }
+.search-narrow-col { width: 1%; }
+
+/* Latin fragments such as (apex) in Arabic tips resolve direction per line, not against the trailing period */
+[dir="rtl"] .record-name-tip { unicode-bidi: plaintext; }
+
+/* The one-row edit table stacks into labelled fields below md instead of scrolling sideways */
+@media (max-width: 767.98px) {
+    .record-edit-table,
+    .record-edit-table tbody,
+    .record-edit-table tr,
+    .record-edit-table td { display: block; width: 100%; }
+    .record-edit-table thead { display: none; }
+    .record-edit-table td { min-width: 0 !important; border-bottom: 0; padding: 0.25rem 0; }
+    .record-edit-table td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.8rem;
+        opacity: 0.75;
+        margin-bottom: 0.15rem;
+    }
+    .record-edit-table td:not([data-label])::before { content: none; }
+    .record-edit-table input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    .record-edit-table select,
+    .record-edit-table textarea { width: 100%; min-width: 0 !important; }
+}
