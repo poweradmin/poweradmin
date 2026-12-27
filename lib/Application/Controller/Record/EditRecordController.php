@@ -210,8 +210,22 @@ class EditRecordController extends BaseController
             $recordComment = $this->recordCommentService()->findComment($zid, $record['name'], $record['type']);
         }
 
+        $postedComment = null;
         $zone_is_read_only = ZoneType::isReadOnly($zone_type);
         $user_can_edit_zone = ZoneAccessPolicy::canEditZone($perm_edit, (bool)$user_is_zone_owner);
+
+        $storedRecord = $record;
+        $postedRequestComment = '';
+        $postedUpdatePtr = false;
+        // A refused save shows what was typed, not the stored row; everything else stays stored
+        if ($validationFailed && $user_can_edit_zone && !$zone_is_read_only) {
+            $record = $this->withPostedInput($record, $recordTypes, (bool)$display_hostname_only);
+            $postedRequestComment = (string)$this->httpRequest->getPostParam('request_comment', '');
+            $postedUpdatePtr = $this->httpRequest->getPostParam('update_ptr') !== null;
+            if ($iface_record_comments) {
+                $postedComment = (string)$this->httpRequest->getPostParam('comment', '');
+            }
+        }
 
         $soaFields = SoaFieldsPresenter::forRecord($record);
 
@@ -234,19 +248,48 @@ class EditRecordController extends BaseController
             'user_is_zone_owner' => $user_is_zone_owner,
             'zone_is_editable' => $user_can_edit_zone && !$zone_is_read_only,
             'edit_mode' => $edit_mode,
+            'request_comment' => $postedRequestComment,
+            'update_ptr' => $postedUpdatePtr,
             'require_change_comment' => (bool)$this->config->get('logging', 'require_change_comment', false),
             'iface_record_comments' => $iface_record_comments,
-            'comment' => $recordComment ? $recordComment->getComment() : '',
+            'comment' => $postedComment ?? ($recordComment ? $recordComment->getComment() : ''),
             'is_reverse_zone' => DnsHelper::isReverseZoneName($zone_name),
-            'record_address' => DomainUtility::convertPtrRecToIpAddr((string)$record['name']),
+            'record_address' => DomainUtility::convertPtrRecToIpAddr((string)$storedRecord['name']),
             'iface_add_reverse_record' => $this->config->get('interface', 'add_reverse_record', false),
             'display_hostname_only' => $display_hostname_only,
             'api_escape_warning' => $this->apiEscapeWarningApplies(),
             // Only this record's RRset is rewritten by the save
-            'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$record['name'], (string)$record['type']) ? [$record['name'] . ' ' . $record['type']] : [],
+            'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$storedRecord['name'], (string)$storedRecord['type']) ? [$storedRecord['name'] . ' ' . $storedRecord['type']] : [],
             'search_return' => $this->searchReturn,
             'field_error' => $this->fieldError,
         ]);
+    }
+
+    /**
+     * Overlays the posted name, content, TTL, priority and type onto the stored row.
+     *
+     * @param array<string, mixed> $record
+     * @param array<int, string> $recordTypes
+     * @return array<string, mixed>
+     */
+    private function withPostedInput(array $record, array $recordTypes, bool $hostnameOnly): array
+    {
+        $name = (string)$this->httpRequest->getPostParam('name', '');
+        $record['name'] = $name;
+        if ($hostnameOnly) {
+            $record['record_name'] = $name;
+        }
+        $record['content'] = (string)$this->httpRequest->getPostParam('content', '');
+        $record['ttl'] = (string)$this->httpRequest->getPostParam('ttl', '');
+        $record['prio'] = (string)$this->httpRequest->getPostParam('prio', '');
+        $record['disabled'] = $this->httpRequest->getPostParam('disabled') === 'on' ? 1 : 0;
+
+        $type = strtoupper(trim((string)$this->httpRequest->getPostParam('type', '')));
+        if (in_array($type, $recordTypes, true)) {
+            $record['type'] = $type;
+        }
+
+        return $record;
     }
 
     /**

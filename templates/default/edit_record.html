@@ -138,7 +138,7 @@
                         {% if not is_reverse_zone and iface_add_reverse_record and edit_mode != 'request' %}
                         <td class="text-center" data-label="{{ 'Update PTR'|trans }}">
                             <div class="form-check d-inline-block">
-                                <input class="form-check-input" type="checkbox" name="update_ptr" id="updatePtrCheckbox">
+                                <input class="form-check-input" type="checkbox" name="update_ptr" id="updatePtrCheckbox"{% if update_ptr %} checked{% endif %}>
                                 <label class="form-check-label visually-hidden" for="updatePtrCheckbox">{% trans %}Update PTR{% endtrans %}</label>
                             </div>
                         </td>
@@ -207,7 +207,7 @@
             {% if edit_mode == 'request' %}
             <div class="mt-3">
                 <label class="form-label small mb-1" for="request_comment">{% trans %}Reason for this change{% endtrans %}</label>
-                <input type="text" class="form-control form-control-sm" id="request_comment" name="request_comment" maxlength="200" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
+                <input type="text" class="form-control form-control-sm" id="request_comment" name="request_comment" value="{{ request_comment }}" maxlength="200" data-testid="request-comment-input"{% if require_change_comment %} required{% endif %}>
             </div>
             {% endif %}
             <div class="mt-4">

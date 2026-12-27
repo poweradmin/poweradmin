@@ -454,7 +454,7 @@ class EditRecordControllerTest extends SeamControllerTestCase
 
         $this->assertSame('edit_record.html', $this->renderedTemplate());
         $this->assertSame(['query' => 'www'], $this->renderedParams()['search_return']);
-        $this->assertSame('192.0.2.1', $this->renderedParams()['record']['content'], 'the form shows the stored row');
+        $this->assertSame('nope', $this->renderedParams()['record']['content'], 'the form keeps what was typed');
     }
 
     public function testAChangeRequestFromTheSearchResultsReturnsToTheSearch(): void
@@ -531,6 +531,37 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertSame([['error', 'Invalid IPv4 address.']], $this->messagesFor('system'));
     }
 
+    public function testARefusedSaveKeepsTheTypedFieldsAndTheStoredIdentity(): void
+    {
+        $this->editResult = RecordWriteResult::failure('Invalid IPv4 address.');
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'mail', 'type' => 'MX', 'content' => 'nope', 'ttl' => '120', 'prio' => '7', 'disabled' => 'on', 'update_ptr' => 'on', 'request_comment' => 'move the mail host']);
+
+        $this->makeController()->run();
+
+        $params = $this->renderedParams();
+        $this->assertSame('move the mail host', $params['request_comment'], 'the typed reason is kept');
+        $this->assertTrue($params['update_ptr'], 'the PTR tick is kept');
+        $record = $params['record'];
+        $this->assertSame(1, $record['disabled'], 'the Disabled tick is kept too');
+        $this->assertSame('mail', $record['name']);
+        $this->assertSame('MX', $record['type']);
+        $this->assertSame('nope', $record['content']);
+        $this->assertSame('120', $record['ttl']);
+        $this->assertSame('7', $record['prio']);
+        $this->assertSame(self::RECORD_ID, $record['id']);
+        $this->assertSame(self::RECORD_ID, $this->renderedParams()['record_id']);
+    }
+
+    public function testARefusedSaveKeepsTheStoredTypeWhenThePostedOneIsNotOffered(): void
+    {
+        $this->editResult = RecordWriteResult::failure('Invalid.');
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'www', 'type' => 'BOGUS', 'content' => 'nope']);
+
+        $this->makeController()->run();
+
+        $this->assertSame('A', $this->renderedParams()['record']['type']);
+    }
+
     public function testADuplicateRefusalMarksTheNameAndContentOfTheStoredRow(): void
     {
         $this->editResult = RecordWriteResult::failure('A record with this hostname, type, and content already exists.', Refusal::CONFLICT, RecordField::DUPLICATE);
@@ -539,7 +570,7 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->makeController()->run();
 
         $this->assertSame('name-content-duplicate', $this->renderedParams()['field_error']);
-        $this->assertSame('192.0.2.1', $this->renderedParams()['record']['content'], 'the form shows the stored row');
+        $this->assertSame('192.0.2.9', $this->renderedParams()['record']['content'], 'the form keeps what was typed');
         $this->assertSame([['error', 'A record with this hostname, type, and content already exists.']], $this->messagesFor('system'));
     }
 
@@ -547,7 +578,10 @@ class EditRecordControllerTest extends SeamControllerTestCase
     {
         $this->makeController()->run();
 
-        $this->assertSame('', $this->renderedParams()['field_error']);
+        $params = $this->renderedParams();
+        $this->assertSame('', $params['field_error']);
+        $this->assertSame('', $params['request_comment']);
+        $this->assertFalse($params['update_ptr']);
     }
 
     public function testAMissingRowStopsTheSaveWithAMessageAndStillRendersTheForm(): void
@@ -922,7 +956,7 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertSame('1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', $this->editedRecord['name']);
     }
 
-    public function testAnAddressOutsideTheZoneIsRefusedAndTheFormShowsTheStoredRecord(): void
+    public function testAnAddressOutsideTheZoneIsRefusedAndTheFormKeepsWhatWasTyped(): void
     {
         $this->storePtrIn('2.0.192.in-addr.arpa', '5.2.0.192.in-addr.arpa');
         $this->post(['rid' => (string)self::RECORD_ID, 'name' => '198.51.100.5', 'type' => 'PTR', 'content' => 'host.example.com', 'ttl' => '300']);
@@ -933,7 +967,7 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertNull($this->editedRecord, 'nothing is written');
         $this->assertSame([['error', 'The address 198.51.100.5 is outside the zone 2.0.192.in-addr.arpa.']], $this->messagesFor('system'));
         $params = $this->renderedParams();
-        $this->assertSame('5.2.0.192.in-addr.arpa', $params['record']['name']);
+        $this->assertSame('198.51.100.5', $params['record']['name']);
         $this->assertSame('192.0.2.5', $params['record_address']);
     }
 
