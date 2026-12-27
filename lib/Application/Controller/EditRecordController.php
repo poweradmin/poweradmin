@@ -25,7 +25,7 @@
  *
  * @package     Poweradmin
  * @copyright   2007-2010 Rejo Zenger <rejo@zenger.nl>
- * @copyright   2010-2025 Poweradmin Development Team
+ * @copyright   2010-2026 Poweradmin Development Team
  * @license     https://opensource.org/licenses/GPL-3.0 GPL
  */
 
@@ -186,6 +186,18 @@ class EditRecordController extends BaseController
             $recordComment = $this->recordCommentService->findComment($zid, $record['name'], $record['type']);
         }
 
+        // Same condition the template uses to render the row read-only
+        $zone_is_read_only = $zone_type == "SLAVE" || $perm_edit == "none"
+            || (($perm_edit == "own" || $perm_edit == "own_as_client") && $user_is_zone_owner == "0");
+        $postedComment = null;
+        // A refused save shows what was typed, not the stored row
+        if ($validationFailed && !$zone_is_read_only) {
+            $record = $this->withPostedInput($record, $recordTypes, (bool)$display_hostname_only);
+            if ($iface_record_comments) {
+                $postedComment = (string)($_POST['comment'] ?? '');
+            }
+        }
+
         $this->setPageTitle(_('Edit record'));
 
         $this->render('edit_record.html', [
@@ -200,10 +212,37 @@ class EditRecordController extends BaseController
             'perm_edit' => $perm_edit,
             'user_is_zone_owner' => $user_is_zone_owner,
             'iface_record_comments' => $iface_record_comments,
-            'comment' => $recordComment ? $recordComment->getComment() : '',
+            'comment' => $postedComment ?? ($recordComment ? $recordComment->getComment() : ''),
             'is_reverse_zone' => DnsHelper::isReverseZone($zone_name),
             'display_hostname_only' => $display_hostname_only,
         ]);
+    }
+
+    /**
+     * Overlays the posted name, content, TTL, priority, type and disabled flag onto the stored row.
+     *
+     * @param array<string, mixed> $record
+     * @param array<int, string> $recordTypes
+     * @return array<string, mixed>
+     */
+    private function withPostedInput(array $record, array $recordTypes, bool $hostnameOnly): array
+    {
+        $name = (string)($_POST['name'] ?? '');
+        $record['name'] = $name;
+        if ($hostnameOnly) {
+            $record['record_name'] = $name;
+        }
+        $record['content'] = (string)($_POST['content'] ?? '');
+        $record['ttl'] = (string)($_POST['ttl'] ?? '');
+        $record['prio'] = (string)($_POST['prio'] ?? '');
+        $record['disabled'] = ($_POST['disabled'] ?? null) === 'on' ? 1 : 0;
+
+        $type = strtoupper(trim((string)($_POST['type'] ?? '')));
+        if (in_array($type, $recordTypes, true)) {
+            $record['type'] = $type;
+        }
+
+        return $record;
     }
 
     public function saveRecord($zid): bool
