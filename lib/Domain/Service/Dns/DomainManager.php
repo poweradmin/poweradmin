@@ -319,7 +319,7 @@ class DomainManager implements DomainManagerInterface
                             }
 
                             $ns1 = $dns_ns1;
-                            $hm = $dns_hostmaster;
+                            $hm = DnsHelper::hostmasterName((string)$dns_hostmaster);
                             $ttl = $dns_ttl;
 
                             // Get SOA parameters from config

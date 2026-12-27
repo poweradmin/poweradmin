@@ -169,7 +169,7 @@ class ZoneTemplate
                 $parts[0] = '[NS1]';
             }
 
-            if (isset($options['HOSTMASTER']) && $parts[1] === $options['HOSTMASTER']) {
+            if (isset($options['HOSTMASTER']) && in_array($parts[1] ?? null, [$options['HOSTMASTER'], DnsHelper::hostmasterName((string)$options['HOSTMASTER'])], true)) {
                 $parts[1] = '[HOSTMASTER]';
             }
 
@@ -1471,7 +1471,11 @@ class ZoneTemplate
         $dns_ns2 = $this->config->get('dns', 'ns2');
         $dns_ns3 = $this->config->get('dns', 'ns3');
         $dns_ns4 = $this->config->get('dns', 'ns4');
-        $dns_hostmaster = $this->config->get('dns', 'hostmaster');
+        $dns_hostmaster = (string)$this->config->get('dns', 'hostmaster');
+        // Other types, such as a DMARC TXT with "mailto:[HOSTMASTER]", need the address as configured
+        if ($recordType === RecordType::SOA) {
+            $dns_hostmaster = DnsHelper::hostmasterName($dns_hostmaster);
+        }
 
         // Get SOA parameters for SOA records
         $soa_refresh = $this->config->get('dns', 'soa_refresh');

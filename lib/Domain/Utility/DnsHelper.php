@@ -205,6 +205,20 @@ class DnsHelper
     }
 
     /**
+     * The hostmaster as SOA content stores it: "dns.admin@example.com" becomes "dns\.admin.example.com".
+     * A value without "@" is already a DNS name and is returned unchanged.
+     */
+    public static function hostmasterName(string $hostmaster): string
+    {
+        if (!str_contains($hostmaster, '@')) {
+            return $hostmaster;
+        }
+        [$local, $domain] = explode('@', $hostmaster, 2);
+
+        return str_replace('.', '\\.', $local) . '.' . preg_replace('/\.$/D', '', $domain);
+    }
+
+    /**
      * Strip zone name from record name for display purposes
      *
      * @param string $recordName The full record name (FQDN)
