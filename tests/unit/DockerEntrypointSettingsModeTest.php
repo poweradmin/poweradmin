@@ -31,11 +31,13 @@ use PHPUnit\Framework\TestCase;
  */
 class DockerEntrypointSettingsModeTest extends TestCase
 {
+    use DockerStartupScripts;
+
     private string $entrypoint;
 
     protected function setUp(): void
     {
-        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libconfig.sh');
         $this->assertNotFalse($contents);
         $this->entrypoint = $contents;
     }
@@ -57,7 +59,7 @@ class DockerEntrypointSettingsModeTest extends TestCase
             $this->entrypoint,
             'chmod 640 must run at function level, not only inside the root branch'
         );
-        $this->assertDoesNotMatchRegularExpression('/chmod 644 "\$\{CONFIG_FILE\}"/', $this->entrypoint);
+        $this->assertDoesNotMatchRegularExpression('/chmod 644 "\$\{CONFIG_FILE\}"/', $this->allStartupScripts());
     }
 
     public function testLargeZoneSettingsAreMappedFromTheEnvironment(): void

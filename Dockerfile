@@ -105,7 +105,11 @@ COPY --chown=www-data:0 . .
 # Entrypoint outside the app tree, data directory, pristine copy of the defaults
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # /app itself predates the COPY (WORKDIR), so it and the runtime cache dir need owners of their own
-RUN mkdir -p /db /app/config /app/var \
+RUN mkdir -p /db /app/config /app/var /opt/poweradmin \
+    && mv /app/docker/scripts /opt/poweradmin/scripts \
+    && chown -R root:root /opt/poweradmin/scripts \
+    && chmod -R a+rX /opt/poweradmin/scripts \
+    && rm /app/docker-entrypoint.sh \
     && chown www-data:0 /app /app/var \
     && cp /app/config/settings.defaults.php /usr/local/share/settings.defaults.php
 

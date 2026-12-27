@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs parse_mapping() from docker-entrypoint.sh in bash and checks the PHP
+ * Runs parse_mapping() from the Docker startup scripts in bash and checks the PHP
  * array text it generates. The LDAP variables pass "dn" so that DN keys, which
  * contain commas and equal signs, can be expressed; every other caller keeps
  * the plain comma form.
@@ -37,18 +37,13 @@ class DockerEntrypointMappingParserTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $helpers = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
+        $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libconfig.sh');
+        self::assertNotFalse($helpers);
         self::assertNotFalse($script);
 
-        $parts = [];
-        foreach (['php_sq_escape', 'php_sq'] as $name) {
-            self::assertSame(1, preg_match('/^' . $name . '\(\) \{\n.*?\n\}\n/ms', $script, $m), $name);
-            $parts[] = $m[0];
-        }
         self::assertSame(1, preg_match('/^    parse_mapping\(\) \{\n.*?\n    \}\n/ms', $script, $m), 'parse_mapping');
-        $parts[] = $m[0];
-
-        self::$functions = implode("\n", $parts);
+        self::$functions = $helpers . "\n" . $m[0];
     }
 
     /**

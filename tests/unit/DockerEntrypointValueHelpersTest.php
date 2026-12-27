@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs the value helpers of docker-entrypoint.sh in bash: what they print goes into the
+ * Runs the value helpers of the Docker startup scripts in bash: what they print goes into the
  * generated settings.php, so a value they let through must be valid PHP there.
  */
 class DockerEntrypointValueHelpersTest extends TestCase
@@ -36,15 +36,10 @@ class DockerEntrypointValueHelpersTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
         self::assertNotFalse($script);
 
-        $parts = ["log() { echo \"\$*\"; }"];
-        foreach (['php_sq_escape', 'php_sq', 'php_num', 'php_log_facility', 'php_str_array'] as $name) {
-            self::assertSame(1, preg_match('/^' . $name . '\(\) \{\n.*?\n\}\n/ms', $script, $m), $name);
-            $parts[] = $m[0];
-        }
-        self::$functions = implode("\n", $parts);
+        self::$functions = 'log() { echo "$*"; }' . "\n" . $script;
     }
 
     /** @return array<string, array{string, string}> */

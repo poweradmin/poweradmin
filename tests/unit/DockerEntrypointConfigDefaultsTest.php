@@ -49,8 +49,8 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     {
         $repoRoot = dirname(__DIR__, 2);
 
-        $entrypoint = file_get_contents($repoRoot . '/docker-entrypoint.sh');
-        $this->assertNotFalse($entrypoint, 'docker-entrypoint.sh could not be read');
+        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
+        $this->assertNotFalse($entrypoint, 'the Docker startup scripts could not be read');
 
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
@@ -63,7 +63,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
 
         // Guards against the regex silently stopping to match, which would make
         // every assertion below vacuous.
-        $this->assertNotEmpty($matched, 'No PA_*_DEFAULT_PERMISSION_TEMPLATE emissions found in docker-entrypoint.sh');
+        $this->assertNotEmpty($matched, 'No PA_*_DEFAULT_PERMISSION_TEMPLATE emissions found in the Docker startup scripts');
 
         foreach ($matches as $match) {
             $provider = $match['provider'];
@@ -164,8 +164,8 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     {
         $repoRoot = dirname(__DIR__, 2);
 
-        $entrypoint = file_get_contents($repoRoot . '/docker-entrypoint.sh');
-        $this->assertNotFalse($entrypoint, 'docker-entrypoint.sh could not be read');
+        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
+        $this->assertNotFalse($entrypoint, 'the Docker startup scripts could not be read');
 
         $defaults = require $repoRoot . '/config/settings.defaults.php';
         $this->assertArrayHasKey($key, $defaults[$group], sprintf('%s.%s missing from settings.defaults.php', $group, $key));
@@ -174,7 +174,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
         $this->assertStringContainsString(
             sprintf('%s=$(to_php_bool "${%s:-false}")', $shellVariable, $variable),
             $entrypoint,
-            sprintf('%s must default to false in docker-entrypoint.sh', $variable)
+            sprintf('%s must default to false in the Docker startup scripts', $variable)
         );
 
         $this->assertStringContainsString(
@@ -197,7 +197,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     public function testSelfApprovalVariableDefaultsToTrue(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker-entrypoint.sh');
+        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertTrue($defaults['approval']['allow_self_approval']);
@@ -208,7 +208,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     public function testFrameAncestorsVariableDefaultsToDenyingAllFraming(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker-entrypoint.sh');
+        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertSame([], $defaults['interface']['frame_ancestors']);
@@ -218,7 +218,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     public function testClientIpHeaderDefaultsToAutoAndCaddyFollowsIt(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker-entrypoint.sh');
+        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertSame('auto', $defaults['security']['client_ip_header']);
@@ -245,11 +245,19 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
 
     private function validatorBody(string $function): string
     {
-        $entrypoint = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
-        $this->assertNotFalse($entrypoint, 'docker-entrypoint.sh could not be read');
+        $library = match ($function) {
+            'client_ip_header' => 'libvalues',
+            'configure_trusted_proxies' => 'libweb',
+            'create_admin_user' => 'libadmin',
+            'mysql_client', 'mysql_connection_args' => 'libmysql',
+            'psql_client' => 'libpostgresql',
+            default => 'libvalidation',
+        };
+        $entrypoint = file_get_contents(dirname(__DIR__, 2) . "/docker/scripts/$library.sh");
+        $this->assertNotFalse($entrypoint);
 
         $start = strpos($entrypoint, $function . '() {');
-        $this->assertNotFalse($start, sprintf('%s() not found in docker-entrypoint.sh', $function));
+        $this->assertNotFalse($start, sprintf('%s() not found in the Docker startup scripts', $function));
 
         $end = strpos($entrypoint, "\n}\n", $start);
         $this->assertNotFalse($end, sprintf('%s() has no closing brace', $function));

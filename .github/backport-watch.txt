@@ -7,6 +7,7 @@
 # One path per line. Blank lines and lines starting with # are ignored.
 
 docker-entrypoint.sh
+docker/scripts
 Dockerfile
 DOCKER.md
 DOCKER-SECRETS.md
