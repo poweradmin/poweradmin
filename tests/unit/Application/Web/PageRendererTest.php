@@ -158,11 +158,9 @@ class PageRendererTest extends TestCase
         $this->assertTrue($vars['show_language_selector']);
         $this->assertCount(3, $vars['locales']);
 
-        // Sorted by human-readable language name, not locale code
-        $names = array_column($vars['locales'], 'language');
-        $sorted = $names;
-        sort($sorted);
-        $this->assertSame($sorted, $names);
+        // Sorted by the native names the selector shows, not by locale code or English name
+        $this->assertSame(['Deutsch', 'English', 'Français'], array_column($vars['locales'], 'native'));
+        $this->assertSame(['German', 'English', 'French'], array_column($vars['locales'], 'language'));
 
         $selected = array_values(array_filter($vars['locales'], fn(array $l) => $l['selected']));
         $this->assertCount(1, $selected);

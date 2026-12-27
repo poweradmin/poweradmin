@@ -35,6 +35,57 @@ final class LanguageCode
         'zh_TW' => 'Chinese (Traditional)',
     );
 
+    private const NATIVE_OVERRIDES = array(
+        'pt_BR' => 'Português (Brasil)',
+        'pt_PT' => 'Português (Portugal)',
+        'zh_CN' => '简体中文',
+        'zh_TW' => '繁體中文',
+    );
+
+    private const NATIVE_NAMES = array(
+        'ar' => 'العربية',
+        'bg' => 'Български',
+        'bs' => 'Bosanski',
+        'cs' => 'Čeština',
+        'da' => 'Dansk',
+        'de' => 'Deutsch',
+        'el' => 'Ελληνικά',
+        'en' => 'English',
+        'es' => 'Español',
+        'et' => 'Eesti',
+        'fa' => 'فارسی',
+        'fi' => 'Suomi',
+        'fr' => 'Français',
+        'ga' => 'Gaeilge',
+        'he' => 'עברית',
+        'hi' => 'हिन्दी',
+        'hr' => 'Hrvatski',
+        'hu' => 'Magyar',
+        'id' => 'Bahasa Indonesia',
+        'it' => 'Italiano',
+        'ja' => '日本語',
+        'ko' => '한국어',
+        'lt' => 'Lietuvių',
+        'lv' => 'Latviešu',
+        'ms' => 'Bahasa Melayu',
+        'nb' => 'Norsk bokmål',
+        'nl' => 'Nederlands',
+        'pl' => 'Polski',
+        'pt' => 'Português',
+        'ro' => 'Română',
+        'ru' => 'Русский',
+        'sk' => 'Slovenčina',
+        'sl' => 'Slovenščina',
+        'sq' => 'Shqip',
+        'sr' => 'Српски',
+        'sv' => 'Svenska',
+        'th' => 'ไทย',
+        'tr' => 'Türkçe',
+        'uk' => 'Українська',
+        'vi' => 'Tiếng Việt',
+        'zh' => '中文',
+    );
+
     private const RTL_LANGUAGES = ['ar', 'fa', 'he', 'ur', 'yi'];
 
     private const LANGUAGE_CODES = array(
@@ -237,6 +288,17 @@ final class LanguageCode
         }
         $languageCode = substr($locale, 0, 2);
         return self::LANGUAGE_CODES[$languageCode] ?? null;
+    }
+
+    /**
+     * Returns the language's own name for the locale (e.g. Deutsch for de_DE).
+     *
+     * @param string $locale The locale string (e.g., en_EN, de_DE, etc.)
+     * @return string|null The native name, null when the language has none listed.
+     */
+    public static function getNativeByLocale(string $locale): ?string
+    {
+        return self::NATIVE_OVERRIDES[$locale] ?? self::NATIVE_NAMES[substr($locale, 0, 2)] ?? null;
     }
 
     public static function isRtl(string $locale): bool

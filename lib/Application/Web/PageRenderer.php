@@ -463,10 +463,13 @@ final class PageRenderer implements PageOutputInterface
                 $preparedLocales[] = [
                     'locale' => $locale,
                     'language' => LanguageCode::getByLocale($locale),
+                    'native' => LanguageCode::getNativeByLocale($locale) ?? LanguageCode::getByLocale($locale),
                     'selected' => $locale === $activeLocale,
                 ];
             }
-            usort($preparedLocales, fn($a, $b) => strcmp($a['language'], $b['language']));
+            // Sorted by the names shown, so Deutsch sits under D; intl keeps accented initials in place
+            $collator = class_exists(\Collator::class) ? new \Collator('root') : null;
+            usort($preparedLocales, fn($a, $b) => (int)($collator?->compare($a['native'], $b['native']) ?: strcmp($a['native'], $b['native'])));
             $vars['locales'] = $preparedLocales;
             $vars['show_language_selector'] = true;
         }

@@ -62,16 +62,16 @@
             </a>
 
             {% if not user_logged_in and current_page == 'login' and show_language_selector is defined and show_language_selector and locales is defined %}
-            <div class="dropdown">
+            <div class="dropdown ms-3">
                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="langSwitcher" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-globe me-1"></i><span id="currentLangLabel">{% for loc in locales %}{% if loc.selected %}{{ loc.language }}{% endif %}{% endfor %}</span>
+                    <i class="bi bi-globe me-1"></i><span id="currentLangLabel">{% for loc in locales %}{% if loc.selected %}{{ loc.native ?? loc.language }}{% endif %}{% endfor %}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" style="max-height: 300px; overflow-y: auto;">
                     {% for loc in locales %}
                     <li>
-                        <a class="dropdown-item small {% if loc.selected %}active{% endif %}" href="#"
-                           data-lang="{{ loc.locale }}" data-label="{{ loc.language }}">
-                            {{ loc.language }}
+                        <a class="dropdown-item small {% if loc.selected %}active{% endif %}" href="#"{% if loc.selected %} aria-current="true"{% endif %}
+                           data-lang="{{ loc.locale }}" data-label="{{ loc.native ?? loc.language }}" lang="{{ loc.locale|replace({"_": "-"}) }}">
+                            {{ loc.native ?? loc.language }}
                         </a>
                     </li>
                     {% endfor %}
@@ -79,7 +79,28 @@
             </div>
             <script>
             (function() {
-                document.querySelectorAll('#langSwitcher + .dropdown-menu .dropdown-item').forEach(function(item) {
+                var items = document.querySelectorAll('#langSwitcher + .dropdown-menu .dropdown-item');
+                var switcher = document.getElementById('langSwitcher');
+                switcher.addEventListener('shown.bs.dropdown', function() {
+                    var active = document.querySelector('#langSwitcher + .dropdown-menu .dropdown-item.active');
+                    if (active) { active.scrollIntoView({block: 'nearest'}); }
+                });
+                // A new browser session starts in the default language, so restore the last pick;
+                // skip pages showing a message, as reloading them would drop it
+                document.addEventListener('DOMContentLoaded', function() {
+                    var params = new URLSearchParams(window.location.search);
+                    var stored = null;
+                    try { stored = localStorage.getItem('poweradmin_language'); } catch (e) {}
+                    var current = document.querySelector('#langSwitcher + .dropdown-menu .dropdown-item.active');
+                    if (!stored || params.has('lang') || document.querySelector('.alert') || (current && current.dataset.lang === stored)) {
+                        return;
+                    }
+                    if (Array.prototype.some.call(items, function(i) { return i.dataset.lang === stored; })) {
+                        params.set('lang', stored);
+                        window.location.replace(window.location.pathname + '?' + params.toString());
+                    }
+                });
+                items.forEach(function(item) {
                     item.addEventListener('click', function(e) {
                         e.preventDefault();
                         var lang = this.dataset.lang;

@@ -78,14 +78,18 @@ class SessionServiceTest extends TestCase
     }
 
     /**
-     * The session is wiped only when one is open; a logout on a closed session
-     * must not try to regenerate an id that does not exist.
+     * The session is wiped only when one is open, keeping just the language; a logout
+     * on a closed session must not try to regenerate an id that does not exist.
      */
     public function testEndSessionWipesTheSessionOnlyWhileItIsOpen(): void
     {
-        $open = new ArraySession([SessionKeys::USERLANG => 'de_DE']);
+        $open = new ArraySession([SessionKeys::USERLANG => 'de_DE', 'zone_filter' => 'example']);
         (new SessionService($open))->endSession();
-        $this->assertSame([], $open->all());
+        $this->assertSame(['userlang' => 'de_DE'], $open->all());
+
+        $noLanguage = new ArraySession(['zone_filter' => 'example']);
+        (new SessionService($noLanguage))->endSession();
+        $this->assertSame([], $noLanguage->all());
 
         $closed = new ArraySession([SessionKeys::USERLANG => 'de_DE']);
         $closed->writeClose();

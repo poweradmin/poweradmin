@@ -74,8 +74,13 @@ class SessionService
 
         // Regenerate session ID and unset all variables only if session is active
         if ($this->session->isActive()) {
+            // The language is no account data: keep it so the login page after a logout stays in it
+            $language = $this->session->get(SessionKeys::USERLANG);
             $this->session->regenerateId(true);
             $this->session->clear();
+            if (is_string($language) && $language !== '') {
+                $this->session->set(SessionKeys::USERLANG, $language);
+            }
         }
     }
 

@@ -43,6 +43,26 @@ class LanguageCodeTest extends TestCase
         $this->assertEquals('Chinese (Traditional)', LanguageCode::getByLocale('zh_TW'));
     }
 
+    public function testEveryOfferedLocaleHasANativeName(): void
+    {
+        $locales = array_map('basename', glob(dirname(__DIR__, 4) . '/locale/*_*', GLOB_ONLYDIR) ?: []);
+        $this->assertNotEmpty($locales);
+        foreach ($locales as $locale) {
+            $native = LanguageCode::getNativeByLocale($locale);
+            $this->assertNotNull($native, $locale);
+            $this->assertNotSame('', $native, $locale);
+        }
+    }
+
+    public function testNativeNamesAreWrittenInTheirOwnLanguage(): void
+    {
+        $this->assertSame('Deutsch', LanguageCode::getNativeByLocale('de_DE'));
+        $this->assertSame('العربية', LanguageCode::getNativeByLocale('ar_SA'));
+        $this->assertSame('Português (Brasil)', LanguageCode::getNativeByLocale('pt_BR'));
+        $this->assertSame('繁體中文', LanguageCode::getNativeByLocale('zh_TW'));
+        $this->assertNull(LanguageCode::getNativeByLocale('xx_YY'));
+    }
+
     public function testGetByLocaleReturnsNullForUnknownLocale(): void
     {
         $this->assertNull(LanguageCode::getByLocale('xx_YY'));
