@@ -234,4 +234,22 @@ class ZoneTemplatePlaceholdersParsingTest extends TestCase
         $this->assertSame('v=spf1 mx -all', $this->zoneTemplate->parseTemplateValue('v=spf1 mx -all', 'example.com', 'SPF'));
         $this->assertSame('v=spf1 mx -all', $this->zoneTemplate->parseTemplateValue('v=spf1 mx -all', 'example.com'));
     }
+
+    public function testAnEmailHostmasterIsADnsNameInSoaContentOnly(): void
+    {
+        $config = new FakeConfiguration(['dns' => [
+            'ns1' => 'ns1.example.net', 'ns2' => '', 'ns3' => '', 'ns4' => '', 'hostmaster' => 'dns.admin@example.net',
+            'soa_refresh' => 28800, 'soa_retry' => 7200, 'soa_expire' => 604800, 'soa_minimum' => 86400,
+        ]]);
+        $placeholders = new ZoneTemplatePlaceholders($config, new DomainParsingService(new PdpPublicSuffixList()));
+
+        $this->assertSame(
+            'ns1.example.net dns\\.admin.example.net 1 2 3 4 5',
+            $placeholders->parseTemplateValue('[NS1] [HOSTMASTER] 1 2 3 4 5', 'example.com', 'SOA')
+        );
+        $this->assertSame(
+            '"v=DMARC1; p=none; rua=mailto:dns.admin@example.net"',
+            $placeholders->parseTemplateValue('v=DMARC1; p=none; rua=mailto:[HOSTMASTER]', 'example.com', 'TXT')
+        );
+    }
 }

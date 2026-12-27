@@ -27,6 +27,7 @@ use Poweradmin\Domain\Service\Validation\RecordField;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 use Poweradmin\Domain\Service\Validator;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Domain\Utility\SoaContent;
 
 /**
  * SOA record validator
@@ -196,9 +197,8 @@ class SOARecordValidator implements DnsRecordValidatorInterface
             return ['isValid' => false, 'errors' => $errors];
         }
 
-        $addr_final = explode('@', $addr_to_check, 2);
         // Drop the trailing dot like for the primary nameserver; PowerDNS warns about SOA content that mixes both forms
-        $final_soa .= " " . str_replace(".", "\\.", $addr_final[0]) . "." . preg_replace("/\.$/D", "", $addr_final[1]);
+        $final_soa .= " " . SoaContent::hostmasterName($addr_to_check);
 
         // Process serial number according to RFC 1035 and RFC 1982
         if (isset($fields[2])) {

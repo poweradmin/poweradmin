@@ -95,4 +95,25 @@ class SoaContentTest extends TestCase
     {
         $this->assertSame($expected, SoaContent::duration($seconds));
     }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function hostmasters(): array
+    {
+        return [
+            'email' => ['hostmaster@example.com', 'hostmaster.example.com'],
+            'dot in the local part' => ['dns.admin@example.com', 'dns\\.admin.example.com'],
+            'trailing dot' => ['hostmaster@example.com.', 'hostmaster.example.com'],
+            'already a name' => ['hostmaster.example.com', 'hostmaster.example.com'],
+            'escaped name' => ['dns\\.admin.example.com.', 'dns\\.admin.example.com.'],
+            'empty' => ['', ''],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('hostmasters')]
+    public function testHostmasterNameTurnsAnEmailAddressIntoADnsName(string $hostmaster, string $expected): void
+    {
+        $this->assertSame($expected, SoaContent::hostmasterName($hostmaster));
+    }
 }

@@ -59,4 +59,11 @@ class DefaultSoaBuilderTest extends TestCase
             (new DefaultSoaBuilder($config))->timers()
         );
     }
+
+    public function testAHostmasterWrittenAsAnEmailAddressBecomesADnsName(): void
+    {
+        $builder = new DefaultSoaBuilder(new FakeConfiguration(['dns' => ['ns1' => 'ns.example.net', 'hostmaster' => 'dns.admin@example.net']]));
+
+        $this->assertSame('ns.example.net dns\\.admin.example.net ' . date('Ymd') . '00 28800 7200 604800 86400', $builder->content());
+    }
 }

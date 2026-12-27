@@ -377,4 +377,15 @@ class ZoneTemplatePlaceholdersReplacementTest extends TestCase
 
         return new ZoneTemplatePlaceholders($config, new DomainParsingService(new PdpPublicSuffixList()));
     }
+
+    public function testAnEmailHostmasterIsRecognisedInItsDnsForm(): void
+    {
+        foreach (['dns\\.admin.example.net', 'dns.admin@example.net'] as $stored) {
+            $record = ['name' => 'example.com', 'content' => "ns1.example.net $stored 2024010100 28800 7200 604800 86400", 'type' => 'SOA'];
+
+            [, $content] = $this->placeholders()->replaceWithTemplatePlaceholders('example.com', $record, ['HOSTMASTER' => 'dns.admin@example.net']);
+
+            $this->assertSame('ns1.example.net [HOSTMASTER] [SERIAL] 28800 7200 604800 86400', $content);
+        }
+    }
 }

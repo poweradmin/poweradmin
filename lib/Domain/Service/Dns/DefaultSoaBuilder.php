@@ -23,6 +23,7 @@
 namespace Poweradmin\Domain\Service\Dns;
 
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Domain\Utility\SoaContent;
 
 /**
  * The apex SOA a zone gets when no template supplies one, built from the dns.* settings.
@@ -36,7 +37,7 @@ final class DefaultSoaBuilder
     public function content(): string
     {
         $ns1 = $this->config->get('dns', 'ns1');
-        $hm = $this->config->get('dns', 'hostmaster');
+        $hm = SoaContent::hostmasterName((string)$this->config->get('dns', 'hostmaster'));
         $timers = $this->timers();
         $serial = date("Ymd") . "00";
 
