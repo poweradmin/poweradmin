@@ -5510,8 +5510,8 @@ msgstr ""
 "पुनरावृत्तियों का उपयोग करने की सिफारिश करता है।"
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM सॉल्ट - (खाली के लिए) या एक हेक्साडेसिमल मान होना चाहिए।"
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM सॉल्ट - (खाली के लिए) या हेक्साडेसिमल अंकों की सम संख्या होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5599,8 +5599,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 पुनरावृत्ति 0 और 2500 के बीच होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3 साल्ट - (खाली के लिए) या एक हेक्साडेसिमल मान होना चाहिए।"
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3 साल्ट - (खाली के लिए) या हेक्साडेसिमल अंकों की सम संख्या होना चाहिए।"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

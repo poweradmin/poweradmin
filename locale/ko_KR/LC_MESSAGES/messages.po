@@ -5562,8 +5562,8 @@ msgstr ""
 "복 사용을 권장합니다."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM 솔트는 - (빈 것) 또는 16진수 값이어야 합니다."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM 솔트는 - (빈 것) 또는 짝수 개의 16진수 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5652,8 +5652,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 iterations는 0에서 2500 사이여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3 salt는 -(비어 있음을 의미) 또는 16진수 값이어야 합니다."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3 salt는 -(비어 있음을 의미) 또는 짝수 개의 16진수 숫자여야 합니다."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

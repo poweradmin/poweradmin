@@ -5443,8 +5443,8 @@ msgstr ""
 "להשתמש ב-0 איטרציות."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "מלח NSEC3PARAM חייב להיות - (לריקה) או ערך hexadecimal."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "מלח NSEC3PARAM חייב להיות - (לריקה) או מספר זוגי של ספרות הקסדצימליות."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5532,8 +5532,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "מספר האיטרציות של NSEC3 חייב להיות בין 0 ל-2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "ה-salt של NSEC3 חייב להיות - (עבור ריק) או ערך הקסדצימלי."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "ה-salt של NSEC3 חייב להיות - (עבור ריק) או מספר זוגי של ספרות הקסדצימליות."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

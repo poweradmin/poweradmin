@@ -5852,10 +5852,8 @@ msgstr ""
 "sochar slándála. Molann RFC 9276 0 atriall a úsáid."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr ""
-"Ní mór salann NSEC3PARAM a bheith - (le haghaidh folamh) nó luach "
-"hexadecimal."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Ní mór salann NSEC3PARAM a bheith - (le haghaidh folamh) nó líon cothrom digití hexadecimal."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5944,9 +5942,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "Ní mór atrialla NSEC3 a bheith idir 0 agus 2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr ""
-"Ní mór salann NSEC3 a bheith - (le haghaidh folamh) nó luach hexadecimal."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Ní mór salann NSEC3 a bheith - (le haghaidh folamh) nó líon cothrom digití hexadecimal."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

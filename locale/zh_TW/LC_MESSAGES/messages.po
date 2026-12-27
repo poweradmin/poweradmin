@@ -5204,8 +5204,8 @@ msgstr ""
 "迭代值 >10 會造成不必要的計算負載而無安全效益。RFC 9276 建議使用 0 次迭代。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM 鹽值必須為 -（表示空）或十六進位值。"
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM 鹽值必須為 -（表示空）或偶數個十六進位數字。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5287,8 +5287,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 迭代次數必須在 0 到 2500 之間。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3 鹽值必須為 -（表示空）或十六進位值。"
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3 鹽值必須為 -（表示空）或偶數個十六進位數字。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

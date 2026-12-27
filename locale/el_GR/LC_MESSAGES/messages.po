@@ -5864,8 +5864,8 @@ msgstr ""
 "ασφαλείας. Το RFC 9276 συνιστά τη χρήση 0 επαναλήψεις."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "Το άλας NSEC3PARAM πρέπει να είναι - (για κενό) ή δεκαεξαδική τιμή."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Το άλας NSEC3PARAM πρέπει να είναι - (για κενό) ή ζυγός αριθμός δεκαεξαδικών ψηφίων."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5954,8 +5954,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "Οι επαναλήψεις NSEC3 πρέπει να είναι μεταξύ 0 και 2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "Το salt του NSEC3 πρέπει να είναι - (για κενό) ή δεκαεξαδική τιμή."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Το salt του NSEC3 πρέπει να είναι - (για κενό) ή ζυγός αριθμός δεκαεξαδικών ψηφίων."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

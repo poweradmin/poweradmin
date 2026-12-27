@@ -5638,8 +5638,8 @@ msgstr ""
 "yükü yaratır. RFC 9276 0 yineleme kullanmayı önerir."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM salt - (boş için) veya onaltılık bir değer olmalıdır."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM salt - (boş için) veya çift sayıda onaltılık basamak olmalıdır."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5727,8 +5727,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 tekrarları 0 ile 2500 arasında olmalıdır."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3 salt - (boş için) veya onaltılık değer olmalıdır."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3 salt - (boş için) veya çift sayıda onaltılık basamak olmalıdır."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

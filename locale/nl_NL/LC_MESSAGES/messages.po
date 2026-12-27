@@ -5705,8 +5705,8 @@ msgstr ""
 "beveiligingsvoordelen. RFC 9276 beveelt aan om 0 iteraties te gebruiken."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM salt moet - (voor leeg) of een hexadecimale waarde zijn."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM salt moet - (voor leeg) of een even aantal hexadecimale cijfers zijn."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5795,8 +5795,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 iteraties moeten tussen 0 en 2500 liggen."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3 salt moet - (voor leeg) of een hexadecimale waarde zijn."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3 salt moet - (voor leeg) of een even aantal hexadecimale cijfers zijn."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

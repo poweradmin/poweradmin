@@ -416,17 +416,17 @@ msgstr "Ryhmähallinta ei ole käytössä."
 #: lib/Application/Controller/Log/ListLogGroupsController.php:64
 #: templates/default/list_log_groups.html:4 templates/modern/header.html:269
 msgid "Group logs"
-msgstr "ryhmän lokit"
+msgstr "Ryhmän lokit"
 
 #: lib/Application/Controller/Log/ListLogUsersController.php:59
 #: templates/default/users.html:10 templates/modern/header.html:237
 msgid "User logs"
-msgstr "käyttäjän lokit"
+msgstr "Käyttäjän lokit"
 
 #: lib/Application/Controller/Log/ListLogZonesController.php:78
 #: templates/modern/header.html:189
 msgid "Zone logs"
-msgstr "alueen lokit"
+msgstr "Alueen lokit"
 
 #: lib/Domain/Service/Dns/ReverseRecordCreator.php:213
 msgid "You do not have the permission to add a record to this zone."
@@ -5581,8 +5581,8 @@ msgstr ""
 "turvallisuushyötyä. RFC 9276 suosittelee 0 iteraatiota."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM-suolan on oltava - (tyhjää varten) tai heksadesimaaliarvo."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM-suolan on oltava - (tyhjää varten) tai parillinen määrä heksadesimaalinumeroita."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5671,8 +5671,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3-iterointien on oltava välillä 0-2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3-suolan on oltava - (tyhjä) tai heksa-arvo."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3-suolan on oltava - (tyhjä) tai parillinen määrä heksadesimaalinumeroita."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""
@@ -8497,7 +8497,7 @@ msgstr "Löytyi %d orpotietuetta"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:107
 msgid "Primary"
-msgstr "Primary"
+msgstr "Ensisijainen"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:108
 msgid "Secondary"
@@ -8527,7 +8527,7 @@ msgstr "Slave"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Autoprimaries"
-msgstr "Autoprimaries"
+msgstr "Autoprimary-palvelimet"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Supermasters"
@@ -10044,7 +10044,7 @@ msgstr "Muutoksen syy"
 #: templates/default/_macros.html:24 templates/default/edit_record.html:160
 #: install/templates/step5.html.twig:107
 msgid "Primary nameserver"
-msgstr "Primary nameserver"
+msgstr "Ensisijainen nimipalvelin"
 
 #: templates/default/_macros.html:25 templates/default/edit_record.html:164
 #: install/templates/step5.html.twig:95
@@ -13652,7 +13652,7 @@ msgstr "API-dokumentaatio"
 
 #: templates/modern/header.html:367
 msgid "TTL defaults"
-msgstr "TTL defaults"
+msgstr "TTL-oletusarvot"
 
 #: templates/default/index.html:626 templates/modern/header.html:402
 msgid "Preferences"
@@ -13802,7 +13802,7 @@ msgstr "Hallinta"
 
 #: templates/default/index.html:290
 msgid "Record Changes"
-msgstr "Record Changes"
+msgstr "Tietuemuutokset"
 
 #: templates/default/index.html:316 install/templates/step4.html.twig:162
 msgid "Database"
@@ -15150,11 +15150,11 @@ msgstr "Käytä selaimen koko leveyttä kiinteän leveyden sivun sijaan"
 
 #: templates/default/user_preferences.html:39
 msgid "Timezone"
-msgstr "Timezone"
+msgstr "Aikavyöhyke"
 
 #: templates/default/user_preferences.html:49
 msgid "Region"
-msgstr "Region"
+msgstr "Seutu"
 
 #: templates/default/user_preferences.html:51
 msgid "Inherit global setting"
@@ -15162,7 +15162,7 @@ msgstr "Peri yleinen asetus"
 
 #: templates/default/user_preferences.html:58
 msgid "City"
-msgstr "City"
+msgstr "Kaupunki"
 
 #: templates/default/user_preferences.html:67
 msgid ""

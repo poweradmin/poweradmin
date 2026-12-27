@@ -5316,8 +5316,8 @@ msgstr ""
 "9276 แนะนำให้ใช้จำนวนรอบเป็น 0"
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "salt ของ NSEC3PARAM ต้องเป็น - (สำหรับค่าว่าง) หรือค่าเลขฐานสิบหก"
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "salt ของ NSEC3PARAM ต้องเป็น - (สำหรับค่าว่าง) หรือเลขฐานสิบหกที่มีจำนวนหลักเป็นเลขคู่"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5402,8 +5402,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "จำนวนรอบการวนซ้ำของ NSEC3 ต้องอยู่ระหว่าง 0 ถึง 2500"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "salt ของ NSEC3 ต้องเป็น - (สำหรับค่าว่าง) หรือค่าเลขฐานสิบหก"
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "salt ของ NSEC3 ต้องเป็น - (สำหรับค่าว่าง) หรือเลขฐานสิบหกที่มีจำนวนหลักเป็นเลขคู่"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

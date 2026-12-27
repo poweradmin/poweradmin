@@ -5669,9 +5669,8 @@ msgstr ""
 "безпеки. RFC 9276 рекомендує використовувати 0 ітерацій."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr ""
-"Сіль NSEC3PARAM повинна бути - (для порожньої) або шістнадцятковим значенням."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Сіль NSEC3PARAM повинна бути - (для порожньої) або парною кількістю шістнадцяткових цифр."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5760,9 +5759,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "Кількість ітерацій NSEC3 повинна бути від 0 до 2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr ""
-"Сіль NSEC3 повинна бути - (для порожньої) або шістнадцятковим значенням."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Сіль NSEC3 повинна бути - (для порожньої) або парною кількістю шістнадцяткових цифр."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

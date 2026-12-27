@@ -5807,8 +5807,8 @@ msgstr ""
 "RFC 9276 empfiehlt die Verwendung von 0 Iterationen."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAM-Salt muss - (für leer) oder ein hexadezimaler Wert sein."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAM-Salt muss - (für leer) oder eine gerade Anzahl hexadezimaler Ziffern sein."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5897,8 +5897,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3-Iterationen müssen zwischen 0 und 2500 liegen."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3-Salt muss - (für leer) oder ein hexadezimaler Wert sein."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3-Salt muss - (für leer) oder eine gerade Anzahl hexadezimaler Ziffern sein."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""
@@ -8867,7 +8867,7 @@ msgstr "%d verwaiste Einträge gefunden"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:107
 msgid "Primary"
-msgstr "Primary"
+msgstr "Primär"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:108
 msgid "Secondary"
@@ -8897,7 +8897,7 @@ msgstr "Slave"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Autoprimaries"
-msgstr "Autoprimaries"
+msgstr "Autoprimary-Server"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Supermasters"
@@ -10450,7 +10450,7 @@ msgstr "Grund für diese Änderung"
 #: templates/default/_macros.html:24 templates/default/edit_record.html:160
 #: install/templates/step5.html.twig:107
 msgid "Primary nameserver"
-msgstr "Primary nameserver"
+msgstr "Primärer Nameserver"
 
 #: templates/default/_macros.html:25 templates/default/edit_record.html:164
 #: install/templates/step5.html.twig:95
@@ -14299,7 +14299,7 @@ msgstr "Verwaltung"
 
 #: templates/default/index.html:290
 msgid "Record Changes"
-msgstr "Record Changes"
+msgstr "Eintragsänderungen"
 
 #: templates/default/index.html:316 install/templates/step4.html.twig:162
 msgid "Database"
@@ -15690,7 +15690,7 @@ msgstr "Die gesamte Browserbreite nutzen statt einer Seite mit fester Breite"
 
 #: templates/default/user_preferences.html:39
 msgid "Timezone"
-msgstr "Timezone"
+msgstr "Zeitzone"
 
 #: templates/default/user_preferences.html:49
 msgid "Region"
@@ -15702,7 +15702,7 @@ msgstr "Globale Einstellung übernehmen"
 
 #: templates/default/user_preferences.html:58
 msgid "City"
-msgstr "City"
+msgstr "Stadt"
 
 #: templates/default/user_preferences.html:67
 msgid ""

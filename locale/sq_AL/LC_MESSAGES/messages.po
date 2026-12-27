@@ -5794,9 +5794,8 @@ msgstr ""
 "përfitime sigurie. RFC 9276 rekomandon përdorimin e 0 përsëritjeve."
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr ""
-"Kripa NSEC3PARAM duhet të jetë - (për bosh) ose një vlerë heksadecimale."
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Kripa NSEC3PARAM duhet të jetë - (për bosh) ose një numër çift shifrash heksadecimale."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5885,8 +5884,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3 përsëritjet duhet të jenë midis 0 dhe 2500."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "Kripa NSEC3 duhet të jetë - (për bosh) ose një vlerë heksadecimale."
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "Kripa NSEC3 duhet të jetë - (për bosh) ose një numër çift shifrash heksadecimale."
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""

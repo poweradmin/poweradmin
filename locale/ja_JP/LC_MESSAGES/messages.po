@@ -5633,8 +5633,8 @@ msgstr ""
 "します。RFC 9276では0イテレーションの使用を推奨しています。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3PARAMRecordValidator.php:218
-msgid "NSEC3PARAM salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3PARAMソルトは-（空の場合）または16進数値である必要があります。"
+msgid "NSEC3PARAM salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3PARAMソルトは-（空の場合）または偶数桁の16進数である必要があります。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:247
 msgid ""
@@ -5723,8 +5723,8 @@ msgid "NSEC3 iterations must be between 0 and 2500."
 msgstr "NSEC3イテレーションは0から2500の間である必要があります。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:242
-msgid "NSEC3 salt must be - (for empty) or a hexadecimal value."
-msgstr "NSEC3ソルトは-（空の場合）または16進値である必要があります。"
+msgid "NSEC3 salt must be - (for empty) or an even number of hexadecimal digits."
+msgstr "NSEC3ソルトは-（空の場合）または偶数桁の16進数である必要があります。"
 
 #: lib/Domain/Service/DnsValidation/NSEC3RecordValidator.php:258
 msgid ""
@@ -8632,7 +8632,7 @@ msgstr "%d個の孤立したレコードが見つかりました"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:107
 msgid "Primary"
-msgstr "Primary"
+msgstr "プライマリ"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:108
 msgid "Secondary"
@@ -8662,7 +8662,7 @@ msgstr "Slave"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Autoprimaries"
-msgstr "Autoprimaries"
+msgstr "Autoprimary サーバー"
 
 #: lib/Infrastructure/Web/BadgeTwigExtension.php:168
 msgid "Supermasters"
@@ -10189,7 +10189,7 @@ msgstr "この変更の理由"
 #: templates/default/_macros.html:24 templates/default/edit_record.html:160
 #: install/templates/step5.html.twig:107
 msgid "Primary nameserver"
-msgstr "Primary nameserver"
+msgstr "プライマリネームサーバー"
 
 #: templates/default/_macros.html:25 templates/default/edit_record.html:164
 #: install/templates/step5.html.twig:95
@@ -13815,7 +13815,7 @@ msgstr "APIドキュメント"
 
 #: templates/modern/header.html:367
 msgid "TTL defaults"
-msgstr "TTL defaults"
+msgstr "TTL のデフォルト"
 
 #: templates/default/index.html:626 templates/modern/header.html:402
 msgid "Preferences"
@@ -13964,7 +13964,7 @@ msgstr "管理"
 
 #: templates/default/index.html:290
 msgid "Record Changes"
-msgstr "Record Changes"
+msgstr "レコードの変更"
 
 #: templates/default/index.html:316 install/templates/step4.html.twig:162
 msgid "Database"
@@ -15311,11 +15311,11 @@ msgstr "固定幅のページではなくブラウザーの幅全体を使用す
 
 #: templates/default/user_preferences.html:39
 msgid "Timezone"
-msgstr "Timezone"
+msgstr "タイムゾーン"
 
 #: templates/default/user_preferences.html:49
 msgid "Region"
-msgstr "Region"
+msgstr "地域"
 
 #: templates/default/user_preferences.html:51
 msgid "Inherit global setting"
@@ -15323,7 +15323,7 @@ msgstr "グローバル設定を継承"
 
 #: templates/default/user_preferences.html:58
 msgid "City"
-msgstr "City"
+msgstr "都市"
 
 #: templates/default/user_preferences.html:67
 msgid ""
