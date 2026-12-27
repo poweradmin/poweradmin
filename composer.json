@@ -128,6 +128,11 @@
     },
     "allow-plugins": {
       "cweagans/composer-patches": true
+    },
+    "audit": {
+      "ignore": {
+        "GHSA-c6f7-963g-57x7": "php-saml verifies with the pinned IdP certificate and never uses the message RSAKeyValue; an embedded X509Certificate is still parsed first, slow only with BCMath and no GMP. The fix needs xmlseclibs 5 (PHP 8.3+) and a php-saml release (SAML-Toolkits/php-saml#687)."
+      }
     }
   },
   "archive": {
