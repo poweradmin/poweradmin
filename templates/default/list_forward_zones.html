@@ -39,8 +39,8 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3">
             <div class="text-secondary">{% trans %}Total number of zones:{% endtrans %} {{ count_zones_all_letterstart }} / {{ count_zones_view }}</div>
 
-            <div class="d-flex align-items-center d-print-none">
-                <label for="rows-per-page" class="me-2 text-secondary">{% trans %}Rows per page:{% endtrans %}</label>
+            <div class="d-flex align-items-center flex-wrap gap-2 d-print-none">
+                <label for="rows-per-page" class="text-nowrap text-secondary">{% trans %}Rows per page:{% endtrans %}</label>
                 <select id="rows-per-page" class="form-select form-select-sm" style="width: auto;" onchange="changeRowsPerPage(this.value)">
                     {{ macros.rows_per_page_options(iface_rowamount, rows_per_page_options) }}
                 </select>

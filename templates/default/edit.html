@@ -61,7 +61,7 @@
                         {% trans %}Name{% endtrans %}
                     </th>
                     <th>{% trans %}Type{% endtrans %}</th>
-                    <th class="narrow-min-w-14">{% trans %}Content{% endtrans %}</th>
+                    <th class="narrow-min-w-14 add-record-content-col">{% trans %}Content{% endtrans %}</th>
                     <th style="width: 6rem; min-width: 6rem;">{% trans %}Priority{% endtrans %}</th>
                     <th style="width: 7rem; min-width: 7rem;">{% trans %}TTL{% endtrans %}</th>
                     {% if iface_record_comments %}
@@ -82,7 +82,7 @@
                     <th><span class="visually-hidden">{% trans %}Actions{% endtrans %}</span></th>
                 </tr>
                 <tr>
-                    <td class="col-sm-2">
+                    <td>
                         <input class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'name' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
                                type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input" aria-label="{{ 'Name'|trans }}"
                                placeholder="{% if is_reverse_zone %}{% trans %}Name or IP address{% endtrans %}{% endif %}">
@@ -90,7 +90,7 @@
                         <div class="invalid-feedback">{% trans %}Invalid hostname format{% endtrans %}</div>
                         {% endif %}
                     </td>
-                    <td class="col-sm-2">
+                    <td>
                         <select id="recordTypeSelectTop" class="form-select form-select-sm" name="type" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput('recordTypeSelectTop', 'contentInputContainerTop', 'recordContentTop'); updatePriorityFieldState(this, 'priorityFieldTop'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
                             {% set rev = false %}
                             {% for record_type in record_types %}
@@ -107,7 +107,7 @@
                             {% endfor %}
                         </select>
                     </td>
-                    <td>
+                    <td class="add-record-content-col">
                         <div id="contentInputContainerTop">
                             <input id="recordContentTop" class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'content' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}"
                                    type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" aria-label="{{ 'Content'|trans }}" required>
@@ -167,7 +167,7 @@
             </table>
             </div>
             {% if not is_reverse_zone %}
-            <small class="text-muted d-block mt-2">
+            <small class="text-muted d-block mt-2 record-name-tip">
                 <i class="bi bi-info-circle"></i> 
                 {% trans %}Tip: Enter just the hostname (e.g. 'www') and the zone name will be added automatically. Use '@' for the zone apex/root.{% endtrans %}
             </small>
@@ -390,12 +390,12 @@
         </div>
         {% endif %}
 
-        <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 d-print-none">
             <div>
                 {% include '_partials/pagination.html' with {items: pagination_items} only %}
             </div>
-            <div class="d-flex align-items-center">
-                <label for="rows-per-page" class="me-2 text-secondary small">{% trans %}Rows per page:{% endtrans %}</label>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <label for="rows-per-page" class="text-nowrap text-secondary small">{% trans %}Rows per page:{% endtrans %}</label>
                 <select id="rows-per-page" class="form-select form-select-sm" style="width: auto;" onchange="changeRowsPerPage(this.value)">
                     {{ macros.rows_per_page_options(row_amount, rows_per_page_options) }}
                 </select>
@@ -620,7 +620,7 @@
                 </table>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 d-print-none">
                 <div>
                     {% include '_partials/pagination.html' with {items: pagination_items, nav_label: ('Pagination'|trans) ~ ' (' ~ ('Bottom'|trans) ~ ')'} only %}
                 </div>
@@ -842,7 +842,7 @@
                         {% trans %}Name{% endtrans %}
                     </th>
                     <th>{% trans %}Type{% endtrans %}</th>
-                    <th class="narrow-min-w-14">{% trans %}Content{% endtrans %}</th>
+                    <th class="narrow-min-w-14 add-record-content-col">{% trans %}Content{% endtrans %}</th>
                     <th style="width: 6rem; min-width: 6rem;">{% trans %}Priority{% endtrans %}</th>
                     <th style="width: 7rem; min-width: 7rem;">{% trans %}TTL{% endtrans %}</th>
                     {% if iface_record_comments %}
@@ -863,7 +863,7 @@
                     <th><span class="visually-hidden">{% trans %}Actions{% endtrans %}</span></th>
                 </tr>
                 <tr>
-                    <td class="col-sm-2">
+                    <td>
                         <input class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'name' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
                                type="text" name="name" value="{{ form_data.name|default('') }}" data-testid="record-name-input" aria-label="{{ 'Name'|trans }}"
                                placeholder="{% if is_reverse_zone %}{% trans %}Name or IP address{% endtrans %}{% endif %}">
@@ -871,7 +871,7 @@
                         <div class="invalid-feedback">{% trans %}Invalid hostname format{% endtrans %}</div>
                         {% endif %}
                     </td>
-                    <td class="col-sm-2">
+                    <td>
                         <select id="recordTypeSelectBottom" class="form-select form-select-sm" name="type" aria-label="{{ 'Type'|trans }}" onchange="updateContentInput('recordTypeSelectBottom', 'contentInputContainerBottom', 'recordContentBottom'); updatePriorityFieldState(this, 'priorityFieldBottom'); updateTtlForType(this, this.closest('form').querySelector('input[name=ttl]'));" {% if form_data.type is defined and form_data.type %}data-preselect="{{ form_data.type }}"{% endif %}>
                             {% set rev = false %}
                             {% for record_type in record_types %}
@@ -888,7 +888,7 @@
                             {% endfor %}
                         </select>
                     </td>
-                    <td>
+                    <td class="add-record-content-col">
                         <div id="contentInputContainerBottom">
                             <input id="recordContentBottom" class="form-control form-control-sm {% if form_data.fieldError is defined and (form_data.fieldError == 'content' or form_data.fieldError == 'name-content-duplicate') %}is-invalid{% endif %}" 
                                    type="text" name="content" value="{{ form_data.content|default('') }}" data-testid="record-content-input" aria-label="{{ 'Content'|trans }}" required>
@@ -947,7 +947,7 @@
                 </tr>
             </table>
             </div>
-            <small class="text-muted d-block mt-2">
+            <small class="text-muted d-block mt-2 record-name-tip">
                 <i class="bi bi-info-circle"></i> 
                 {% trans %}Tip: Enter just the hostname (e.g. 'www') and the zone name will be added automatically. Use '@' for the zone apex/root.{% endtrans %}
             </small>

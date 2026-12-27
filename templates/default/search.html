@@ -121,8 +121,8 @@
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <span><i class="bi bi-globe2 me-2"></i>{% trans %}Zones found{% endtrans %} <span class="badge bg-secondary ms-2">{{ total_zones }}</span></span>
         {% if total_zones > zone_rowamount %}
-        <div class="d-flex align-items-center">
-            <label for="zones-rows-per-page" class="me-2 text-secondary small mb-0">{% trans %}Rows per page:{% endtrans %}</label>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <label for="zones-rows-per-page" class="text-nowrap text-secondary small mb-0">{% trans %}Rows per page:{% endtrans %}</label>
             <select id="zones-rows-per-page" class="form-select form-select-sm" style="width: auto;" onchange="do_search_with_zones_rows_per_page(this.value)">
                 {{ macros.rows_per_page_options(zone_rowamount, rows_per_page_options) }}
             </select>
@@ -287,8 +287,8 @@
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <span><i class="bi bi-list-columns me-2"></i>{% trans %}Records found{% endtrans %} <span class="badge bg-secondary ms-2">{{ total_records }}{% if record_comments_truncated %}+{% endif %}</span></span>
         {% if total_records > record_rowamount %}
-        <div class="d-flex align-items-center">
-            <label for="records-rows-per-page" class="me-2 text-secondary small mb-0">{% trans %}Rows per page:{% endtrans %}</label>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <label for="records-rows-per-page" class="text-nowrap text-secondary small mb-0">{% trans %}Rows per page:{% endtrans %}</label>
             <select id="records-rows-per-page" class="form-select form-select-sm" style="width: auto;" onchange="do_search_with_records_rows_per_page(this.value)">
                 {{ macros.rows_per_page_options(record_rowamount, rows_per_page_options) }}
             </select>
@@ -307,7 +307,7 @@
                             <input type="checkbox" class="form-check-input" id="select_records" onClick="toggleRecordCheckboxes()" aria-label="{{ 'Select All'|trans }}"/>
                             {% endif %}
                         </th>
-                        <th class="narrow-min-w-10">
+                        <th class="narrow-min-w-10 search-name-col">
                             <a href="javascript:record_sort_by('name');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Name{% endtrans %}</span>
                                 {% if record_sort_by == 'name' %}
@@ -331,7 +331,7 @@
                                 {% endif %}
                             </a>
                         </th>
-                        <th class="narrow-min-w-14" style="min-width: 14rem">
+                        <th class="narrow-min-w-14" style="min-width: 10rem">
                             <a href="javascript:record_sort_by('content');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Content{% endtrans %}</span>
                                 {% if record_sort_by == 'content' %}
@@ -347,7 +347,7 @@
                                 {% endif %}
                             </a>
                         </th>
-                        <th>
+                        <th class="search-narrow-col">
                             <a href="javascript:record_sort_by('disabled');" class="d-flex align-items-center text-decoration-none">
                                 <span class="me-2">{% trans %}Disabled{% endtrans %}</span>
                                 {% if record_sort_by == 'disabled' %}
@@ -372,12 +372,12 @@
                             <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ record['id'] }}" aria-label="{{ record['type'] }} {{ record['display_name'] }}">
                             {% endif %}
                         </td>
-                        <td><bdi>{{ record['display_name'] }}</bdi>{% if record['punycode_name']|default('') != '' and record['punycode_name'] != record['name'] %} <small class="text-muted">({{ record['punycode_name'] }})</small>{% endif %}</td>
+                        <td class="search-name-col"><bdi>{{ record['display_name'] }}</bdi>{% if record['punycode_name']|default('') != '' and record['punycode_name'] != record['name'] %} <small class="text-muted">({{ record['punycode_name'] }})</small>{% endif %}</td>
                         <td><span class="badge {{ record_type_class(record['type']) }}">{{ record['type'] }}</span></td>
                         <td>{{ record['prio'] }}</td>
-                        <td class="narrow-min-w-14" style="min-width: 14rem"><code class="text-break d-block" title="{{ record['content'] }}" style="overflow-wrap: anywhere; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden">{{ record['content'] }}</code></td>
+                        <td class="narrow-min-w-14" style="min-width: 10rem"><code class="text-break d-block" title="{{ record['content'] }}" style="overflow-wrap: anywhere; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden">{{ record['content'] }}</code></td>
                         <td>{{ record['ttl'] }}</td>
-                        <td>{{ record['disabled_label'] }}</td>
+                        <td class="search-narrow-col">{{ record['disabled_label'] }}</td>
                         {% if iface_record_comments %}
                             <td>{{ record['comment'] }}</td>
                         {% endif %}
