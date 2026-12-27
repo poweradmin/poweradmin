@@ -170,6 +170,9 @@ api_request_v2() {
         -H "Accept: application/json"
         --max-time 30
     )
+    if [[ -n "${6:-}" ]]; then
+        curl_opts+=(-H "If-Match: $6")
+    fi
     # curl -X HEAD waits for a body a HEAD response never sends; --head reads headers only.
     if [[ "$method" == "HEAD" ]]; then
         curl_opts+=(--head)
@@ -388,7 +391,43 @@ test_rrsets() {
     }'
     api_request_v2 "PUT" "/zones/$TEST_ZONE_ID/rrsets" "$apex_rrset" 200 "Create zone apex RRSet (@)"
 
+    test_rrset_if_match "$TEST_ZONE_ID"
     print_info "RRSet tests completed"
+}
+
+rrset_etag() {
+    curl -fsS --max-time 30 -H "X-API-Key: $API_KEY" -D - -o /dev/null "$API_BASE_URL/api/v2$1" |
+        awk 'tolower($1) == "etag:" {sub(/\r$/, "", $2); print $2}'
+}
+
+test_rrset_if_match() {
+    local base="/zones/$1" original current id
+    local first='{"name":"version","type":"A","content":"192.0.2.41","ttl":300}'
+    local sibling='{"name":"version","type":"A","content":"192.0.2.42","ttl":300}'
+    local replacement='{"name":"version","type":"A","ttl":300,"records":[{"content":"192.0.2.43"}]}'
+
+    api_request_v2 "POST" "$base/records" "$first" 201 "Create a versioned record"
+    id=$(echo "$LAST_RESPONSE_BODY" | jq -r '.data.record.id')
+    original=$(rrset_etag "$base/records/$id")
+    increment_test
+    if [[ -n "$original" && "$original" == "$(rrset_etag "$base/rrsets/version/A")" ]]; then
+        print_pass "Record and RRSet share a tag"
+    else
+        print_fail "Missing or inconsistent record and RRSet tags"
+        return 1
+    fi
+
+    api_request_v2 "POST" "$base/records" "$sibling" 201 "Add a sibling with the current tag" "$original"
+    current=$(rrset_etag "$base/rrsets/version/A")
+    api_request_v2 "PUT" "$base/records/$id" '{"content":"192.0.2.44"}' 412 "Refuse a stale record edit" "$original"
+    api_request_v2 "DELETE" "$base/records/$id" "" 412 "Refuse a stale record deletion" "$original"
+    api_request_v2 "PUT" "$base/rrsets" "$replacement" 412 "Refuse a stale RRSet replacement" "$original"
+    api_request_v2 "DELETE" "$base/rrsets/version/A" "" 412 "Refuse a stale RRSet deletion" "$original"
+    api_request_v2 "GET" "$base/rrsets/version/A" "" 200 "Verify both records survived"
+    assert_json "Stale writes changed nothing" "$LAST_RESPONSE_BODY" '.data.rrset.records | map(.content) | sort | join(",")' "192.0.2.41,192.0.2.42"
+    api_request_v2 "PATCH" "$base/rrsets" "$replacement" 200 "Replace using the current tag" "$current"
+    api_request_v2 "DELETE" "$base/rrsets/version/A" "" 204 "Delete an existing set" "*"
+    api_request_v2 "PUT" "$base/rrsets" "$replacement" 412 "Do not recreate a missing set" "*"
 }
 
 ##############################################################################

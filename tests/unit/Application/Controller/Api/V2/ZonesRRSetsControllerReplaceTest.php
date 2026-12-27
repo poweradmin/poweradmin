@@ -85,6 +85,22 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         $this->permissions->method('getChangeApprovalMode')->willReturn(ChangeApprovalPolicy::MODE_DIRECT);
     }
 
+    public function testConditionalReplacementDoesNotMistakeAFailedBackendReadForAMissingSet(): void
+    {
+        $this->apiReader = $this->createMock(RecordReadBackendInterface::class);
+        $this->apiReader->method('readRecordsByName')->willReturn(null);
+        $this->replacer->expects($this->never())->method('replace');
+        $response = $this->replaceRaw('{"name":"www","type":"A","records":[{"content":"192.0.2.2"}]}', '*');
+        $this->assertSame(500, $response->getStatusCode());
+    }
+
+    public function testStaleReplacementDoesNotReachTheWriteService(): void
+    {
+        $this->records->method('getRRSetRecords')->willReturn([['name' => 'www.example.com', 'type' => 'A', 'content' => '192.0.2.1', 'ttl' => 60]]);
+        $this->replacer->expects($this->never())->method('replace');
+        $response = $this->replaceRaw('{"name":"www","type":"A","records":[{"content":"192.0.2.2"}]}', '"stale"');
+        $this->assertSame(412, $response->getStatusCode());
+    }
     public function testANonPositiveZoneIdIsRefusedBeforeAnythingElse(): void
     {
         $this->zoneIdParameter = 0;
@@ -682,7 +698,7 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
         return $this->replaceRaw((string)json_encode($body));
     }
 
-    private function replaceRaw(string $rawBody): JsonResponse
+    private function replaceRaw(string $rawBody, ?string $ifMatch = null): JsonResponse
     {
         $controller = $this->bareController(ZonesRRSetsController::class);
         $this->injectBaseCollaborators($controller, 'PUT');
@@ -700,6 +716,9 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
             ['CONTENT_TYPE' => 'application/json'],
             $rawBody
         );
+        if ($ifMatch !== null) {
+            $request->headers->set('If-Match', $ifMatch);
+        }
         $this->inject($controller, 'request', $request);
 
         $this->zones->method('getZoneById')->willReturn($this->zoneRow);

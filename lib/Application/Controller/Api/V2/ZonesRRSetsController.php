@@ -104,29 +104,33 @@ class ZonesRRSetsController extends PublicApiController
     }
 
     /**
-     * Whether the API key may replace the RRSet with the given contents. A replace
-     * that leaves fewer records than the set has now removes records, so it also
-     * needs the delete operation; same-size or larger replaces only add or change.
+     * A shrinking replacement requires delete permission. Use one snapshot for both checks.
      *
      * @param string[] $contents
-     * @return bool|null null when the stored set could not be read
      */
-    private function mayReplaceRRSet(int $zoneId, string $fqdn, string $type, array $contents): ?bool
+    private function checkReplacement(int $zoneId, string $fqdn, string $type, array $contents): ?JsonResponse
     {
-        if ($this->getApiKeyScope()->isOperationTypeAllowed(ApiKeyScope::OP_DELETE)) {
-            return true;
+        $canDelete = $this->getApiKeyScope()->isOperationTypeAllowed(ApiKeyScope::OP_DELETE);
+        if ($canDelete && !$this->request->headers->has('If-Match')) {
+            return null;
         }
 
-        // The listing turns a failed API read into no records, which would let the set shrink unchecked
-        if ($this->recordReader !== null && $this->backendProvider->isApiBackend()) {
-            $existing = $this->recordReader->readRecordsByName($zoneId, $fqdn, $type);
-            if ($existing === null) {
-                return null;
-            }
-        } else {
-            $existing = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+        $existing = $this->readForWrite($zoneId, $fqdn, $type);
+        if ($existing === null) {
+            return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
         }
-        return count($existing) <= count(array_unique($contents));
+        if (!$canDelete && count($existing) > count(array_unique($contents))) {
+            return $this->returnApiError('Forbidden: this API key is not permitted to perform the delete operation', 403);
+        }
+        return $this->checkRRSetPrecondition($zoneId, $existing);
+    }
+
+    private function readForWrite(int $zoneId, string $fqdn, string $type): ?array
+    {
+        if ($this->recordReader !== null && $this->backendProvider->isApiBackend()) {
+            return $this->recordReader->readRecordsByName($zoneId, $fqdn, $type);
+        }
+        return $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
     }
 
     /**
@@ -349,6 +353,7 @@ class ZonesRRSetsController extends PublicApiController
     #[OA\Response(
         response: 200,
         description: 'RRSet retrieved successfully',
+        headers: [new OA\Header(header: 'ETag', description: 'Version of the complete RRSet when available. Covers DNS data, not comments or row IDs.', schema: new OA\Schema(type: 'string'))],
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
@@ -428,7 +433,7 @@ class ZonesRRSetsController extends PublicApiController
             // Format as RRSet
             $rrset = $this->formatRRSet($records, $zoneName);
 
-            return $this->returnApiResponse(['rrset' => $rrset], true, 'RRSet retrieved successfully', 200);
+            return $this->returnApiResponse(['rrset' => $rrset], true, 'RRSet retrieved successfully', 200, headers: $this->rrsetHeaders($zoneId, $records));
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRRSetsController::getRRSet', 'Failed to retrieve RRSet');
         }
@@ -464,6 +469,14 @@ class ZonesRRSetsController extends PublicApiController
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]]
     )]
     #[OA\Parameter(
+        name: 'If-Match',
+        in: 'header',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(response: 412, description: 'The RRSet is absent or its DNS data has changed. Fetch it again before retrying.')]
+    #[OA\Parameter(
         name: 'id',
         in: 'path',
         description: 'Zone ID',
@@ -497,6 +510,7 @@ class ZonesRRSetsController extends PublicApiController
     #[OA\Response(response: 400, description: 'Invalid request, or more records than api.bulk_max_operations')]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
     #[OA\Response(
+        headers: [new OA\Header(header: 'ETag', description: 'Version of the complete RRSet when available. Covers DNS data, not comments or row IDs.', schema: new OA\Schema(type: 'string'))],
         response: 200,
         description: 'RRSet replaced successfully',
         content: new OA\JsonContent(
@@ -648,12 +662,8 @@ class ZonesRRSetsController extends PublicApiController
                 ];
             }
 
-            $mayReplace = $this->mayReplaceRRSet($zoneId, $fqdn, $type, array_column($records, 'content'));
-            if ($mayReplace === null) {
-                return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
-            }
-            if (!$mayReplace) {
-                return $this->returnApiError('Forbidden: this API key is not permitted to perform the delete operation', 403);
+            if (($failed = $this->checkReplacement($zoneId, $fqdn, $type, array_column($records, 'content'))) !== null) {
+                return $failed;
             }
 
             $result = $this->rrsetReplaceService->replace($zoneId, $zoneName, $fqdn, $type, $ttl, $records);
@@ -671,7 +681,7 @@ class ZonesRRSetsController extends PublicApiController
             try {
                 $rrsetRecords = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
                 $rrset = $this->formatRRSet($rrsetRecords, $zoneName);
-                return $this->returnApiResponse(['rrset' => $rrset], true, 'RRSet replaced successfully', 200);
+                return $this->returnApiResponse(['rrset' => $rrset], true, 'RRSet replaced successfully', 200, headers: $this->rrsetHeaders($zoneId, $rrsetRecords));
             } catch (\Throwable $e) {
                 // Readback failed but write succeeded - reconstruct from validated input
                 // using the same transformations as formatRRSet()
@@ -712,6 +722,14 @@ class ZonesRRSetsController extends PublicApiController
         tags: ['rrsets'],
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]]
     )]
+    #[OA\Parameter(
+        name: 'If-Match',
+        in: 'header',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(response: 412, description: 'The RRSet is absent or its DNS data has changed. Fetch it again before retrying.')]
     #[OA\Parameter(
         name: 'id',
         in: 'path',
@@ -795,7 +813,15 @@ class ZonesRRSetsController extends PublicApiController
             }
 
             // Get all records matching this name and type
-            $records = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+            $records = $this->request->headers->has('If-Match')
+                ? $this->readForWrite($zoneId, $fqdn, $type)
+                : $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+            if ($records === null) {
+                return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
+            }
+            if (($failed = $this->checkRRSetPrecondition($zoneId, $records)) !== null) {
+                return $failed;
+            }
 
             if (empty($records)) {
                 return $this->returnApiError('RRSet not found', 404);

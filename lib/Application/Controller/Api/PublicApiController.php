@@ -660,6 +660,21 @@ abstract class PublicApiController extends AbstractApiController
         return $recordZoneId === $this->services()->dnsBackendProvider()->getZoneIdByName($zoneName);
     }
 
+    protected function checkRRSetPrecondition(int $zoneId, array $records): ?JsonResponse
+    {
+        $headers = $this->request->headers;
+        if ($headers->has('If-Match') && !RecordResource::matchesIfMatch(implode(',', $headers->all('If-Match')), RecordResource::rrsetEtag($zoneId, $records))) {
+            return $this->returnApiError('RRSet no longer matches If-Match', 412);
+        }
+        return null;
+    }
+
+    protected function rrsetHeaders(int $zoneId, array $records): array
+    {
+        $etag = RecordResource::rrsetEtag($zoneId, $records);
+        return $etag === null ? [] : ['ETag' => $etag];
+    }
+
     /**
      * Record names are stored as punycode and always carry the zone suffix.
      */

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -134,5 +134,31 @@ class RecordResourceTest extends TestCase
         $this->assertSame('"part1" "part2"', RecordResource::stripTxtQuotes('"part1" "part2"', 'TXT'));
         $this->assertSame('"', RecordResource::stripTxtQuotes('"', 'TXT'));
         $this->assertSame('"quoted"', RecordResource::stripTxtQuotes('"quoted"', 'A'));
+    }
+
+    public function testTheTagIgnoresOrderIdsAndDriverTypesButCoversEveryMember(): void
+    {
+        $other = ['content' => '"second"'] + self::ROW;
+        $tag = RecordResource::rrsetEtag(81, [self::ROW, $other]);
+        $this->assertNotNull($tag);
+        $this->assertSame($tag, RecordResource::rrsetEtag(81, [$other, ['id' => 999, 'ttl' => 300, 'disabled' => true] + self::ROW]));
+        $this->assertNotSame($tag, RecordResource::rrsetEtag(82, [self::ROW, $other]));
+        $this->assertNotSame($tag, RecordResource::rrsetEtag(81, [self::ROW]));
+        foreach (['name' => 'x.example.com', 'type' => 'A', 'content' => 'changed', 'prio' => 7, 'ttl' => 60, 'disabled' => 0] as $key => $value) {
+            $this->assertNotSame($tag, RecordResource::rrsetEtag(81, [self::ROW, [$key => $value] + $other]), $key);
+        }
+    }
+
+    public function testIfMatchRequiresAnExistingSetAndAStrongMatch(): void
+    {
+        $this->assertNull(RecordResource::rrsetEtag(81, []));
+        $this->assertFalse(RecordResource::matchesIfMatch('*', null));
+        $this->assertTrue(RecordResource::matchesIfMatch('*', '"v1"'));
+        $this->assertTrue(RecordResource::matchesIfMatch('W/"x,y", "v1"', '"v1"'));
+        $this->assertTrue(RecordResource::matchesIfMatch('"v1-gzip"', '"v1"'));
+        $this->assertTrue(RecordResource::matchesIfMatch('"v2-gzip", "v1-zstd"', '"v1"'));
+        foreach (['', '"v2"', 'W/"v1"', 'v1', '"v1", junk', '*, "v1"', '"v2-gzip"', 'W/"v1-gzip"', '"v1-other"'] as $header) {
+            $this->assertFalse(RecordResource::matchesIfMatch($header, '"v1"'), $header);
+        }
     }
 }

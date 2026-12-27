@@ -90,6 +90,45 @@ class ZonesRecordsController extends PublicApiController
         $this->sendAndHalt($response);
     }
 
+    /** A failed readback must not turn a committed write into an error. */
+    private function recordHeaders(int $zoneId, string $name, string $type, ?array $member = null): array
+    {
+        try {
+            $rows = $this->recordRepository->getRRSetRecords($zoneId, $name, $type);
+            // Do not pair an old record with a newer version if it changed between reads.
+            if ($member !== null) {
+                $matches = false;
+                foreach ($rows as $row) {
+                    if ((string)$row['id'] === (string)$member['id'] && RecordResource::rrsetEtag($zoneId, [$row]) === RecordResource::rrsetEtag($zoneId, [$member])) {
+                        $matches = true;
+                        break;
+                    }
+                }
+                if (!$matches) {
+                    return [];
+                }
+            }
+            return $this->rrsetHeaders($zoneId, $rows);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    private function checkRecordPrecondition(int $zoneId, string $name, string $type): ?JsonResponse
+    {
+        if (!$this->request->headers->has('If-Match')) {
+            return null;
+        }
+        $backend = $this->services()->dnsBackendProvider();
+        $records = $backend->isApiBackend()
+            ? $backend->readRecordsByName($zoneId, $name, $type)
+            : $this->recordRepository->getRRSetRecords($zoneId, $name, $type);
+        if ($records === null) {
+            return $this->returnApiError('Failed to read the stored RRSet from the DNS backend', 500);
+        }
+        return $this->checkRRSetPrecondition($zoneId, $records);
+    }
+
     /**
      * List all records in a zone
      *
@@ -312,6 +351,7 @@ class ZonesRecordsController extends PublicApiController
     #[OA\Response(
         response: 200,
         description: 'Record retrieved successfully',
+        headers: [new OA\Header(header: 'ETag', description: 'Version of the complete RRSet when available. Covers DNS data, not comments or row IDs.', schema: new OA\Schema(type: 'string'))],
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
@@ -378,7 +418,8 @@ class ZonesRecordsController extends PublicApiController
             $record['comment'] = $this->recordRepository->getCommentForRecord($recordId, $zoneId, (string)$record['name'], (string)$record['type']);
             $formattedRecord = RecordResource::item($record, $zoneId, $zoneName, $this->formatRecordId(...));
 
-            return $this->returnApiResponse(['record' => $formattedRecord], true, 'Record retrieved successfully', 200);
+            $headers = $this->recordHeaders($zoneId, (string)$record['name'], (string)$record['type'], $record);
+            return $this->returnApiResponse(['record' => $formattedRecord], true, 'Record retrieved successfully', 200, headers: $headers);
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRecordsController::getRecord', 'Failed to retrieve record');
         }
@@ -396,6 +437,14 @@ class ZonesRecordsController extends PublicApiController
         tags: ['records'],
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]]
     )]
+    #[OA\Parameter(
+        name: 'If-Match',
+        in: 'header',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(response: 412, description: 'The RRSet is absent or its DNS data has changed. Fetch it again before retrying.')]
     #[OA\Parameter(
         name: 'id',
         in: 'path',
@@ -423,6 +472,7 @@ class ZonesRecordsController extends PublicApiController
     #[OA\Response(
         response: 201,
         description: 'Record created successfully',
+        headers: [new OA\Header(header: 'ETag', description: 'Version of the complete RRSet when available. Covers DNS data, not comments or row IDs.', schema: new OA\Schema(type: 'string'))],
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
@@ -571,6 +621,10 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError('You do not have permission to edit this record type', 403);
             }
 
+            if (($failed = $this->checkRecordPrecondition($zoneId, $normalizedName, $type)) !== null) {
+                return $failed;
+            }
+
             // Format content, with V2 API always auto-quoting TXT records
             $content = $this->formatV2RecordContent($type, $content);
 
@@ -633,7 +687,8 @@ class ZonesRecordsController extends PublicApiController
             ], $zoneId, $zoneName, $this->formatRecordId(...)) + ['ptr_created' => $ptrCreated];
 
             $message = 'Record created successfully' . $ptrMessage;
-            return $this->returnApiResponse(['record' => $responseData] + ($added->record->warnings !== [] ? ['warnings' => $added->record->warnings] : []), true, $message, 201);
+            $headers = $this->recordHeaders($zoneId, $normalizedName, $type);
+            return $this->returnApiResponse(['record' => $responseData] + ($added->record->warnings !== [] ? ['warnings' => $added->record->warnings] : []), true, $message, 201, headers: $headers);
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRecordsController::createRecord', 'Failed to create record');
         }
@@ -651,6 +706,14 @@ class ZonesRecordsController extends PublicApiController
         tags: ['records'],
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]]
     )]
+    #[OA\Parameter(
+        name: 'If-Match',
+        in: 'header',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(response: 412, description: 'The RRSet is absent or its DNS data has changed. Fetch it again before retrying.')]
     #[OA\Parameter(
         name: 'id',
         in: 'path',
@@ -685,6 +748,7 @@ class ZonesRecordsController extends PublicApiController
     #[OA\Response(
         response: 200,
         description: 'Record updated successfully',
+        headers: [new OA\Header(header: 'ETag', description: 'Version of the complete RRSet when available. Covers DNS data, not comments or row IDs.', schema: new OA\Schema(type: 'string'))],
         content: new OA\JsonContent(
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
@@ -770,6 +834,9 @@ class ZonesRecordsController extends PublicApiController
             // Get existing record
             $existingRecord = $this->recordRepository->getRecordById($recordId);
             if (!$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)) {
+                if (($failed = $this->checkRRSetPrecondition($zoneId, [])) !== null) {
+                    return $failed;
+                }
                 return $this->returnApiError('Record not found in this zone', 404);
             }
 
@@ -834,6 +901,10 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError('Disabled field must be 0 or 1', 400);
             }
 
+            if (($failed = $this->checkRecordPrecondition($zoneId, (string)$existingRecord['name'], (string)$existingRecord['type'])) !== null) {
+                return $failed;
+            }
+
             // The same edit flow as the edit-record page: the write, the PTR sync,
             // the audit line and the record comment follow the shared rules
             $edited = $this->services()->recordEditService()->edit(new RecordEditRequest(
@@ -878,7 +949,8 @@ class ZonesRecordsController extends PublicApiController
                 $this->formatRecordId(...)
             ) + ['ptr_updated' => $edited->ptrUpdated === true];
 
-            return $this->returnApiResponse(['record' => $formattedRecord] + ($edited->write->warnings !== [] ? ['warnings' => $edited->write->warnings] : []), true, 'Record updated successfully' . $ptrMessage, 200);
+            $headers = $this->recordHeaders($zoneId, (string)($edited->record['name'] ?? $name), (string)($edited->record['type'] ?? $newType));
+            return $this->returnApiResponse(['record' => $formattedRecord] + ($edited->write->warnings !== [] ? ['warnings' => $edited->write->warnings] : []), true, 'Record updated successfully' . $ptrMessage, 200, headers: $headers);
         } catch (\Throwable $e) {
             return $this->handleException($e, 'ZonesRecordsController::updateRecord', 'Failed to update record');
         }
@@ -896,6 +968,14 @@ class ZonesRecordsController extends PublicApiController
         tags: ['records'],
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]]
     )]
+    #[OA\Parameter(
+        name: 'If-Match',
+        in: 'header',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        required: false,
+        schema: new OA\Schema(type: 'string')
+    )]
+    #[OA\Response(response: 412, description: 'The RRSet is absent or its DNS data has changed. Fetch it again before retrying.')]
     #[OA\Parameter(
         name: 'id',
         in: 'path',
@@ -959,6 +1039,9 @@ class ZonesRecordsController extends PublicApiController
             // Verify record exists in this zone
             $existingRecord = $this->recordRepository->getRecordById($recordId);
             if (!$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)) {
+                if (($failed = $this->checkRRSetPrecondition($zoneId, [])) !== null) {
+                    return $failed;
+                }
                 return $this->returnApiError('Record not found in this zone', 404);
             }
 
@@ -968,6 +1051,10 @@ class ZonesRecordsController extends PublicApiController
             // Block SOA/NS deletes for users limited to zone_content_edit_own_as_client
             if (!$this->apiPermissionService->canEditZoneRecord($userId, $zoneId, (string)$recordType, $zone['type'] ?? null, (string)$existingRecord['name'], $zone['name'] ?? null)) {
                 return $this->returnApiError('You do not have permission to delete this record type', 403);
+            }
+
+            if (($failed = $this->checkRecordPrecondition($zoneId, (string)$existingRecord['name'], (string)$existingRecord['type'])) !== null) {
+                return $failed;
             }
 
             $result = $this->recordManager->deleteRecord($recordId);
