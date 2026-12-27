@@ -1,0 +1,90 @@
+<?php
+
+namespace Poweradmin\Tests\Unit\Domain\Service;
+
+use PDO;
+use PDOStatement;
+use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Service\DnsBackendProvider;
+use Poweradmin\Domain\Service\DnsRecord;
+use Poweradmin\Domain\Service\ReverseRecordCreator;
+use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
+use Poweradmin\Infrastructure\Logger\LegacyLogger;
+use RuntimeException;
+
+class ReverseRecordCreatorDeleteTest extends TestCase
+{
+    private function createService(PDO $db, DnsRecord $dnsRecord, ?DnsBackendProvider $backend = null): ReverseRecordCreator
+    {
+        $config = $this->createMock(ConfigurationManager::class);
+        $config->method('get')->willReturnCallback(fn($group, $key, $default = null) => $key === 'type' ? 'sqlite' : $default);
+
+        return new ReverseRecordCreator($db, $config, $this->createMock(LegacyLogger::class), $dnsRecord, null, $backend);
+    }
+
+    public function testDeleteReverseRecordViaApiBackendLeavesALongerNameThatStartsTheSame(): void
+    {
+        $dnsRecord = $this->createMock(DnsRecord::class);
+        $dnsRecord->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $dnsRecord->expects($this->once())->method('deleteRecord')->with(12)->willReturn(true);
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('getRecordsByZoneId')->willReturn([
+            ['id' => 11, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com.au'],
+            ['id' => 12, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'example.com.'],
+        ]);
+
+        $this->assertTrue($this->createService($this->createMock(PDO::class), $dnsRecord, $backend)->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+    }
+
+    public function testDeleteForwardRecordViaApiBackendLeavesALongerNameThatStartsTheSame(): void
+    {
+        $dnsRecord = $this->createMock(DnsRecord::class);
+        $dnsRecord->expects($this->once())->method('deleteRecord')->with(22)->willReturn(true);
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('searchDnsData')->willReturn(['records' => [
+            ['id' => 21, 'type' => 'A', 'name' => 'example.com.au', 'content' => '192.0.2.10', 'domain_id' => 1],
+            ['id' => 22, 'type' => 'A', 'name' => 'example.com', 'content' => '192.0.2.10', 'domain_id' => 2],
+        ]]);
+
+        $this->assertTrue($this->createService($this->createMock(PDO::class), $dnsRecord, $backend)->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com.'));
+    }
+
+    public function testSqlLookupsLeaveALongerNameThatStartsTheSame(): void
+    {
+        $sqlite = $this->records("(11, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'example.com.au'), (21, 2, 'example.com.au', 'A', '192.0.2.10')");
+        $db = $this->createMock(PDO::class);
+        // One lookup per call; a match would go on to delete and prepare more
+        $db->expects($this->exactly(2))->method('prepare')->willReturnCallback(fn(string $sql): PDOStatement => $sqlite->prepare($sql));
+        $service = $this->createService($db, $this->createMock(DnsRecord::class));
+
+        $this->assertFalse($service->deleteReverseRecord('A', '192.0.2.10', 'example.com'));
+        $this->assertFalse($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'example.com'));
+    }
+
+    public function testSqlLookupStillFindsTheExactNameWithATrailingDot(): void
+    {
+        $sqlite = $this->records("(12, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'example.com.')");
+        $db = $this->createMock(PDO::class);
+        $lookups = 0;
+        $db->method('prepare')->willReturnCallback(function (string $sql) use ($sqlite, &$lookups): PDOStatement {
+            if (++$lookups > 1) {
+                throw new RuntimeException('went on to delete');
+            }
+            return $sqlite->prepare($sql);
+        });
+
+        $this->expectExceptionMessage('went on to delete');
+        $this->createService($db, $this->createMock(DnsRecord::class))->deleteReverseRecord('A', '192.0.2.10', 'example.com');
+    }
+
+    private function records(string $rows): PDO
+    {
+        $db = new PDO('sqlite::memory:');
+        $db->exec('CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, content TEXT)');
+        $db->exec("INSERT INTO records (id, domain_id, name, type, content) VALUES $rows");
+
+        return $db;
+    }
+}

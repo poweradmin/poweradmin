@@ -154,6 +154,7 @@ class ReverseRecordCreator
         if ($contentRev === null) {
             return false;
         }
+        $name = rtrim((string)$name, '.');
 
         if ($this->isApiBackend()) {
             $zoneRevId = $this->dnsRecord->getBestMatchingZoneIdFromName($contentRev);
@@ -162,7 +163,7 @@ class ReverseRecordCreator
             }
             $records = $this->backendProvider->getRecordsByZoneId($zoneRevId, 'PTR');
             foreach ($records as $r) {
-                if ($r['name'] === $contentRev && ($r['content'] === $name || str_starts_with($r['content'], "$name."))) {
+                if ($r['name'] === $contentRev && rtrim((string)$r['content'], '.') === $name) {
                     $recordId = $r['id'] ?? 0;
                     if (!empty($recordId) && $this->dnsRecord->deleteRecord($recordId)) {
                         $this->recordCommentService?->deleteCommentByRecordId($recordId);
@@ -184,10 +185,10 @@ class ReverseRecordCreator
         // Look for a PTR record pointing to this name
         $query = "SELECT id, domain_id FROM $records_table
                   WHERE type = 'PTR' AND name = ?
-                  AND (content = ? OR content LIKE ?)";
+                  AND (content = ? OR content = ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$contentRev, $name, "$name.%"]);
+        $stmt->execute([$contentRev, $name, "$name."]);
 
         $result = $stmt->fetch();
         if ($result) {
@@ -235,10 +236,10 @@ class ReverseRecordCreator
         $hostname = rtrim($ptrContent, '.');
 
         if ($this->isApiBackend()) {
-            // The address is exact content; the name may sit below the hostname, so it is filtered here
+            // The search matches the address only, so the name is filtered here
             $result = $this->backendProvider->searchDnsData($ipAddress, 'record', 10000, true);
             foreach ($result['records'] ?? [] as $r) {
-                if ($r['type'] === $recordType && $r['content'] === $ipAddress && ($r['name'] === $hostname || str_starts_with($r['name'], "$hostname."))) {
+                if ($r['type'] === $recordType && $r['content'] === $ipAddress && rtrim((string)$r['name'], '.') === $hostname) {
                     $recordId = $r['id'] ?? 0;
                     $domainId = $r['domain_id'] ?? 0;
                     if (!empty($recordId) && $this->dnsRecord->deleteRecord($recordId)) {
@@ -261,10 +262,10 @@ class ReverseRecordCreator
         // Look for A or AAAA record with matching hostname and IP address
         $query = "SELECT id, domain_id FROM $records_table
                   WHERE type = ? AND content = ?
-                  AND (name = ? OR name LIKE ?)";
+                  AND (name = ? OR name = ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname.%"]);
+        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname."]);
 
         $result = $stmt->fetch();
         if ($result) {
