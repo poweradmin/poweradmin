@@ -87,7 +87,7 @@ interface RecordManagerInterface
      * @return array{write: RecordWriteResult, content: ?string, ids?: list<int|string>} The outcome, the
      *         content of the record it was refused for (null when no single record is to blame), and the new ids
      */
-    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records): array;
+    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records, bool $dryRun = false): array;
 
     /**
      * Edit a record. An unchanged save is skipped entirely when

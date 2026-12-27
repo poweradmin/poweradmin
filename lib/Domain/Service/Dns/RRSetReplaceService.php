@@ -30,6 +30,7 @@ use Poweradmin\Domain\Port\BackendCapabilitiesInterface;
 use Poweradmin\Domain\Port\TransactionInterface;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
+use Poweradmin\Domain\Port\RecordReadBackendInterface;
 use Throwable;
 use Poweradmin\Domain\Service\Validation\Refusal;
 
@@ -46,7 +47,7 @@ class RRSetReplaceService
     public function __construct(
         private readonly TransactionInterface $transaction,
         private readonly ConfigurationInterface $config,
-        private readonly BackendCapabilitiesInterface $backend,
+        private readonly BackendCapabilitiesInterface&RecordReadBackendInterface $backend,
         private readonly DnsRecordValidationServiceInterface $validationService,
         private readonly RecordListingInterface $recordRepository,
         private readonly RecordManagerInterface $recordManager,
@@ -61,12 +62,12 @@ class RRSetReplaceService
      * The serial bump shares the transaction; the rectify runs after the commit.
      *
      * @param list<array{content: string, priority: int, disabled: int}> $records Parsed and content-formatted input records
-     * @return array{success: bool, message: string, refusal?: Refusal, name?: string, records?: list<array{content: string, ttl: int, priority: int, disabled: int}>, write?: RecordWriteResult, content?: string}
+     * @return array{success: bool, message: string, refusal?: Refusal, name?: string, records?: list<array{content: string, ttl: int, priority: int, disabled: int}>, write?: RecordWriteResult, content?: string, changes?: array}
      *   On failure 'write' carries the refused record write and 'content' the record it was for, so the caller can word the refusal.
      */
-    public function replace(int $zoneId, string $zoneName, string $fqdn, string $type, int $ttl, array $records): array
+    public function replace(int $zoneId, string $zoneName, string $fqdn, string $type, int $ttl, array $records, bool $dryRun = false): array
     {
-        $useTransaction = $this->backend->supportsLocalWriteTransaction();
+        $useTransaction = !$dryRun && $this->backend->supportsLocalWriteTransaction();
         if ($useTransaction) {
             $this->transaction->begin();
         }
@@ -74,7 +75,14 @@ class RRSetReplaceService
         try {
             $normalizedName = $this->hostnameValidator->normalizeRecordName($fqdn, $zoneName);
 
-            $existing = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+            if ($dryRun && $this->backend->isApiBackend()) {
+                $existing = $this->backend->readRecordsByName($zoneId, $fqdn, $type);
+                if ($existing === null) {
+                    return self::failure('Failed to read the stored RRSet from the DNS backend', Refusal::BACKEND_FAILURE);
+                }
+            } else {
+                $existing = $this->recordRepository->getRRSetRecords($zoneId, $fqdn, $type);
+            }
             // The old set is deleted before the new one is written, so it must not conflict with it
             $vacatedIds = array_map(static fn(array $record): string => (string)$record['id'], $existing);
 
@@ -103,7 +111,7 @@ class RRSetReplaceService
 
             // A replace with the stored set would still make PowerDNS bump the serial on
             // the API backend, so an install that opted out of bumping skips the writes
-            if (!$this->config->get('dns', 'bump_serial_on_unchanged_save', true) && self::sameRecordSet($type, $existing, $validated, $this->backend->isApiBackend())) {
+            if (!$dryRun && !$this->config->get('dns', 'bump_serial_on_unchanged_save', true) && self::sameRecordSet($type, $existing, $validated, $this->backend->isApiBackend())) {
                 if ($useTransaction) {
                     $this->transaction->commit();
                 }
@@ -114,11 +122,14 @@ class RRSetReplaceService
 
             // The API backend has no transaction to undo a half-done swap, so the set goes in one write
             if (!$useTransaction) {
-                $replaced = $this->recordManager->replaceRRSet($zoneId, $normalizedName, $type, $ttl, $existing, $validated);
+                $replaced = $this->recordManager->replaceRRSet($zoneId, $normalizedName, $type, $ttl, $existing, $validated, $dryRun);
                 $write = $replaced['write'];
                 if (!$write->success) {
                     // A refusal of a stored record (permission) is worded from its message, not the content
                     return self::failure((string)$write->message, $write->refusal ?? Refusal::BACKEND_FAILURE) + ['write' => $write, 'content' => $replaced['content'] ?? ''];
+                }
+                if ($dryRun) {
+                    return ['success' => true, 'message' => 'RRSet preview', 'name' => $normalizedName, 'records' => $validated, 'changes' => self::diff($type, $existing, $validated, $this->backend->isApiBackend())];
                 }
                 if ($type !== 'SOA') {
                     $this->soaRecordManager->updateSOASerial($zoneId);
@@ -248,15 +259,41 @@ class RRSetReplaceService
      */
     private static function sameRecordSet(string $type, array $existing, array $validated, bool $apiBackend): bool
     {
-        $key = static fn(mixed $content, mixed $ttl, mixed $prio, mixed $disabled): string
-            => implode("\0", [$apiBackend ? DnsFormatter::apiStoredForm($type, (string)$content) : (string)$content, (int)$ttl, (int)$prio, (int)$disabled]);
+        $changes = self::diff($type, $existing, $validated, $apiBackend);
+        return !$changes['added'] && !$changes['removed'];
+    }
 
-        $stored = array_map(fn(array $r): string => $key($r['content'] ?? '', $r['ttl'] ?? 0, $r['prio'] ?? 0, $r['disabled'] ?? 0), $existing);
-        $wanted = array_map(fn(array $r): string => $key($r['content'], $r['ttl'], $r['priority'], $r['disabled']), $validated);
-        sort($stored);
-        sort($wanted);
+    /** Compare as a multiset so duplicate stored rows are accounted for individually. */
+    private static function diff(string $type, array $existing, array $validated, bool $apiBackend): array
+    {
+        $key = static fn(array $r): string => implode("\0", [$apiBackend ? DnsFormatter::apiStoredForm($type, $r['content']) : $r['content'], $r['ttl'], $r['priority'], (int)$r['disabled']]);
+        $stored = [];
+        foreach ($existing as $record) {
+            $row = [
+                'content' => (string)($record['content'] ?? ''),
+                'ttl' => (int)($record['ttl'] ?? 0),
+                'priority' => (int)($record['prio'] ?? 0),
+                'disabled' => (bool)($record['disabled'] ?? false),
+            ];
+            $stored[$key($row)][] = $row;
+        }
 
-        return $stored === $wanted;
+        $added = $unchanged = $removed = [];
+        foreach ($validated as $row) {
+            $row['disabled'] = (bool)$row['disabled'];
+            $id = $key($row);
+            if (empty($stored[$id])) {
+                $added[] = $row;
+            } else {
+                $unchanged[] = array_pop($stored[$id]);
+            }
+        }
+        foreach ($stored as $rows) {
+            foreach ($rows as $row) {
+                $removed[] = $row;
+            }
+        }
+        return compact('added', 'removed', 'unchanged');
     }
 
     /**

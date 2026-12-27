@@ -325,4 +325,21 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
             new StubActor(self::CALLER_ID)
         );
     }
+
+    #[Test]
+    public function aPreviewChecksBothSidesWithoutWritingOrLogging(): void
+    {
+        foreach ([true, false] as $apiBackend) {
+            $this->apiBackend = $apiBackend;
+            $input = self::input(['192.0.2.1', '192.0.2.9']);
+            $outcome = $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'A', 300, $this->stored, $input, true);
+            $this->assertTrue($outcome['write']->success);
+            $this->assertSame([], $this->calls);
+        }
+
+        $this->permissions = [];
+        $outcome = $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'A', 300, $this->stored, self::input(['192.0.2.9']), true);
+        $this->assertSame(Refusal::FORBIDDEN, $outcome['write']->refusal);
+        $this->assertSame([], $this->calls);
+    }
 }

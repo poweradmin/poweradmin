@@ -870,7 +870,7 @@ class RecordManager implements RecordManagerInterface
         $this->repositoryFactory->createRecordLinkedCommentRepository()?->deleteByRecordId($rid);
     }
 
-    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records): array
+    public function replaceRRSet(int $zoneId, string $name, string $type, int $ttl, array $existing, array $records, bool $dryRun = false): array
     {
         $checked = [];
         foreach ($existing as $stored) {
@@ -896,6 +896,10 @@ class RecordManager implements RecordManagerInterface
             }
             $prepared[] = $result + ['disabled' => $record['disabled']];
         }
+        if ($dryRun) {
+            return ['write' => RecordWriteResult::ok(), 'content' => null];
+        }
+
         // Every record normalizes to the same name and TTL; the backend writes them as one set
         $setName = $prepared[0]['name'] ?? strtolower($name);
 
