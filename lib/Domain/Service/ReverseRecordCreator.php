@@ -163,7 +163,7 @@ class ReverseRecordCreator
             }
             $records = $this->backendProvider->getRecordsByZoneId($zoneRevId, 'PTR');
             foreach ($records as $r) {
-                if ($r['name'] === $contentRev && rtrim((string)$r['content'], '.') === $name) {
+                if (strcasecmp((string)$r['name'], $contentRev) === 0 && strcasecmp(rtrim((string)$r['content'], '.'), $name) === 0) {
                     $recordId = $r['id'] ?? 0;
                     if (!empty($recordId) && $this->dnsRecord->deleteRecord($recordId)) {
                         $this->recordCommentService?->deleteCommentByRecordId($recordId);
@@ -185,10 +185,11 @@ class ReverseRecordCreator
         // Look for a PTR record pointing to this name
         $query = "SELECT id, domain_id FROM $records_table
                   WHERE type = 'PTR' AND name = ?
-                  AND (content = ? OR content = ?)";
+                  AND LOWER(content) IN (?, ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$contentRev, $name, "$name."]);
+        $lowerName = strtolower($name);
+        $stmt->execute([$contentRev, $lowerName, "$lowerName."]);
 
         $result = $stmt->fetch();
         if ($result) {
@@ -239,7 +240,7 @@ class ReverseRecordCreator
             // The search matches the address only, so the name is filtered here
             $result = $this->backendProvider->searchDnsData($ipAddress, 'record', 10000, true);
             foreach ($result['records'] ?? [] as $r) {
-                if ($r['type'] === $recordType && $r['content'] === $ipAddress && rtrim((string)$r['name'], '.') === $hostname) {
+                if ($r['type'] === $recordType && $r['content'] === $ipAddress && strcasecmp(rtrim((string)$r['name'], '.'), $hostname) === 0) {
                     $recordId = $r['id'] ?? 0;
                     $domainId = $r['domain_id'] ?? 0;
                     if (!empty($recordId) && $this->dnsRecord->deleteRecord($recordId)) {
@@ -259,13 +260,14 @@ class ReverseRecordCreator
         $tableNameService = new TableNameService($this->config);
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
-        // Look for A or AAAA record with matching hostname and IP address
+        // PowerDNS only searches for lower case names; LOWER(name) would bypass the index on that column
         $query = "SELECT id, domain_id FROM $records_table
                   WHERE type = ? AND content = ?
-                  AND (name = ? OR name = ?)";
+                  AND name IN (?, ?, ?, ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname."]);
+        $lowerHostname = strtolower($hostname);
+        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname.", $lowerHostname, "$lowerHostname."]);
 
         $result = $stmt->fetch();
         if ($result) {

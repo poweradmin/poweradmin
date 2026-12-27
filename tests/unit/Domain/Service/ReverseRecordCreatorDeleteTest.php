@@ -4,6 +4,7 @@ namespace Poweradmin\Tests\Unit\Domain\Service;
 
 use PDO;
 use PDOStatement;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Domain\Service\DnsRecord;
@@ -86,5 +87,63 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $db->exec("INSERT INTO records (id, domain_id, name, type, content) VALUES $rows");
 
         return $db;
+    }
+
+    public function testApiLookupsIgnoreTheCaseOfTheHostname(): void
+    {
+        $deleted = [];
+        $dnsRecord = $this->createMock(DnsRecord::class);
+        $dnsRecord->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $dnsRecord->method('deleteRecord')->willReturnCallback(function ($id) use (&$deleted): bool {
+            $deleted[] = (int)$id;
+            return true;
+        });
+        $service = $this->createService($this->createMock(PDO::class), $dnsRecord, $this->mixedCaseBackend());
+
+        $this->assertTrue($service->deleteReverseRecord('A', '192.0.2.10', 'host.example.com'));
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.in-addr.arpa', 'Host.Example.com.'));
+        $this->assertSame([31, 32], $deleted);
+    }
+
+    #[DataProvider('mixedCaseLookups')]
+    public function testSqlLookupsIgnoreTheCaseOfTheHostname(string $row, string $method, string ...$arguments): void
+    {
+        $sqlite = $this->records($row);
+        $db = $this->createMock(PDO::class);
+        $lookups = 0;
+        $db->method('prepare')->willReturnCallback(function (string $sql) use ($sqlite, &$lookups): PDOStatement {
+            if (++$lookups > 1) {
+                throw new RuntimeException('went on to delete');
+            }
+            return $sqlite->prepare($sql);
+        });
+
+        $this->expectExceptionMessage('went on to delete');
+        $this->createService($db, $this->createMock(DnsRecord::class))->$method(...$arguments);
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function mixedCaseLookups(): array
+    {
+        return [
+            'PTR target' => ["(31, 1, '10.2.0.192.in-addr.arpa', 'PTR', 'Host.Example.com')", 'deleteReverseRecord', 'A', '192.0.2.10', 'host.example.com'],
+            'A record name' => ["(32, 2, 'host.example.com', 'A', '192.0.2.10')", 'deleteForwardRecord', '10.2.0.192.in-addr.arpa', 'Host.Example.com.'],
+        ];
+    }
+
+    private function mixedCaseBackend(): DnsBackendProvider
+    {
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('getRecordsByZoneId')->willReturn([
+            ['id' => 31, 'name' => '10.2.0.192.in-addr.arpa', 'content' => 'Host.Example.com.'],
+        ]);
+        $backend->method('searchDnsData')->willReturn(['records' => [
+            ['id' => 32, 'type' => 'A', 'name' => 'host.example.com', 'content' => '192.0.2.10', 'domain_id' => 2],
+        ]]);
+
+        return $backend;
     }
 }
