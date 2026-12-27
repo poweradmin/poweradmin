@@ -286,7 +286,7 @@ class ZonesRecordsController extends PublicApiController
             // A plain page keeps the repository order, so the repository can cut it
             // without loading the whole zone (#1814)
             [$page, $perPage] = $this->pagingParameters();
-            if ($perPage > 0 && $sort->fields() === [] && !$this->anyQueryParameter(array_keys($filters))) {
+            if (!$this->getApiKeyScope()->hasRecordRestriction() && $perPage > 0 && $sort->fields() === [] && !$this->anyQueryParameter(array_keys($filters))) {
                 $total = $this->recordRepository->countRecordsByDomainId((int)$zoneId, $recordType);
                 $extra = ListPaging::extra($page, $perPage, $total);
                 $rows = ListPaging::isPastEnd($page, $perPage, $total)
@@ -306,7 +306,10 @@ class ZonesRecordsController extends PublicApiController
                 : $this->recordRepository->getRecordsByDomainIdContaining((int)$zoneId, $recordType, true, $needles);
             $formattedRecords = [];
             foreach ($records as $record) {
-                if (!empty($record['type']) && !empty($record['name'])) {
+                if (
+                    !empty($record['type']) && !empty($record['name'])
+                    && $this->getApiKeyScope()->isRecordAllowed($record['name'], $record['type'], $zone['name'])
+                ) {
                     $formattedRecords[] = RecordResource::listItem($record, $this->formatRecordId(...));
                 }
             }
@@ -415,6 +418,9 @@ class ZonesRecordsController extends PublicApiController
 
             $zoneName = $this->services()->domainRepository()->getDomainNameById($zoneId);
 
+            if (!$this->getApiKeyScope()->isRecordAllowed((string)$record['name'], (string)$record['type'], (string)$zone['name'])) {
+                return $this->recordScopeDenied();
+            }
             $record['comment'] = $this->recordRepository->getCommentForRecord($recordId, $zoneId, (string)$record['name'], (string)$record['type']);
             $formattedRecord = RecordResource::item($record, $zoneId, $zoneName, $this->formatRecordId(...));
 
@@ -614,6 +620,9 @@ class ZonesRecordsController extends PublicApiController
             // Normalize the hostname so the record-type permission check sees the FQDN
             $hostnameValidator = new HostnameValidator(HostnamePolicy::fromConfig($this->getConfig()));
             $normalizedName = strtolower($hostnameValidator->normalizeRecordName($name, $zoneName));
+            if (($createPtr && $this->getApiKeyScope()->hasRecordRestriction()) || !$this->getApiKeyScope()->isRecordAllowed($normalizedName, $type, $zoneName)) {
+                return $this->recordScopeDenied();
+            }
 
             // Block SOA/NS edits for users limited to zone_content_edit_own_as_client;
             // checked after normalization so the subzone NS exemption sees the FQDN
@@ -839,6 +848,9 @@ class ZonesRecordsController extends PublicApiController
                 }
                 return $this->returnApiError('Record not found in this zone', 404);
             }
+            if (!$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])) {
+                return $this->recordScopeDenied();
+            }
 
             // Block SOA/NS edits for users limited to zone_content_edit_own_as_client
             if (!$this->apiPermissionService->canEditZoneRecord($userId, $zoneId, (string)$existingRecord['type'], $zone['type'] ?? null, (string)$existingRecord['name'], $zone['name'] ?? null)) {
@@ -885,6 +897,9 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError('You do not have permission to edit this record type', 403);
             }
             $name = $this->normalizeV2RecordName($name, (string)$zone['name']);
+            if (($updatePtr && $this->getApiKeyScope()->hasRecordRestriction()) || !$this->getApiKeyScope()->isRecordAllowed($name, $newType, (string)$zone['name'])) {
+                return $this->recordScopeDenied();
+            }
 
             // Format content the same way create does so TXT records round-trip
             // (GET strips the quotes V2 adds; a PUT echoing GET output must re-quote).
@@ -1044,6 +1059,9 @@ class ZonesRecordsController extends PublicApiController
                 }
                 return $this->returnApiError('Record not found in this zone', 404);
             }
+            if (!$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])) {
+                return $this->recordScopeDenied();
+            }
 
             // The stored type decides which records a client-limited caller may touch
             $recordType = $existingRecord['type'];
@@ -1082,5 +1100,10 @@ class ZonesRecordsController extends PublicApiController
     private function formatRecordId(mixed $id): int|string
     {
         return RecordIdHelper::normalizeId($id);
+    }
+
+    protected function acceptsRecordRestrictedKey(): bool
+    {
+        return true;
     }
 }

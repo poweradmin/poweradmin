@@ -386,6 +386,8 @@ CREATE TABLE "public"."api_keys" (
     "expires_at" timestamp,
     "is_readonly" boolean DEFAULT false NOT NULL,
     "allowed_operations" character varying(255),
+    record_names TEXT NULL,
+    acme_only SMALLINT NOT NULL DEFAULT 0,
     CONSTRAINT "api_keys_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "fk_api_keys_users" FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) WITH (oids = false);

@@ -42,11 +42,33 @@ class ApiKey implements JsonSerializable
     private string $creatorUsername = '';
     private string $creatorFullname = '';
     private bool $creatorActive = true;
+    /** @var string[]|null */
+    private ?array $recordNames = null;
+    private bool $acmeOnly = false;
+
     private bool $isReadonly = false;
     /** @var string[]|null Operations the key may perform; null means all */
     private ?array $allowedOperations = null;
     /** @var int[]|null Zones the key is restricted to; null/empty means no restriction */
     private ?array $zoneIds = null;
+
+    /** @return string[]|null */
+    public function getRecordNames(): ?array
+    {
+        return $this->recordNames;
+    }
+
+    public function isAcmeOnly(): bool
+    {
+        return $this->acmeOnly;
+    }
+
+    /** @param string[]|null $names */
+    public function setRecordScope(?array $names, bool $acmeOnly): void
+    {
+        $this->recordNames = $names;
+        $this->acmeOnly = $acmeOnly;
+    }
 
     /**
      * ApiKey constructor.
@@ -405,6 +427,8 @@ class ApiKey implements JsonSerializable
             'creatorUsername' => $this->creatorUsername,
             'creatorFullname' => $this->creatorFullname,
             'isReadonly' => $this->isReadonly,
+            'recordNames' => $this->recordNames,
+            'acmeOnly' => $this->acmeOnly,
             'allowedOperations' => $this->allowedOperations,
             'zoneIds' => $this->zoneIds,
         ];

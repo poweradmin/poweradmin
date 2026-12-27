@@ -681,4 +681,23 @@ class ApiKeyServiceTest extends PermissionServiceTestCase
         $apiKey->setZoneIds([12]);
         $this->assertFalse(ApiKeyService::hasUnmappedZoneScope($apiKey));
     }
+
+    #[Test]
+    public function testRecordScopeValidatesAllNamesBeforeSaving(): void
+    {
+        $this->configureApi(['enabled' => true, 'max_keys_per_user' => 5]);
+        $this->grantPermissions([Permission::PERM_USER_IS_UEBERUSER]);
+        $this->apiKeyRepository->expects($this->once())->method('save')->willReturnCallback(static function (ApiKey $key): ApiKey {
+            $key->setId(99);
+            return $key;
+        });
+
+        $bad = $this->service->createApiKey('invalid', recordScope: ['names' => "ok.example.org\nbad..org", 'acme' => false]);
+        $this->assertSame(ApiKeyWriteResult::ERR_INVALID, $bad->code);
+        $scope = ['names' => "_ACME-challenge.example.org.\r\n_acme-challenge.example.org", 'acme' => true];
+        $saved = $this->service->createApiKey('acme', recordScope: $scope);
+        $this->assertTrue($saved->success);
+        $this->assertSame(['_acme-challenge.example.org'], $saved->key->getRecordNames());
+        $this->assertTrue($saved->key->isAcmeOnly());
+    }
 }

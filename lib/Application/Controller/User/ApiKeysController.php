@@ -182,6 +182,10 @@ class ApiKeysController extends BaseController
             // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
             $name = trim($this->httpRequest->getPostString('name'));
             $expiresAt = $this->getSafeRequestValue('expires_at');
+            if (isset($this->requestData['record_names']) && !is_string($this->requestData['record_names'])) {
+                $this->showError(_('Invalid record name list.'));
+                return;
+            }
             $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
@@ -216,7 +220,8 @@ class ApiKeysController extends BaseController
                 $expiresAtDate,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                $scope['records']
             );
 
             if ($created->success) {
@@ -264,6 +269,10 @@ class ApiKeysController extends BaseController
             $name = trim($this->httpRequest->getPostString('name'));
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $disabled = $this->getSafeRequestValue('disabled') === 'on';
+            if (isset($this->requestData['record_names']) && !is_string($this->requestData['record_names'])) {
+                $this->showError(_('Invalid record name list.'));
+                return;
+            }
             $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
@@ -296,6 +305,8 @@ class ApiKeysController extends BaseController
                 'read_only' => $apiKey->isReadonly(),
                 'operations' => $apiKey->getAllowedOperations(),
                 'zones' => $apiKey->getZoneIds(),
+                'record_names' => $apiKey->getRecordNames(),
+                'acme_only' => $apiKey->isAcmeOnly(),
             ];
 
             // Update the API key
@@ -306,7 +317,8 @@ class ApiKeysController extends BaseController
                 $disabled,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                $scope['records']
             );
 
             if ($updated->success) {
@@ -317,6 +329,8 @@ class ApiKeysController extends BaseController
                         'read_only' => $updated->key->isReadonly(),
                         'operations' => $updated->key->getAllowedOperations(),
                         'zones' => $updated->key->getZoneIds(),
+                        'record_names' => $updated->key->getRecordNames(),
+                        'acme_only' => $updated->key->isAcmeOnly(),
                     ])
                 );
 
@@ -377,8 +391,8 @@ class ApiKeysController extends BaseController
     /**
      * The scope fields an edit changed, for the audit line; unchanged ones are left out.
      *
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $before
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $after
+     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, acme_only?: bool} $before
+     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, acme_only?: bool} $after
      * @return array<string, string>
      */
     public static function scopeChanges(array $before, array $after): array
@@ -387,9 +401,12 @@ class ApiKeysController extends BaseController
         if ($before['read_only'] !== $after['read_only']) {
             $changes['read_only'] = ($after['read_only'] ? 'yes' : 'no');
         }
-        foreach (['operations', 'zones'] as $field) {
-            $old = self::scopeList($before[$field]);
-            $new = self::scopeList($after[$field]);
+        if (($before['acme_only'] ?? false) !== ($after['acme_only'] ?? false)) {
+            $changes['acme_only'] = !empty($after['acme_only']) ? 'yes' : 'no';
+        }
+        foreach (['operations', 'zones', 'record_names'] as $field) {
+            $old = self::scopeList($before[$field] ?? null);
+            $new = self::scopeList($after[$field] ?? null);
             if ($old !== $new) {
                 $changes[$field . '_before'] = $old;
                 $changes[$field . '_after'] = $new;
@@ -587,7 +604,7 @@ class ApiKeysController extends BaseController
     /**
      * Read the optional scope fields (read-only, operations, zones) from the form.
      *
-     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[]}
+     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[], records: array{names: string, acme: bool}|null}
      */
     private function getScopeInputFromRequest(): array
     {
@@ -597,6 +614,10 @@ class ApiKeysController extends BaseController
         $zones = $this->requestData['zones'] ?? [];
 
         return [
+            'records' => isset($this->requestData['record_names']) || isset($this->requestData['acme_only']) ? [
+                'names' => $this->httpRequest->getPostString('record_names'),
+                'acme' => $this->getSafeRequestValue('acme_only') === 'on',
+            ] : null,
             'is_readonly' => $this->getSafeRequestValue('is_readonly') === 'on',
             // A single value is wrapped so the service can refuse it instead of reading "all"
             'operations' => is_array($operations) || $operations === null ? $operations : [$operations],

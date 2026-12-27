@@ -32,6 +32,9 @@ namespace Poweradmin\Domain\Model;
  */
 final readonly class ApiKeyScope
 {
+    /** @var array<string, true>|null */
+    private ?array $owners;
+
     public const OP_VIEW = 'view';
     public const OP_CREATE = 'create';
     public const OP_UPDATE = 'update';
@@ -43,12 +46,23 @@ final readonly class ApiKeyScope
      * @param int[]|null $zoneIds Zones the key may touch; null means no zone restriction
      * @param string[]|null $operations Operations the key may perform; null means all
      * @param bool $isReadonly When true, only view (GET) requests are allowed
+     * @param string[]|null $recordNames Exact fully qualified owners, null for all names
      */
     public function __construct(
         private ?array $zoneIds,
         private ?array $operations,
-        private bool $isReadonly
+        private bool $isReadonly,
+        ?array $recordNames = null,
+        private bool $acmeOnly = false
     ) {
+        $owners = [];
+        foreach ($recordNames ?? [] as $name) {
+            $owner = self::canonicalOwner($name);
+            if ($owner !== null) {
+                $owners[$owner] = true;
+            }
+        }
+        $this->owners = $recordNames === null ? null : $owners;
     }
 
     /**
@@ -110,6 +124,51 @@ final readonly class ApiKeyScope
         }
 
         return in_array($zoneId, $this->zoneIds, true);
+    }
+
+    public function hasRecordRestriction(): bool
+    {
+        return $this->owners !== null || $this->acmeOnly;
+    }
+
+    /** The caller also checks zone and operation permissions. Pass absolute ASCII names. */
+    public function isRecordAllowed(string $name, string $type, ?string $zone): bool
+    {
+        if (!$this->hasRecordRestriction()) {
+            return true;
+        }
+
+        $owner = self::canonicalOwner($name);
+        if ($owner === null) {
+            return false;
+        }
+        // Dynamic DNS resolves the zone separately and only accepts address records.
+        $suffix = $zone === null ? null : self::canonicalOwner($zone);
+        if ($zone !== null && ($suffix === null || ($owner !== $suffix && !str_ends_with($owner, '.' . $suffix)))) {
+            return false;
+        }
+        if ($this->acmeOnly && ($owner === $suffix || !str_starts_with($owner, '_acme-challenge.') || strtoupper($type) !== 'TXT')) {
+            return false;
+        }
+        return $this->owners === null || isset($this->owners[$owner]);
+    }
+
+    /** A wildcard is a literal DNS owner, never a glob. */
+    public static function canonicalOwner(string $name): ?string
+    {
+        $name = strtolower(str_ends_with($name, '.') ? substr($name, 0, -1) : $name);
+        if (strlen($name) > 253) {
+            return null;
+        }
+        foreach (explode('.', $name) as $index => $label) {
+            if ($index === 0 && $label === '*') {
+                continue;
+            }
+            if (!preg_match('/^[a-z0-9_-]{1,63}$/D', $label)) {
+                return null;
+            }
+        }
+        return $name;
     }
 
     public function hasZoneRestriction(): bool

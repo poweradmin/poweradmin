@@ -154,8 +154,9 @@ class ApiKeyService
      * @param bool $isReadonly Whether the key is restricted to read-only requests
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[] $zoneIds Zones the key is restricted to; empty means no restriction
+     * @param array{names: string, acme: bool}|null $recordScope
      */
-    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = []): ApiKeyWriteResult
+    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = [], ?array $recordScope = null): ApiKeyWriteResult
     {
         $userId = $this->actor->userId() ?? 0;
 
@@ -175,7 +176,7 @@ class ApiKeyService
             return $this->zoneScopesNotReady();
         }
 
-        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds): ApiKeyWriteResult {
+        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds, $recordScope): ApiKeyWriteResult {
             $maxKeysPerUser = $this->config->get('api', 'max_keys_per_user', 5);
             if ($this->apiKeyRepository->countByUser($userId) >= $maxKeysPerUser && !$this->currentUserHasPermission(Permission::PERM_USER_IS_UEBERUSER)) {
                 return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_LIMIT, _('You have reached the maximum number of API keys allowed.'), Refusal::CONFLICT);
@@ -190,6 +191,9 @@ class ApiKeyService
                 false,
                 $expiresAt
             );
+            if ($recordScope !== null && !$this->applyRecordScope($apiKey, $recordScope)) {
+                return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_INVALID, _('Invalid record name list.'), Refusal::INVALID_INPUT);
+            }
             $apiKey->setIsReadonly($isReadonly);
             $apiKey->setAllowedOperations($this->sanitizeOperations($allowedOperations));
 
@@ -239,8 +243,9 @@ class ApiKeyService
      * @param bool $isReadonly Whether the key is restricted to read-only requests
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[]|null $zoneIds Zones the key is restricted to; null leaves them unchanged, [] clears
+     * @param array{names: string, acme: bool}|null $recordScope
      */
-    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null): ApiKeyWriteResult
+    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null, ?array $recordScope = null): ApiKeyWriteResult
     {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
@@ -268,6 +273,9 @@ class ApiKeyService
         $apiKey->setName($name);
         $apiKey->setExpiresAt($expiresAt);
         $apiKey->setDisabled($disabled);
+        if ($recordScope !== null && !$this->applyRecordScope($apiKey, $recordScope)) {
+            return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_INVALID, _('Invalid record name list.'), Refusal::INVALID_INPUT);
+        }
         $apiKey->setIsReadonly($isReadonly);
         $apiKey->setAllowedOperations($this->sanitizeOperations($allowedOperations));
 
@@ -471,7 +479,9 @@ class ApiKeyService
             return new ApiKeyScope(
                 $zoneIds === [] ? null : $zoneIds,
                 $apiKey->getAllowedOperations(),
-                $apiKey->isReadonly()
+                $apiKey->isReadonly(),
+                $apiKey->getRecordNames(),
+                $apiKey->isAcmeOnly()
             );
         } catch (Exception $e) {
             $this->logger->error('Failed to resolve API key scope: {error}', ['error' => $e->getMessage()]);
@@ -597,5 +607,27 @@ class ApiKeyService
     private function zoneScopesNotReady(): ApiKeyWriteResult
     {
         return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_WRITE, _('Zone restrictions cannot be saved until the zone ID upgrade has run. Check the error log.'), Refusal::BACKEND_FAILURE);
+    }
+
+    /** @param array{names: string, acme: bool} $scope */
+    private function applyRecordScope(ApiKey $key, array $scope): bool
+    {
+        if (strlen($scope['names']) > 16000) {
+            return false;
+        }
+        $names = [];
+        foreach (explode("\n", $scope['names']) as $line) {
+            $line = trim($line, " \t\r");
+            if ($line === '') {
+                continue;
+            }
+            $owner = ApiKeyScope::canonicalOwner($line);
+            if ($owner === null) {
+                return false;
+            }
+            $names[] = $owner;
+        }
+        $key->setRecordScope($names === [] ? null : array_values(array_unique($names)), $scope['acme']);
+        return true;
     }
 }
