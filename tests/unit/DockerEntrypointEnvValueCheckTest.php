@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs to_php_bool() and php_uint() from docker-entrypoint.sh in bash. An
+ * Runs to_php_bool() and php_uint() from the Docker startup scripts in bash. An
  * unrecognised boolean word still reads as false but is reported, and the zone
  * limit defaults take whole non-negative integers only.
  */
@@ -36,16 +36,10 @@ class DockerEntrypointEnvValueCheckTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
         self::assertNotFalse($script);
 
-        $parts = ["log() {\n    echo \"$*\"\n}\n"];
-        foreach (['to_php_bool', 'php_uint'] as $name) {
-            self::assertSame(1, preg_match('/^' . $name . '\(\) \{\n.*?\n\}\n/ms', $script, $m), $name);
-            $parts[] = $m[0];
-        }
-
-        self::$functions = implode("\n", $parts);
+        self::$functions = 'log() { echo "$*"; }' . "\n" . $script;
     }
 
     /**
@@ -134,7 +128,7 @@ class DockerEntrypointEnvValueCheckTest extends TestCase
 
     public function testZoneLimitDefaultsUseTheWholeNumberCheck(): void
     {
-        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libconfig.sh');
 
         $this->assertStringContainsString('$(php_uint PA_DNS_DEFAULT_MAX_ZONES_PER_USER ', $script);
         $this->assertStringContainsString('$(php_uint PA_DNS_DEFAULT_MAX_ZONES_PER_GROUP ', $script);

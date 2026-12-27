@@ -31,11 +31,10 @@ use PHPUnit\Framework\TestCase;
  */
 class DockerEntrypointAdminEnvTest extends TestCase
 {
+    use DockerStartupScripts;
+
     public function testTheAdminPasswordIsNeverExported(): void
     {
-        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
-        $this->assertNotFalse($contents);
-
-        $this->assertDoesNotMatchRegularExpression('/^\s*export\s+ADMIN_(PASSWORD|USERNAME|PASSWORD_GENERATED)=/m', $contents);
+        $this->assertDoesNotMatchRegularExpression('/^\s*export\s+ADMIN_(PASSWORD|USERNAME|PASSWORD_GENERATED)=/m', $this->allStartupScripts());
     }
 }

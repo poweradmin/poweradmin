@@ -8,6 +8,7 @@ on:
     paths:
       - Dockerfile
       - docker-entrypoint.sh
+      - docker/scripts/**
       - .dockerignore
       - .hadolint.yaml
       - .github/scripts/docker-smoke.sh

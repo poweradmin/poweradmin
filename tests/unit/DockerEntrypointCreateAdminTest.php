@@ -25,7 +25,7 @@ namespace Poweradmin\Tests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Runs create_admin_user() from docker-entrypoint.sh against a SQLite file: it must not add
+ * Runs create_admin_user() from the Docker startup scripts against a SQLite file: it must not add
  * an account when an active superuser already exists, only on a database without one.
  */
 class DockerEntrypointCreateAdminTest extends TestCase
@@ -63,19 +63,13 @@ class DockerEntrypointCreateAdminTest extends TestCase
 
     private function runCreateAdmin(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
-        $this->assertNotFalse($script);
-
-        $parts = ["log() { :; }\ndebug_log() { :; }\n"];
-        foreach (['to_php_bool', 'escape_sql', 'admin_exists_sql', 'create_admin_user'] as $name) {
-            if (preg_match('/^' . $name . '\(\) \{\n.*?\n\}\n/ms', $script, $m) === 1) {
-                $parts[] = $m[0];
-            }
-        }
+        $scripts = escapeshellarg(dirname(__DIR__, 2) . '/docker/scripts');
+        $script = "set -e\nsource $scripts/liblog.sh\nsource $scripts/libvalues.sh\n"
+            . "source $scripts/libdatabase.sh\nsource $scripts/libadmin.sh\ncreate_admin_user";
 
         $command = 'DB_TYPE=sqlite DB_FILE=' . escapeshellarg($this->dbFile)
             . ' PA_CREATE_ADMIN=true PA_ADMIN_PASSWORD=Secret-pass-1 '
-            . 'bash -c ' . escapeshellarg(implode("\n", $parts) . "\ncreate_admin_user") . ' 2>&1';
+            . 'bash -c ' . escapeshellarg($script) . ' 2>&1';
         exec($command, $output, $code);
         $this->assertSame(0, $code, implode("\n", $output));
     }

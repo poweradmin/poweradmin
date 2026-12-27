@@ -31,17 +31,17 @@ use PHPUnit\Framework\TestCase;
  */
 class DockerEntrypointSetupPermissionsTest extends TestCase
 {
+    use DockerStartupScripts;
+
     private string $body;
 
     protected function setUp(): void
     {
-        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
+        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libpermissions.sh');
         $this->assertNotFalse($contents);
         $start = strpos($contents, "\nsetup_permissions() {\n");
-        $end = strpos($contents, "\nmain() {\n");
         $this->assertNotFalse($start);
-        $this->assertNotFalse($end);
-        $this->body = substr($contents, $start, $end - $start);
+        $this->body = substr($contents, $start);
     }
 
     public function testTheConfigDirectoryIsNotChangedRecursively(): void
@@ -61,8 +61,7 @@ class DockerEntrypointSetupPermissionsTest extends TestCase
 
     public function testRestoringTheDefaultsFileAsRootCannotAbortTheBoot(): void
     {
-        $contents = file_get_contents(dirname(__DIR__, 2) . '/docker-entrypoint.sh');
-        $this->assertNotFalse($contents);
+        $contents = $this->allStartupScripts();
 
         $this->assertStringNotContainsString("\n            cp /usr/local/share/settings.defaults.php \"\${defaults_file}\"\n", $contents);
         $this->assertStringNotContainsString("\n            chown www-data:www-data \"\${defaults_file}\"\n", $contents);
