@@ -305,6 +305,26 @@ class DomainManagerUpdateZoneRecordsTest extends PermissionServiceTestCase
         $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
     }
 
+    public function testReapplyingATemplateThatNoLongerHasAnSoaKeepsTheOneItWrote(): void
+    {
+        $this->seedZone(self::TEMPLATE_ID);
+        $this->seedRecord(101, 'old.example', 'A', '192.0.2.1', linkedTo: self::TEMPLATE_ID);
+        $this->seedRecord(104, 'old.example', 'SOA', 'ns1.example hostmaster.example 2099010105 1 2 3 4', linkedTo: self::TEMPLATE_ID);
+        $this->seedTemplateRecords([['www.[ZONE]', 'A', '192.0.2.10', 300, 0]]);
+        $this->backend = $this->sqlBackend();
+        $this->backend->method('recordExists')->willReturn(false);
+        $this->backend->expects($this->once())->method('addRecordGetId')->willReturn(501);
+        $this->soa->expects($this->once())->method('updateSOASerial')->with(self::ZONE_ID)->willReturnCallback(function (): bool {
+            $this->assertSame([['id' => 104]], $this->rows("SELECT id FROM records WHERE type = 'SOA'"));
+            return true;
+        });
+
+        $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+        $this->assertSame([['id' => 104]], $this->rows('SELECT id FROM records'));
+        $this->assertSame([['record_id' => 104], ['record_id' => 501]], $this->rows('SELECT record_id FROM records_zone_templ ORDER BY record_id'));
+        $this->assertSame([101], array_column($this->loggedDeletes, 'id'));
+    }
+
     #[\PHPUnit\Framework\Attributes\DataProvider('backends')]
     public function testATemplateWithoutAnSoaBumpsTheSerialOnce(bool $isApi): void
     {

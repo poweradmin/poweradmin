@@ -203,6 +203,7 @@ class ZoneTemplateApplier
     /**
      * Remove the records an earlier application of this template wrote. Records of a type the
      * zone's type list now refuses stay, linked, as a stored record keeps its type on edits too.
+     * So does the SOA when the template no longer has one, since nothing would replace it.
      *
      * @return array{0: list<string>, 1: list<string>} API backend records PowerDNS refused to delete, and the types of the removed records
      */
@@ -210,9 +211,11 @@ class ZoneTemplateApplier
     {
         $domain = (string) $this->domainRepository->getDomainNameById($zoneId);
         // The apex NS is rewritten past the lists like the SOA, so it is replaced rather than kept
-        $keep = fn(array $record): bool => $this->config !== null
+        $refusedByLists = fn(array $record): bool => $this->config !== null
             && !(strtoupper((string) ($record['type'] ?? '')) === 'NS' && DnsHelper::isZoneApex((string) ($record['name'] ?? ''), $domain))
             && !DnsValidatorRegistry::typeListsAllow($this->config, (string) ($record['type'] ?? ''), $domain);
+        $templateHasSoa = in_array(RecordType::SOA, array_column($this->zoneTemplateRepository->getZoneTemplateRecords($templateId), 'type'), true);
+        $keep = fn(array $record): bool => (!$templateHasSoa && strtoupper((string) ($record['type'] ?? '')) === RecordType::SOA) || $refusedByLists($record);
 
         if ($this->backendProvider->recordIdsAreNumeric()) {
             $removed = $this->recordLinks->removeLinkedRecords($zoneId, $templateId, $keep);
