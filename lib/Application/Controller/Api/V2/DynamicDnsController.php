@@ -158,6 +158,10 @@ class DynamicDnsController extends PublicApiController
             return $this->returnApiError($e->getMessage(), 400);
         }
 
+        if (!$scope->isRecordAllowed($hostname->getValue(), 'A', null)) {
+            return $this->recordScopeDenied();
+        }
+
         // The User entity is only used downstream to look up owned zones by ID, so the
         // password/LDAP fields are intentionally blank.
         $user = new User($this->getAuthenticatedUserId(), '', false);
@@ -196,5 +200,10 @@ class DynamicDnsController extends PublicApiController
         // DDNS operates only on zones the caller owns, so require an own-zone edit grant.
         return $this->apiPermissionService->userHasPermission($userId, Permission::PERM_ZONE_CONTENT_EDIT_OWN)
             || $this->apiPermissionService->userHasPermission($userId, Permission::PERM_ZONE_CONTENT_EDIT_OWN_AS_CLIENT);
+    }
+
+    protected function acceptsRecordRestrictedKey(): bool
+    {
+        return true;
     }
 }

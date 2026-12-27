@@ -327,3 +327,7 @@ SET @saml_links_bin = IF(@has_saml_links > 0,
 PREPARE saml_links_bin FROM @saml_links_bin;
 EXECUTE saml_links_bin;
 DEALLOCATE PREPARE saml_links_bin;
+
+-- Optional record restrictions for API keys (#1379)
+ALTER TABLE api_keys ADD COLUMN record_names TEXT NULL;
+ALTER TABLE api_keys ADD COLUMN acme_only SMALLINT NOT NULL DEFAULT 0;

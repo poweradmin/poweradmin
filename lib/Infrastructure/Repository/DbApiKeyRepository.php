@@ -212,10 +212,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 INSERT INTO api_keys (
                     name, secret_key, created_by, created_at, last_used_at, disabled, expires_at,
-                    is_readonly, allowed_operations
+                    is_readonly, allowed_operations, record_names, acme_only
                 ) VALUES (
                     :name, :secretKey, :createdBy, :createdAt, :lastUsedAt, :disabled, :expiresAt,
-                    :isReadonly, :allowedOperations
+                    :isReadonly, :allowedOperations, :recordNames, :acmeOnly
                 )
             ");
             $stmt->bindValue(':secretKey', self::hashSecretKey($apiKey->getSecretKey()));
@@ -225,7 +225,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     name = :name, secret_key = :secretKey, created_by = :createdBy,
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations,
+                    record_names = :recordNames, acme_only = :acmeOnly
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -236,12 +237,16 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     name = :name, created_by = :createdBy,
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations,
+                    record_names = :recordNames, acme_only = :acmeOnly
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
         }
 
+        $names = $apiKey->getRecordNames();
+        $stmt->bindValue(':recordNames', $names === null ? null : implode(',', $names));
+        $stmt->bindValue(':acmeOnly', (int)$apiKey->isAcmeOnly());
         $allowedOperations = $apiKey->getAllowedOperations();
 
         $stmt->bindValue(':name', $apiKey->getName());
@@ -385,6 +390,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         // bare (bool) cast of 'f' would be true.
         $apiKey->setIsReadonly(DbCompat::boolFromDb($data['is_readonly'] ?? false) === 1);
 
+        $apiKey->setRecordScope(
+            isset($data['record_names']) ? explode(',', $data['record_names']) : null,
+            (bool)($data['acme_only'] ?? false)
+        );
         $operations = $data['allowed_operations'] ?? null;
         if ($operations !== null && $operations !== '') {
             $apiKey->setAllowedOperations(array_values(array_filter(array_map('trim', explode(',', $operations)))));

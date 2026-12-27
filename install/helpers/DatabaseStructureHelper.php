@@ -1424,6 +1424,25 @@ class DatabaseStructureHelper
                         'table' => 'api_keys',
                         'flags' => ''
                     ),
+                    'acme_only' => array(
+                        'notnull' => 1,
+                        'length' => 1,
+                        'unsigned' => 0,
+                        'default' => 0,
+                        'type' => 'integer',
+                        'name' => 'acme_only',
+                        'table' => 'api_keys',
+                        'flags' => 'not_null'
+                    ),
+                    'record_names' => array(
+                        'notnull' => 0,
+                        'length' => 16000,
+                        'fixed' => 0,
+                        'type' => 'text',
+                        'name' => 'record_names',
+                        'table' => 'api_keys',
+                        'flags' => ''
+                    ),
                     'is_readonly' => array(
                         'notnull' => 1,
                         'length' => 1,

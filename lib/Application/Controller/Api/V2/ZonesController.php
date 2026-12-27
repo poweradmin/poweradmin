@@ -227,7 +227,9 @@ class ZonesController extends PublicApiController
                     : $this->zoneRepository->getAllZonesFiltered($visibleZoneIds, $filterUserId, $nameFilter, ($page - 1) * $perPage, $perPage, $nameContains, $sort->fields());
             }
 
-            $formattedZones = array_map(ZoneResource::summary(...), $zones);
+            $formattedZones = $scope->hasRecordRestriction()
+                ? array_map(static fn(array $zone): array => ['id' => $zone['id'], 'name' => $zone['name']], $zones)
+                : array_map(ZoneResource::summary(...), $zones);
             $responseData = ['meta' => ['timestamp' => date('Y-m-d H:i:s')]] + ListPaging::extra($page, $perPage, $totalCount);
 
             return $this->returnApiResponse(['zones' => $formattedZones], true, 'Zones retrieved successfully', 200, $responseData);
@@ -312,7 +314,9 @@ class ZonesController extends PublicApiController
             }
 
             // The description lives in the zones table, the rest in domains
-            $formattedZone = ZoneResource::detail($zone, $this->zoneRepository->getZoneComment($zoneId));
+            $formattedZone = $this->getApiKeyScope()->hasRecordRestriction()
+                ? ['id' => $zoneId, 'name' => $zone['name']]
+                : ZoneResource::detail($zone, $this->zoneRepository->getZoneComment($zoneId));
 
             return $this->returnApiResponse(['zone' => $formattedZone], true, 'Zone retrieved successfully', 200);
         } catch (\Throwable $e) {
@@ -940,7 +944,9 @@ class ZonesController extends PublicApiController
 
             // Return updated zone data
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            $formattedZone = ZoneResource::detail($zone, $this->zoneRepository->getZoneComment($zoneId));
+            $formattedZone = $this->getApiKeyScope()->hasRecordRestriction()
+                ? ['id' => $zoneId, 'name' => $zone['name']]
+                : ZoneResource::detail($zone, $this->zoneRepository->getZoneComment($zoneId));
 
             return $this->returnApiResponse(['zone' => $formattedZone], true, 'Zone updated successfully', 200);
         } catch (\Throwable $e) {
@@ -1162,5 +1168,10 @@ class ZonesController extends PublicApiController
             'message' => '',
             'normalized' => implode(',', $validatedServers)
         ];
+    }
+
+    protected function acceptsRecordRestrictedKey(): bool
+    {
+        return in_array($this->request->getMethod(), ['GET', 'HEAD'], true);
     }
 }

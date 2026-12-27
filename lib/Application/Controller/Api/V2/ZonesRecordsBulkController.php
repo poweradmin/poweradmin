@@ -311,6 +311,9 @@ class ZonesRecordsBulkController extends PublicApiController
                 if ($operationType === null) {
                     return $this->returnApiError("Invalid action: $action. Must be 'create', 'update', or 'delete'", 400);
                 }
+                if ($scope->hasRecordRestriction() && !$this->recordInScope($zoneId, $zone['name'], $operation, $action)) {
+                    return $this->recordScopeDenied();
+                }
                 if (!$scope->isOperationTypeAllowed($operationType)) {
                     return $this->returnApiError(
                         "Forbidden: this API key is not permitted to perform the {$action} operation",
@@ -955,5 +958,40 @@ class ZonesRecordsBulkController extends PublicApiController
         }
 
         return $recordType;
+    }
+
+    protected function acceptsRecordRestrictedKey(): bool
+    {
+        return true;
+    }
+
+    /** Check every item before the first write, including on non-transactional backends. */
+    private function recordInScope(int $zoneId, string $zoneName, array $operation, string $action): bool
+    {
+        $scope = $this->getApiKeyScope();
+        if (!empty($operation['create_ptr']) || !empty($operation['update_ptr'])) {
+            return false;
+        }
+        $stored = [];
+        if ($action !== 'create') {
+            $id = $operation['id'] ?? null;
+            if (!is_string($id) && !is_int($id)) {
+                return false;
+            }
+            $stored = $this->recordRepository->getRecordById(RecordIdHelper::normalizeId($id));
+            if (
+                !$stored || !$this->recordBelongsToZone($stored, $zoneId, $zoneName)
+                || !$scope->isRecordAllowed($stored['name'], $stored['type'], $zoneName)
+            ) {
+                return false;
+            }
+            if ($action === 'delete') {
+                return true;
+            }
+        }
+        $name = $operation['name'] ?? $stored['name'] ?? '';
+        $type = $operation['type'] ?? $stored['type'] ?? '';
+        return is_string($name) && is_string($type)
+            && $scope->isRecordAllowed($this->normalizeV2RecordName($name, $zoneName), trim($type), $zoneName);
     }
 }

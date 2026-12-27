@@ -127,4 +127,29 @@ class ApiKeyScopeTest extends TestCase
         $this->assertTrue($scope->hasZoneRestriction());
         $this->assertFalse($scope->isZoneAllowed(1));
     }
+
+    public function testRecordNamesAreExactAndWildcardsAreLiteral(): void
+    {
+        $scope = new ApiKeyScope(null, null, false, ['WWW.Example.org.', '*.example.org']);
+        $this->assertTrue($scope->isRecordAllowed('www.example.org', 'A', 'example.org'));
+        $this->assertTrue($scope->isRecordAllowed('*.example.org.', 'TXT', 'example.org'));
+        $this->assertFalse($scope->isRecordAllowed('other.example.org', 'TXT', 'example.org'));
+        $this->assertFalse($scope->isRecordAllowed('www.example.org', 'A', 'ample.org'));
+        $this->assertFalse((new ApiKeyScope(null, null, false, []))->isRecordAllowed('www.example.org', 'A', 'example.org'));
+        $this->assertFalse(ApiKeyScope::unrestricted()->hasRecordRestriction());
+    }
+
+    public function testAcmeRequiresTxtAndAnExactFirstLabel(): void
+    {
+        $scope = new ApiKeyScope(null, null, false, null, true);
+        $this->assertTrue($scope->isRecordAllowed('_ACME-challenge.example.org.', 'txt', 'example.org'));
+        $this->assertTrue($scope->isRecordAllowed('_acme-challenge.www.example.org', 'TXT', 'example.org'));
+        $this->assertFalse($scope->isRecordAllowed('_acme-challenge.example.org', 'CNAME', 'example.org'));
+        foreach (['x._acme-challenge', '_acme-challengeX', '_acme-challenge.', '_acme-challenge.a\\b'] as $name) {
+            $this->assertFalse($scope->isRecordAllowed($name . '.example.org', 'TXT', 'example.org'));
+        }
+        $limited = new ApiKeyScope(null, null, false, ['_acme-challenge.example.org'], true);
+        $this->assertFalse($limited->isRecordAllowed('_acme-challenge.www.example.org', 'TXT', 'example.org'));
+        $this->assertFalse($limited->isRecordAllowed('_acme-challenge.example.org', 'A', null));
+    }
 }

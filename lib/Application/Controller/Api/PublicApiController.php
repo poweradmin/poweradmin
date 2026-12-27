@@ -370,6 +370,10 @@ abstract class PublicApiController extends AbstractApiController
         $scope = $this->getApiKeyScope();
         $method = strtoupper($this->request->getMethod());
 
+        if ($scope->hasRecordRestriction() && !$this->acceptsRecordRestrictedKey()) {
+            $this->sendAndHalt($this->recordScopeDenied());
+        }
+
         if ($scope->hasZoneRestriction() && !$this->acceptsZoneRestrictedKey()) {
             $this->sendAndHalt($this->returnApiError('Forbidden: this API key is restricted to specific zones', 403));
         }
@@ -454,6 +458,10 @@ abstract class PublicApiController extends AbstractApiController
     {
         $scope = $this->getApiKeyScope();
 
+        // Implicit companion PTR and comment writes have no approved owner.
+        if ($scope->hasRecordRestriction()) {
+            return static fn(int $zoneId): bool => false;
+        }
         return $scope->hasZoneRestriction() ? fn(int $zoneId): bool => $scope->isZoneAllowed($zoneId) : null;
     }
 
@@ -727,5 +735,16 @@ abstract class PublicApiController extends AbstractApiController
         // The raw exception text is already logged above; the client only gets the
         // contextual message so internal details (SQL, paths) cannot leak
         return $this->returnApiError($userMessage, $statusCode);
+    }
+
+    /** Only handlers that enforce owner restrictions may opt in. */
+    protected function acceptsRecordRestrictedKey(): bool
+    {
+        return false;
+    }
+
+    protected function recordScopeDenied(): JsonResponse
+    {
+        return $this->returnApiError('Forbidden: this API key is restricted to specific records', 403);
     }
 }

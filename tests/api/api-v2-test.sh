@@ -3950,7 +3950,7 @@ test_api_key_scopes() {
     local cu_secret="scopetest-cu-key-dddddddddddd"
 
     # Clean any leftovers from a previous run, then seed fresh keys.
-    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu');" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-acme');" >/dev/null 2>&1 || true
 
     db_exec "INSERT INTO api_keys (name, secret_key, created_by, is_readonly) VALUES ('scopetest-ro', '$(hash_api_key "$ro_secret")', ${owner_id}, TRUE);" >/dev/null 2>&1
     db_exec "INSERT INTO api_keys (name, secret_key, created_by, allowed_operations) VALUES ('scopetest-ops', '$(hash_api_key "$ops_secret")', ${owner_id}, 'view,create');" >/dev/null 2>&1
@@ -3969,6 +3969,16 @@ test_api_key_scopes() {
     if [[ -n "$zone_key_id" && -n "$zone_a" ]]; then
         db_exec "INSERT INTO api_key_zones (api_key_id, zone_id) VALUES (${zone_key_id}, ${zone_a});" >/dev/null 2>&1
     fi
+
+    local acme_secret="scopetest-acme-key-eeeeeeeeeeee"
+    db_exec "INSERT INTO api_keys (name, secret_key, created_by, acme_only) VALUES ('scopetest-acme', '$(hash_api_key "$acme_secret")', $owner_id, 1);" >/dev/null 2>&1
+    api_request_v2_with_key "$acme_secret" "POST" "/zones/$zone_a/records" \
+        '{"name":"_acme-challenge","type":"TXT","content":"challenge","ttl":60}' 201 "ACME key may add a challenge"
+    api_request_v2_with_key "$acme_secret" "POST" "/zones/$zone_a/records/bulk" \
+        '{"operations":[{"action":"create","name":"_acme-challenge.www","type":"TXT","content":"ok"},{"action":"create","name":"www","type":"TXT","content":"no"}]}' 403 "Reject mixed batch before writes"
+    api_request_v2_with_key "$acme_secret" "GET" "/zones/$zone_a/rrsets/_acme-challenge.www/TXT" "" 404 "Rejected batch left no records"
+    api_request_v2_with_key "$acme_secret" "DELETE" "/zones/$zone_a" "" 403 "Record key cannot delete the zone"
+    api_request_v2_with_key "$acme_secret" "DELETE" "/zones/$zone_a/rrsets/_acme-challenge/TXT" "" 204 "ACME key may remove a challenge"
 
     # Read-only key: view allowed, every write rejected with 403.
     api_request_v2_with_key "$ro_secret" "GET" "/zones/${zone_a}" "" 200 "Read-only key may GET a zone"
@@ -4050,8 +4060,8 @@ test_api_key_scopes() {
 
     # Cleanup seeded keys (api_key_zones rows cascade / are removed with the key)
     # and the two test zones.
-    db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu'));" >/dev/null 2>&1 || true
-    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu');" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-acme'));" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-acme');" >/dev/null 2>&1 || true
     [[ -n "$zone_a" ]] && api_request_v2 "DELETE" "/zones/${zone_a}" "" 204 "Cleanup in-scope zone" || true
     [[ -n "$zone_b" ]] && api_request_v2 "DELETE" "/zones/${zone_b}" "" 204 "Cleanup out-of-scope zone" || true
 }

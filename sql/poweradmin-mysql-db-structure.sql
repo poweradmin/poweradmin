@@ -336,6 +336,8 @@ CREATE TABLE `api_keys` (
     `expires_at` timestamp NULL DEFAULT NULL,
     `is_readonly` tinyint(1) NOT NULL DEFAULT '0',
     `allowed_operations` varchar(255) DEFAULT NULL,
+    record_names TEXT NULL,
+    acme_only SMALLINT NOT NULL DEFAULT 0,
     PRIMARY KEY (`id`),
     UNIQUE KEY `idx_api_keys_secret_key` (`secret_key`),
     KEY `idx_api_keys_created_by` (`created_by`),
