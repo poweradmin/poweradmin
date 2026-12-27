@@ -394,7 +394,7 @@ final class BindZoneFileParser
                 continue;
             }
             // Record validation refuses these raw, and SPF and CAA values also in escaped form
-            if ($inQuote && preg_match('/\G\\\\?[\t\f\v\r]/', $line, $match, 0, $i)) {
+            if ($inQuote && preg_match('/\G\\\\?[\t\f\x0B\r]/', $line, $match, 0, $i)) {
                 $token .= ' ';
                 $i += strlen($match[0]) - 1;
                 continue;

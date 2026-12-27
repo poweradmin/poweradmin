@@ -2815,6 +2815,14 @@ ZONE;
         $this->assertSame('100 10 "u" "E2U+sip" "a b" sip.example.com', BindZoneFileParser::resolveKeptOrigin('NAPTR', $kept, 'example.com'));
     }
 
+    public function testUtf8CharactersInsideQuotesAreKept(): void
+    {
+        // Each of these holds the byte 0x85, which \v matches in a byte-wise pattern
+        $content = $this->parser->parse("\$ORIGIN example.com.\n@ 300 IN HINFO \"Å х\" \"公\"\n")->getRecords()[0]->content;
+
+        $this->assertSame('"Å х" "公"', $content);
+    }
+
     public function testQuotedWhitespaceCountsWhenComparingWithAStoredRecord(): void
     {
         $this->assertFalse(BindZoneFileParser::sameButNameDots('SVCB', '1 svc.example.com. key65000="a  b"', '1 svc.example.com. key65000="a b"'));
