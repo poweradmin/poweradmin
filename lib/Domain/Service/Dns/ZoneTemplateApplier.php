@@ -123,10 +123,18 @@ class ZoneTemplateApplier
             $conflicts = [];
             $unlisted = [];
             if ($templateId !== 0) {
-                $refused = $this->removeTemplateRecords($zoneId, $templateId);
+                // Read first: the SOA goes with the linked records when this template wrote it
+                $soaRecord = $this->soaRecordManager->getSOARecord($zoneId);
+                [$refused, $removedTypes] = $this->removeTemplateRecords($zoneId, $templateId);
+                $writtenTypes = [];
                 if ($writeRecords) {
-                    [$writeRefused, $conflicts, $unlisted] = $this->writeTemplateRecords($zoneId, $templateId, $defaultTtl);
+                    $soaRemoved = in_array(RecordType::SOA, $removedTypes, true);
+                    [$writeRefused, $conflicts, $unlisted, $writtenTypes] = $this->writeTemplateRecords($zoneId, $templateId, $defaultTtl, $soaRecord, $soaRemoved);
                     $refused = array_merge($refused, $writeRefused);
+                }
+                // A written SOA already carries the next serial
+                if (($removedTypes !== [] || $writtenTypes !== []) && !in_array(RecordType::SOA, $writtenTypes, true)) {
+                    $this->soaRecordManager->updateSOASerial($zoneId);
                 }
             }
 
@@ -196,7 +204,7 @@ class ZoneTemplateApplier
      * Remove the records an earlier application of this template wrote. Records of a type the
      * zone's type list now refuses stay, linked, as a stored record keeps its type on edits too.
      *
-     * @return list<string> API backend records PowerDNS refused to delete
+     * @return array{0: list<string>, 1: list<string>} API backend records PowerDNS refused to delete, and the types of the removed records
      */
     private function removeTemplateRecords(int $zoneId, int $templateId): array
     {
@@ -207,15 +215,16 @@ class ZoneTemplateApplier
             && !DnsValidatorRegistry::typeListsAllow($this->config, (string) ($record['type'] ?? ''), $domain);
 
         if ($this->backendProvider->recordIdsAreNumeric()) {
-            $this->logDeletes($this->recordLinks->removeLinkedRecords($zoneId, $templateId, $keep), $zoneId);
-            return [];
+            $removed = $this->recordLinks->removeLinkedRecords($zoneId, $templateId, $keep);
+            $this->logDeletes($removed, $zoneId);
+            return [[], self::typesOf($removed)];
         }
 
         // Pre-existing API zones from before records_zone_templ_api have no links,
         // so their template records are left in place rather than matched fuzzily.
         $links = $this->recordLinks->listEncodedLinks($zoneId, $templateId);
         if ($links === []) {
-            return [];
+            return [[], []];
         }
 
         // Records removed out-of-band are unlinked but not deleted or logged.
@@ -262,7 +271,16 @@ class ZoneTemplateApplier
 
         $this->recordLinks->removeEncodedLinks($unlink);
 
-        return $refused;
+        return [$refused, self::typesOf($removed)];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $records
+     * @return list<string>
+     */
+    private static function typesOf(array $records): array
+    {
+        return array_map(static fn(array $record): string => strtoupper((string) ($record['type'] ?? '')), $records);
     }
 
     /**
@@ -271,16 +289,19 @@ class ZoneTemplateApplier
      * are records that would sit beside a stored CNAME and template CNAMEs that
      * would share their name with any other record. The apex SOA and NS are always written.
      *
-     * @return array{0: list<string>, 1: list<string>, 2: list<string>} API backend records PowerDNS
-     *     refused to add, records skipped for a CNAME conflict, and records whose type the zone's type list refuses
+     * @param string $soaRecord The SOA content the zone had before the apply
+     * @param bool $soaRemoved Whether that SOA was removed with the template's earlier records
+     * @return array{0: list<string>, 1: list<string>, 2: list<string>, 3: list<string>} API backend records PowerDNS
+     *     refused to add, records skipped for a CNAME conflict, records whose type the zone's type list refuses,
+     *     and the types of the written records
      */
-    private function writeTemplateRecords(int $zoneId, int $templateId, int $defaultTtl): array
+    private function writeTemplateRecords(int $zoneId, int $templateId, int $defaultTtl, string $soaRecord, bool $soaRemoved): array
     {
+        $written = [];
         $refused = [];
         $conflicts = [];
         $unlisted = [];
         $domain = (string) $this->domainRepository->getDomainNameById($zoneId);
-        $soaRecord = $this->soaRecordManager->getSOARecord($zoneId);
         $templateRecords = $this->zoneTemplateRepository->getZoneTemplateRecords($templateId);
 
         $typesByName = $templateRecords === [] ? [] : $this->recordTypesByName($zoneId);
@@ -298,7 +319,7 @@ class ZoneTemplateApplier
                     // PowerDNS manages the SOA of API-created zones
                     continue;
                 }
-                $content = $this->replaceSoa($zoneId, $soaRecord, (string) $record['content'], $domain);
+                $content = $this->replaceSoa($zoneId, $soaRecord, $soaRemoved, (string) $record['content'], $domain);
             } else {
                 $content = $this->placeholders->parseTemplateValue((string) $record['content'], $domain, $type);
             }
@@ -336,6 +357,7 @@ class ZoneTemplateApplier
                 continue;
             }
 
+            $written[] = strtoupper($type);
             $this->recordLinks->linkRecord($zoneId, $recordId, $templateId);
             $this->captureChange(function () use ($recordId, $name, $type, $content, $ttl, $prio, $zoneId): void {
                 $this->changeLogger->logRecordCreate([
@@ -350,7 +372,7 @@ class ZoneTemplateApplier
             });
         }
 
-        return [$refused, $conflicts, $unlisted];
+        return [$refused, $conflicts, $unlisted, $written];
     }
 
     /**
@@ -416,11 +438,19 @@ class ZoneTemplateApplier
     /**
      * Drop the zone's SOA records and return the content of their replacement:
      * the zone's current SOA with a bumped serial, or the template's SOA when
-     * the zone had none.
+     * the zone had none. An SOA this template wrote earlier is replaced by the
+     * template's current one, which continues from the zone's serial.
      */
-    private function replaceSoa(int $zoneId, string $soaRecord, string $templateContent, string $domain): string
+    private function replaceSoa(int $zoneId, string $soaRecord, bool $soaRemoved, string $templateContent, string $domain): string
     {
         $this->logDeletes($this->recordLinks->removeSoaRecords($zoneId), $zoneId);
+
+        if ($soaRemoved) {
+            $content = $this->placeholders->parseTemplateValue($templateContent, $domain, RecordType::SOA);
+            $serial = SOARecordManager::getSOASerial($soaRecord);
+
+            return $serial === null ? $content : SOARecordManager::setSOASerial($content, (string) $this->soaRecordManager->getNextSerial($serial));
+        }
 
         $content = $this->soaRecordManager->getUpdatedSOARecord($soaRecord);
         if ($content === '') {

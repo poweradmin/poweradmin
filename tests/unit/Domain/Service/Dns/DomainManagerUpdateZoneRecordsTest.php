@@ -282,6 +282,86 @@ class DomainManagerUpdateZoneRecordsTest extends PermissionServiceTestCase
         $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
     }
 
+    public function testReapplyingTheTemplateThatWroteTheSoaKeepsTheSerialMovingForward(): void
+    {
+        $this->seedZone(self::TEMPLATE_ID);
+        $this->seedRecord(104, 'old.example', 'SOA', 'ns1.example hostmaster.example 2099010105 1 2 3 4', linkedTo: self::TEMPLATE_ID);
+        $this->seedTemplateRecords([['[ZONE]', 'SOA', '[NS1] [HOSTMASTER] [SERIAL] 600 700 800 900', 0, 0]]);
+        $this->soa = $this->createMock(SOARecordManagerInterface::class);
+        $this->soa->method('getSOARecord')->willReturnCallback(
+            fn(): string => (string)$this->db->query("SELECT content FROM records WHERE type = 'SOA'")->fetchColumn()
+        );
+        $this->soa->method('getUpdatedSOARecord')->willReturn('');
+        $this->soa->method('getNextSerial')->with('2099010105')->willReturn(2099010106);
+        $this->soa->expects($this->never())->method('updateSOASerial');
+
+        $this->backend = $this->sqlBackend();
+        $this->backend->method('recordExists')->willReturn(false);
+        // The template's own SOA values still win over the ones it wrote earlier
+        $this->backend->expects($this->once())->method('addRecordGetId')
+            ->with(self::ZONE_ID, 'old.example', 'SOA', 'ns1.example hostmaster.example 2099010106 600 700 800 900', self::TTL, 0)
+            ->willReturn(501);
+
+        $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('backends')]
+    public function testATemplateWithoutAnSoaBumpsTheSerialOnce(bool $isApi): void
+    {
+        $this->seedZone(0);
+        $this->seedTemplateRecords([['www.[ZONE]', 'A', '192.0.2.10', 300, 0], ['mail.[ZONE]', 'A', '192.0.2.11', 300, 0]]);
+        $this->backend = $this->backendStub($isApi);
+        $this->backend->method('recordExists')->willReturn(false);
+        $this->backend->method('addRecordGetId')->willReturnOnConsecutiveCalls(...($isApi ? ['a', 'b'] : [501, 502]));
+        $this->soa->expects($this->once())->method('updateSOASerial')->with(self::ZONE_ID)->willReturnCallback(function () use ($isApi): bool {
+            $this->assertSame(!$isApi, (new PdoTransaction($this->db))->inTransaction());
+            return true;
+        });
+
+        $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function backends(): array
+    {
+        return ['sql' => [false], 'api' => [true]];
+    }
+
+    public function testRemovingTemplateRecordsAloneBumpsTheSerial(): void
+    {
+        $this->seedZone(self::TEMPLATE_ID);
+        $this->seedRecord(101, 'old.example', 'A', '192.0.2.1', linkedTo: self::TEMPLATE_ID);
+        $this->backend = $this->sqlBackend();
+        $this->soa->expects($this->once())->method('updateSOASerial')->with(self::ZONE_ID);
+
+        $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+    }
+
+    public function testAPartlyRefusedApplyStillBumpsTheSerial(): void
+    {
+        $this->seedZone(0);
+        $this->seedTemplateRecords([['www.[ZONE]', 'A', '192.0.2.10', 300, 0], ['mail.[ZONE]', 'A', '192.0.2.11', 300, 0]]);
+        $this->backend = $this->apiBackend();
+        $this->backend->method('recordExists')->willReturn(false);
+        $this->backend->method('addRecordGetId')->willReturnOnConsecutiveCalls('a', null);
+        $this->soa->expects($this->once())->method('updateSOASerial')->with(self::ZONE_ID);
+
+        $this->assertFalse($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+    }
+
+    public function testAnApplyThatChangesNoRecordLeavesTheSerialAlone(): void
+    {
+        $this->seedZone(0);
+        $this->seedTemplateRecords([['www.[ZONE]', 'A', '192.0.2.10', 300, 0]]);
+        $this->backend = $this->sqlBackend();
+        $this->backend->method('recordExists')->willReturn(true);
+        $this->soa->expects($this->never())->method('updateSOASerial');
+
+        $this->assertTrue($this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID)->success);
+    }
+
     public function testAnOlderBareNidTemplateRecordIsWrittenWithItsPreferenceInTheContent(): void
     {
         $this->seedZone(0);
