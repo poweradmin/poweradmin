@@ -2,6 +2,7 @@
 
 namespace Poweradmin\Tests\Unit\Module\ZoneImportExport\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
 use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
@@ -2882,5 +2883,37 @@ ZONE;
             array_map(fn($r) => $r->name, $result->getRecords())
         );
         $this->assertCount(3, $result->getWarnings());
+    }
+
+    #[DataProvider('zoneNamesByFile')]
+    public function testTheZoneNameDoesNotFollowTheLastOriginLine(?string $expected, string $content): void
+    {
+        $this->assertSame($expected, $this->parser->parse($content)->getOrigin());
+    }
+
+    public static function zoneNamesByFile(): array
+    {
+        $soa = "IN SOA ns1.example.com. host.example.com. 1 7200 3600 604800 300\n";
+
+        return [
+            'child origin after the SOA' => ['example.com', "\$ORIGIN example.com.\n@ 300 {$soa}\$ORIGIN sub.example.com.\nwww 300 IN A 192.0.2.1\n"],
+            'SOA under the root origin, then child origins' => [
+                'example.com',
+                "\$ORIGIN .\nexample.com 300 {$soa}\$ORIGIN example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN sub.example.com.\nwww 300 IN A 192.0.2.2\n",
+            ],
+            'only the root origin' => ['example.com', "\$ORIGIN .\nexample.com 300 {$soa}www.example.com 300 IN A 192.0.2.1\n"],
+            'SOA under the parent origin' => ['example.com', "\$ORIGIN com.\nexample 300 {$soa}\$ORIGIN example.com.\nwww 300 IN A 192.0.2.1\n"],
+            'full SOA owner without an origin' => ['example.com', "example.com. 300 {$soa}a.sub.example.com. 300 IN A 192.0.2.1\n"],
+            'SOA owner missing its trailing dot' => ['example.com', "\$ORIGIN example.com.\nexample.com 300 {$soa}www 300 IN A 192.0.2.1\n"],
+            'two SOA records, the first one counts' => ['example.com', "\$ORIGIN example.com.\n@ 300 {$soa}\$ORIGIN sub.example.com.\n@ 300 {$soa}"],
+            'root zone' => [null, "\$ORIGIN .\n@ 300 {$soa}com. 300 IN NS a.gtld-servers.net.\na.gtld-servers.net. 300 IN A 192.0.2.1\n"],
+            'relative SOA owner without an origin, full record names' => ['example.com', "@ 300 {$soa}www.example.com. 300 IN A 192.0.2.1\nexample.com. 300 IN A 192.0.2.1\n"],
+            'relative SOA owner without an origin' => [null, "@ 300 {$soa}www 300 IN A 192.0.2.1\n"],
+            'no SOA, child origin last' => ['example.com', "\$ORIGIN example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN sub.example.com.\nwww 300 IN A 192.0.2.2\n"],
+            'no SOA, child origin first' => ['example.com', "\$ORIGIN sub.example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN example.com.\nwww 300 IN A 192.0.2.2\n"],
+            'no SOA, only the root origin' => ['example.com', "\$ORIGIN .\nexample.com 300 IN A 192.0.2.1\nwww.example.com 300 IN A 192.0.2.2\n"],
+            'no SOA, bare TLD origin last' => ['example.com', "\$ORIGIN example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN com.\nexample 300 IN A 192.0.2.2\n"],
+            'exported view variant' => ['example.com..internal', "\$ORIGIN example.com..internal.\nexample.com. 300 {$soa}www.example.com. 300 IN A 192.0.2.1\n"],
+        ];
     }
 }
