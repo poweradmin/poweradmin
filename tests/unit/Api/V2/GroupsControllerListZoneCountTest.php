@@ -52,6 +52,13 @@ class GroupsControllerListZoneCountTest extends TestCase
         $this->assertSame(2, $body['data']['groups'][0]['zone_count']);
     }
 
+    public function testUeberuserWithAnUnscopedKeyDoesNotLoadTheGroupZones(): void
+    {
+        $body = $this->invokeListGroups(true, false, true);
+
+        $this->assertSame(2, $body['data']['groups'][0]['zone_count']);
+    }
+
     public function testUeberuserWithAZoneScopedKeyCountsOnlyZonesInScope(): void
     {
         $body = $this->invokeListGroups(true, true);
@@ -59,7 +66,7 @@ class GroupsControllerListZoneCountTest extends TestCase
         $this->assertSame(1, $body['data']['groups'][0]['zone_count']);
     }
 
-    private function invokeListGroups(bool $isAdmin, bool $scopedToZone10 = false): array
+    private function invokeListGroups(bool $isAdmin, bool $scopedToZone10 = false, bool $zoneRowsForbidden = false): array
     {
         $controller = $scopedToZone10
             ? new class extends TestableGroupsController {
@@ -82,7 +89,11 @@ class GroupsControllerListZoneCountTest extends TestCase
         $groupService->method('getGroupDetails')->willReturn(['memberCount' => 2, 'zoneCount' => 2]);
 
         $zoneGroupService = $this->createMock(ZoneGroupService::class);
-        $zoneGroupService->method('listGroupZones')->willReturn([$this->zone(10), $this->zone(11)]);
+        if ($zoneRowsForbidden) {
+            $zoneGroupService->expects($this->never())->method('listGroupZones');
+        } else {
+            $zoneGroupService->method('listGroupZones')->willReturn([$this->zone(10), $this->zone(11)]);
+        }
 
         $apiPermissionService = $this->createMock(ApiPermissionService::class);
         $apiPermissionService->method('userHasPermission')->willReturn($isAdmin);

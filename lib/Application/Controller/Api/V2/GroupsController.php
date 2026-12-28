@@ -142,11 +142,14 @@ class GroupsController extends PublicApiController
 
             $groups = $this->groupService->listGroups($userId, $isAdmin);
 
+            $scope = $this->getApiKeyScope();
             $enrichedGroups = [];
             foreach ($groups as $group) {
                 $details = $this->groupService->getGroupDetails($group->getId());
-                // Same count the detail endpoint would show to this caller and key scope
-                $zoneCount = count($this->visibleGroupZones($group->getId(), $userId, $isAdmin));
+                // Same count the detail endpoint would show; only a member or a zone-scoped key needs the rows
+                $zoneCount = $isAdmin && !$scope->hasZoneRestriction()
+                    ? $details['zoneCount']
+                    : count($this->visibleGroupZones($group->getId(), $userId, $isAdmin));
                 $enrichedGroups[] = [
                     'id' => $group->getId(),
                     'name' => $group->getName(),
