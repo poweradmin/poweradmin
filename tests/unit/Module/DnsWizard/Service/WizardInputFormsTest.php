@@ -23,19 +23,22 @@
 namespace Poweradmin\Tests\Unit\Module\DnsWizard\Service;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Module\DnsWizard\Service\DKIMWizard;
 use Poweradmin\Module\DnsWizard\Service\DMARCWizard;
 use Poweradmin\Module\DnsWizard\Service\SPFWizard;
+use Poweradmin\Module\DnsWizard\Service\SRVWizard;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 
 /**
  * Input forms the wizards must accept: underscore SPF includes, DMARC report address lists,
- * and an HTML pattern that stays valid under the browser's regex v flag.
+ * SRV records for a service that is not offered, and an HTML pattern that stays valid under the browser's regex v flag.
  */
 #[CoversClass(SPFWizard::class)]
 #[CoversClass(DMARCWizard::class)]
 #[CoversClass(DKIMWizard::class)]
+#[CoversClass(SRVWizard::class)]
 class WizardInputFormsTest extends TestCase
 {
     private ConfigurationManager $config;
@@ -90,5 +93,60 @@ class WizardInputFormsTest extends TestCase
         }
 
         $this->assertSame('[a-zA-Z0-9_\\-]+', $fields['selector']['pattern']);
+    }
+
+    public function testSrvAcceptsPortZeroWithADotTarget(): void
+    {
+        $wizard = new SRVWizard($this->config);
+        $form = ['service' => '_imap', 'protocol' => '_tcp', 'priority' => '0', 'weight' => '0', 'port' => '0', 'target' => '.'];
+
+        $result = $wizard->validate($form);
+
+        $this->assertTrue($result['valid'], implode(', ', $result['errors']));
+        $this->assertSame('0 0 .', $wizard->generateRecord($form)['content']);
+    }
+
+    public function testSrvKeepsADotTargetWhenAnExistingRecordIsOpened(): void
+    {
+        $wizard = new SRVWizard($this->config);
+
+        $form = $wizard->parseExistingRecord('0 0 .', ['name' => '_imap._tcp.example.com', 'prio' => 0]);
+
+        $this->assertSame('.', $form['target']);
+        $this->assertSame(0, $form['port']);
+        $this->assertTrue($wizard->validate($form)['valid']);
+        $this->assertSame('0 0 .', $wizard->generateRecord($form)['content']);
+        $this->assertSame('sip.example.com', $wizard->parseExistingRecord('5 5060 sip.example.com.')['target']);
+    }
+
+    #[DataProvider('invalidSrvPorts')]
+    public function testSrvStillRefusesAnInvalidPort(array $port): void
+    {
+        $result = (new SRVWizard($this->config))->validate($port + ['service' => '_sip', 'protocol' => '_tcp', 'target' => 'sip.example.com']);
+
+        $this->assertSame(['Invalid value for the port field of the SRV record. Must be 0-65535.'], $result['errors']);
+    }
+
+    public static function invalidSrvPorts(): array
+    {
+        return [
+            'missing' => [[]],
+            'empty' => [['port' => '']],
+            'not a number' => [['port' => 'abc']],
+            'negative' => [['port' => '-1']],
+            'too high' => [['port' => '65536']],
+        ];
+    }
+
+    public function testSrvPortFieldAllowsZeroInTheBrowser(): void
+    {
+        $fields = [];
+        foreach ((new SRVWizard($this->config))->getFormSchema()['sections'] as $section) {
+            foreach ($section['fields'] as $field) {
+                $fields[$field['name']] = $field;
+            }
+        }
+
+        $this->assertSame(0, $fields['port']['min']);
     }
 }
