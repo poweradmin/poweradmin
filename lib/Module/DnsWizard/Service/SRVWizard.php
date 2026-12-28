@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -149,7 +149,7 @@ class SRVWizard extends AbstractDnsWizard
                             'type' => 'number',
                             'required' => true,
                             'default' => 443,
-                            'min' => 1,
+                            'min' => 0,
                             'max' => 65535,
                             'help' => _('Port number where the service is listening (automatically filled for common services)')
                         ],
@@ -284,9 +284,9 @@ class SRVWizard extends AbstractDnsWizard
         }
 
         // Validate port
-        $port = (int) ($formData['port'] ?? 0);
-        if ($port < 1 || $port > 65535) {
-            $errors[] = _('Port must be between 1 and 65535');
+        $port = $formData['port'] ?? '';
+        if (!is_numeric($port) || (int) $port < 0 || (int) $port > 65535) {
+            $errors[] = _('Invalid value for the port field of the SRV record. Must be 0-65535.');
         }
 
         // Validate priority
@@ -351,6 +351,9 @@ class SRVWizard extends AbstractDnsWizard
             $customService = '';
         }
 
+        // A bare "." says the service is not offered (RFC 2782)
+        $target = $parts[2] ?? '';
+
         return [
             'service' => $formService,
             'custom_service' => $customService,
@@ -358,7 +361,7 @@ class SRVWizard extends AbstractDnsWizard
             'domain' => $domain,
             'weight' => isset($parts[0]) ? (int) $parts[0] : 5,
             'port' => isset($parts[1]) ? (int) $parts[1] : 443,
-            'target' => isset($parts[2]) ? rtrim($parts[2], '.') : '',
+            'target' => $target === '.' ? '.' : rtrim($target, '.'),
             'priority' => $recordData['prio'] ?? 10,
             'ttl' => $recordData['ttl'] ?? $this->getDefaultTTL(),
         ];
