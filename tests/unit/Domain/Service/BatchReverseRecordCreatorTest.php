@@ -457,4 +457,68 @@ class BatchReverseRecordCreatorTest extends TestCase
         $this->assertArrayHasKey(42, $lookedUp);
         $this->assertStringContainsString('2 failed', $result['message'] ?? '');
     }
+
+    /**
+     * Runs a batch with several PTRs per address allowed and returns the PTR names it added.
+     *
+     * @param array<string, string> $stored Existing PTR content by name
+     * @param list<array{name: string, content: string, ttl: int, prio: int}> $forward
+     * @return list<string>
+     */
+    private function ptrNamesAdded(array $stored, array $forward, \Closure $run): array
+    {
+        $added = [];
+        $config = $this->createMock(ConfigurationManager::class);
+        $config->method('get')->willReturnCallback(fn($group, $key, $default = null) => match ("$group.$key") {
+            'interface.add_reverse_record' => true,
+            'dns.prevent_duplicate_ptr' => false,
+            default => $default,
+        });
+        $dnsRecord = $this->createMock(DnsRecord::class);
+        $dnsRecord->method('getBestMatchingZoneIdFromName')->willReturn(42);
+        $dnsRecord->method('getDomainIdByName')->willReturn(7);
+        $dnsRecord->method('addRecord')->willReturnCallback(function ($zoneId, $name) use (&$added) {
+            $added[] = $name;
+            return true;
+        });
+        $recordRepo = $this->createMock(RecordRepositoryInterface::class);
+        $recordRepo->method('getRecordsByDomainId')->willReturn($forward);
+        $recordRepo->method('getRRSetRecords')->willReturnCallback(
+            fn($zoneId, $name) => isset($stored[$name]) ? [['content' => 'unrelated.example.net'], ['content' => $stored[$name]]] : []
+        );
+
+        $result = $run($this->createService($dnsRecord, $config, $recordRepo));
+        $this->assertTrue($result['success'], $result['message']);
+
+        return $added;
+    }
+
+    public function testIPv4BatchSkipsAPtrThatDiffersOnlyInLetterCaseOrTrailingDot(): void
+    {
+        $stored = [
+            '1.1.168.192.in-addr.arpa' => 'Host1.Example.com',
+            '2.1.168.192.in-addr.arpa' => 'host2.example.com.',
+            '3.1.168.192.in-addr.arpa' => 'host3.example.com.au',
+        ];
+
+        $generated = $this->ptrNamesAdded($stored, [], fn($service) => $service->createIPv4Network('192.168.1.0/29', 'host', 'example.com', '1', 3600));
+        $this->assertSame(['3.1.168.192.in-addr.arpa', '4.1.168.192.in-addr.arpa', '5.1.168.192.in-addr.arpa', '6.1.168.192.in-addr.arpa'], $generated);
+
+        $forward = array_map(fn(int $i): array => ['name' => "host$i.example.com", 'content' => "192.168.1.$i", 'ttl' => 3600, 'prio' => 0], [1, 2, 3]);
+        $matching = $this->ptrNamesAdded($stored, $forward, fn($service) => $service->createIPv4Network('192.168.1.0/29', '', 'example.com', '1', 3600, onlyMatchingRecords: true));
+        $this->assertSame(['3.1.168.192.in-addr.arpa'], $matching);
+    }
+
+    public function testIPv6BatchSkipsAPtrThatDiffersOnlyInLetterCaseOrTrailingDot(): void
+    {
+        $suffix = '.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.1.0.0.0.1.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa';
+        $stored = ["1$suffix" => 'Host1.Example.com', "2$suffix" => 'host2.example.com.', "3$suffix" => 'host3.example.com.au'];
+
+        $generated = $this->ptrNamesAdded($stored, [], fn($service) => $service->createIPv6Network('2001:db8:1:1', 'host', 'example.com', '1', 3600, count: 5));
+        $this->assertSame(["3$suffix", "4$suffix"], $generated);
+
+        $forward = array_map(fn(int $i): array => ['name' => "host$i.example.com", 'content' => "2001:db8:1:1::$i", 'ttl' => 3600, 'prio' => 0], [1, 2, 3]);
+        $matching = $this->ptrNamesAdded($stored, $forward, fn($service) => $service->createIPv6Network('2001:db8:1:1', '', 'example.com', '1', 3600, onlyMatchingRecords: true));
+        $this->assertSame(["3$suffix"], $matching);
+    }
 }

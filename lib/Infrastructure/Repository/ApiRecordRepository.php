@@ -277,14 +277,7 @@ class ApiRecordRepository implements RecordRepositoryInterface
 
     public function getRRSetRecords(int $domainId, string $name, string $type): array
     {
-        $name = strtolower($name);
-        $records = $this->backendProvider->getRecordsByZoneId($domainId, $type);
-        $result = [];
-        foreach ($records as $r) {
-            if (strtolower($r['name']) === $name) {
-                $result[] = $r;
-            }
-        }
+        $result = $this->backendProvider->getRecordsByName($domainId, strtolower($name), $type);
         usort($result, fn($a, $b) => strcmp($a['content'] ?? '', $b['content'] ?? ''));
         return $result;
     }
