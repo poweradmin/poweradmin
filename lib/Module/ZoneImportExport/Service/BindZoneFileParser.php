@@ -71,12 +71,12 @@ class BindZoneFileParser
         $lines = $this->joinMultilineRecords($lines);
 
         $origin = null;
-        $zoneOrigin = null;
         $fullOrigins = [];
         $defaultTtl = 86400;
         $records = [];
         $warnings = [];
         $previousName = null;
+        $isRootZone = false;
 
         foreach ($lines as $lineNum => $line) {
             $line = $this->stripComment($line);
@@ -99,7 +99,6 @@ class BindZoneFileParser
                         continue;
                     }
                     $origin = $stated === null ? null : rtrim($stated, '.');
-                    $zoneOrigin = $origin;
                     if ($origin !== null && $origin !== '') {
                         $fullOrigins[] = $origin;
                     }
@@ -133,12 +132,14 @@ class BindZoneFileParser
             }
 
             $previousName = $parsed->name;
+            $isRootZone = $isRootZone || ($parsed->type === 'SOA' && $parsed->name === '' && $origin === '');
             $records[] = $parsed;
         }
 
-        // If no $ORIGIN directive was found, try to infer it from record names
-        if ($zoneOrigin === null && !empty($records)) {
-            $zoneOrigin = $this->inferOrigin($records);
+        $zoneOrigin = self::viewVariantOrigin($fullOrigins) ?? self::soaOwner($records, $fullOrigins);
+        // The root zone has no name to suggest, and its records would give a wrong guess
+        if ($zoneOrigin === null && !$isRootZone) {
+            $zoneOrigin = self::topOrigin($fullOrigins) ?? $this->inferOrigin($records);
         }
 
         if (count($warnings) > self::MAX_WARNINGS) {
@@ -151,6 +152,60 @@ class BindZoneFileParser
     }
 
     /**
+     * An export of a view variant (example.com..internal) names it only in $ORIGIN; its SOA owner is example.com.
+     *
+     * @param list<string> $fullOrigins
+     */
+    private static function viewVariantOrigin(array $fullOrigins): ?string
+    {
+        foreach ($fullOrigins as $origin) {
+            if (DnsHelper::isViewVariant($origin)) {
+                return $origin;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The SOA sits at the zone apex, so its owner names the zone whatever $ORIGIN lines the file has.
+     *
+     * @param ParsedRecord[] $records
+     * @param list<string> $fullOrigins
+     */
+    private static function soaOwner(array $records, array $fullOrigins): ?string
+    {
+        // An owner that lost its trailing dot repeats the origin (example.com.example.com)
+        $doubled = array_map(static fn(string $origin): string => strtolower($origin . '.' . $origin), $fullOrigins);
+
+        foreach ($records as $record) {
+            $name = rtrim($record->name, '.');
+            if ($record->type === 'SOA' && $name !== '' && $name !== '@' && !str_ends_with($name, self::KEPT_RELATIVE) && !in_array(strtolower($name), $doubled, true)) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The first full $ORIGIN, or a parent of it stated later. A bare TLD is no parent zone.
+     *
+     * @param list<string> $fullOrigins
+     */
+    private static function topOrigin(array $fullOrigins): ?string
+    {
+        $top = $fullOrigins[0] ?? null;
+        foreach ($fullOrigins as $origin) {
+            if (str_contains($origin, '.') && str_ends_with(strtolower((string)$top), '.' . strtolower($origin))) {
+                $top = $origin;
+            }
+        }
+
+        return $top;
+    }
+
+    /**
      * Infer zone origin from record names when no $ORIGIN directive is present.
      *
      * Finds the longest common suffix of all record FQDNs. For example,
@@ -160,7 +215,7 @@ class BindZoneFileParser
      */
     public function inferOrigin(array $records): ?string
     {
-        $names = array_unique(array_map(fn($r) => $r->name, $records));
+        $names = array_unique(array_map(fn($r) => rtrim($r->name, '.'), $records));
         // Only consider names with at least 2 labels (contain a dot) that the file qualified
         $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.') && !str_ends_with($n, self::KEPT_RELATIVE)));
 
