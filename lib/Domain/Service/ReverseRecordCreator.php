@@ -343,10 +343,11 @@ class ReverseRecordCreator
         $hostname = rtrim($ptrContent, '.');
 
         if ($this->isApiBackend()) {
-            // The search matches the address only, so the name is filtered here
-            $result = $this->backendProvider->searchDnsData($ipAddress, 'record', 10000, true);
+            // An IPv6 address has many spellings, so AAAA records are searched by name; the rest is filtered here
+            $query = $recordType === RecordType::AAAA ? strtolower($hostname) : $ipAddress;
+            $result = $this->backendProvider->searchDnsData($query, 'record', 10000, true);
             foreach ($result['records'] as $r) {
-                if ($r['type'] === $recordType && $r['content'] === $ipAddress && strcasecmp(rtrim((string)$r['name'], '.'), $hostname) === 0) {
+                if ($r['type'] === $recordType && DnsFormatter::sameContent($recordType, (string)$r['content'], $ipAddress) && strcasecmp(rtrim((string)$r['name'], '.'), $hostname) === 0) {
                     $recordId = $r['id'] ?? 0;
                     $domainId = $r['domain_id'] ?? 0;
                     if (!empty($recordId) && $this->recordManager->deleteRecord($recordId)) {
@@ -367,16 +368,17 @@ class ReverseRecordCreator
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
         // PowerDNS only searches for lower case names; LOWER(name) would bypass the index on that column
-        $query = "SELECT id, domain_id FROM $records_table
-                  WHERE type = ? AND content = ?
-                  AND name IN (?, ?, ?, ?)";
+        $query = "SELECT id, domain_id, content FROM $records_table
+                  WHERE type = ? AND name IN (?, ?, ?, ?)";
 
         $stmt = $this->db->prepare($query);
         $lowerHostname = strtolower($hostname);
-        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname.", $lowerHostname, "$lowerHostname."]);
+        $stmt->execute([$recordType, $hostname, "$hostname.", $lowerHostname, "$lowerHostname."]);
 
-        $result = $stmt->fetch();
-        if ($result) {
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $result) {
+            if (!DnsFormatter::sameContent($recordType, (string)$result['content'], $ipAddress)) {
+                continue;
+            }
             $recordId = (int)$result['id'];
             $domainId = $result['domain_id'];
 
