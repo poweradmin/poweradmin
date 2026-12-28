@@ -238,8 +238,10 @@ class GroupsController extends PublicApiController
     {
         $details = $this->groupService->getGroupDetails($row['id']);
         $row['member_count'] = $details['memberCount'];
-        // Every caller counts only the zones the group detail would list for them
-        $row['zone_count'] = count($this->visibleGroupZones($row['id'], $userId, $isAdmin));
+        // Same count the detail endpoint would show; only a member or a zone-scoped key needs the rows
+        $row['zone_count'] = $isAdmin && !$this->getApiKeyScope()->hasZoneRestriction()
+            ? $details['zoneCount']
+            : count($this->visibleGroupZones($row['id'], $userId, $isAdmin));
 
         return $row;
     }

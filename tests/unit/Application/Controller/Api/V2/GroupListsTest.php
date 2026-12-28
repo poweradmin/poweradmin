@@ -59,7 +59,7 @@ class GroupListsTest extends V2ControllerTestCase
      * @param array<string, mixed> $query
      * @param int[]|null $detailsFor Group ids whose counts may be looked up, null for any
      */
-    private function listGroups(array $query = [], ?array $detailsFor = null): JsonResponse
+    private function listGroups(array $query = [], ?array $detailsFor = null, bool $zoneRowsForbidden = false): JsonResponse
     {
         $groups = $this->createMock(GroupService::class);
         $groups->method('listGroups')->willReturn([
@@ -75,6 +75,9 @@ class GroupListsTest extends V2ControllerTestCase
         });
 
         $zoneGroups = $this->createMock(ZoneGroupService::class);
+        if ($zoneRowsForbidden) {
+            $zoneGroups->expects($this->never())->method('listGroupZones');
+        }
         $zoneGroups->method('listGroupZones')->willReturnCallback(
             fn(int $id): array => array_map(
                 fn(int $n): ZoneGroup => new ZoneGroup($n, 100 + $n, $id, '2026-03-01 10:00:00', "z$n.example", 'MASTER'),
@@ -240,6 +243,13 @@ class GroupListsTest extends V2ControllerTestCase
         $body = $this->decode($this->listGroups(['sort' => 'zone_count:desc,member_count', 'per_page' => 2]));
 
         $this->assertSame(['Customers10', 'DNS ops'], array_column($body['data']['groups'], 'name'));
+    }
+
+    public function testAnAdministratorWithAnUnscopedKeyGetsTheCountsWithoutLoadingZoneRows(): void
+    {
+        $body = $this->decode($this->listGroups(['sort' => 'zone_count:desc'], null, true));
+
+        $this->assertSame([10, 10, 2], array_column($body['data']['groups'], 'zone_count'));
     }
 
     public function testAnUnknownGroupSortFieldIs400(): void
