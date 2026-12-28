@@ -2,9 +2,11 @@
 
 namespace Poweradmin\Tests\Unit\Domain\Service\Dns;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Model\RecordRow;
 use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
+use Poweradmin\Module\ZoneImportExport\Service\BindZoneFileParser;
 
 class BindZoneFileGeneratorTest extends TestCase
 {
@@ -372,5 +374,41 @@ class BindZoneFileGeneratorTest extends TestCase
     private function withoutTimestamp(string $output): string
     {
         return preg_replace('/^;; Exported: .*$/m', '', $output);
+    }
+
+    #[DataProvider('contentWithQuotedSpaces')]
+    public function testSpacesInsideQuotesSurviveAnExport(string $type, string $stored, string $exported): void
+    {
+        $output = $this->generator->generate('example.com', [['name' => 'x.example.com', 'type' => $type, 'content' => $stored, 'ttl' => 300, 'prio' => 0]]);
+
+        $this->assertStringContainsString("x.example.com. 300 IN {$type} {$exported}\n", $output . "\n");
+
+        $records = (new BindZoneFileParser())->parse($output)->getRecords();
+        $this->assertCount(1, $records);
+        $this->assertSame(rtrim($exported, '.'), rtrim($records[0]->content, '.'));
+    }
+
+    public static function contentWithQuotedSpaces(): array
+    {
+        return [
+            'NAPTR, one space' => ['NAPTR', '100 10 "u" "E2U+sip" "!^.*$!sip:a b@example.com!" .', '100 10 "u" "E2U+sip" "!^.*$!sip:a b@example.com!" .'],
+            'NAPTR, repeated spaces' => ['NAPTR', '100 10 "u" "E2U+sip" "!^.*$!sip:a  b@example.com!" .', '100 10 "u" "E2U+sip" "!^.*$!sip:a  b@example.com!" .'],
+            'NAPTR, escaped quote before a space' => ['NAPTR', '100 10 "u" "E2U+sip" "!a\\" b!" .', '100 10 "u" "E2U+sip" "!a\\" b!" .'],
+            'NAPTR, line break' => ['NAPTR', "100 10 \"u\" \"E2U+sip\" \"a\nb\" .", '100 10 "u" "E2U+sip" "a b" .'],
+            'HTTPS, line break' => ['HTTPS', "1 . alpn=h2\r\nwww.example.com. 300 IN A 192.0.2.1", '1 . alpn=h2 www.example.com. 300 IN A 192.0.2.1'],
+            'NAPTR, replacement without a dot' => ['NAPTR', '100 10 "s" "SIP+D2U" "" _sip._udp.example.com', '100 10 "s" "SIP+D2U" "" _sip._udp.example.com.'],
+            'NAPTR, replacement with a dot' => ['NAPTR', '100 10 "s" "SIP+D2U" "" _sip._udp.example.com.', '100 10 "s" "SIP+D2U" "" _sip._udp.example.com.'],
+            'SVCB' => ['SVCB', '1 svc.example.com. key65000="a  b"', '1 svc.example.com. key65000="a  b"'],
+            'HTTPS' => ['HTTPS', '1 . alpn=h2 key65000="a  b"', '1 . alpn=h2 key65000="a  b"'],
+        ];
+    }
+
+    public function testANaptrRecordWithoutAReplacementIsExportedAsStored(): void
+    {
+        $output = $this->generator->generate('example.com', [
+            ['name' => 'x.example.com', 'type' => 'NAPTR', 'content' => '100 10 "u" "E2U+sip" "!^.*$!sip:a b@example.com!"', 'ttl' => 300, 'prio' => 0],
+        ]);
+
+        $this->assertStringContainsString('IN NAPTR 100 10 "u" "E2U+sip" "!^.*$!sip:a b@example.com!"' . "\n", $output . "\n");
     }
 }
