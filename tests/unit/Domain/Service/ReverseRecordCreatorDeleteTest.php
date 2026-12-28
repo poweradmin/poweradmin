@@ -146,4 +146,61 @@ class ReverseRecordCreatorDeleteTest extends TestCase
 
         return $backend;
     }
+
+    private const IPV6_PTR = '1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa';
+
+    #[DataProvider('ipv6Spellings')]
+    public function testApiLookupFindsTheAaaaRecordInAnySpelling(string $stored): void
+    {
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('searchDnsData')->with('host6.example.com', 'record', 10000, true)->willReturn(['records' => [
+            ['id' => 75, 'type' => 'TXT', 'name' => 'host6.example.com', 'content' => $stored, 'domain_id' => 9],
+            ['id' => 77, 'type' => 'AAAA', 'name' => 'host6.example.com', 'content' => '2001:db8::2', 'domain_id' => 9],
+            ['id' => 78, 'type' => 'AAAA', 'name' => 'host6.example.com', 'content' => $stored, 'domain_id' => 9],
+        ]]);
+        $dnsRecord = $this->createMock(DnsRecord::class);
+        $dnsRecord->expects($this->once())->method('deleteRecord')->with(78)->willReturn(true);
+
+        $this->assertTrue($this->createService($this->createMock(PDO::class), $dnsRecord, $backend)->deleteForwardRecord(self::IPV6_PTR, 'Host6.Example.com.'));
+    }
+
+    #[DataProvider('ipv6Spellings')]
+    public function testSqlLookupFindsTheAaaaRecordInAnySpelling(string $stored): void
+    {
+        $sqlite = $this->records("(76, 9, 'other.example.com', 'AAAA', '$stored'), (77, 9, 'host6.example.com', 'AAAA', '2001:db8::2'), (78, 9, 'host6.example.com', 'AAAA', '$stored')");
+        $db = $this->createMock(PDO::class);
+        $lookups = 0;
+        $db->method('prepare')->willReturnCallback(function (string $sql) use ($sqlite, &$lookups): PDOStatement {
+            if (++$lookups > 1) {
+                throw new RuntimeException('went on to delete');
+            }
+            return $sqlite->prepare($sql);
+        });
+
+        $this->expectExceptionMessage('went on to delete');
+        $this->createService($db, $this->createMock(DnsRecord::class))->deleteForwardRecord(self::IPV6_PTR, 'host6.example.com');
+    }
+
+    public function testSqlLookupLeavesAnotherIpv6AddressOfTheSameHost(): void
+    {
+        $sqlite = $this->records("(77, 9, 'host6.example.com', 'AAAA', '2001:db8::2')");
+        $db = $this->createMock(PDO::class);
+        $db->expects($this->once())->method('prepare')->willReturnCallback(fn(string $sql): PDOStatement => $sqlite->prepare($sql));
+
+        $this->assertFalse($this->createService($db, $this->createMock(DnsRecord::class))->deleteForwardRecord(self::IPV6_PTR, 'host6.example.com'));
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public static function ipv6Spellings(): array
+    {
+        return [
+            'short' => ['2001:db8::1'],
+            'capitals' => ['2001:DB8::1'],
+            'partly shortened' => ['2001:0db8:0:0::1'],
+            'full' => ['2001:0db8:0000:0000:0000:0000:0000:0001'],
+        ];
+    }
 }
