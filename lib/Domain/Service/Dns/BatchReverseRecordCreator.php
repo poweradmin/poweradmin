@@ -425,7 +425,7 @@ class BatchReverseRecordCreator
         if ($this->config->get('dns', 'prevent_duplicate_ptr', true)) {
             $exists = $this->recordRepository->hasPtrRecord($zoneRevId, $reverseDomain);
         } else {
-            $exists = $this->recordRepository->recordExists($zoneRevId, $reverseDomain, 'PTR', $fqdn);
+            $exists = $this->samePtrExists($zoneRevId, $reverseDomain, $fqdn);
         }
         if ($exists) {
             $tally['skip']++;
@@ -519,6 +519,20 @@ class BatchReverseRecordCreator
             'message' => $message,
             'errors' => $errors
         ];
+    }
+
+    /**
+     * Hostnames are case-insensitive, but only MySQL compares the content that way.
+     */
+    private function samePtrExists(int $zoneId, string $reverseDomain, string $fqdn): bool
+    {
+        foreach ($this->recordRepository->getRecordsByName($zoneId, $reverseDomain, 'PTR') as $record) {
+            if (strcasecmp(rtrim((string)$record['content'], '.'), rtrim($fqdn, '.')) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function addReverseRecord($zone_id, $content_rev, $fqdn_name, $ttl, $prio, string $comment, string $account): RecordWriteResult
