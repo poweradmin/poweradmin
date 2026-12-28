@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HINFORecordValidator;
+use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\DnsValidation\RPRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\SPFRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\TXTRecordValidator;
@@ -2707,5 +2708,19 @@ ZONE;
             'no SOA, bare TLD origin last' => ['example.com', "\$ORIGIN example.com.\nwww 300 IN A 192.0.2.1\n\$ORIGIN com.\nexample 300 IN A 192.0.2.2\n"],
             'exported view variant' => ['example.com..internal', "\$ORIGIN example.com..internal.\nexample.com. 300 {$soa}www.example.com. 300 IN A 192.0.2.1\n"],
         ];
+    }
+
+    public function testNamesUnderTheRootOriginAreStoredWithoutTheTrailingDot(): void
+    {
+        $records = $this->parser->parse("\$ORIGIN .\nexample.com 300 IN A 192.0.2.1\nwww.example.com 300 IN A 192.0.2.2\n")->getRecords();
+        $normalizer = new HostnameValidator($this->createMock(ConfigurationManager::class));
+
+        $this->assertSame(
+            ['example.com', 'www.example.com'],
+            array_map(fn($r) => $normalizer->normalizeRecordName(BindZoneFileParser::stripAbsoluteDot($r->name, 'example.com'), 'example.com'), $records)
+        );
+        $this->assertSame('com.', BindZoneFileParser::stripAbsoluteDot('com.', '.'));
+        $this->assertSame('.', BindZoneFileParser::stripAbsoluteDot('.', 'example.com'));
+        $this->assertSame('host.', BindZoneFileParser::stripAbsoluteDot('host..', 'example.com'));
     }
 }

@@ -733,6 +733,14 @@ class BindZoneFileParser
     }
 
     /**
+     * Names under "$ORIGIN ." keep a trailing dot, which only the root zone stores.
+     */
+    public static function stripAbsoluteDot(string $name, string $zoneName): string
+    {
+        return $name === '.' || $zoneName === '.' ? $name : (string)preg_replace('/\.$/', '', $name);
+    }
+
+    /**
      * Qualify a name kept relative because the file had no $ORIGIN: "@" becomes the zone
      * name and "mail.@" becomes "mail.<zone>". Any other name is returned unchanged.
      */
