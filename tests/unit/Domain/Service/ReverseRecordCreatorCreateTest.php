@@ -19,7 +19,7 @@ class ReverseRecordCreatorCreateTest extends SqliteIntegrationTestCase
     }
 
     #[DataProvider('sameHostnames')]
-    public function testAPtrThatDiffersOnlyInLetterCaseIsRefusedAsADuplicate(string $stored, string $name): void
+    public function testAPtrToTheSameHostnameIsRefusedAsADuplicate(string $stored, string $name): void
     {
         $this->storePtr($stored);
 
@@ -34,6 +34,7 @@ class ReverseRecordCreatorCreateTest extends SqliteIntegrationTestCase
         return [
             'stored with capitals' => ['Host.Example.com', 'host'],
             'entered with capitals' => ['host.example.com', 'HOST'],
+            'stored with a trailing dot' => ['host.example.com.', 'host'],
             'identical' => ['host.example.com', 'host'],
         ];
     }

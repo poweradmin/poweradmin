@@ -515,9 +515,9 @@ class ReverseRecordCreator
      */
     private function ptrRecordExists(int $zone_id, string $name, string $content, array $existingContents): bool
     {
-        // Hostnames are case-insensitive, but only MySQL compares the content that way
+        // Hostnames ignore letter case and may be stored with a trailing dot; a plain SQL match misses both
         foreach ($existingContents as $existing) {
-            if (strcasecmp($existing, $content) === 0) {
+            if (strcasecmp(rtrim((string)$existing, '.'), rtrim($content, '.')) === 0) {
                 return true;
             }
         }
