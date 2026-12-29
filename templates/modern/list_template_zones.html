@@ -22,24 +22,6 @@
                     <option value="50" {{ iface_rowamount == 50 ? 'selected' : '' }}>50</option>
                     <option value="100" {{ iface_rowamount == 100 ? 'selected' : '' }}>100</option>
                 </select>
-
-                <script>
-                    function changeRowsPerPage(value) {
-                        // Store user preference using the UserSettings module
-                        UserSettings.saveSetting('rows_per_page', value);
-
-                        // Build the new URL with the rows_per_page parameter
-                        const urlParams = new URLSearchParams(window.location.search);
-                        urlParams.set('rows_per_page', value);
-
-                        // Reset pagination to first page when changing rows per page
-                        urlParams.delete('start');
-
-                        // Redirect to the new URL (template ID is in the path, not query params)
-                        window.location.href = window.location.pathname + '?' + urlParams.toString();
-                    }
-
-                </script>
             </div>
         </div>
 
