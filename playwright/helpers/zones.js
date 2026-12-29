@@ -321,12 +321,12 @@ export async function createZone(page, domainName, type = 'master', { master = '
 
   await page.locator('button[name="submit"]').click();
 
-  // Success redirects to the zone list; a refusal re-renders the add form
+  // Success opens the new zone's records page; a refusal re-renders the add form
   try {
-    await page.waitForURL(url => /\/zones\/(forward|reverse)/.test(url.pathname), { timeout: 15000 });
+    await page.waitForURL(url => /\/zones\/\d+\/edit/.test(url.pathname), { timeout: 15000 });
   } catch {
     const reason = await errorMessages(page);
-    throw new Error(`createZone(${domainName}) was refused: ${reason || 'no redirect to the zone list'}`);
+    throw new Error(`createZone(${domainName}) was refused: ${reason || 'no redirect to the new zone'}`);
   }
 
   const id = await findZoneIdByName(page, domainName);

@@ -90,13 +90,19 @@ class AddZoneSlaveController extends BaseController
             return;
         }
 
-        $messageKey = $created->isReverseZone() ? 'list_reverse_zones' : 'list_forward_zones';
+        // The new zone's records page, as the list may not show it on page 1, when the records page
+        // lets the creator in: a zone created for another owner may not be viewable by its creator
+        $userId = $this->getUserContextService()->getLoggedInUserId();
+        $opensZone = $userId !== null && $created->zoneId !== null && $this->services()->permissionService()->canViewZone($userId, $created->zoneId);
+        $messageKey = $opensZone ? 'edit' : ($created->isReverseZone() ? 'list_reverse_zones' : 'list_forward_zones');
         $this->setMessage($messageKey, 'success', _('Zone has been added successfully.'));
         $shadowedWarning = $created->shadowedWarning();
         if ($shadowedWarning !== null) {
             $this->setMessage($messageKey, 'warning', $shadowedWarning);
         }
-        $this->redirect($messageKey === 'list_reverse_zones' ? '/zones/reverse' : '/zones/forward');
+        $this->redirect($opensZone
+            ? '/zones/' . $created->zoneId . '/edit'
+            : ($created->isReverseZone() ? '/zones/reverse' : '/zones/forward'));
     }
 
     private function showForm(): void

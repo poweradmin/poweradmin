@@ -33,6 +33,7 @@ use Poweradmin\Domain\Repository\UserRepositoryInterface;
 use Poweradmin\Domain\Service\Auth\ApiPermissionService;
 use Poweradmin\Domain\Port\DnssecProviderInterface;
 use Poweradmin\Domain\Service\Auth\PermissionService;
+use Poweradmin\Domain\Service\Auth\ZoneAccessPolicy;
 use Poweradmin\Domain\Service\Zone\ZoneCreateOwnershipResolver;
 use Poweradmin\Domain\Service\Zone\ZoneManagementService;
 use Poweradmin\Domain\Service\Zone\ZoneOwnershipResolution;
@@ -52,6 +53,9 @@ abstract class ZoneCreateControllerTestCase extends SeamControllerTestCase
     protected array $granted = [];
 
     protected ?string $ownerBlocker = null;
+    /** What getViewPermissionLevel() answers; 'own' with $ownsCreatedZone false means the creator cannot open the new zone */
+    protected string $viewLevel = 'all';
+    protected bool $ownsCreatedZone = false;
     protected bool $templateUsable = true;
     protected bool $dnssecAllowed = true;
     protected ZoneOwnershipResolution $ownership;
@@ -84,6 +88,7 @@ abstract class ZoneCreateControllerTestCase extends SeamControllerTestCase
         $this->permissions->method('hasPermission')->willReturnCallback(
             fn(int $userId, string $permission): bool => in_array($permission, $this->granted, true)
         );
+        $this->permissions->method('canViewZone')->willReturnCallback(fn(): bool => ZoneAccessPolicy::levelAppliesToZone($this->viewLevel, $this->ownsCreatedZone));
 
         $formResolver = $this->createMock(ZoneOwnershipFormResolver::class);
         $formResolver->method('blocker')->willReturnCallback(fn(): ?string => $this->ownerBlocker);

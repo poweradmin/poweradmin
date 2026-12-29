@@ -190,7 +190,7 @@ class AddZoneMasterControllerTest extends ZoneCreateControllerTestCase
 
     // -------------------------------------------------------------- success
 
-    public function testACreatedForwardZoneIsAuditedFlashedAndListed(): void
+    public function testACreatedForwardZoneIsAuditedFlashedAndOpened(): void
     {
         $this->ownership = ZoneOwnershipResolution::success(4, [2, 3]);
         $this->submit(['domain' => ' Bücher.example ', 'zone_template' => '7', 'soa_edit_api' => 'EPOCH']);
@@ -198,8 +198,8 @@ class AddZoneMasterControllerTest extends ZoneCreateControllerTestCase
         $halt = $this->haltOf(fn() => $this->makeController()->run());
 
         $this->assertSame(RequestHalted::KIND_REDIRECT, $halt->kind);
-        $this->assertSame('/zones/forward', $halt->target);
-        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_forward_zones'));
+        $this->assertSame('/zones/1/edit', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('edit'));
         $this->assertSame(
             ['xn--bcher-kva.example', 'MASTER', 4, '', '7', false, [2, 3], self::USER_ID, 'EPOCH'],
             $this->createCalls[0]
@@ -213,8 +213,8 @@ class AddZoneMasterControllerTest extends ZoneCreateControllerTestCase
 
         $halt = $this->haltOf(fn() => $this->makeController()->run());
 
-        $this->assertSame('/zones/reverse', $halt->target);
-        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_reverse_zones'));
+        $this->assertSame('/zones/1/edit', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('edit'));
         $this->assertSame('1.168.192.in-addr.arpa', $this->createCalls[0][0]);
     }
 
@@ -225,7 +225,7 @@ class AddZoneMasterControllerTest extends ZoneCreateControllerTestCase
 
         $halt = $this->haltOf(fn() => $this->makeController(['dnssec' => ['enabled' => true]])->run());
 
-        $this->assertSame('/zones/forward', $halt->target);
+        $this->assertSame('/zones/1/edit', $halt->target);
         $this->assertFalse($this->createCalls[0][5], 'signing is only requested when the box is ticked');
     }
 
@@ -249,8 +249,21 @@ class AddZoneMasterControllerTest extends ZoneCreateControllerTestCase
 
         $halt = $this->haltOf(fn() => $this->makeController(['dnssec' => ['enabled' => true]])->run());
 
-        $this->assertSame('/zones/forward', $halt->target);
-        $this->assertSame([[$type, $text]], $this->messagesFor('list_forward_zones'));
+        $this->assertSame('/zones/1/edit', $halt->target);
+        $this->assertSame([[$type, $text]], $this->messagesFor('edit'));
         $this->assertTrue($this->createCalls[0][5]);
+    }
+
+    public function testACreatorWhoCannotViewTheNewZoneReturnsToTheList(): void
+    {
+        $this->viewLevel = 'none';
+        $this->ownsCreatedZone = true;
+        $this->submit([]);
+
+        $halt = $this->haltOf(fn() => $this->makeController()->run());
+
+        $this->assertSame('/zones/forward', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_forward_zones'));
+        $this->assertSame([], $this->messagesFor('edit'));
     }
 }

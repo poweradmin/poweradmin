@@ -126,7 +126,7 @@ class AddZoneSlaveControllerTest extends ZoneCreateControllerTestCase
         $this->assertSame([], $this->audited);
     }
 
-    public function testACreatedForwardZoneIsAuditedFlashedAndListed(): void
+    public function testACreatedForwardZoneIsAuditedFlashedAndOpened(): void
     {
         $this->ownership = ZoneOwnershipResolution::success(null, [9]);
         $this->submit(['domain' => ' Bücher.example ']);
@@ -134,8 +134,8 @@ class AddZoneSlaveControllerTest extends ZoneCreateControllerTestCase
         $halt = $this->haltOf(fn() => $this->makeController()->run());
 
         $this->assertSame(RequestHalted::KIND_REDIRECT, $halt->kind);
-        $this->assertSame('/zones/forward', $halt->target);
-        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_forward_zones'));
+        $this->assertSame('/zones/1/edit', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('edit'));
         $this->assertSame(
             ['xn--bcher-kva.example', 'SLAVE', null, '192.0.2.53', 'none', false, [9], self::USER_ID],
             array_slice($this->createCalls[0], 0, 8)
@@ -149,8 +149,29 @@ class AddZoneSlaveControllerTest extends ZoneCreateControllerTestCase
 
         $halt = $this->haltOf(fn() => $this->makeController()->run());
 
-        $this->assertSame('/zones/reverse', $halt->target);
-        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_reverse_zones'));
+        $this->assertSame('/zones/1/edit', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('edit'));
         $this->assertSame('0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa', $this->createCalls[0][0]);
+    }
+
+    public function testACreatorWhoCannotViewTheNewZoneReturnsToTheList(): void
+    {
+        $this->viewLevel = 'own';
+        $this->submit([]);
+
+        $halt = $this->haltOf(fn() => $this->makeController()->run());
+
+        $this->assertSame('/zones/forward', $halt->target);
+        $this->assertSame([['success', 'Zone has been added successfully.']], $this->messagesFor('list_forward_zones'));
+        $this->assertSame([], $this->messagesFor('edit'));
+    }
+
+    public function testAnOwnerWithOwnViewOpensTheNewZone(): void
+    {
+        $this->viewLevel = 'own';
+        $this->ownsCreatedZone = true;
+        $this->submit([]);
+
+        $this->assertSame('/zones/1/edit', $this->haltOf(fn() => $this->makeController()->run())->target);
     }
 }
