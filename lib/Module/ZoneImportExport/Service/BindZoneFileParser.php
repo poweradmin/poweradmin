@@ -62,7 +62,8 @@ class BindZoneFileParser
         if (str_starts_with($content, "\xEF\xBB\xBF")) {
             $content = substr($content, 3);
         }
-        $lines = explode("\n", str_replace("\r\n", "\n", $content));
+        // A lone CR ends a line only in a file without any LF; elsewhere it is a stray character
+        $lines = explode(str_contains($content, "\n") ? "\n" : "\r", str_replace("\r\n", "\n", $content));
         $this->legacyExport = $this->isLegacyExport($lines);
         $lines = $this->joinMultilineRecords($lines);
 

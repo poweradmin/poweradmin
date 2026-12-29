@@ -591,6 +591,26 @@ ZONE;
         $this->assertEquals('2001:db8::1', $records[0]->content);
     }
 
+    public function testLoneCarriageReturnsEndLines(): void
+    {
+        $zone = "\$ORIGIN example.com.\n\$TTL 3600\n@ IN SOA ns1 host (\n 1 ; serial\n 2 3 4 5 )\n@ IN NS ns1\n\nwww IN TXT \"a;b\" ; note\n";
+
+        $expected = (new BindZoneFileParser())->parse($zone);
+        $result = (new BindZoneFileParser())->parse(str_replace("\n", "\r", $zone));
+
+        $this->assertCount(3, $expected->getRecords());
+        $this->assertEquals($expected, $result);
+    }
+
+    public function testStrayCarriageReturnDoesNotSplitALineOfAnLfFile(): void
+    {
+        $result = (new BindZoneFileParser())->parse("\$ORIGIN example.com.\nwww 300 IN TXT \"one\rtwo\"\n");
+
+        $this->assertCount(1, $result->getRecords());
+        $this->assertSame([], $result->getWarnings());
+        $this->assertSame("\"one two\"", $result->getRecords()[0]->content);
+    }
+
     public function testParseUnsupportedDirectiveWarning(): void
     {
         $content = <<<ZONE
