@@ -202,6 +202,8 @@
 
         // Close sidebar when clicking outside on mobile
         document.addEventListener('click', function(event) {
+            // Pages without a sidebar (login, logout) still load this footer
+            if (!sidebar) { return; }
             const isClickInsideSidebar = sidebar.contains(event.target);
             const isToggleButton = event.target.closest('.sidebar-toggle');
             
