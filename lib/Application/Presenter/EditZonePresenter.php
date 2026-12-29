@@ -154,6 +154,55 @@ final class EditZonePresenter
             : $this->recordTypeService->getDomainZoneTypes($this->dnssecEnabled, $this->recordTypeCapabilities);
     }
 
+    /**
+     * Whitelists the zone record list arguments (page, sort, filters, page size) a record page
+     * carries to return to the same list: known keys, validated values, empty when none apply.
+     *
+     * The result is only ever query-string arguments for the fixed zone edit path, never a URL.
+     *
+     * @return array<string, string>
+     */
+    public static function returnArgs(mixed $params): array
+    {
+        if (!is_array($params)) {
+            return [];
+        }
+
+        $args = [];
+        foreach (['start', 'rows_per_page'] as $key) {
+            $value = $params[$key] ?? null;
+            if (is_scalar($value) && !is_bool($value) && preg_match('/^[1-9][0-9]{0,8}$/', (string)$value) === 1) {
+                $args[$key] = (string)$value;
+            }
+        }
+
+        $sortBy = $params['record_sort_by'] ?? null;
+        if (is_string($sortBy) && in_array($sortBy, ['id', 'name', 'type', 'content', 'prio', 'ttl', 'disabled'], true)) {
+            $args['record_sort_by'] = $sortBy;
+        }
+
+        $direction = is_string($params['sort_direction'] ?? null) ? strtoupper($params['sort_direction']) : '';
+        if ($direction === 'ASC' || $direction === 'DESC') {
+            $args['sort_direction'] = $direction;
+        }
+
+        foreach (['search', 'content', 'lookup'] as $key) {
+            $value = $params[$key] ?? null;
+            if (is_string($value) && $value !== '' && strlen($value) <= 255) {
+                $args[$key] = $value;
+            }
+        }
+
+        foreach (['record_type' => '/^[A-Za-z0-9_]{1,20}$/', 'lookup_type' => '/^[A-Za-z0-9]{1,16}$/'] as $key => $pattern) {
+            $value = $params[$key] ?? null;
+            if (is_string($value) && preg_match($pattern, $value) === 1) {
+                $args[$key] = $value;
+            }
+        }
+
+        return $args;
+    }
+
     /** The lookup carried onto the sort links, so sorting a result keeps it */
     private function lookupQuerySuffix(): string
     {

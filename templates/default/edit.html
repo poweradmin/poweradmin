@@ -499,6 +499,7 @@
                     <tbody>
         {% for r in records %}
         {% set record_url_base = base_url_prefix ~ '/zones/' ~ zone_id ~ '/records/' ~ r['id'] %}
+        {% set record_url_query = list_return ? '?' ~ {list_return: list_return}|url_encode : '' %}
         {% if not r['record_locked'] %}
         {# data-restored keeps a row the operator has not managed to save yet out of the
            unchanged-row filter below, which would otherwise drop it from the next POST. #}
@@ -509,7 +510,7 @@
             <td class="text-center">
                 {% if not r['record_locked'] %}
                 <input class="form-check-input" type="checkbox" name="record_id[]" value="{{ r['id'] }}" aria-label="{{ r['type'] }} {{ r['editable_name'] }}"
-                       {% if not iface_show_record_edit_button %}data-edit-url="{{ record_url_base }}/edit"{% endif %}>
+                       {% if not iface_show_record_edit_button %}data-edit-url="{{ record_url_base }}/edit{{ record_url_query }}"{% endif %}>
                 {% endif %}
                 {% if r['stored_summary'] %}
                 <i role="img" tabindex="0" class="bi bi-exclamation-triangle text-warning" data-bs-toggle="tooltip" data-bs-placement="top"
@@ -603,11 +604,11 @@
                 <td class="text-center" style="width: 100px;">
                     <div class="d-flex gap-1 justify-content-center">
                         {% if iface_show_record_edit_button %}
-                        <a class="btn btn-outline-primary btn-sm" href="{{ record_url_base }}/edit" aria-label="{{ 'Edit record'|trans }}: {{ r['editable_name'] }}">
+                        <a class="btn btn-outline-primary btn-sm" href="{{ record_url_base }}/edit{{ record_url_query }}" aria-label="{{ 'Edit record'|trans }}: {{ r['editable_name'] }}">
                             <i class="bi bi-pencil-square text-primary"></i></a>
                         {% endif %}
                         {% if iface_show_record_delete_button %}
-                        <a class="btn btn-outline-danger btn-sm" href="{{ record_url_base }}/delete" aria-label="{{ 'Delete'|trans }}: {{ r['editable_name'] }}">
+                        <a class="btn btn-outline-danger btn-sm" href="{{ record_url_base }}/delete{{ record_url_query }}" aria-label="{{ 'Delete'|trans }}: {{ r['editable_name'] }}">
                             <i class="bi bi-trash text-danger"></i></a>
                         {% endif %}
                     </div>

@@ -57,7 +57,7 @@ class SearchReturnTemplateRenderTest extends TestCase
     }
 
     /** @param array<string, string> $searchReturn */
-    private function renderEditForm(array $searchReturn): string
+    private function renderEditForm(array $searchReturn, array $listReturn = []): string
     {
         return $this->twig->render('edit_record.html', [
             'record_id' => 34,
@@ -85,7 +85,18 @@ class SearchReturnTemplateRenderTest extends TestCase
             'api_escape_warning' => false,
             'api_escape_rrsets' => [],
             'search_return' => $searchReturn,
+            'list_return' => $listReturn,
         ]);
+    }
+
+    public function testTheEditFormCarriesTheZoneListViewToItsBackLinksAndHiddenFields(): void
+    {
+        $html = $this->renderEditForm([], ['start' => '2', 'record_sort_by' => 'ttl', 'search' => 'a"b']);
+
+        $this->assertStringContainsString('<input type="hidden" name="list_return[start]" value="2">', $html);
+        $this->assertStringContainsString('<input type="hidden" name="list_return[search]" value="a&quot;b">', $html);
+        $this->assertStringContainsString('href="/pa/zones/12/edit?start=2&amp;record_sort_by=ttl&amp;search=a%22b" class="btn btn-outline-secondary btn-sm"', $html);
+        $this->assertStringContainsString('/pa/zones/12/edit?start=2&amp;record_sort_by=ttl&amp;search=a%22b"', $html);
     }
 
     public function testTheEditFormCarriesTheSearchAsEscapedHiddenFields(): void

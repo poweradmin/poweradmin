@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\Record;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Application\Presenter\EditZonePresenter;
 use Poweradmin\Application\Presenter\RecordFormFieldPresenter;
 use Poweradmin\Application\Presenter\SoaFieldsPresenter;
 use Poweradmin\Application\Service\Zone\ChangeRequestMessages;
@@ -59,6 +60,8 @@ class EditRecordController extends BaseController
 
     /** @var array<string, string> The search to return to after a save, when the record was opened from its results */
     private array $searchReturn = [];
+    /** @var array<string, string> The zone record list view (page, sort, filters) to return to when no search applies */
+    private array $listReturn = [];
     /** The input a refused save names, as the add forms mark it */
     private string $fieldError = RecordFormFieldPresenter::FIELD_NONE;
 
@@ -145,6 +148,9 @@ class EditRecordController extends BaseController
         $this->searchReturn = SearchCriteria::returnArgs($this->isPost()
             ? $this->httpRequest->getPostParam('search_return')
             : $this->httpRequest->getQueryParam('search_return'));
+        $this->listReturn = $this->searchReturn !== [] ? [] : EditZonePresenter::returnArgs($this->isPost()
+            ? $this->httpRequest->getPostParam('list_return')
+            : $this->httpRequest->getQueryParam('list_return'));
 
         $validationFailed = false;
         if ($this->isPost()) {
@@ -261,6 +267,7 @@ class EditRecordController extends BaseController
             // Only this record's RRset is rewritten by the save
             'api_escape_rrsets' => $this->apiEscapeRiskAtName((int)$zid, (string)$storedRecord['name'], (string)$storedRecord['type']) ? [$storedRecord['name'] . ' ' . $storedRecord['type']] : [],
             'search_return' => $this->searchReturn,
+            'list_return' => $this->listReturn,
             'field_error' => $this->fieldError,
         ]);
     }
@@ -294,7 +301,7 @@ class EditRecordController extends BaseController
 
     /**
      * The page a save returns to: the search results the record was opened
-     * from, rebuilt from whitelisted arguments, or else the zone.
+     * from, or the zone list view it was opened from, rebuilt from whitelisted arguments.
      */
     private function returnAfterSave(int $zid): void
     {
@@ -303,7 +310,7 @@ class EditRecordController extends BaseController
             return;
         }
 
-        $this->redirect('/zones/' . $zid . '/edit');
+        $this->redirect('/zones/' . $zid . '/edit', $this->listReturn);
     }
 
     /**

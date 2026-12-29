@@ -388,6 +388,38 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertSame([['success', 'The record has been updated successfully.']], $this->messagesFor('edit'));
     }
 
+    public function testASaveFromAZoneListPageReturnsToThatPage(): void
+    {
+        $this->post([
+            'rid' => (string)self::RECORD_ID, 'name' => 'www', 'type' => 'A', 'content' => '192.0.2.9',
+            'list_return' => ['start' => '2', 'record_sort_by' => 'ttl', 'sort_direction' => 'desc', 'evil' => '//x'],
+        ]);
+
+        $halt = $this->haltOf($this->makeController());
+
+        $this->assertSame('/zones/12/edit?start=2&record_sort_by=ttl&sort_direction=DESC', $halt->target);
+        $this->assertSame([['success', 'The record has been updated successfully.']], $this->messagesFor('edit'));
+    }
+
+    public function testTheSearchReturnWinsOverTheZoneListReturn(): void
+    {
+        $this->post([
+            'rid' => (string)self::RECORD_ID, 'name' => 'www', 'type' => 'A', 'content' => '192.0.2.9',
+            'search_return' => ['query' => 'www'], 'list_return' => ['start' => '2'],
+        ]);
+
+        $this->assertSame('/search?query=www', $this->haltOf($this->makeController())->target);
+    }
+
+    public function testTheFormCarriesTheZoneListItWasOpenedFrom(): void
+    {
+        $this->query(['list_return' => ['start' => '3', 'content' => '192.0.2.1', 'bogus' => 'x']]);
+
+        $this->makeController()->run();
+
+        $this->assertSame(['start' => '3', 'content' => '192.0.2.1'], $this->renderedParams()['list_return']);
+    }
+
     // ------------------------------------------------- return to the search
 
     public function testASaveFromTheSearchResultsReturnsToTheSameSearch(): void

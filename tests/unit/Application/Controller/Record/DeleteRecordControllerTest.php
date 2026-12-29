@@ -262,6 +262,15 @@ class DeleteRecordControllerTest extends SeamControllerTestCase
         $this->assertSame('Record not found.', $this->haltOf($this->makeController())->target);
     }
 
+    public function testADeletionFromAZoneListPageReturnsToThatPage(): void
+    {
+        $this->post(['list_return' => ['start' => '4', 'record_type' => 'A', 'evil' => '//x']]);
+
+        $halt = $this->haltOf($this->makeController());
+
+        $this->assertSame('/zones/12/edit?start=4&record_type=A', $halt->target);
+    }
+
     public function testAFailedDeletionIsFlashedAsASystemErrorAndTheQuestionIsShownAgain(): void
     {
         $this->post([]);

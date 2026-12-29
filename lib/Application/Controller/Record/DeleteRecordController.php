@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Controller\Record;
 
 use Poweradmin\Application\Controller\BaseController;
+use Poweradmin\Application\Presenter\EditZonePresenter;
 use Poweradmin\Application\Service\Zone\ChangeRequestMessages;
 use Poweradmin\Domain\Model\ZoneType;
 use Poweradmin\Domain\Service\Zone\ChangeApprovalPolicy;
@@ -40,6 +41,8 @@ use Poweradmin\Domain\Utility\IpHelper;
 class DeleteRecordController extends BaseController
 {
     private ?PermissionService $permissionService = null;
+    /** @var array<string, string> The zone record list view (page, sort, filters) to return to */
+    private array $listReturn = [];
 
     private function permissionService(): PermissionService
     {
@@ -84,6 +87,9 @@ class DeleteRecordController extends BaseController
         }
 
         $domain_id = $recordRepository->recidToDomid($record_id);
+        $this->listReturn = EditZonePresenter::returnArgs($this->isPost()
+            ? $this->httpRequest->getPostParam('list_return')
+            : $this->httpRequest->getQueryParam('list_return'));
 
         if ($this->isPost() && $edit_mode === ChangeApprovalPolicy::MODE_REQUEST) {
             $this->requestRecordDelete($zid, $record_id);
@@ -101,7 +107,7 @@ class DeleteRecordController extends BaseController
             }
             if ($outcome->recordDeleted) {
                 $this->setMessage('edit', 'success', self::successMessage($outcome));
-                $this->redirect('/zones/' . $zid . '/edit');
+                $this->redirect('/zones/' . $zid . '/edit', $this->listReturn);
             } else {
                 $this->addSystemMessage('error', (string)$outcome->message);
             }
@@ -150,7 +156,7 @@ class DeleteRecordController extends BaseController
         }
 
         $this->setMessage('edit', 'success', ChangeRequestMessages::submitted());
-        $this->redirect('/zones/' . $zid . '/edit');
+        $this->redirect('/zones/' . $zid . '/edit', $this->listReturn);
     }
 
     public function showQuestion(string $record_id, $zid, int $zone_id, string $edit_mode = ChangeApprovalPolicy::MODE_DIRECT): void
@@ -186,6 +192,7 @@ class DeleteRecordController extends BaseController
             'zone_display_name' => DnsIdnService::toDisplay($zone_name),
             'record_info' => $record_info,
             'is_reverse_zone' => DnsHelper::isReverseZoneName($zone_name),
+            'list_return' => $this->listReturn,
             'edit_mode' => $edit_mode,
             'require_change_comment' => (bool)$this->config->get('logging', 'require_change_comment', false),
         ]);

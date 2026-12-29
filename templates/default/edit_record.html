@@ -1,7 +1,7 @@
 {% import '_macros.html' as macros %}
 {{ macros.breadcrumb([
     {label: (is_reverse_zone ? 'Reverse Zones'|trans : 'Forward Zones'|trans), url: base_url_prefix ~ (is_reverse_zone ? '/zones/reverse' : '/zones/forward')},
-    {label: zone_display_name, url: base_url_prefix ~ '/zones/' ~ zid ~ '/edit'},
+    {label: zone_display_name, url: base_url_prefix ~ '/zones/' ~ zid ~ '/edit' ~ (list_return ? '?' ~ list_return|url_encode : '')},
     {label: 'Edit record'|trans},
 ]) }}
 
@@ -28,6 +28,9 @@
             {{ macros.csrf_field() }}
             {% for key, value in search_return %}
             <input type="hidden" name="search_return[{{ key }}]" value="{{ value }}">
+            {% endfor %}
+            {% for key, value in list_return %}
+            <input type="hidden" name="list_return[{{ key }}]" value="{{ value }}">
             {% endfor %}
 
             <div class="table-responsive position-relative">
@@ -217,7 +220,7 @@
                 <button class="btn btn-secondary btn-sm" type="reset" name="reset">
                     <i class="bi bi-arrow-counterclockwise me-1 text-white"></i>{% trans %}Reset{% endtrans %}
                 </button>
-                <a href="{{ base_url_prefix }}{% if search_return %}/search?{{ search_return|url_encode }}{% else %}/zones/{{ zid }}/edit{% endif %}" class="btn btn-outline-secondary btn-sm">
+                <a href="{{ base_url_prefix }}{% if search_return %}/search?{{ search_return|url_encode }}{% else %}/zones/{{ zid }}/edit{% if list_return %}?{{ list_return|url_encode }}{% endif %}{% endif %}" class="btn btn-outline-secondary btn-sm">
                     <i class="bi bi-x-circle me-1"></i>{% trans %}Cancel{% endtrans %}
                 </a>
             </div>

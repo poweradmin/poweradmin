@@ -443,4 +443,30 @@ class EditZonePresenterTest extends TestCase
 
         $this->assertSame($expected, array_keys($this->present()));
     }
+
+    public function testReturnArgsKeepsOnlyValidatedListArguments(): void
+    {
+        $args = EditZonePresenter::returnArgs([
+            'start' => '2', 'rows_per_page' => '50', 'record_sort_by' => 'ttl', 'sort_direction' => 'desc',
+            'search' => 'www', 'record_type' => 'A', 'content' => '192.0.2.1', 'lookup' => 'mail', 'lookup_type' => 'MX',
+            'evil' => 'x', 'redirect' => 'https://example.com',
+        ]);
+
+        $this->assertSame([
+            'start' => '2', 'rows_per_page' => '50', 'record_sort_by' => 'ttl', 'sort_direction' => 'DESC',
+            'search' => 'www', 'content' => '192.0.2.1', 'lookup' => 'mail', 'record_type' => 'A', 'lookup_type' => 'MX',
+        ], $args);
+    }
+
+    public function testReturnArgsDropsInvalidValues(): void
+    {
+        $this->assertSame([], EditZonePresenter::returnArgs([
+            'start' => '0', 'rows_per_page' => '-5', 'record_sort_by' => 'name; DROP', 'sort_direction' => 'sideways',
+            'search' => ['a'], 'record_type' => 'A B', 'content' => str_repeat('x', 256), 'lookup' => '', 'lookup_type' => '<x>',
+        ]));
+        $this->assertSame([], EditZonePresenter::returnArgs(['start' => ['1'], 'record_sort_by' => ['name']]));
+        $this->assertSame([], EditZonePresenter::returnArgs(['start' => true]));
+        $this->assertSame([], EditZonePresenter::returnArgs('start=2'));
+        $this->assertSame([], EditZonePresenter::returnArgs(null));
+    }
 }

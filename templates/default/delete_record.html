@@ -1,7 +1,7 @@
 {% import '_macros.html' as macros %}
 {{ macros.breadcrumb([
     {label: (is_reverse_zone ? 'Reverse Zones'|trans : 'Forward Zones'|trans), url: base_url_prefix ~ (is_reverse_zone ? '/zones/reverse' : '/zones/forward')},
-    {label: zone_display_name, url: base_url_prefix ~ '/zones/' ~ zone_id ~ '/edit'},
+    {label: zone_display_name, url: base_url_prefix ~ '/zones/' ~ zone_id ~ '/edit' ~ (list_return ? '?' ~ list_return|url_encode : '')},
     {label: 'Delete Record'|trans},
 ]) }}
 
@@ -65,6 +65,9 @@
 
         <form method="post" action="{{ base_url_prefix }}/zones/{{ zone_id }}/records/{{ record_id }}/delete" id="delete_form">
             {{ macros.csrf_field() }}
+            {% for key, value in list_return %}
+            <input type="hidden" name="list_return[{{ key }}]" value="{{ value }}">
+            {% endfor %}
 
             {% if edit_mode == 'request' %}
             <div class="mb-3">
@@ -92,7 +95,7 @@
             {% endif %}
 
             <div class="mt-4">
-                {{ macros.delete_actions((edit_mode == 'request' ? 'Request deletion'|trans : 'Yes, delete this record'|trans), base_url_prefix ~ '/zones/' ~ zone_id ~ '/edit', 'No, keep this record'|trans, 'confirm-delete-record') }}
+                {{ macros.delete_actions((edit_mode == 'request' ? 'Request deletion'|trans : 'Yes, delete this record'|trans), base_url_prefix ~ '/zones/' ~ zone_id ~ '/edit' ~ (list_return ? '?' ~ list_return|url_encode : ''), 'No, keep this record'|trans, 'confirm-delete-record') }}
             </div>
         </form>
     </div>
