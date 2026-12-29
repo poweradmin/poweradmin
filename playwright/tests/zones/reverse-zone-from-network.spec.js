@@ -17,7 +17,6 @@ test.describe('Reverse zone creation from network input (#1323)', () => {
   const ipv4Network = `10.250.${octet}.0/24`;
   const ipv4ReverseZone = `${octet}.250.10.in-addr.arpa`;
   const ipv6Network = '2001:db8:beef::/48';
-  const ipv6Display = '2001:db8:beef';
   // The zone the network expands to. Cleanup resolves zones by name, and the
   // display string above is not one, so the zone would otherwise be left behind
   // and the next run would fail because it already exists.
@@ -74,7 +73,7 @@ test.describe('Reverse zone creation from network input (#1323)', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(page).toHaveURL(/\/zones\/\d+\/edit/);
-    await expect(page.locator('body')).toContainText(ipv6Display);
+    await expect(page.locator('body')).toContainText(ipv6ReverseZone);
   });
 
   test('non-network, non-reverse input is rejected instead of creating a forward zone', async ({ page }) => {
