@@ -218,6 +218,7 @@
 
         // Handle window resize
         window.addEventListener('resize', function() {
+            if (!sidebar) { return; }
             if (window.innerWidth >= 992) {
                 sidebar.classList.remove('show');
                 // Ensure sidebar content is visible on desktop
