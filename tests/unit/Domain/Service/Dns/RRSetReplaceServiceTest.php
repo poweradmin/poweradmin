@@ -98,7 +98,7 @@ class RRSetReplaceServiceTest extends TestCase
             $this->calls[] = 'replace:' . implode(',', array_column($existing, 'id')) . '>' . implode(',', array_column($records, 'content'));
             return $this->replaceOutcome ?? ['write' => RecordWriteResult::ok(), 'content' => null, 'ids' => [99]];
         });
-        $this->manager->method('finalizeZone')->willReturnCallback(function () {
+        $this->manager->method('finalizeZone')->willReturnCallback(function (): void {
             $this->calls[] = 'finalizeZone';
         });
 

@@ -220,7 +220,7 @@ class LoggerTest extends TestCase
         };
 
         $this->mockHandler->method('handle')
-            ->willReturnCallback(function ($data) use ($sink) {
+            ->willReturnCallback(function ($data) use ($sink): void {
                 $sink->records[] = $data;
             });
 

@@ -34,7 +34,7 @@ class RecordCommentSyncServiceTest extends PermissionServiceTestCase
         $commentServiceMock
             ->expects($this->exactly(2))
             ->method('createComment')
-            ->willReturnCallback(function (...$args) use (&$receivedArgs) {
+            ->willReturnCallback(function (...$args) use (&$receivedArgs): void {
                 $receivedArgs[] = $args;
             });
 
@@ -55,7 +55,7 @@ class RecordCommentSyncServiceTest extends PermissionServiceTestCase
         $commentServiceMock
             ->expects($this->exactly(2))
             ->method('createComment')
-            ->willReturnCallback(function (...$args) use (&$receivedArgs) {
+            ->willReturnCallback(function (...$args) use (&$receivedArgs): void {
                 $receivedArgs[] = $args;
             });
 

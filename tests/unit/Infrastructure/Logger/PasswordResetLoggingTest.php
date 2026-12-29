@@ -19,7 +19,7 @@ class PasswordResetLoggingTest extends TestCase
 
         // Capture all log calls for inspection
         $this->mockHandler->method('handle')
-            ->willReturnCallback(function ($data) {
+            ->willReturnCallback(function ($data): void {
                 $this->capturedLogs[] = $data;
             });
 

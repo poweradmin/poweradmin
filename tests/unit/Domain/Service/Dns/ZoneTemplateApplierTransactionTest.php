@@ -76,15 +76,15 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         });
         $this->links->method('listEncodedLinks')->willReturn([]);
         $this->transaction->method('inTransaction')->willReturn(true);
-        $this->transaction->expects($this->once())->method('begin')->willReturnCallback(function () {
+        $this->transaction->expects($this->once())->method('begin')->willReturnCallback(function (): void {
             $this->events[] = 'begin';
         });
-        $this->transaction->expects($this->once())->method('commit')->willReturnCallback(function () {
+        $this->transaction->expects($this->once())->method('commit')->willReturnCallback(function (): void {
             $this->events[] = 'commit';
         });
         $this->transaction->expects($this->never())->method('rollBack');
         $this->templates->expects($this->once())->method('assignTemplateToZone')->with(1, 5)
-            ->willReturnCallback(function () {
+            ->willReturnCallback(function (): void {
                 $this->events[] = 'link';
             });
 

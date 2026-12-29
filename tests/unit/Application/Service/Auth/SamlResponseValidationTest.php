@@ -151,7 +151,7 @@ class SamlResponseValidationTest extends TestCase
         $_SERVER = ['HTTP_X_FORWARDED_PROTO' => 'https'];
 
         try {
-            $method->invoke($this->service, function () {
+            $method->invoke($this->service, function (): void {
                 throw new \RuntimeException('boom');
             });
             $this->fail('Expected the exception to propagate.');
@@ -171,7 +171,7 @@ class SamlResponseValidationTest extends TestCase
         $_SERVER = ['SERVER_PORT' => '80'];
 
         $seen = null;
-        $method->invoke($this->service, function () use (&$seen) {
+        $method->invoke($this->service, function () use (&$seen): void {
             $seen = $_SERVER;
         });
 

@@ -93,7 +93,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testChangesInOneScopeShareASingleChangeset(): void
     {
-        $this->logger->withChangeset(10, 'move web tier to the new range', function () {
+        $this->logger->withChangeset(10, 'move web tier to the new range', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
             $this->logger->logRecordCreate($this->record(2, 'api.example.com', '192.0.2.2'), 10);
             $this->logger->logRecordDelete($this->record(3, 'old.example.com', '198.51.100.9'), 10);
@@ -112,7 +112,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
         $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
         $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.99, 203.0.113.9';
         try {
-            $this->logger->withChangeset(10, 'move', function () {
+            $this->logger->withChangeset(10, 'move', function (): void {
                 $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
             });
         } finally {
@@ -124,7 +124,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testCommentIsStoredOnTheChangeset(): void
     {
-        $this->logger->withChangeset(10, '  move web tier  ', function () {
+        $this->logger->withChangeset(10, '  move web tier  ', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
         });
 
@@ -137,7 +137,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testEmptyCommentIsStoredAsNull(): void
     {
-        $this->logger->withChangeset(10, '   ', function () {
+        $this->logger->withChangeset(10, '   ', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
         });
 
@@ -146,7 +146,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testScopeThatLogsNothingLeavesNoChangeset(): void
     {
-        $this->logger->withChangeset(10, 'nothing actually changed', function () {
+        $this->logger->withChangeset(10, 'nothing actually changed', function (): void {
             // logRecordEdit short-circuits when before and after are identical.
             $this->logger->logRecordEdit($this->record(1, 'www.example.com', '192.0.2.1'), $this->record(1, 'www.example.com', '192.0.2.1'), 10);
         });
@@ -156,11 +156,11 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testTwoScopesProduceTwoChangesets(): void
     {
-        $this->logger->withChangeset(10, 'first', function () {
+        $this->logger->withChangeset(10, 'first', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
         });
 
-        $this->logger->withChangeset(10, 'second', function () {
+        $this->logger->withChangeset(10, 'second', function (): void {
             $this->logger->logRecordCreate($this->record(2, 'b.example.com', '192.0.2.2'), 10);
         });
 
@@ -171,10 +171,10 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testNestedScopesJoinTheOutermostChangeset(): void
     {
-        $this->logger->withChangeset(10, 'outer reason', function () {
+        $this->logger->withChangeset(10, 'outer reason', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
 
-            $this->logger->withChangeset(99, 'inner reason that must not win', function () {
+            $this->logger->withChangeset(99, 'inner reason that must not win', function (): void {
                 $this->logger->logRecordCreate($this->record(2, 'b.example.com', '192.0.2.2'), 10);
             });
 
@@ -190,7 +190,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testScopeIsClosedAfterEndSoLaterChangesAreUngrouped(): void
     {
-        $this->logger->withChangeset(10, 'grouped', function () {
+        $this->logger->withChangeset(10, 'grouped', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
         });
 
@@ -209,7 +209,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
         $userContext = new StubActor(7, 'alice');
         $other = new RecordChangeLogger($this->db, $config, $userContext);
 
-        $this->logger->withChangeset(10, 'one submission', function () use ($other) {
+        $this->logger->withChangeset(10, 'one submission', function () use ($other): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
             $other->logRecordCreate($this->record(2, 'b.example.com', '192.0.2.2'), 10);
         });
@@ -221,7 +221,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testGetFilteredExposesTheChangesetComment(): void
     {
-        $this->logger->withChangeset(10, 'move web tier', function () {
+        $this->logger->withChangeset(10, 'move web tier', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
         });
         $this->logger->logRecordCreate($this->record(2, 'lone.example.com', '192.0.2.9'), 10);
@@ -241,11 +241,11 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testCommentFilterMatchesASubstring(): void
     {
-        $this->logger->withChangeset(10, 'migrating to the new range', function () {
+        $this->logger->withChangeset(10, 'migrating to the new range', function (): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
         });
 
-        $this->logger->withChangeset(10, 'routine cleanup', function () {
+        $this->logger->withChangeset(10, 'routine cleanup', function (): void {
             $this->logger->logRecordCreate($this->record(2, 'b.example.com', '192.0.2.2'), 10);
         });
 
@@ -263,7 +263,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
     {
         // A bulk delete can span zones, so the group must not claim whichever zone
         // happened to be touched first. The per-change rows still carry the truth.
-        $this->logger->withChangeset(null, 'clean up stale records', function () {
+        $this->logger->withChangeset(null, 'clean up stale records', function (): void {
             $this->logger->logRecordDelete($this->record(1, 'a.example.com', '192.0.2.1'), 10);
             $this->logger->logRecordDelete($this->record(2, 'b.example.net', '192.0.2.2'), 20);
         });
@@ -278,7 +278,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
     public function testWithChangesetClosesTheScopeWhenWorkThrows(): void
     {
         try {
-            $this->logger->withChangeset(10, 'will blow up', function () {
+            $this->logger->withChangeset(10, 'will blow up', function (): void {
                 $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
                 throw new \RuntimeException('boom');
             });
@@ -298,9 +298,9 @@ class RecordChangeLoggerChangesetTest extends TestCase
     public function testAThrowInANestedScopeLeavesTheOuterOneUsableAndThenClosed(): void
     {
         $caught = null;
-        $this->logger->withChangeset(10, 'outer', function () use (&$caught) {
+        $this->logger->withChangeset(10, 'outer', function () use (&$caught): void {
             try {
-                $this->logger->withChangeset(99, 'inner', function () {
+                $this->logger->withChangeset(99, 'inner', function (): void {
                     throw new \RuntimeException('boom');
                 });
             } catch (\RuntimeException $e) {
@@ -326,7 +326,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testCommentIsCappedAtTheServerSideLimit(): void
     {
-        $this->logger->withChangeset(10, str_repeat('x', 1500), function () {
+        $this->logger->withChangeset(10, str_repeat('x', 1500), function (): void {
             $this->logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
         });
 
@@ -340,7 +340,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
         $userContext = new StubActor(7, 'alice');
         $logger = new RecordChangeLogger($this->db, $config, $userContext);
 
-        $this->logger->withChangeset(10, 'should not be written', function () use ($logger) {
+        $this->logger->withChangeset(10, 'should not be written', function () use ($logger): void {
             $logger->logRecordCreate($this->record(1, 'a.example.com', '192.0.2.1'), 10);
         });
 
