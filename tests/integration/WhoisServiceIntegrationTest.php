@@ -8,9 +8,6 @@ use Poweradmin\Module\Whois\Service\WhoisService;
 
 class WhoisServiceIntegrationTest extends TestCase
 {
-    /**
-     * @var WhoisService
-     */
     private WhoisService $whoisService;
 
     /**

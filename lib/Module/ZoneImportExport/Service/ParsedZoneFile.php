@@ -27,10 +27,8 @@ namespace Poweradmin\Module\ZoneImportExport\Service;
  */
 readonly class ParsedZoneFile
 {
-    /** @var string|null */
     private ?string $origin;
 
-    /** @var int */
     private int $defaultTtl;
 
     /** @var ParsedRecord[] */

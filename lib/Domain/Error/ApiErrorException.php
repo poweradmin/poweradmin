@@ -32,8 +32,6 @@ class ApiErrorException extends RuntimeException
 {
     /**
      * Additional details about the API error
-     *
-     * @var array
      */
     private array $details;
 

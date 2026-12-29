@@ -60,7 +60,6 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     private const RECORD_ID = 5;
     private const SIBLING_ID = 6;
 
-    /** @var RecordWriteBackendInterface&BackendCapabilitiesInterface&MockObject */
     private RecordWriteBackendInterface&BackendCapabilitiesInterface&MockObject $backend;
 
     /** @var list<array<string, mixed>> */
