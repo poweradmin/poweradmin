@@ -51,7 +51,7 @@ class ZoneFileCommentRoundTripTest extends TestCase
         $parsed = (new BindZoneFileParser())->parse($zoneFile);
 
         $this->assertSame([], $parsed->getWarnings());
-        $this->assertSame($this->summarize($records), $this->summarize(array_map(fn($r) => [
+        $this->assertSame($this->summarize($records), $this->summarize(array_map(fn($r): array => [
             'name' => $r->name,
             'type' => $r->type,
             'content' => $r->content,

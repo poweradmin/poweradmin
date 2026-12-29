@@ -349,7 +349,7 @@ final class ApiRecordRepository implements RecordRepositoryInterface
     public function getRRSetRecords(int $domainId, string $name, string $type): array
     {
         $result = $this->backendProvider->getRecordsByName($domainId, $name, $type);
-        usort($result, fn($a, $b) => strcmp($a['content'] ?? '', $b['content'] ?? ''));
+        usort($result, fn($a, $b): int => strcmp($a['content'] ?? '', $b['content'] ?? ''));
         return $result;
     }
 
@@ -362,7 +362,7 @@ final class ApiRecordRepository implements RecordRepositoryInterface
         $records = $this->backendProvider->getRecordsByZoneId($zone_id, $type_filter ?: null);
 
         // Filter ENT records (empty type)
-        $records = array_filter($records, fn($r) => !empty($r['type']));
+        $records = array_filter($records, fn($r): bool => !empty($r['type']));
         $records = array_values($records);
 
         // Apply search term filter

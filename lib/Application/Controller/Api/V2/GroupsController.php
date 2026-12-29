@@ -256,12 +256,12 @@ class GroupsController extends PublicApiController
     {
         $zones = $this->zoneGroupService->listGroupZones($groupId);
         if (!$isAdmin) {
-            $zones = array_values(array_filter($zones, fn($z) => $this->apiPermissionService->canViewZone($userId, $z->getDomainId())));
+            $zones = array_values(array_filter($zones, fn($z): bool => $this->apiPermissionService->canViewZone($userId, $z->getDomainId())));
         }
 
         $scope = $this->getApiKeyScope();
 
-        return array_values(array_filter($zones, fn($z) => $scope->isZoneAllowed($z->getDomainId())));
+        return array_values(array_filter($zones, fn($z): bool => $scope->isZoneAllowed($z->getDomainId())));
     }
 
     /**
@@ -371,11 +371,11 @@ class GroupsController extends PublicApiController
                 'max_zones' => $group->getMaxZones(),
                 'member_count' => $details['memberCount'],
                 'zone_count' => count($zones),
-                'members' => array_map(fn($m) => [
+                'members' => array_map(fn($m): array => [
                     'user_id' => $m->getUserId(),
                     'username' => $m->getUsername(),
                 ], $members),
-                'zones' => array_map(fn($z) => [
+                'zones' => array_map(fn($z): array => [
                     'zone_id' => $z->getDomainId(),
                     'zone_name' => $z->getName(),
                 ], $zones),

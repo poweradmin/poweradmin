@@ -729,7 +729,7 @@ class EditUserController extends BaseController
     public static function formState(array $user): string
     {
         $fields = ['username', 'fullname', 'email', 'descr', 'active', 'auth_type', 'use_ldap', 'tpl_id', 'max_zones'];
-        $state = array_map(fn(string $field) => (string)($user[$field] ?? ''), $fields);
+        $state = array_map(fn(string $field): string => (string)($user[$field] ?? ''), $fields);
 
         return hash('sha256', (string)json_encode($state, JSON_INVALID_UTF8_SUBSTITUTE));
     }

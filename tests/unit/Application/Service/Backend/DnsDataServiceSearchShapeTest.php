@@ -111,7 +111,7 @@ class DnsDataServiceSearchShapeTest extends TestCase
                 ['id' => 'r1', 'domain_id' => 1, 'name' => 'www.example.com', 'type' => 'A', 'content' => '192.0.2.1', 'ttl' => 3600, 'prio' => 0, 'disabled' => 0, 'zone_name' => 'example.com'],
             ],
         ]);
-        $backend->method('countZoneRecords')->willReturnCallback(fn(int $id) => $id * 10);
+        $backend->method('countZoneRecords')->willReturnCallback(fn(int $id): int => $id * 10);
 
         return $this->build($backend);
     }

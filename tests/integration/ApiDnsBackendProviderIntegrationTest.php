@@ -908,7 +908,7 @@ class ApiDnsBackendProviderIntegrationTest extends TestCase
 
         $records = $this->provider->getZoneRecords($domainId, $zone);
 
-        $cnameRecords = array_filter($records, fn($r) => $r['type'] === 'CNAME');
+        $cnameRecords = array_filter($records, fn($r): bool => $r['type'] === 'CNAME');
         $this->assertNotEmpty($cnameRecords);
 
         $cname = array_values($cnameRecords)[0];

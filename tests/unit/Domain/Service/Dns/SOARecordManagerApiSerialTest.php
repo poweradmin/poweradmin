@@ -139,8 +139,8 @@ class SOARecordManagerApiSerialTest extends TestCase
         $db->method('prepare')->willReturn($statement);
 
         $client = $this->createMock(PowerdnsApiClient::class);
-        $client->method('getZone')->willReturnCallback(fn() => $mode === null ? ['kind' => 'Master'] : ['soa_edit_api' => $mode]);
-        $client->method('getZoneRrset')->willReturnCallback(fn() => ['rrsets' => [[
+        $client->method('getZone')->willReturnCallback(fn(): array => $mode === null ? ['kind' => 'Master'] : ['soa_edit_api' => $mode]);
+        $client->method('getZoneRrset')->willReturnCallback(fn(): array => ['rrsets' => [[
             'name' => 'example.com.',
             'type' => 'SOA',
             'ttl' => 3600,

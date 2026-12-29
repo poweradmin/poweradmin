@@ -49,7 +49,7 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
         $stmt->execute([':group_id' => $groupId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): UserGroupMember => $this->mapRowToEntity($row), $results);
     }
 
     public function findByUserId(int $userId): array
@@ -59,7 +59,7 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
         $stmt->execute([':user_id' => $userId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): UserGroupMember => $this->mapRowToEntity($row), $results);
     }
 
     public function add(int $groupId, int $userId): UserGroupMember

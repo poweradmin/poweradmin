@@ -68,7 +68,7 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
         $stmt->execute([':domain_id' => $domainId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): ZoneGroup => $this->mapRowToEntity($row), $results);
     }
 
     public function findGroupIdsByDomainIds(array $domainIds): array
@@ -136,7 +136,7 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
         $stmt->execute([':group_id' => $groupId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): ZoneGroup => $this->mapRowToEntity($row), $results);
     }
 
     public function add(int $domainId, int $groupId): ZoneGroup

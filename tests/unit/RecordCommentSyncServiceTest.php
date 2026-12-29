@@ -163,7 +163,7 @@ class RecordCommentSyncServiceTest extends PermissionServiceTestCase
     {
         $domainRepositoryMock = $this->createMock(DomainRepositoryInterface::class);
         $domainRepositoryMock->method('getDomainIdByName')
-            ->willReturnCallback(fn(string $name) => $name === 'example.com' ? 1 : null);
+            ->willReturnCallback(fn(string $name): ?int => $name === 'example.com' ? 1 : null);
 
         $commentServiceMock = $this->createMock(RecordCommentService::class);
         $commentServiceMock->expects($this->once())

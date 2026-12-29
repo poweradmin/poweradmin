@@ -143,7 +143,7 @@ class NSEC3RecordValidator implements DnsRecordValidatorInterface
         // Algorithm, flags and iterations are stored as plain digits
         $content = preg_replace_callback(
             '/^\s*(\d+)(\s+)(\d+)(\s+)(\d+)/',
-            fn($m) => (int)$m[1] . $m[2] . (int)$m[3] . $m[4] . (int)$m[5],
+            fn($m): string => (int)$m[1] . $m[2] . (int)$m[3] . $m[4] . (int)$m[5],
             $content
         );
 

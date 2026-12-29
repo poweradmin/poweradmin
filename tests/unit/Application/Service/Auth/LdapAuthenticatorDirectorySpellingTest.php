@@ -107,7 +107,7 @@ class LdapAuthenticatorDirectorySpellingTest extends TestCase
     {
         $this->attempts->method('userIdFor')->willReturnMap([[' ALICE', null], ['alice', 9]]);
         $this->attempts->method('isAccountLocked')
-            ->willReturnCallback(fn(string $name, string $ip, string $type = 'password', ?int $userId = null) => $userId === 9);
+            ->willReturnCallback(fn(string $name, string $ip, string $type = 'password', ?int $userId = null): bool => $userId === 9);
         $this->attempts->expects($this->never())->method('recordAttempt');
         $this->audit->expects($this->once())->method('logLoginLocked');
         self::$userBindOk = true;

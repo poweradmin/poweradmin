@@ -77,8 +77,8 @@ final readonly class ZoneDetail implements ArrayAccess
             (string)($row['comment'] ?? ''),
             isset($row['record_count']) ? (int)$row['record_count'] : null,
             (bool)($row['secured'] ?? false),
-            array_values(array_map(fn(array $owner) => (string)$owner['username'], $owners)),
-            array_values(array_map(fn(array $owner) => self::nullableString($owner['fullname']), $owners)),
+            array_values(array_map(fn(array $owner): string => (string)$owner['username'], $owners)),
+            array_values(array_map(fn(array $owner): ?string => self::nullableString($owner['fullname']), $owners)),
         );
     }
 
@@ -109,7 +109,7 @@ final readonly class ZoneDetail implements ArrayAccess
             'fullname' => $this->fullNames[0] ?? null,
             'utf8_name' => $this->utf8Name,
             'owners' => $this->owners,
-            'full_names' => array_map(fn(?string $name) => $name ?: '', $this->fullNames),
+            'full_names' => array_map(fn(?string $name): string => $name ?: '', $this->fullNames),
             'users' => $this->owners,
         ];
     }

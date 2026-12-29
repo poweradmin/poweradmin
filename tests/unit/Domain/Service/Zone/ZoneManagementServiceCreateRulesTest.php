@@ -44,6 +44,7 @@ use TestHelpers\SqliteIntegrationTestCase;
 use TestHelpers\ZoneTemplateServiceBuilder;
 use Poweradmin\Domain\Service\Validation\Refusal;
 use Poweradmin\Infrastructure\Session\ArraySession;
+use Poweradmin\Domain\Service\Dns\DomainManagerInterface;
 
 /**
  * API zone creation must apply the same name and template rules as the web UI:
@@ -95,7 +96,7 @@ class ZoneManagementServiceCreateRulesTest extends SqliteIntegrationTestCase
             new RepositoryFactory($this->db, $config, $backend, new ArraySession()),
             $this->permissionService($config),
             $this->createMock(RecordChangeWriterInterface::class),
-            fn() => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor($this->session), new ArraySession()))->domainManager(),
+            fn(): DomainManagerInterface => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor($this->session), new ArraySession()))->domainManager(),
             $this->zoneTemplateService($config, $backend),
             null,
             $capabilities,
@@ -184,7 +185,7 @@ class ZoneManagementServiceCreateRulesTest extends SqliteIntegrationTestCase
             new RepositoryFactory($this->db, $config, $backend, new ArraySession()),
             $this->permissionService($config),
             $this->createMock(RecordChangeWriterInterface::class),
-            fn() => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor($this->session), new ArraySession()))->domainManager(),
+            fn(): DomainManagerInterface => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor($this->session), new ArraySession()))->domainManager(),
             $this->zoneTemplateService($config, $backend),
             null,
             $lazy

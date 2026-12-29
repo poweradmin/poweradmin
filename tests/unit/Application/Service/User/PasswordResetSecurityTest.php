@@ -181,7 +181,7 @@ class PasswordResetSecurityTest extends TestCase
             ->method('warning')
             ->with(
                 'Password reset declined for email shared by multiple accounts',
-                $this->callback(fn ($context) => $context['email'] === $email)
+                $this->callback(fn ($context): bool => $context['email'] === $email)
             );
 
         // No token minted and no email sent for an ambiguous address.
@@ -351,7 +351,7 @@ class PasswordResetSecurityTest extends TestCase
 
         $this->tokenRepository->expects($this->once())
             ->method('create')
-            ->with($this->callback(fn ($data) => $data['email'] === $stored))
+            ->with($this->callback(fn ($data): bool => $data['email'] === $stored))
             ->willReturn(true);
 
         $this->mailService->expects($this->once())

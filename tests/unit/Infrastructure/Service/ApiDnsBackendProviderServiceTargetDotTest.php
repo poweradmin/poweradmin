@@ -135,7 +135,7 @@ class ApiDnsBackendProviderServiceTargetDotTest extends TestCase
     private function provider(array $records = []): ApiDnsBackendProvider
     {
         $client = $this->createMock(PowerdnsApiClient::class);
-        $client->method('getZoneRrset')->willReturnCallback(fn (string $zone, string $name, ?string $type) => [
+        $client->method('getZoneRrset')->willReturnCallback(fn (string $zone, string $name, ?string $type): array => [
             'rrsets' => $records === [] ? [] : [['name' => $name, 'type' => $type, 'ttl' => 3600, 'records' => $records]],
         ]);
         $client->method('patchZoneRRsets')->willReturnCallback(function (string $zone, array $rrsets): bool {

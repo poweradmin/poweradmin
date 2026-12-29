@@ -58,6 +58,8 @@ use Poweradmin\Infrastructure\Repository\DbRecordTypeDefaultRepository;
 use Poweradmin\Infrastructure\Repository\DbZoneChangeRequestRepository;
 use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
 use Psr\Log\LoggerInterface;
+use Poweradmin\Domain\Model\PdnsCapabilities;
+use Poweradmin\Domain\Port\DnssecProviderInterface;
 
 /**
  * Record writes and the change-approval flow around them: managers, reverse
@@ -98,7 +100,7 @@ final class RecordServices
             $this->services->soaRecordManager(),
             $this->services->domainRepository(),
             $this->services->repositoryFactory(),
-            fn() => $this->services->dnssecProvider(),
+            fn(): DnssecProviderInterface => $this->services->dnssecProvider(),
             $this->services->dnsBackendProvider(),
             $this->services->permissionService(),
             $this->recordChangeLog(),
@@ -126,7 +128,7 @@ final class RecordServices
         return $this->dnsValidatorRegistry ??= new DnsValidatorRegistry(
             $this->config,
             $this->services->dnsBackendProvider(),
-            fn() => $this->services->backend()->pdnsCapabilities()
+            fn(): PdnsCapabilities => $this->services->backend()->pdnsCapabilities()
         );
     }
 

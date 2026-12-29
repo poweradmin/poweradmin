@@ -148,7 +148,7 @@ class ApiDnsBackendProviderTest extends TestCase
         });
         $this->mockDb->method('prepare')->willReturn($stmt);
 
-        $this->mockClient->method('getZone')->willReturnCallback(fn(string $name) => match ($name) {
+        $this->mockClient->method('getZone')->willReturnCallback(fn(string $name): ?array => match ($name) {
             'other.org.' => ['kind' => 'Native', 'masters' => []],
             'alpha.net.' => ['kind' => 'Slave', 'masters' => ['192.0.2.1']],
             default => null,

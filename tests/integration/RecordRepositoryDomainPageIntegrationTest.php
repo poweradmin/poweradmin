@@ -205,7 +205,7 @@ class RecordRepositoryDomainPageIntegrationTest extends TestCase
             'content' => static fn(array $r): array => [$r['content']],
             'q' => static fn(array $r): array => [$r['name'], $r['content']],
         ][$parameter];
-        $items = array_map(static fn(array $r): array => RecordResource::listItem($r, static fn($id) => (string)$id), $rows);
+        $items = array_map(static fn(array $r): array => RecordResource::listItem($r, static fn($id): string => (string)$id), $rows);
 
         return array_column(ListPaging::filterContains($items, $needle, $values), 'id');
     }

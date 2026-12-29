@@ -69,7 +69,7 @@ class DeletePermTemplControllerTest extends SeamControllerTestCase
         );
 
         $this->templates = $this->createMock(PermissionTemplateRepositoryInterface::class);
-        $this->templates->method('getPermissionTemplateDetails')->willReturnCallback(fn() => $this->details);
+        $this->templates->method('getPermissionTemplateDetails')->willReturnCallback(fn(): array|false => $this->details);
 
         $this->audit = $this->createMock(AuditService::class);
 

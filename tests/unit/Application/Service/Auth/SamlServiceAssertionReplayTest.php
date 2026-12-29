@@ -164,7 +164,7 @@ final class SamlServiceAssertionReplayTest extends TestCase
     {
         $providers = ['corp' => ['allow_idp_initiated' => true]];
         $samlConfig = $this->createMock(SamlConfigurationService::class);
-        $samlConfig->method('getProviderConfig')->willReturnCallback(fn(string $id) => $providers[$id] ?? null);
+        $samlConfig->method('getProviderConfig')->willReturnCallback(fn(string $id): ?array => $providers[$id] ?? null);
 
         $provisioning = $this->createMock(UserProvisioningService::class);
         $provisioning->method('provisionUser')->willReturn(7);

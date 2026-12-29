@@ -86,7 +86,7 @@ class IpHelper
         $proposedReverseIP = $name . '.' . $cleanZoneName;
         $ipParts = explode('.', $proposedReverseIP);
 
-        if (count($ipParts) !== 4 || array_filter($ipParts, fn($part) => !is_numeric($part) || $part < 0 || $part > 255)) {
+        if (count($ipParts) !== 4 || array_filter($ipParts, fn($part): bool => !is_numeric($part) || $part < 0 || $part > 255)) {
             return null;
         }
 
@@ -99,7 +99,7 @@ class IpHelper
         $proposedReverseIP = $name . '.' . $cleanZoneName;
         $ipParts = explode('.', $proposedReverseIP);
 
-        if (count($ipParts) !== 32 || array_filter($ipParts, fn($part) => !ctype_xdigit($part) || strlen($part) !== 1)) {
+        if (count($ipParts) !== 32 || array_filter($ipParts, fn($part): bool => !ctype_xdigit($part) || strlen($part) !== 1)) {
             return null;
         }
 

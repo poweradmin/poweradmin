@@ -60,7 +60,7 @@ enum PdnsTable: string
      */
     public static function getAllTableNames(): array
     {
-        return array_map(fn(self $table) => $table->value, self::cases());
+        return array_map(fn(self $table): string => $table->value, self::cases());
     }
 
     /**

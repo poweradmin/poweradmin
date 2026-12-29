@@ -621,7 +621,7 @@ class DomainManagerAddDomainTest extends PermissionServiceTestCase
         ]);
         $this->backend = $this->sqlBackend();
         $this->backend->method('createZone')->willReturn(self::DOMAIN_ID);
-        $this->backend->method('addRecordGetId')->willReturnCallback(fn(int $domainId, string $name, string $type) => $type === 'A' ? null : 501);
+        $this->backend->method('addRecordGetId')->willReturnCallback(fn(int $domainId, string $name, string $type): ?int => $type === 'A' ? null : 501);
         $this->backend->expects($this->once())->method('deleteZone')->with(self::DOMAIN_ID, 'new.example')->willReturn(true);
 
         $result = $this->manager()->addDomain('new.example', self::CALLER_ID, 'MASTER', '', self::TEMPLATE_ID, [4]);

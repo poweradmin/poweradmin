@@ -157,7 +157,7 @@ class EditPermTemplController extends BaseController
      */
     public static function stateOf(array $templ, array $perms): string
     {
-        $permIds = array_map(fn(array $perm) => (int)$perm['id'], $perms);
+        $permIds = array_map(fn(array $perm): int => (int)$perm['id'], $perms);
         sort($permIds);
 
         return hash('sha256', (string)json_encode([$templ['name'] ?? '', $templ['descr'] ?? '', $templ['template_type'] ?? '', $permIds], JSON_INVALID_UTF8_SUBSTITUTE));

@@ -281,7 +281,7 @@ class ZoneTemplateRecordValidationServiceTest extends SqliteDnsBackendTestCase
     {
         $config = new FakeConfiguration();
         $service = new ZoneTemplateRecordValidationService(
-            new DnsValidatorRegistry($config, $this->sqliteBackendProvider(), fn() => PdnsCapabilities::fromVersion('4.9.0'))
+            new DnsValidatorRegistry($config, $this->sqliteBackendProvider(), fn(): PdnsCapabilities => PdnsCapabilities::fromVersion('4.9.0'))
         );
 
         $result = $service->validate('pay.[ZONE]', 'WALLET', 'BTC 1abc', 3600, 0, 3600);

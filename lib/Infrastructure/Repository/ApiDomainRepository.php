@@ -270,7 +270,7 @@ final class ApiDomainRepository implements DomainRepositoryInterface
         }
 
         $ids = array_values(array_unique(array_filter(array_map(
-            fn($z) => (int)($z['id'] ?? 0),
+            fn($z): int => (int)($z['id'] ?? 0),
             $zones
         ))));
         if (empty($ids)) {

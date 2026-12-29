@@ -248,7 +248,7 @@ class BaseControllerHaltTest extends SeamControllerTestCase
         $csrf->method('validateToken')->willReturn(false);
         $environment = $this->renderingEnvironment($this->configure(), null, $csrf);
 
-        [$halt, $output] = $this->capture(fn() => new HaltingSeamController(['_token' => 'wrong'], true, $environment));
+        [$halt, $output] = $this->capture(fn(): HaltingSeamController => new HaltingSeamController(['_token' => 'wrong'], true, $environment));
 
         $this->assertSame(RequestHalted::KIND_ERROR, $halt->kind);
         $this->assertSame('Invalid CSRF token.', $halt->target);

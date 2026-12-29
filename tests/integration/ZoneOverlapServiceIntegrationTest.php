@@ -164,7 +164,7 @@ class ZoneOverlapServiceIntegrationTest extends TestCase
         }
 
         $parent = self::PREFIX . 'api-parent.example.test';
-        $clear = static fn() => $pwDb->prepare("DELETE FROM zones WHERE zone_name LIKE :p")
+        $clear = static fn(): bool => $pwDb->prepare("DELETE FROM zones WHERE zone_name LIKE :p")
             ->execute([':p' => '%' . self::PREFIX . '%']);
         $clear();
         // zone_templ_id is supplied rather than defaulted: installs predating the

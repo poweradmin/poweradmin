@@ -204,7 +204,7 @@ class DatabaseSchemaService
             } else {
                 $columns = array_values(array_filter(
                     $definition,
-                    static fn($value, $key) => is_int($key) && is_string($value),
+                    static fn($value, $key): bool => is_int($key) && is_string($value),
                     ARRAY_FILTER_USE_BOTH
                 ));
             }

@@ -205,7 +205,7 @@ class DbCompatIntegrationTest extends TestCase
         $type = $conn->getAttribute(PDO::ATTR_DRIVER_NAME);
         $expr = DbCompat::isNumericString($type, 'val');
         $rows = $conn->query("SELECT id FROM test_dbcompat WHERE $expr ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
-        $ids = array_map(fn($r) => (int) $r['id'], $rows);
+        $ids = array_map(fn($r): int => (int) $r['id'], $rows);
         $this->assertSame([1, 3], $ids, "isNumericString failed on $engine");
     }
 

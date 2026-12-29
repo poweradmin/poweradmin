@@ -22,7 +22,7 @@ class DbZoneRepositoryCountZonesTest extends TestCase
             ? $connect('sqlite::memory:', null, null, $options)
             : new PDO('sqlite::memory:', null, null, $options);
         // DbCompat maps the numeric filter to REGEXP, which sqlite only has when registered
-        $regexp = fn($pattern, $value) => preg_match('/' . $pattern . '/', (string)$value) === 1;
+        $regexp = fn($pattern, $value): bool => preg_match('/' . $pattern . '/', (string)$value) === 1;
         if (method_exists($this->db, 'createFunction')) {
             $this->db->createFunction('regexp', $regexp);
         } else {

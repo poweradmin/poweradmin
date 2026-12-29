@@ -47,6 +47,9 @@ use Poweradmin\Infrastructure\Utility\CsvFormulaEscaper;
 use Poweradmin\Infrastructure\Utility\ReverseZoneSorting;
 use Psr\Log\NullLogger;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
+use Poweradmin\Domain\Repository\ZoneChangeRequestRepositoryInterface;
+use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
+use Poweradmin\Domain\Service\Auth\PermissionService;
 
 /**
  * Shared fixture for controllers built through the ControllerEnvironment seam:
@@ -138,14 +141,14 @@ abstract class SeamControllerTestCase extends TestCase
         // whatever permission and repository doubles a test plants
         $this->factory->method('changeApprovalContext')->willReturn(new ChangeApprovalContext(
             $config,
-            fn() => $this->factory->permissionService(),
-            fn() => $this->factory->zoneRepository(),
-            fn() => $this->factory->zoneChangeRequestRepository()
+            fn(): PermissionService => $this->factory->permissionService(),
+            fn(): ZoneRepositoryInterface => $this->factory->zoneRepository(),
+            fn(): ZoneChangeRequestRepositoryInterface => $this->factory->zoneChangeRequestRepository()
         ));
 
         $db = $this->createMock(PDO::class);
         // Resolved per call: a test may reconfigure dns.backend between two controllers
-        $this->factory->method('dnsBackendProvider')->willReturnCallback(fn() => $this->backendProvider($config, $db));
+        $this->factory->method('dnsBackendProvider')->willReturnCallback(fn(): DnsBackendProviderInterface => $this->backendProvider($config, $db));
         // The real mode resolver, so the ownership flags a page renders follow dns.zone_ownership_mode
         $this->factory->method('zoneOwnershipModeService')->willReturn(new ZoneOwnershipModeService($config));
         // The real sorter over the in-memory session, so list pages sort as shipped

@@ -319,11 +319,11 @@ class ApiRecordSearchCommentsTest extends TestCase
         $search = $this->search(true);
         $search->searchRecords($this->parameters(), 'all', null, 'name', 'ASC', false, 50, false, 1);
         $fetches = $this->zoneFetches;
-        $commentSearches = count(array_filter($this->searches, fn($s) => $s[1] === 'comment'));
+        $commentSearches = count(array_filter($this->searches, fn($s): bool => $s[1] === 'comment'));
 
         $this->assertSame(3, $search->getTotalRecords($this->parameters(), 'all', null, false));
         $this->assertSame($fetches, $this->zoneFetches, 'the count fetches no zone again');
-        $this->assertCount($commentSearches, array_filter($this->searches, fn($s) => $s[1] === 'comment'));
+        $this->assertCount($commentSearches, array_filter($this->searches, fn($s): bool => $s[1] === 'comment'));
     }
 
     public function testMemoisedRowsAreNotSharedAcrossUsersOrViews(): void

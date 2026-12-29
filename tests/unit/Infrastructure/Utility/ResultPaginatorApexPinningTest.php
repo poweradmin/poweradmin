@@ -47,7 +47,7 @@ class ResultPaginatorApexPinningTest extends TestCase
 
     private function names(array $records): array
     {
-        return array_map(fn($r) => $r['name'] . '/' . $r['type'], $records);
+        return array_map(fn($r): string => $r['name'] . '/' . $r['type'], $records);
     }
 
     public function testApexRecordsArePinnedToTopWhenSortingByNameAsc(): void
@@ -95,7 +95,7 @@ class ResultPaginatorApexPinningTest extends TestCase
 
         $this->assertSame('example.com/SOA', $order[0]);
         $this->assertSame('example.com/NS', $order[1]);
-        $this->assertCount(5, array_filter($order, fn($n) => str_starts_with($n, 'example.com/')));
+        $this->assertCount(5, array_filter($order, fn($n): bool => str_starts_with($n, 'example.com/')));
 
         // The apex block always occupies the first five positions.
         foreach (array_slice($order, 0, 5) as $entry) {

@@ -67,7 +67,7 @@ class ZoneCreateOwnershipResolverTest extends PermissionServiceTestCase
         // By default, treat every requested group_id as existing so unrelated tests
         // don't need to set this up. Pass an explicit list to test the missing path.
         $groups->method('findExistingIds')
-            ->willReturnCallback(fn(array $ids) => $existingGroups ?? $ids);
+            ->willReturnCallback(fn(array $ids): array => $existingGroups ?? $ids);
 
         return new ZoneCreateOwnershipResolver($this->buildMode($mode), $permissions, $groups, $users);
     }

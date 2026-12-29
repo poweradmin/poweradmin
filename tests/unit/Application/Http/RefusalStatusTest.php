@@ -82,42 +82,42 @@ class RefusalStatusTest extends TestCase
     /** @return iterable<string, array{callable(): object, int}> */
     public static function resultFactories(): iterable
     {
-        yield 'ZoneWriteResult::failure default' => [fn() => ZoneWriteResult::failure('m'), 400];
-        yield 'ZoneWriteResult::failure not found' => [fn() => ZoneWriteResult::failure('m', Refusal::NOT_FOUND), 404];
-        yield 'ZoneWriteResult::forbidden' => [fn() => ZoneWriteResult::forbidden('m'), 403];
-        yield 'ZoneWriteResult::backendFailure' => [fn() => ZoneWriteResult::backendFailure('m'), 500];
+        yield 'ZoneWriteResult::failure default' => [fn(): ZoneWriteResult => ZoneWriteResult::failure('m'), 400];
+        yield 'ZoneWriteResult::failure not found' => [fn(): ZoneWriteResult => ZoneWriteResult::failure('m', Refusal::NOT_FOUND), 404];
+        yield 'ZoneWriteResult::forbidden' => [fn(): ZoneWriteResult => ZoneWriteResult::forbidden('m'), 403];
+        yield 'ZoneWriteResult::backendFailure' => [fn(): ZoneWriteResult => ZoneWriteResult::backendFailure('m'), 500];
 
-        yield 'RecordWriteResult::failure default' => [fn() => RecordWriteResult::failure('m'), 400];
-        yield 'RecordWriteResult::failure conflict' => [fn() => RecordWriteResult::failure('m', Refusal::CONFLICT), 409];
-        yield 'RecordWriteResult::forbidden' => [fn() => RecordWriteResult::forbidden('m'), 403];
-        yield 'RecordWriteResult::notFound' => [fn() => RecordWriteResult::notFound('m'), 404];
-        yield 'RecordWriteResult::backendFailure' => [fn() => RecordWriteResult::backendFailure('m'), 500];
+        yield 'RecordWriteResult::failure default' => [fn(): RecordWriteResult => RecordWriteResult::failure('m'), 400];
+        yield 'RecordWriteResult::failure conflict' => [fn(): RecordWriteResult => RecordWriteResult::failure('m', Refusal::CONFLICT), 409];
+        yield 'RecordWriteResult::forbidden' => [fn(): RecordWriteResult => RecordWriteResult::forbidden('m'), 403];
+        yield 'RecordWriteResult::notFound' => [fn(): RecordWriteResult => RecordWriteResult::notFound('m'), 404];
+        yield 'RecordWriteResult::backendFailure' => [fn(): RecordWriteResult => RecordWriteResult::backendFailure('m'), 500];
 
-        yield 'SupermasterWriteResult::refused default' => [fn() => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_INVALID_IP, 'm'), 400];
-        yield 'SupermasterWriteResult::refused exists' => [fn() => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_EXISTS, 'm', Refusal::CONFLICT), 409];
-        yield 'SupermasterWriteResult::refused not found' => [fn() => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
-        yield 'SupermasterWriteResult::refused backend' => [fn() => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_BACKEND, 'm', Refusal::BACKEND_FAILURE), 500];
+        yield 'SupermasterWriteResult::refused default' => [fn(): SupermasterWriteResult => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_INVALID_IP, 'm'), 400];
+        yield 'SupermasterWriteResult::refused exists' => [fn(): SupermasterWriteResult => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_EXISTS, 'm', Refusal::CONFLICT), 409];
+        yield 'SupermasterWriteResult::refused not found' => [fn(): SupermasterWriteResult => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
+        yield 'SupermasterWriteResult::refused backend' => [fn(): SupermasterWriteResult => SupermasterWriteResult::refused(SupermasterWriteResult::ERR_BACKEND, 'm', Refusal::BACKEND_FAILURE), 500];
 
-        yield 'ApiKeyWriteResult::refused forbidden' => [fn() => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_FORBIDDEN, 'm', Refusal::FORBIDDEN), 403];
-        yield 'ApiKeyWriteResult::refused limit' => [fn() => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_LIMIT, 'm', Refusal::CONFLICT), 409];
-        yield 'ApiKeyWriteResult::refused not found' => [fn() => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
-        yield 'ApiKeyWriteResult::refused write' => [fn() => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_WRITE, 'm', Refusal::BACKEND_FAILURE), 500];
+        yield 'ApiKeyWriteResult::refused forbidden' => [fn(): ApiKeyWriteResult => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_FORBIDDEN, 'm', Refusal::FORBIDDEN), 403];
+        yield 'ApiKeyWriteResult::refused limit' => [fn(): ApiKeyWriteResult => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_LIMIT, 'm', Refusal::CONFLICT), 409];
+        yield 'ApiKeyWriteResult::refused not found' => [fn(): ApiKeyWriteResult => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
+        yield 'ApiKeyWriteResult::refused write' => [fn(): ApiKeyWriteResult => ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_WRITE, 'm', Refusal::BACKEND_FAILURE), 500];
 
-        yield 'ZoneTemplateWriteResult::failure default' => [fn() => ZoneTemplateWriteResult::failure('m'), 400];
-        yield 'ZoneTemplateWriteResult::failure not found' => [fn() => ZoneTemplateWriteResult::failure('m', Refusal::NOT_FOUND), 404];
-        yield 'ZoneTemplateWriteResult::failure conflict' => [fn() => ZoneTemplateWriteResult::failure('m', Refusal::CONFLICT), 409];
-        yield 'ZoneTemplateWriteResult::forbidden' => [fn() => ZoneTemplateWriteResult::forbidden('m'), 403];
-        yield 'ZoneTemplateWriteResult::backendFailure' => [fn() => ZoneTemplateWriteResult::backendFailure('m'), 500];
+        yield 'ZoneTemplateWriteResult::failure default' => [fn(): ZoneTemplateWriteResult => ZoneTemplateWriteResult::failure('m'), 400];
+        yield 'ZoneTemplateWriteResult::failure not found' => [fn(): ZoneTemplateWriteResult => ZoneTemplateWriteResult::failure('m', Refusal::NOT_FOUND), 404];
+        yield 'ZoneTemplateWriteResult::failure conflict' => [fn(): ZoneTemplateWriteResult => ZoneTemplateWriteResult::failure('m', Refusal::CONFLICT), 409];
+        yield 'ZoneTemplateWriteResult::forbidden' => [fn(): ZoneTemplateWriteResult => ZoneTemplateWriteResult::forbidden('m'), 403];
+        yield 'ZoneTemplateWriteResult::backendFailure' => [fn(): ZoneTemplateWriteResult => ZoneTemplateWriteResult::backendFailure('m'), 500];
 
-        yield 'ZoneChangeRequestResult::failure default' => [fn() => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NO_CHANGES, 'm'), 400];
-        yield 'ZoneChangeRequestResult::failure not found' => [fn() => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
-        yield 'ZoneChangeRequestResult::failure decided' => [fn() => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NOT_PENDING, 'm', Refusal::CONFLICT), 409];
-        yield 'ZoneChangeRequestResult::failure read only' => [fn() => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_READ_ONLY_ZONE, 'm', Refusal::FORBIDDEN), 403];
-        yield 'ZoneChangeRequestResult::failure too large' => [fn() => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_PAYLOAD_TOO_LARGE, 'm', Refusal::PAYLOAD_TOO_LARGE), 413];
+        yield 'ZoneChangeRequestResult::failure default' => [fn(): ZoneChangeRequestResult => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NO_CHANGES, 'm'), 400];
+        yield 'ZoneChangeRequestResult::failure not found' => [fn(): ZoneChangeRequestResult => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NOT_FOUND, 'm', Refusal::NOT_FOUND), 404];
+        yield 'ZoneChangeRequestResult::failure decided' => [fn(): ZoneChangeRequestResult => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_NOT_PENDING, 'm', Refusal::CONFLICT), 409];
+        yield 'ZoneChangeRequestResult::failure read only' => [fn(): ZoneChangeRequestResult => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_READ_ONLY_ZONE, 'm', Refusal::FORBIDDEN), 403];
+        yield 'ZoneChangeRequestResult::failure too large' => [fn(): ZoneChangeRequestResult => ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_PAYLOAD_TOO_LARGE, 'm', Refusal::PAYLOAD_TOO_LARGE), 413];
 
-        yield 'ZoneOwnershipResolution::error invalid' => [fn() => ZoneOwnershipResolution::error('m', Refusal::INVALID_INPUT, ZoneOwnershipResolution::NO_OWNER), 400];
-        yield 'ZoneOwnershipResolution::error forbidden' => [fn() => ZoneOwnershipResolution::error('m', Refusal::FORBIDDEN, ZoneOwnershipResolution::OTHER_OWNER_FORBIDDEN), 403];
-        yield 'ZoneOwnershipResolution::error unknown' => [fn() => ZoneOwnershipResolution::error('m', Refusal::NOT_FOUND, ZoneOwnershipResolution::UNKNOWN_OWNER), 404];
+        yield 'ZoneOwnershipResolution::error invalid' => [fn(): ZoneOwnershipResolution => ZoneOwnershipResolution::error('m', Refusal::INVALID_INPUT, ZoneOwnershipResolution::NO_OWNER), 400];
+        yield 'ZoneOwnershipResolution::error forbidden' => [fn(): ZoneOwnershipResolution => ZoneOwnershipResolution::error('m', Refusal::FORBIDDEN, ZoneOwnershipResolution::OTHER_OWNER_FORBIDDEN), 403];
+        yield 'ZoneOwnershipResolution::error unknown' => [fn(): ZoneOwnershipResolution => ZoneOwnershipResolution::error('m', Refusal::NOT_FOUND, ZoneOwnershipResolution::UNKNOWN_OWNER), 404];
     }
 
     #[DataProvider('resultFactories')]

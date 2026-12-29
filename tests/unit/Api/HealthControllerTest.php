@@ -6,6 +6,7 @@ namespace Poweradmin\Tests\Unit\Api;
 
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
  * Covers the /api/health payload without touching a database or a PowerDNS server.
@@ -204,7 +205,7 @@ class HealthControllerTest extends TestCase
     {
         $controller = $this->controllerWithAFailingDatabase(['logging' => ['type' => 'native']]);
 
-        $emitted = $this->captureErrorLog(fn() => $controller->buildResponse());
+        $emitted = $this->captureErrorLog(fn(): JsonResponse => $controller->buildResponse());
 
         $this->assertStringContainsString('Health check: database unreachable', $emitted);
         $this->assertStringContainsString('ERROR', $emitted);

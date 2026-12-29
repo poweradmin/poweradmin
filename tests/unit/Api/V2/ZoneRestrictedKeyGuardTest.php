@@ -123,7 +123,7 @@ class ZoneRestrictedKeyGuardTest extends TestCase
     {
         $tokens = array_values(array_filter(
             token_get_all((string)file_get_contents($file)),
-            fn($token) => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
+            fn($token): bool => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
         ));
         $callOperators = [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON];
 

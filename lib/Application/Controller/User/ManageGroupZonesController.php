@@ -299,7 +299,7 @@ class ManageGroupZonesController extends BaseController
                         'type' => $zoneInfo['type'] ?? '',
                     ];
                 }
-                usort($ownedZones, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+                usort($ownedZones, fn($a, $b): int => strcasecmp($a['name'], $b['name']));
             }
 
             // Zones the group does not own yet, for the picker

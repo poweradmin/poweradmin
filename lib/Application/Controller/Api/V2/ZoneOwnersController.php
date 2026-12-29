@@ -186,7 +186,7 @@ class ZoneOwnersController extends PublicApiController
         try {
             $owners = $this->zoneRepository->getZoneOwners($zoneId);
 
-            $ownersData = array_map(fn($o) => [
+            $ownersData = array_map(fn($o): array => [
                 'user_id' => $o['id'],
                 'username' => $o['username'],
                 'fullname' => $o['fullname'],

@@ -230,6 +230,6 @@ class DbZoneRepositoryGroupOwnershipTest extends SqliteIntegrationTestCase
      */
     private function directlyOwnedZoneNames(array $zones): array
     {
-        return array_values(array_keys(array_filter($zones, fn(ZoneSummary $zone) => $zone->owners !== [])));
+        return array_values(array_keys(array_filter($zones, fn(ZoneSummary $zone): bool => $zone->owners !== [])));
     }
 }

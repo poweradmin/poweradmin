@@ -419,7 +419,7 @@ class DomainManagerUpdateZoneRecordsTest extends PermissionServiceTestCase
         ]);
         $this->backend = $this->sqlBackend();
         $this->backend->method('recordExists')->willReturn(false);
-        $this->backend->method('addRecordGetId')->willReturnCallback(fn(int $domainId, string $name, string $type) => $type === 'A' ? null : 501);
+        $this->backend->method('addRecordGetId')->willReturnCallback(fn(int $domainId, string $name, string $type): ?int => $type === 'A' ? null : 501);
 
         $result = $this->manager()->updateZoneRecords(self::TTL, self::ZONE_ID, self::TEMPLATE_ID);
 

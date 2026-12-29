@@ -142,7 +142,7 @@ class RKEYRecordValidator implements DnsRecordValidatorInterface
         // Flags, protocol and algorithm are stored as plain digits
         $content = preg_replace_callback(
             '/^\s*(\d+)(\s+)(\d+)(\s+)(\d+)/',
-            fn($m) => (ltrim($m[1], '0') ?: '0') . $m[2] . (ltrim($m[3], '0') ?: '0') . $m[4] . (ltrim($m[5], '0') ?: '0'),
+            fn($m): string => (ltrim($m[1], '0') ?: '0') . $m[2] . (ltrim($m[3], '0') ?: '0') . $m[4] . (ltrim($m[5], '0') ?: '0'),
             $content
         );
 

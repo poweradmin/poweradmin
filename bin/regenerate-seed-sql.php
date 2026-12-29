@@ -57,16 +57,16 @@ $quoteValue = static fn(int|string|null $v): string => match (true) {
 
 $blocks = static function (array $dialect) use ($quoteValue): array {
     $q = $dialect['identifier'];
-    $ident = static fn(string $name) => $q . $name . $q;
-    $groupIdent = $dialect['quoteGroupIdentifiers'] ? $ident : static fn(string $name) => $name;
-    $tuple = static fn(array $row, string $sep) => '(' . implode($sep, array_map($quoteValue, $row)) . ')';
+    $ident = static fn(string $name): string => $q . $name . $q;
+    $groupIdent = $dialect['quoteGroupIdentifiers'] ? $ident : static fn(string $name): string => $name;
+    $tuple = static fn(array $row, string $sep): string => '(' . implode($sep, array_map($quoteValue, $row)) . ')';
 
     $templates = array_map(
-        static fn(array $t) => [$t['id'], $t['name'], $t['descr'], $t['template_type']],
+        static fn(array $t): array => [$t['id'], $t['name'], $t['descr'], $t['template_type']],
         PermissionCatalogue::templates()
     );
     $groups = array_map(
-        static fn(array $g) => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null],
+        static fn(array $g): array => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null],
         PermissionCatalogue::groups()
     );
 
@@ -74,25 +74,25 @@ $blocks = static function (array $dialect) use ($quoteValue): array {
     return [
         'perm_items' => [
             'header' => 'INSERT INTO ' . $ident('perm_items') . ' (' . implode(', ', array_map($ident, ['id', 'name', 'descr'])) . ') VALUES',
-            'rows' => array_map(static fn(array $r) => $tuple($r, ",\t"), PermissionCatalogue::permissions()),
+            'rows' => array_map(static fn(array $r): string => $tuple($r, ",\t"), PermissionCatalogue::permissions()),
             'indent' => str_repeat(' ', 53),
             'oneStatementPerRow' => $dialect['oneStatementPerRow'],
         ],
         'perm_templ' => [
             'header' => 'INSERT INTO ' . $ident('perm_templ') . ' (' . implode(', ', array_map($ident, ['id', 'name', 'descr', 'template_type'])) . ') VALUES',
-            'rows' => array_map(static fn(array $r) => $tuple($r, ",\t"), $templates),
+            'rows' => array_map(static fn(array $r): string => $tuple($r, ",\t"), $templates),
             'indent' => '    ',
             'oneStatementPerRow' => $dialect['oneStatementPerRow'],
         ],
         'perm_templ_items' => [
             'header' => 'INSERT INTO ' . $ident('perm_templ_items') . ' (' . implode(', ', array_map($ident, ['id', 'templ_id', 'perm_id'])) . ') VALUES',
-            'rows' => array_map(static fn(array $r) => $tuple($r, ",\t"), PermissionCatalogue::templateItems()),
+            'rows' => array_map(static fn(array $r): string => $tuple($r, ",\t"), PermissionCatalogue::templateItems()),
             'indent' => '    ',
             'oneStatementPerRow' => $dialect['oneStatementPerRow'],
         ],
         'user_groups' => [
             'header' => 'INSERT INTO ' . $groupIdent('user_groups') . ' (' . implode(', ', array_map($groupIdent, ['id', 'name', 'description', 'perm_templ', 'created_by'])) . ') VALUES',
-            'rows' => array_map(static fn(array $r) => $tuple($r, ', '), $groups),
+            'rows' => array_map(static fn(array $r): string => $tuple($r, ', '), $groups),
             'indent' => '    ',
             'oneStatementPerRow' => false,
         ],
@@ -101,7 +101,7 @@ $blocks = static function (array $dialect) use ($quoteValue): array {
 
 $render = static function (array $block): string {
     if ($block['oneStatementPerRow']) {
-        return implode("\n", array_map(static fn(string $row) => $block['header'] . ' ' . $row . ';', $block['rows']));
+        return implode("\n", array_map(static fn(string $row): string => $block['header'] . ' ' . $row . ';', $block['rows']));
     }
 
     return $block['header'] . "\n" . $block['indent'] . implode(",\n" . $block['indent'], $block['rows']) . ';';
@@ -126,7 +126,7 @@ foreach ($dialects as $name => $dialect) {
             exit(1);
         }
         $replacement = $begin . $render($block) . $end;
-        $updated = preg_replace_callback($pattern, static fn() => $replacement, $updated, 1);
+        $updated = preg_replace_callback($pattern, static fn(): string => $replacement, $updated, 1);
     }
 
     if ($updated === $sql) {

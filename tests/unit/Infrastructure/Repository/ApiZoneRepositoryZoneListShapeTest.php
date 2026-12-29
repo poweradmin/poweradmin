@@ -78,7 +78,7 @@ class ApiZoneRepositoryZoneListShapeTest extends TestCase
         $backend = $this->createMock(DnsBackendProviderInterface::class);
         $backend->method('isApiBackend')->willReturn(true);
         $backend->method('allocatesZoneIdsLocally')->willReturn(true);
-        $backend->method('countZoneRecords')->willReturnCallback(fn(int $id) => $id === 7 ? 3 : 1);
+        $backend->method('countZoneRecords')->willReturnCallback(fn(int $id): int => $id === 7 ? 3 : 1);
         $backend->method('getZoneSoaHealth')->willReturn(['is_disabled' => false, 'is_missing_soa' => false]);
         $backend->method('getZoneStats')->willReturn([
             'signed.example.' => ['dnssec' => true, 'serial' => 2024010101, 'edited_serial' => 2024010105, 'notified_serial' => 2024010100],

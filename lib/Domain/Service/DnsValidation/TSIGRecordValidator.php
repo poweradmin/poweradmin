@@ -152,7 +152,7 @@ class TSIGRecordValidator implements DnsRecordValidatorInterface
         // Timestamp, fudge, original ID, error and other-len are stored as plain digits
         $content = preg_replace_callback(
             '/^(\s*\S+\s+)(\d+)(\s+)(\d+)(\s+\S+\s+)(\d+)(\s+)(\d+)(\s+)(\d+)/',
-            fn($m) => $m[1] . (ltrim($m[2], '0') ?: '0') . $m[3] . (ltrim($m[4], '0') ?: '0') . $m[5]
+            fn($m): string => $m[1] . (ltrim($m[2], '0') ?: '0') . $m[3] . (ltrim($m[4], '0') ?: '0') . $m[5]
                 . (ltrim($m[6], '0') ?: '0') . $m[7] . (ltrim($m[8], '0') ?: '0') . $m[9] . (ltrim($m[10], '0') ?: '0'),
             $content
         );

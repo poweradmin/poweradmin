@@ -93,7 +93,7 @@ final class RecordDisplayService
     public function transformRecords(array $records, string $zoneName): array
     {
         return array_map(
-            fn($record) => $this->transformRecord($record, $zoneName),
+            fn($record): array => $this->transformRecord($record, $zoneName),
             $records
         );
     }

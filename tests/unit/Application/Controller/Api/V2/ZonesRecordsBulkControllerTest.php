@@ -509,7 +509,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
             0,
             0,
             false,
-            $this->callback(fn($c) => $c['content'] === 'web server')
+            $this->callback(fn($c): bool => $c['content'] === 'web server')
         )->willReturn(RecordWriteResult::ok(7));
         $this->comments->expects($this->once())->method('createCommentForRecord')
             ->with(self::ZONE_ID, 'www.example.com', 'A', 'web server', 7);
@@ -544,7 +544,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->recordManager->expects($this->once())->method('editRecord')->with(
             $this->anything(),
             false,
-            $this->callback(fn($c) => $c['content'] === 'moved')
+            $this->callback(fn($c): bool => $c['content'] === 'moved')
         )->willReturn(RecordWriteResult::ok());
         $this->comments->expects($this->once())->method('updateCommentForRecord')
             ->with(self::ZONE_ID, 'www.example.com', 'A', 'moved', 3);
@@ -561,7 +561,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->recordManager->expects($this->once())->method('editRecord')->with(
             $this->anything(),
             false,
-            $this->callback(fn($c) => $c['content'] === 'web')
+            $this->callback(fn($c): bool => $c['content'] === 'web')
         )->willReturn(RecordWriteResult::ok());
         $this->comments->expects($this->once())->method('updateCommentForRecord')
             ->with(self::ZONE_ID, 'www.example.com', 'A', 'web', 3);
@@ -631,7 +631,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->records->method('getRecordFromId')->willReturn($this->storedARecord());
         $this->recordManager->method('editRecord')->willReturn(RecordWriteResult::ok());
         $this->commentSync->expects($this->once())->method('updateRelatedRecordComments')
-            ->with($this->anything(), $this->callback(fn($r) => $r['type'] === 'A'), '', $this->anything(), self::USER_ID);
+            ->with($this->anything(), $this->callback(fn($r): bool => $r['type'] === 'A'), '', $this->anything(), self::USER_ID);
 
         $this->assertSame(200, $this->bulk(['operations' => [['action' => 'update', 'id' => 3, 'comment' => '']]])->getStatusCode());
     }

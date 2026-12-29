@@ -199,6 +199,6 @@ class ZoneController extends InternalApiController
     {
         $index = $this->services()->zoneListPermissionService()->index($userId, $zoneIds);
 
-        return array_values(array_filter(array_map('intval', $zoneIds), fn(int $id) => $index->owns($id)));
+        return array_values(array_filter(array_map('intval', $zoneIds), fn(int $id): bool => $index->owns($id)));
     }
 }

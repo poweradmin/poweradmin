@@ -27,6 +27,7 @@ use Poweradmin\Domain\Service\DnsValidation\MXRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\Validation\RecordField;
+use Poweradmin\Domain\Service\Validation\ValidationResult;
 
 class MXRecordValidatorTest extends BaseDnsTest
 {
@@ -148,7 +149,7 @@ class MXRecordValidatorTest extends BaseDnsTest
 
     public function testValidatePriorityBounds()
     {
-        $call = fn($prio) => $this->validator->validate('mail.example.com', 'example.com', $prio, 3600, 86400);
+        $call = fn($prio): ValidationResult => $this->validator->validate('mail.example.com', 'example.com', $prio, 3600, 86400);
 
         $result = $call(10);
         $this->assertTrue($result->isValid());

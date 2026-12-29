@@ -73,7 +73,7 @@ class ZoneValidationService
         }
 
         return [
-            'valid' => empty(array_filter($issues, fn($issue) => $issue['severity'] === 'error' || $issue['severity'] === 'critical')),
+            'valid' => empty(array_filter($issues, fn($issue): bool => $issue['severity'] === 'error' || $issue['severity'] === 'critical')),
             'issues' => $issues
         ];
     }
@@ -93,7 +93,7 @@ class ZoneValidationService
         $issues = [];
 
         $records = $this->recordRepository->getRecordsByDomainId($zoneId, 'SOA');
-        $soaRecords = array_values(array_filter($records, fn($r) => !filter_var($r['disabled'] ?? false, FILTER_VALIDATE_BOOLEAN)));
+        $soaRecords = array_values(array_filter($records, fn($r): bool => !filter_var($r['disabled'] ?? false, FILTER_VALIDATE_BOOLEAN)));
 
         if (empty($soaRecords)) {
             $issues[] = [
@@ -167,7 +167,7 @@ class ZoneValidationService
         $apex = rtrim($zoneName, '.');
 
         $records = $this->recordRepository->getRecordsByDomainId($zoneId, 'NS');
-        $nsRecords = array_values(array_filter($records, fn($r) => !filter_var($r['disabled'] ?? false, FILTER_VALIDATE_BOOLEAN)));
+        $nsRecords = array_values(array_filter($records, fn($r): bool => !filter_var($r['disabled'] ?? false, FILTER_VALIDATE_BOOLEAN)));
 
         // Count only apex NS records (exclude delegations)
         $apexNsCount = 0;

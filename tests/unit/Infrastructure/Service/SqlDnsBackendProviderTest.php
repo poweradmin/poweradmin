@@ -89,7 +89,7 @@ class SqlDnsBackendProviderTest extends TestCase
     {
         $client = $this->createMock(PowerdnsApiClient::class);
         $client->expects($this->exactly(2))->method('notifyZone')
-            ->willReturnCallback(fn(string $name) => in_array($name, ['example.com.', 'dotted.net.'], true));
+            ->willReturnCallback(fn(string $name): bool => in_array($name, ['example.com.', 'dotted.net.'], true));
         $provider = $this->providerWithApi($client);
 
         $this->assertTrue($provider->notifyZone(1));

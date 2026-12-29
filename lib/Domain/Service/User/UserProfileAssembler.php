@@ -85,7 +85,7 @@ final class UserProfileAssembler
     public function assembleList(array $users): array
     {
         $groupsByUser = $this->groupRepository->findByUserIds(
-            array_map(fn(array $user) => (int)$user['id'], $users)
+            array_map(fn(array $user): int => (int)$user['id'], $users)
         );
 
         return array_values(array_map(function (array $user) use ($groupsByUser) {
@@ -136,7 +136,7 @@ final class UserProfileAssembler
      */
     private function formatGroups(array $groups): array
     {
-        return array_values(array_map(fn(UserGroup $group) => [
+        return array_values(array_map(fn(UserGroup $group): array => [
             'id' => (int)$group->getId(),
             'name' => $group->getName(),
         ], $groups));

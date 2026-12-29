@@ -327,7 +327,7 @@ class ZoneMetadataController extends PublicApiController
                 return $this->returnApiError('Missing required field: values (array)', 400);
             }
 
-            if (array_filter($data['values'], static fn($value) => !is_scalar($value) && $value !== null) !== []) {
+            if (array_filter($data['values'], static fn($value): bool => !is_scalar($value) && $value !== null) !== []) {
                 return $this->returnApiError('Invalid field types in request body', 400);
             }
 
@@ -462,7 +462,7 @@ class ZoneMetadataController extends PublicApiController
             $result[] = ['kind' => $kind, 'values' => $values];
         }
 
-        usort($result, fn($a, $b) => strcmp($a['kind'], $b['kind']));
+        usort($result, fn($a, $b): int => strcmp($a['kind'], $b['kind']));
         return $result;
     }
 }

@@ -601,7 +601,7 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
     {
         $this->scope = new ApiKeyScope(null, [ApiKeyScope::OP_VIEW, ApiKeyScope::OP_CREATE, ApiKeyScope::OP_UPDATE], false);
         $this->records->method('getRRSetRecords')->willReturn(array_map(
-            fn(string $ip) => ['name' => 'www.example.com', 'type' => 'A', 'ttl' => 60, 'content' => $ip, 'prio' => 0, 'disabled' => 0],
+            fn(string $ip): array => ['name' => 'www.example.com', 'type' => 'A', 'ttl' => 60, 'content' => $ip, 'prio' => 0, 'disabled' => 0],
             $existing
         ));
         $this->replacer->expects($allowed ? $this->once() : $this->never())
@@ -609,7 +609,7 @@ class ZonesRRSetsControllerReplaceTest extends V2ControllerTestCase
             ->willReturn(['success' => true, 'message' => 'RRSet replaced successfully', 'name' => 'www.example.com', 'records' => []]);
 
         $response = $this->replace(['name' => 'www', 'type' => 'A', 'ttl' => 60, 'records' => array_map(
-            fn(string $ip) => ['content' => $ip],
+            fn(string $ip): array => ['content' => $ip],
             $submitted
         )]);
 

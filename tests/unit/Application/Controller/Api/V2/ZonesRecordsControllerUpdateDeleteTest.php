@@ -978,7 +978,7 @@ class ZonesRecordsControllerUpdateDeleteTest extends V2ControllerTestCase
             $this->createMock(SOARecordManagerInterface::class),
             $domains,
             $repositories,
-            fn() => null,
+            fn(): null => null,
             $backend,
             $permissions,
             $this->createMock(RecordChangeWriterInterface::class),

@@ -253,7 +253,7 @@ class PermissionsController extends PublicApiController
 
             // Get all permissions and find the one with matching ID
             $permissions = $this->permissionTemplateRepository->getPermissionsByTemplateId(0);
-            $permission = array_filter($permissions, fn($p) => (int)$p['id'] === $permissionId);
+            $permission = array_filter($permissions, fn($p): bool => (int)$p['id'] === $permissionId);
 
             if (empty($permission)) {
                 return $this->returnApiError('Permission not found', 404);

@@ -58,7 +58,7 @@ class ApiRecordRepositorySortingTest extends TestCase
         $repo = new ApiRecordRepository($this->backendWithRecords('example.com', $this->sampleRecords()));
 
         $records = $repo->getRecordsFromDomainId(1, 0, 100, 'name', 'ASC');
-        $order = array_map(fn($r) => $r['name'] . '/' . $r['type'], $records);
+        $order = array_map(fn($r): string => $r['name'] . '/' . $r['type'], $records);
 
         $this->assertSame('example.com/SOA', $order[0]);
         $this->assertSame('example.com/NS', $order[1]);
@@ -83,7 +83,7 @@ class ApiRecordRepositorySortingTest extends TestCase
         $repo = new ApiRecordRepository($this->backendWithRecords('example.com', $this->sampleRecords()));
 
         $records = $repo->getRecordsFromDomainId(1, 0, 100, 'name', 'DESC');
-        $order = array_map(fn($r) => $r['name'] . '/' . $r['type'], $records);
+        $order = array_map(fn($r): string => $r['name'] . '/' . $r['type'], $records);
 
         $this->assertSame('example.com/SOA', $order[0]);
         $this->assertSame('example.com/NS', $order[1]);
@@ -102,7 +102,7 @@ class ApiRecordRepositorySortingTest extends TestCase
         $repo = new ApiRecordRepository($provider);
 
         $records = $repo->getFilteredRecords(1, 0, 100, 'name', 'ASC', false, 'example');
-        $order = array_map(fn($r) => $r['name'] . '/' . $r['type'], $records);
+        $order = array_map(fn($r): string => $r['name'] . '/' . $r['type'], $records);
 
         $this->assertSame('example.com/SOA', $order[0]);
         $this->assertSame('example.com/NS', $order[1]);

@@ -87,7 +87,7 @@ class LogFilterCaseInsensitiveTest extends TestCase
         $changes->countFiltered(['comment' => 'Fix']);
         $changes->getFiltered(['comment' => 'Fix'], 10, 0);
 
-        return array_values(array_filter($this->queries, fn(string $sql) => str_contains($sql, ':search_by') || str_contains($sql, ':comment')));
+        return array_values(array_filter($this->queries, fn(string $sql): bool => str_contains($sql, ':search_by') || str_contains($sql, ':comment')));
     }
 
     public function testPostgresFiltersUseIlike(): void

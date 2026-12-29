@@ -101,7 +101,7 @@ class AuthenticationServiceApiRequestTest extends TestCase
     {
         $redirects = $this->createMock(RedirectService::class);
         $redirects->expects($this->once())->method('send')->with($this->callback(
-            fn(Response $response) => $response->getStatusCode() === 401
+            fn(Response $response): bool => $response->getStatusCode() === 401
         ));
         $redirects->expects($this->never())->method('redirectTo');
         $service = new AuthenticationService(

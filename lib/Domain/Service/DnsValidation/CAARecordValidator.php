@@ -96,7 +96,7 @@ class CAARecordValidator implements DnsRecordValidatorInterface
             return ValidationResult::errors($errors);
         }
 
-        $content = preg_replace_callback('/^\s*(\d+)/', fn($m) => (string)(int)$m[1], $content);
+        $content = preg_replace_callback('/^\s*(\d+)/', fn($m): string => (string)(int)$m[1], $content);
 
         return ValidationResult::success([
             'content' => $content,

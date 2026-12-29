@@ -603,7 +603,7 @@ class DnsDataServiceTest extends TestCase
                 ['id' => 3, 'domain_id' => 1, 'name' => 'www.example.com', 'type' => 'A', 'content' => '1.2.3.4', 'ttl' => 3600, 'prio' => 0, 'disabled' => 0],
             ];
             if ($type !== null) {
-                return array_values(array_filter($records, fn($r) => $r['type'] === $type));
+                return array_values(array_filter($records, fn($r): bool => $r['type'] === $type));
             }
             return $records;
         });

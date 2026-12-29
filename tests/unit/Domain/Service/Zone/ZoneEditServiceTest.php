@@ -125,7 +125,7 @@ class ZoneEditServiceTest extends TestCase
     public function testUnchangedSaveBumpsSerialByDefault(): void
     {
         $this->recordManager->expects($this->once())->method('finalizeZone')->with(self::ZONE_ID, true, false)
-            ->willReturnCallback(fn() => $this->currentSoa = self::SOA_BUMPED);
+            ->willReturnCallback(fn(): string => $this->currentSoa = self::SOA_BUMPED);
 
         $result = $this->makeService()->save($this->submission());
 
@@ -149,7 +149,7 @@ class ZoneEditServiceTest extends TestCase
     {
         $this->zones->expects($this->once())->method('updateZoneComment')->with(self::ZONE_ID, 'new comment')->willReturn(true);
         $this->recordManager->expects($this->once())->method('finalizeZone')->with(self::ZONE_ID, true, false)
-            ->willReturnCallback(fn() => $this->currentSoa = self::SOA_BUMPED);
+            ->willReturnCallback(fn(): string => $this->currentSoa = self::SOA_BUMPED);
 
         $result = $this->makeService(['dns' => ['bump_serial_on_unchanged_save' => false]])
             ->save($this->submission(zoneComment: 'new comment'));
@@ -235,7 +235,7 @@ class ZoneEditServiceTest extends TestCase
     {
         $staleId = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.0.2.1', 0);
         $mailId = RecordIdentifier::encode('example.com', 'mail.example.com', 'A', '192.0.2.5', 0);
-        $this->records->method('getRecordById')->willReturnCallback(fn($rid) => $rid === $mailId ? $this->stored($mailId, 'mail', '192.0.2.5') : null);
+        $this->records->method('getRecordById')->willReturnCallback(fn($rid): ?array => $rid === $mailId ? $this->stored($mailId, 'mail', '192.0.2.5') : null);
         $this->records->method('getRecordFromId')->willReturn($this->stored($mailId, 'mail', '192.0.2.5'));
         $written = [];
         $this->recordManager->expects($this->once())->method('editRecord')
@@ -261,7 +261,7 @@ class ZoneEditServiceTest extends TestCase
     {
         $id1 = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.0.2.1', 0);
         $id2 = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.0.2.2', 0);
-        $this->records->method('getRecordById')->willReturnCallback(fn($rid) => $rid === $id1 ? $this->stored($id1, 'www', '192.0.2.1') : null);
+        $this->records->method('getRecordById')->willReturnCallback(fn($rid): ?array => $rid === $id1 ? $this->stored($id1, 'www', '192.0.2.1') : null);
         $this->recordManager->expects($this->never())->method('editRecord');
 
         $result = $this->makeService()->save($this->submission([$this->row($id2, 'www', '192.0.2.9')], changedRowsOnly: true));
@@ -275,7 +275,7 @@ class ZoneEditServiceTest extends TestCase
     {
         $id1 = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.0.2.1', 0);
         $id2 = RecordIdentifier::encode('example.com', 'www.example.com', 'A', '192.0.2.2', 0);
-        $this->records->method('getRecordById')->willReturnCallback(fn($rid) => $rid === $id1 ? $this->stored($id1, 'www', '192.0.2.1') : null);
+        $this->records->method('getRecordById')->willReturnCallback(fn($rid): ?array => $rid === $id1 ? $this->stored($id1, 'www', '192.0.2.1') : null);
         $this->records->method('getRecordFromId')->willReturn($this->stored($id1, 'www', '192.0.2.1'));
         $written = [];
         $this->recordManager->method('editRecord')
@@ -653,7 +653,7 @@ class ZoneEditServiceTest extends TestCase
         $this->comments->method('findComment')->willReturn(null);
         $this->recordManager->method('editRecord')->willReturn(RecordWriteResult::ok());
         $this->recordManager->expects($this->once())->method('finalizeZone')->with(self::ZONE_ID, true, false)
-            ->willReturnCallback(fn() => $this->currentSoa = self::SOA_BUMPED);
+            ->willReturnCallback(fn(): string => $this->currentSoa = self::SOA_BUMPED);
 
         $result = $this->makeService(['interface' => ['show_record_comments' => true]])
             ->save($this->submission([$this->row('5', 'www', '192.0.2.1', comment: 'hello')]));

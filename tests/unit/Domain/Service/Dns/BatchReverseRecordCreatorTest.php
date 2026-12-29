@@ -424,7 +424,7 @@ class BatchReverseRecordCreatorTest extends TestCase
 
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')
-            ->willReturnCallback(fn($zoneId, $name) => str_starts_with($name, '2.') ? RecordWriteResult::failure('refused') : RecordWriteResult::ok(1));
+            ->willReturnCallback(fn($zoneId, $name): RecordWriteResult => str_starts_with($name, '2.') ? RecordWriteResult::failure('refused') : RecordWriteResult::ok(1));
 
         $recordRepo = $this->createMock(RecordRepositoryInterface::class);
         $recordRepo->method('hasPtrRecord')->willReturn(false);
@@ -459,7 +459,7 @@ class BatchReverseRecordCreatorTest extends TestCase
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
         $domainRepository->method('getDomainIdByName')->willReturn(7);
         $domainRepository->method('getBestMatchingZoneIdFromName')
-            ->willReturnCallback(fn(string $name) => str_starts_with($name, '1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.') ? 42 : -1);
+            ->willReturnCallback(fn(string $name): int => str_starts_with($name, '1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.') ? 42 : -1);
 
         $service = $this->createService($domainRepository, $recordManager, null, $recordRepo);
 
@@ -623,7 +623,7 @@ class BatchReverseRecordCreatorTest extends TestCase
         $recordRepo = $this->createMock(RecordRepositoryInterface::class);
         $recordRepo->expects($this->never())->method('hasPtrRecord');
         $recordRepo->method('getRecordsByName')
-            ->willReturnCallback(fn($zoneId, $name) => $name === '5.1.168.192.in-addr.arpa' ? [['content' => 'host1.example.com']] : []);
+            ->willReturnCallback(fn($zoneId, $name): array => $name === '5.1.168.192.in-addr.arpa' ? [['content' => 'host1.example.com']] : []);
 
         $service = $this->createService($domainRepository, $recordManager, $config, $recordRepo);
 
@@ -636,7 +636,7 @@ class BatchReverseRecordCreatorTest extends TestCase
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
         $domainRepository->method('getBestMatchingZoneIdFromName')
-            ->willReturnCallback(fn(string $name) => $name === '6.1.168.192.in-addr.arpa' ? -1 : 42);
+            ->willReturnCallback(fn(string $name): int => $name === '6.1.168.192.in-addr.arpa' ? -1 : 42);
 
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')
@@ -743,7 +743,7 @@ class BatchReverseRecordCreatorTest extends TestCase
 
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')
-            ->willReturnCallback(fn($zoneId, $name, $type, $content) => $type === 'A' && $content === '192.168.1.6' ? RecordWriteResult::forbidden('no A for you') : RecordWriteResult::ok(1));
+            ->willReturnCallback(fn($zoneId, $name, $type, $content): RecordWriteResult => $type === 'A' && $content === '192.168.1.6' ? RecordWriteResult::forbidden('no A for you') : RecordWriteResult::ok(1));
 
         $recordRepo = $this->createMock(RecordRepositoryInterface::class);
         $recordRepo->method('hasPtrRecord')->willReturn(false);
@@ -799,7 +799,7 @@ class BatchReverseRecordCreatorTest extends TestCase
 
         $recordRepo = $this->createMock(RecordRepositoryInterface::class);
         $recordRepo->method('hasPtrRecord')
-            ->willReturnCallback(fn($zoneId, $name) => $name === '2.1.168.192.in-addr.arpa');
+            ->willReturnCallback(fn($zoneId, $name): bool => $name === '2.1.168.192.in-addr.arpa');
         $recordRepo->method('getRecordsByDomainId')->willReturn([
             ['name' => 'www.example.com', 'content' => '192.168.1.1', 'ttl' => 7200, 'prio' => 5],
             ['name' => 'dup.example.com', 'content' => '192.168.1.2', 'ttl' => 7200, 'prio' => 0],
@@ -899,7 +899,7 @@ class BatchReverseRecordCreatorTest extends TestCase
         $recordRepo = $this->createMock(RecordRepositoryInterface::class);
         $recordRepo->method('getRecordsByDomainId')->willReturn($forward);
         $recordRepo->method('getRecordsByName')->willReturnCallback(
-            fn($zoneId, $name) => isset($stored[$name]) ? [['content' => 'unrelated.example.net'], ['content' => $stored[$name]]] : []
+            fn($zoneId, $name): array => isset($stored[$name]) ? [['content' => 'unrelated.example.net'], ['content' => $stored[$name]]] : []
         );
 
         $result = $run($this->createService($domainRepository, $recordManager, $config, $recordRepo));

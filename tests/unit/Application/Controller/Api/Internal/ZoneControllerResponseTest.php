@@ -171,7 +171,7 @@ class ZoneControllerResponseTest extends TestCase
 
     private function repositoryWithZones(): object
     {
-        $row = fn(int $id) => ['id' => $id, 'name' => "z$id.example", 'type' => 'MASTER', 'username' => 'alice', 'fullname' => 'Alice A'];
+        $row = fn(int $id): array => ['id' => $id, 'name' => "z$id.example", 'type' => 'MASTER', 'username' => 'alice', 'fullname' => 'Alice A'];
         $detail = new \Poweradmin\Domain\Model\ZoneDetail(2, 'z2.example', 'z2.example', 'MASTER', null, null, 9, '', 0, false, ['alice'], ['Alice A']);
 
         return new class ([$row(1), $row(2)], $detail) extends \Poweradmin\Infrastructure\Repository\DbZoneRepository {

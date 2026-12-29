@@ -280,7 +280,7 @@ class SRVRecordValidatorTest extends TestCase
         $this->assertTrue($result->isValid(), implode('; ', $result->getErrors()));
         $this->assertEquals(0, $result->getData()['contentData']['port']);
         $this->assertEmpty(
-            array_filter($result->getWarnings(), fn($w) => str_contains($w, 'port and weight should both be 0')),
+            array_filter($result->getWarnings(), fn($w): bool => str_contains($w, 'port and weight should both be 0')),
             'the "no service" warning must not fire for the conformant form'
         );
     }
@@ -294,7 +294,7 @@ class SRVRecordValidatorTest extends TestCase
 
         $this->assertTrue($result->isValid(), implode('; ', $result->getErrors()));
         $this->assertNotEmpty(
-            array_filter($result->getWarnings(), fn($w) => str_contains($w, 'port and weight should both be 0'))
+            array_filter($result->getWarnings(), fn($w): bool => str_contains($w, 'port and weight should both be 0'))
         );
     }
 

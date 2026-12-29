@@ -184,7 +184,7 @@ class ApiDomainRepositoryGetZonesTest extends TestCase
         $backend->method('isApiBackend')->willReturn(true);
         $backend->method('countZoneRecords')->willReturn(0);
         $backend->method('getZoneStats')->willReturn([]);
-        $backend->method('getZoneSoaHealth')->willReturnCallback(fn(string $name) => match ($name) {
+        $backend->method('getZoneSoaHealth')->willReturnCallback(fn(string $name): array => match ($name) {
             'signed.example.com' => ['is_disabled' => true, 'is_missing_soa' => false],
             'unsigned.example.com' => ['is_disabled' => false, 'is_missing_soa' => true],
             default => ['is_disabled' => false, 'is_missing_soa' => false],

@@ -64,13 +64,13 @@ class ZoneGroupServiceZoneLimitTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Group already owns this zone');
-        $this->service(fn() => null)->addGroupToZone(7, self::GROUP_ID);
+        $this->service(fn(): null => null)->addGroupToZone(7, self::GROUP_ID);
     }
 
     public function testTheZoneIdReachesTheLimit(): void
     {
         $this->zoneGroups->method('add')->willReturn(ZoneGroup::create(7, self::GROUP_ID));
-        $this->service(fn() => null)->addGroupToZone(7, self::GROUP_ID);
+        $this->service(fn(): null => null)->addGroupToZone(7, self::GROUP_ID);
 
         $this->assertSame([7], $this->grantedZoneIds);
     }
@@ -97,7 +97,7 @@ class ZoneGroupServiceZoneLimitTest extends TestCase
         $breach = new ZoneLimitBreach(ZoneLimitBreach::SUBJECT_GROUP, 'ops', 2, 2);
         $this->zoneGroups->expects($this->never())->method('add');
 
-        $this->assertSame($breach, $this->service(fn() => $breach)->addGroupToZone(7, self::GROUP_ID));
+        $this->assertSame($breach, $this->service(fn(): ZoneLimitBreach => $breach)->addGroupToZone(7, self::GROUP_ID));
     }
 
     public function testAGroupWithinItsLimitIsGranted(): void
@@ -105,7 +105,7 @@ class ZoneGroupServiceZoneLimitTest extends TestCase
         $grant = ZoneGroup::create(7, self::GROUP_ID);
         $this->zoneGroups->expects($this->once())->method('add')->with(7, self::GROUP_ID)->willReturn($grant);
 
-        $this->assertSame($grant, $this->service(fn() => null)->addGroupToZone(7, self::GROUP_ID));
+        $this->assertSame($grant, $this->service(fn(): null => null)->addGroupToZone(7, self::GROUP_ID));
     }
 
     public function testNoLimitServiceEnforcesNothing(): void
@@ -137,9 +137,9 @@ class ZoneGroupServiceZoneLimitTest extends TestCase
 
     public function testBulkWithinTheLimitHasNoLimitKey(): void
     {
-        $this->zoneGroups->method('add')->willReturnCallback(fn(int $zone, int $group) => ZoneGroup::create($zone, $group));
+        $this->zoneGroups->method('add')->willReturnCallback(fn(int $zone, int $group): ZoneGroup => ZoneGroup::create($zone, $group));
 
-        $results = $this->service(fn() => null)->bulkAddZones(self::GROUP_ID, [10, 11]);
+        $results = $this->service(fn(): null => null)->bulkAddZones(self::GROUP_ID, [10, 11]);
 
         $this->assertSame([10, 11], $results['success']);
         $this->assertArrayNotHasKey('limit', $results);

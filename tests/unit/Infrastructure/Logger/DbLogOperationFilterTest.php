@@ -141,7 +141,7 @@ class DbLogOperationFilterTest extends TestCase
         $sql = DbCompat::fieldCondition('event', 'user', 'a_b%', $params, 'u');
 
         $this->assertSame(['user:a!_b!%', 'user:a!_b!% %', '% user:a!_b!%', '% user:a!_b!% %'], array_column($params, 0));
-        $this->assertSame(['u0', 'u1', 'u2', 'u3'], array_map(fn($k) => substr($k, 1), array_keys($params)));
+        $this->assertSame(['u0', 'u1', 'u2', 'u3'], array_map(fn($k): string => substr($k, 1), array_keys($params)));
         $this->assertStringContainsString("ESCAPE '!'", $sql);
     }
 }

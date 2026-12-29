@@ -320,7 +320,7 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
     public function testWithChangesetReturnsTheWorkResult(): void
     {
-        $result = $this->logger->withChangeset(10, 'ok', fn() => 'done');
+        $result = $this->logger->withChangeset(10, 'ok', fn(): string => 'done');
         $this->assertSame('done', $result);
     }
 
@@ -359,9 +359,9 @@ class RecordChangeLoggerChangesetTest extends TestCase
         $this->assertTrue($strict->changeCommentRequired());
         $this->assertFalse($this->logger->changeCommentRequired());
 
-        $this->assertSame('ran', $this->logger->withChangeset(10, null, fn() => 'ran'));
+        $this->assertSame('ran', $this->logger->withChangeset(10, null, fn(): string => 'ran'));
 
         $this->expectException(\InvalidArgumentException::class);
-        $strict->withChangeset(10, '  ', fn() => null);
+        $strict->withChangeset(10, '  ', fn(): null => null);
     }
 }

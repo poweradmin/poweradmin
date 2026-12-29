@@ -135,7 +135,7 @@ class L32RecordValidator implements DnsRecordValidatorInterface
         }
 
         // The preference is stored as plain digits
-        $content = preg_replace_callback('/^\s*(\d+)/', fn($m) => (string)(int)$m[1], $content);
+        $content = preg_replace_callback('/^\s*(\d+)/', fn($m): string => (string)(int)$m[1], $content);
 
         return ValidationResult::success([
             'content' => $content,

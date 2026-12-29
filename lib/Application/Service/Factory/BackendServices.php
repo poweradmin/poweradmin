@@ -216,7 +216,7 @@ final class BackendServices
 
     public function postWriteZoneRectifier(): PostWriteZoneRectifier
     {
-        return $this->postWriteZoneRectifier ??= new PostWriteZoneRectifier($this->config, fn() => $this->dnssecProvider(), $this->logger);
+        return $this->postWriteZoneRectifier ??= new PostWriteZoneRectifier($this->config, fn(): DnssecProviderInterface => $this->dnssecProvider(), $this->logger);
     }
 
     public function dnsDataService(): DnsDataService

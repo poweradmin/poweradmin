@@ -190,8 +190,8 @@ class ZoneFileImportController extends BaseController
         // Poweradmin creates its own SOA. PowerDNS generates the DNSSEC records when it signs,
         // except in a presigned zone, which serves them from the records table.
         $presignedZoneId = $importMode === 'existing' && $existingZoneId > 0 && $this->isPresignedZone($existingZoneId) ? $existingZoneId : 0;
-        $withoutSoa = array_values(array_filter($records, fn($r) => $r->type !== 'SOA'));
-        $filteredRecords = $presignedZoneId > 0 ? $withoutSoa : array_values(array_filter($withoutSoa, fn($r) => !$r->isSignerGenerated()));
+        $withoutSoa = array_values(array_filter($records, fn($r): bool => $r->type !== 'SOA'));
+        $filteredRecords = $presignedZoneId > 0 ? $withoutSoa : array_values(array_filter($withoutSoa, fn($r): bool => !$r->isSignerGenerated()));
         $dnssecSkipped = count($withoutSoa) - count($filteredRecords);
 
         if ($filteredRecords === []) {
@@ -211,7 +211,7 @@ class ZoneFileImportController extends BaseController
             $warnings[] = $this->dnssecSkippedMessage($dnssecSkipped);
         }
 
-        $commentCount = count(array_filter($filteredRecords, fn($r) => $r->comment !== ''));
+        $commentCount = count(array_filter($filteredRecords, fn($r): bool => $r->comment !== ''));
         if ($commentCount > 0 && !$this->recordCommentsEnabled()) {
             $warnings[] = sprintf(_('Record comments skipped: %d. Record comments are disabled in the configuration.'), $commentCount);
             foreach ($filteredRecords as $record) {
@@ -223,7 +223,7 @@ class ZoneFileImportController extends BaseController
         // Store parsed data in session for the execute step
         $this->getUserContextService()->setSessionData(ImportSessionKeys::ZONE_IMPORT_DATA, [
             'origin' => $origin,
-            'records' => json_encode(array_map(fn($r) => [
+            'records' => json_encode(array_map(fn($r): array => [
                 'name' => $r->name,
                 'type' => $r->type,
                 'content' => $r->content,
@@ -440,7 +440,7 @@ class ZoneFileImportController extends BaseController
         $dnssecSkipped = (int)($importData['dnssec_skipped'] ?? 0);
         $presignedZoneId = (int)($importData['presigned_zone_id'] ?? 0);
         if ($importMode !== 'existing' || $zone_id !== $presignedZoneId) {
-            $kept = array_values(array_filter($records, fn($r) => !in_array(strtoupper((string)$r->type), ParsedRecord::SIGNER_GENERATED_TYPES, true)));
+            $kept = array_values(array_filter($records, fn($r): bool => !in_array(strtoupper((string)$r->type), ParsedRecord::SIGNER_GENERATED_TYPES, true)));
             $dnssecSkipped += count($records) - count($kept);
             $records = $kept;
         }

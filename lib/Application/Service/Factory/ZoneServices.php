@@ -343,7 +343,7 @@ final class ZoneServices
             $this->logger,
             $this->zoneTemplatePlaceholders(),
             $this->services->dnsBackendProvider(),
-            fn() => $this->services->backend()->pdnsCapabilities()
+            fn(): PdnsCapabilities => $this->services->backend()->pdnsCapabilities()
         );
     }
 
@@ -362,7 +362,7 @@ final class ZoneServices
             $this->zoneTemplateAccessPolicy(),
             $this->config,
             $this->services->dnsBackendProvider(),
-            fn() => $this->services->backend()->pdnsCapabilities()
+            fn(): PdnsCapabilities => $this->services->backend()->pdnsCapabilities()
         );
     }
 

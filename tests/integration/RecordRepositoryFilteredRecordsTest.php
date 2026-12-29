@@ -149,10 +149,10 @@ class RecordRepositoryFilteredRecordsTest extends TestCase
         $rows = $this->filtered($this->open($engine));
 
         $this->assertSame('SOA', $rows[0]->type);
-        $this->assertSame(['example.com'], array_values(array_unique(array_map(fn(RecordRow $r) => $r->name, array_slice($rows, 0, 6)))));
+        $this->assertSame(['example.com'], array_values(array_unique(array_map(fn(RecordRow $r): string => $r->name, array_slice($rows, 0, 6)))));
         $this->assertSame(
             ['api.example.com', 'ftp.example.com', 'mail.example.com', 'www.example.com'],
-            array_map(fn(RecordRow $r) => $r->name, array_slice($rows, 6))
+            array_map(fn(RecordRow $r): string => $r->name, array_slice($rows, 6))
         );
     }
 
@@ -182,7 +182,7 @@ class RecordRepositoryFilteredRecordsTest extends TestCase
 
         $this->assertCount(3, $page1);
         $this->assertCount(3, $page2);
-        $this->assertSame([], array_intersect(array_map(fn(RecordRow $r) => $r->id, $page1), array_map(fn(RecordRow $r) => $r->id, $page2)));
+        $this->assertSame([], array_intersect(array_map(fn(RecordRow $r): int|string => $r->id, $page1), array_map(fn(RecordRow $r): int|string => $r->id, $page2)));
     }
 
     #[DataProvider('engines')]
@@ -214,7 +214,7 @@ class RecordRepositoryFilteredRecordsTest extends TestCase
 
         $this->assertCount(2, $this->filtered($repo, search: 'mail'));
         $this->assertCount(4, $this->filtered($repo, type: 'A'));
-        $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r) => $r->name, $this->filtered($repo, content: 'www.example')));
+        $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r): string => $r->name, $this->filtered($repo, content: 'www.example')));
     }
 
     #[DataProvider('engines')]
@@ -224,7 +224,7 @@ class RecordRepositoryFilteredRecordsTest extends TestCase
 
         $this->assertCount(2, $this->filtered($repo, search: 'MAIL'));
         $this->assertCount(1, $this->filtered($repo, search: 'V=SPF1'));
-        $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r) => $r->name, $this->filtered($repo, content: 'WWW.EXAMPLE')));
+        $this->assertSame(['ftp.example.com'], array_map(fn(RecordRow $r): string => $r->name, $this->filtered($repo, content: 'WWW.EXAMPLE')));
         $this->assertSame(2, $repo->getFilteredRecordCount(self::ZONE_ID, false, 'MAIL'));
         $this->assertSame(1, $repo->getFilteredRecordCount(self::ZONE_ID, false, '', '', 'WWW.EXAMPLE'));
     }

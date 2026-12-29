@@ -274,7 +274,7 @@ ZONE;
         $this->assertNull($parsed->getOrigin());
         $this->assertSame(
             [['', 'ns1.@'], ['', 'ns2.example.net'], ['', 'mail.@'], ['www.@', 'web.@'], ['_sip._tcp.@', '5 5060 sip.@']],
-            array_map(fn($r) => [$r->name, $r->content], $parsed->getRecords())
+            array_map(fn($r): array => [$r->name, $r->content], $parsed->getRecords())
         );
     }
 
@@ -341,7 +341,7 @@ ZONE;
 
         $this->assertSame(
             ['web.example.org', '1 svc.example.org. alpn=h2', '1 . alpn=h3', 'admin.example.org. info.example.org.'],
-            array_map(fn($r) => BindZoneFileParser::resolveKeptOrigin($r->type, $r->content, 'example.org'), $records)
+            array_map(fn($r): string => BindZoneFileParser::resolveKeptOrigin($r->type, $r->content, 'example.org'), $records)
         );
     }
 
@@ -355,10 +355,10 @@ ZONE;
             ['svc.example.com', 'SVCB', '0 example.net.'],
             ['host.example.com', 'RP', 'admin.example.com. .'],
         ];
-        $rows = array_map(fn($r) => ['name' => $r[0], 'type' => $r[1], 'content' => $r[2], 'ttl' => 3600, 'prio' => 0], $stored);
+        $rows = array_map(fn($r): array => ['name' => $r[0], 'type' => $r[1], 'content' => $r[2], 'ttl' => 3600, 'prio' => 0], $stored);
 
         $file = (new BindZoneFileGenerator())->generate('example.com', $rows);
-        $parsed = array_map(fn($r) => [$r->name, $r->type, $r->content], $this->parser->parse($file)->getRecords());
+        $parsed = array_map(fn($r): array => [$r->name, $r->type, $r->content], $this->parser->parse($file)->getRecords());
 
         foreach ($stored as $record) {
             $this->assertContains($record, $parsed);
@@ -455,7 +455,7 @@ ZONE;
 
         $this->assertSame(
             [['example.org', 'ns1.example.org hostmaster.example.org 2026113001 7200 3600 1209600 3600'], ['example.org', '"a (b)"'], ['www.example.org', '"foo" "bar"']],
-            array_map(fn($r) => [$r->name, $r->content], $parsed->getRecords())
+            array_map(fn($r): array => [$r->name, $r->content], $parsed->getRecords())
         );
     }
 
@@ -2144,7 +2144,7 @@ ZONE;
 
         $this->assertEquals('168.192.in-addr.arpa', $result->getOrigin());
 
-        $ptrRecords = array_filter($records, fn($r) => $r->type === 'PTR');
+        $ptrRecords = array_filter($records, fn($r): bool => $r->type === 'PTR');
         $ptrRecords = array_values($ptrRecords);
         $this->assertEquals(2, count($ptrRecords));
         $this->assertEquals('1.1.168.192.in-addr.arpa', $ptrRecords[0]->name);

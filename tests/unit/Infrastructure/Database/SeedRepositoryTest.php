@@ -54,7 +54,7 @@ class SeedRepositoryTest extends TestCase
         $this->repository->seedPermissions();
 
         $rows = $this->db->query('SELECT id, name, descr FROM perm_items ORDER BY id')->fetchAll(PDO::FETCH_NUM);
-        $rows = array_map(fn(array $r) => [(int)$r[0], $r[1], $r[2]], $rows);
+        $rows = array_map(fn(array $r): array => [(int)$r[0], $r[1], $r[2]], $rows);
         $this->assertSame(PermissionCatalogue::permissions(), $rows);
     }
 
@@ -71,22 +71,22 @@ class SeedRepositoryTest extends TestCase
         $this->assertSame($expectedIds, $templateIds);
 
         $templates = $this->db->query('SELECT id, name, descr, template_type FROM perm_templ ORDER BY id')->fetchAll(PDO::FETCH_NUM);
-        $templates = array_map(fn(array $r) => [(int)$r[0], $r[1], $r[2], $r[3]], $templates);
+        $templates = array_map(fn(array $r): array => [(int)$r[0], $r[1], $r[2], $r[3]], $templates);
         $this->assertSame(
-            array_map(fn(array $t) => [$t['id'], $t['name'], $t['descr'], $t['template_type']], PermissionCatalogue::templates()),
+            array_map(fn(array $t): array => [$t['id'], $t['name'], $t['descr'], $t['template_type']], PermissionCatalogue::templates()),
             $templates
         );
 
         $items = $this->db->query('SELECT templ_id, perm_id FROM perm_templ_items ORDER BY templ_id, perm_id')->fetchAll(PDO::FETCH_NUM);
-        $items = array_map(fn(array $r) => [(int)$r[0], (int)$r[1]], $items);
-        $expectedItems = array_map(fn(array $r) => [$r[1], $r[2]], PermissionCatalogue::templateItems());
+        $items = array_map(fn(array $r): array => [(int)$r[0], (int)$r[1]], $items);
+        $expectedItems = array_map(fn(array $r): array => [$r[1], $r[2]], PermissionCatalogue::templateItems());
         sort($expectedItems);
         $this->assertSame($expectedItems, $items);
 
         $groups = $this->db->query('SELECT id, name, description, perm_templ, created_by FROM user_groups ORDER BY id')->fetchAll(PDO::FETCH_NUM);
-        $groups = array_map(fn(array $r) => [(int)$r[0], $r[1], $r[2], (int)$r[3], $r[4]], $groups);
+        $groups = array_map(fn(array $r): array => [(int)$r[0], $r[1], $r[2], (int)$r[3], $r[4]], $groups);
         $this->assertSame(
-            array_map(fn(array $g) => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null], PermissionCatalogue::groups()),
+            array_map(fn(array $g): array => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null], PermissionCatalogue::groups()),
             $groups
         );
     }

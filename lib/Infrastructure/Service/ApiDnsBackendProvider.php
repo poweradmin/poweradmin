@@ -1234,7 +1234,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         }
         $records = $this->getZoneRecords($domainId, $zoneName);
         if ($type !== null) {
-            $records = array_values(array_filter($records, fn($r) => $r['type'] === $type));
+            $records = array_values(array_filter($records, fn($r): bool => $r['type'] === $type));
         }
         return $records;
     }

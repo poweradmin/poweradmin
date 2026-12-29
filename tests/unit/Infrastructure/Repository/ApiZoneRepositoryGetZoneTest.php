@@ -63,7 +63,7 @@ class ApiZoneRepositoryGetZoneTest extends TestCase
         $provider = $this->createMock(DnsBackendProviderInterface::class);
         $provider->method('countZoneRecords')->willReturn(4);
         $provider->method('getZoneById')->willReturnCallback(
-            fn(int $id) => $id === 7 ? ['id' => 7, 'name' => 'signed.example', 'dnssec' => true] : null
+            fn(int $id): ?array => $id === 7 ? ['id' => 7, 'name' => 'signed.example', 'dnssec' => true] : null
         );
 
         $this->repository = new ApiZoneRepository(

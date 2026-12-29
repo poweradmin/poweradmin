@@ -283,8 +283,8 @@ class SearchController extends BaseController
         string $ownershipViewPermission
     ): array {
         $ownership = $this->services()->zoneListPermissionService()->index($userId, array_merge(
-            array_map(fn($z) => (int)($z['id'] ?? 0), $zones),
-            array_map(fn($r) => (int)($r['domain_id'] ?? 0), $records)
+            array_map(fn($z): int => (int)($z['id'] ?? 0), $zones),
+            array_map(fn($r): int => (int)($r['domain_id'] ?? 0), $records)
         ));
 
         foreach ($zones as &$zone) {

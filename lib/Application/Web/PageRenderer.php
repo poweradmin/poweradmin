@@ -469,7 +469,7 @@ final class PageRenderer implements PageOutputInterface
             }
             // Sorted by the names shown, so Deutsch sits under D; intl keeps accented initials in place
             $collator = class_exists(\Collator::class) ? new \Collator('root') : null;
-            usort($preparedLocales, fn($a, $b) => (int)($collator?->compare($a['native'], $b['native']) ?: strcmp($a['native'], $b['native'])));
+            usort($preparedLocales, fn($a, $b): int => (int)($collator?->compare($a['native'], $b['native']) ?: strcmp($a['native'], $b['native'])));
             $vars['locales'] = $preparedLocales;
             $vars['show_language_selector'] = true;
         }

@@ -86,7 +86,7 @@ final class OidcServiceStateCheckTest extends TestCase
             $this->createMock(AuthenticationService::class),
             $this->createMock(AuditService::class),
             $this->createMock(MfaService::class),
-            new ArraySession(array_filter(['oidc_state' => $sessionState, SessionKeys::OIDC_PROVIDER => 'test'], fn($value) => $value !== null)),
+            new ArraySession(array_filter(['oidc_state' => $sessionState, SessionKeys::OIDC_PROVIDER => 'test'], fn($value): bool => $value !== null)),
             new Request(['state' => $receivedState, 'code' => 'code-1'], [], ['REQUEST_METHOD' => 'GET']),
             $provider
         );

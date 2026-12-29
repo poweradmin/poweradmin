@@ -216,7 +216,7 @@ class UserProvisioningServiceLastSuperAdminTest extends TestCase
 
         $this->members = $this->createMock(UserGroupMemberRepositoryInterface::class);
         $this->members->method('findByUserId')->willReturnCallback(
-            fn(int $userId): array => array_map(static fn(int $groupId) => UserGroupMember::create($groupId, $userId), $this->memberOf)
+            fn(int $userId): array => array_map(static fn(int $groupId): UserGroupMember => UserGroupMember::create($groupId, $userId), $this->memberOf)
         );
         $this->members->method('add')->willReturnCallback(function (int $groupId, int $userId): UserGroupMember {
             $this->memberOf[] = $groupId;
@@ -266,7 +266,7 @@ class UserProvisioningServiceLastSuperAdminTest extends TestCase
         $this->memberOf = [];
         $this->members = $this->createMock(UserGroupMemberRepositoryInterface::class);
         $this->members->method('findByUserId')->willReturnCallback(
-            fn(int $userId): array => array_map(static fn(int $groupId) => UserGroupMember::create($groupId, $userId), $this->memberOf)
+            fn(int $userId): array => array_map(static fn(int $groupId): UserGroupMember => UserGroupMember::create($groupId, $userId), $this->memberOf)
         );
         $this->members->method('add')->willReturnCallback(function (int $groupId, int $userId): UserGroupMember {
             $this->memberOf[] = $groupId;

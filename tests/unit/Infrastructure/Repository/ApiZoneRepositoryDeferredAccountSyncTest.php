@@ -170,7 +170,7 @@ class ApiZoneRepositoryDeferredAccountSyncTest extends TestCase
                 }
                 throw $e;
             }
-        }, static fn(int $try) => null);
+        }, static fn(int $try): null => null);
 
         $this->assertSame(2, $attempts);
         $this->assertCount(1, $this->pushes);

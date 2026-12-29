@@ -50,7 +50,7 @@ class InstallerConfigGuardTest extends TestCase
     public static function stepsBeforeCompletion(): array
     {
         return array_map(
-            fn (int $step) => [$step],
+            fn (int $step): array => [$step],
             // Literal bounds: the provider runs before setUp() can skip a missing install/ folder
             range(1, 7)
         );

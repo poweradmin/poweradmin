@@ -364,7 +364,7 @@ class PermissionServiceTest extends PermissionServiceTestCase
             [2, [Permission::PERM_ZONE_CONTENT_EDIT_OWN_AS_CLIENT]],
             [3, []],
         ]);
-        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId) => $domainId === 100);
+        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId): bool => $domainId === 100);
         $this->assertSame('own', $this->service->getEditPermissionLevelForZone(1, 100));
         $this->assertSame('none', $this->service->getEditPermissionLevelForZone(1, 200));
         $this->assertSame('own_as_client', $this->service->getEditPermissionLevelForZone(2, 100));
@@ -521,7 +521,7 @@ class PermissionServiceTest extends PermissionServiceTestCase
             [3, [Permission::PERM_ZONE_CONTENT_VIEW_OWN]],
             [4, []],
         ]);
-        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId) => $domainId === 100);
+        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId): bool => $domainId === 100);
 
         $this->assertTrue($this->service->canViewZone(1, 200));
         $this->assertTrue($this->service->canViewZone(2, 200));
@@ -712,7 +712,7 @@ class PermissionServiceTest extends PermissionServiceTestCase
             [2, [Permission::PERM_ZONE_CHANGE_REQUEST_OTHERS, Permission::PERM_ZONE_CHANGE_APPROVE_OTHERS]],
             [3, []],
         ]);
-        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId) => $domainId === 100);
+        $this->userRepository->method('userOwnsZone')->willReturnCallback(fn(int $userId, int $domainId): bool => $domainId === 100);
 
         $this->assertSame('own', $this->service->getChangeRequestPermissionLevelForZone(1, 100));
         $this->assertSame('none', $this->service->getChangeRequestPermissionLevelForZone(1, 200));

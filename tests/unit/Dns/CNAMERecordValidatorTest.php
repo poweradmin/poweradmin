@@ -208,7 +208,7 @@ class CNAMERecordValidatorTest extends SqliteDnsBackendTestCase
 
     public function testValidateAcceptsEmptyAndZeroPriorityAndRejectsOthers()
     {
-        $call = fn($prio) => $this->validator->validate('target.example.com', 'alias.example.com', $prio, 3600, 86400);
+        $call = fn($prio): ValidationResult => $this->validator->validate('target.example.com', 'alias.example.com', $prio, 3600, 86400);
 
         $result = $call('');
         $this->assertTrue($result->isValid());

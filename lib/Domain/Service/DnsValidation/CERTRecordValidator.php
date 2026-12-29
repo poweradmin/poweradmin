@@ -108,7 +108,7 @@ class CERTRecordValidator implements DnsRecordValidatorInterface
         // The key tag and any numeric type or algorithm are stored as plain digits
         $content = preg_replace_callback(
             '/^\s*(\S+)(\s+)(\S+)(\s+)(\S+)/',
-            fn($m) => (ctype_digit($m[1]) ? (int)$m[1] : $m[1]) . $m[2] . (int)$m[3] . $m[4] . (ctype_digit($m[5]) ? (int)$m[5] : $m[5]),
+            fn($m): string => (ctype_digit($m[1]) ? (int)$m[1] : $m[1]) . $m[2] . (int)$m[3] . $m[4] . (ctype_digit($m[5]) ? (int)$m[5] : $m[5]),
             $content
         );
 

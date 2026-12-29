@@ -55,7 +55,7 @@ class PageRendererTest extends TestCase
             false,
             $hasPermission ?? fn(string $permission): bool => false,
             fn(): ?array => null,
-            fn() => [],
+            fn(): array => [],
             false,
             new ArraySession()
         );
@@ -92,7 +92,7 @@ class PageRendererTest extends TestCase
             false,
             fn(string $permission): bool => false,
             fn(): ?array => null,
-            fn() => [],
+            fn(): array => [],
             false,
             new ArraySession()
         );

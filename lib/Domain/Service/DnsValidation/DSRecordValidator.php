@@ -144,7 +144,7 @@ class DSRecordValidator implements DnsRecordValidatorInterface
 
         $content = preg_replace_callback(
             '/^(\d+) (\d+) (\d+)/',
-            fn($m) => (int)$m[1] . ' ' . (int)$m[2] . ' ' . (int)$m[3],
+            fn($m): string => (int)$m[1] . ' ' . (int)$m[2] . ' ' . (int)$m[3],
             $content
         );
 

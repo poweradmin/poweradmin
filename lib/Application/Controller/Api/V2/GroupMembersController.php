@@ -199,7 +199,7 @@ class GroupMembersController extends PublicApiController
             if ($sort->error !== null) {
                 return $this->returnApiError($sort->error, 400);
             }
-            $membersData = array_map(fn($m) => [
+            $membersData = array_map(fn($m): array => [
                 'user_id' => $m->getUserId(),
                 'username' => $m->getUsername(),
                 'fullname' => $m->getFullname(),

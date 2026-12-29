@@ -207,7 +207,7 @@ class DnsValidatorRegistryTest extends TestCase
         return new DnsValidatorRegistry(
             new FakeConfiguration(),
             $this->createMock(DnsBackendProviderInterface::class),
-            fn() => PdnsCapabilities::fromVersion($version)
+            fn(): PdnsCapabilities => PdnsCapabilities::fromVersion($version)
         );
     }
 

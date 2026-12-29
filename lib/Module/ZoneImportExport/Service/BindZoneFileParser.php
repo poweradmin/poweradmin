@@ -260,9 +260,9 @@ final class BindZoneFileParser
      */
     public function inferOrigin(array $records): ?string
     {
-        $names = array_unique(array_map(fn($r) => rtrim($r->name, '.'), $records));
+        $names = array_unique(array_map(fn($r): string => rtrim($r->name, '.'), $records));
         // Only consider names with at least 2 labels (contain a dot) that the file qualified
-        $names = array_values(array_filter($names, fn($n) => $n !== '' && str_contains($n, '.') && !str_ends_with($n, self::KEPT_RELATIVE)));
+        $names = array_values(array_filter($names, fn($n): bool => $n !== '' && str_contains($n, '.') && !str_ends_with($n, self::KEPT_RELATIVE)));
 
         if (empty($names)) {
             return null;
@@ -270,7 +270,7 @@ final class BindZoneFileParser
 
         // Split each name into labels and reverse for prefix comparison
         $reversedLabelSets = array_map(
-            fn($n) => array_reverse(explode('.', strtolower($n))),
+            fn($n): array => array_reverse(explode('.', strtolower($n))),
             $names
         );
 

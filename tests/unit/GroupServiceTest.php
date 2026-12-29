@@ -158,7 +158,7 @@ class GroupServiceTest extends TestCase
         $this->groupRepo->method('findById')->with(5)->willReturn($existing);
         $this->groupRepo->method('findByName')->with('New')->willReturn(null);
         $this->groupRepo->expects($this->once())->method('save')
-            ->willReturnCallback(fn(UserGroup $g) => $g);
+            ->willReturnCallback(fn(UserGroup $g): UserGroup => $g);
 
         $result = $this->service->updateGroup(5, 'New', 'New desc', 3);
 
@@ -199,7 +199,7 @@ class GroupServiceTest extends TestCase
         $existing = new UserGroup(5, 'Same', null, 1);
         $this->groupRepo->method('findById')->with(5)->willReturn($existing);
         $this->groupRepo->method('findByName')->with('Same')->willReturn($existing);
-        $this->groupRepo->method('save')->willReturnCallback(fn(UserGroup $g) => $g);
+        $this->groupRepo->method('save')->willReturnCallback(fn(UserGroup $g): UserGroup => $g);
 
         $result = $this->service->updateGroup(5, 'Same', 'Updated desc');
 
@@ -261,7 +261,7 @@ class GroupServiceTest extends TestCase
     {
         $this->groupRepo->method('findById')->with(5)->willReturn(new UserGroup(5, 'Admins', null, 1));
         $this->users->expects($this->never())->method('countUberusersAfter');
-        $this->groupRepo->expects($this->once())->method('save')->willReturnCallback(fn(UserGroup $g) => $g);
+        $this->groupRepo->expects($this->once())->method('save')->willReturnCallback(fn(UserGroup $g): UserGroup => $g);
 
         $this->assertInstanceOf(UserGroup::class, $this->service->updateGroup(5, 'Renamed', null, 1));
     }

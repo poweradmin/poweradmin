@@ -86,7 +86,7 @@ class PasswordResetExpirySchemaTest extends TestCase
         $queries = [];
         $db = $this->createMock(PDO::class);
         $db->method('getAttribute')->willReturn($driver);
-        $db->method('quote')->willReturnCallback(fn ($v) => "'" . $v . "'");
+        $db->method('quote')->willReturnCallback(fn ($v): string => "'" . $v . "'");
         $db->method('exec')->willReturnCallback(function ($sql) use (&$queries) {
             $queries[] = $sql;
             return 0;

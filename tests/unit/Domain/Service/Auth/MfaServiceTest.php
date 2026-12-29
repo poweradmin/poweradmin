@@ -508,7 +508,7 @@ class MfaServiceTest extends TestCase
         $userMfa = UserMfa::create(1, true, 'JBSWY3DPEHPK3PXP', json_encode(['recovery-one']), UserMfa::TYPE_APP);
         $this->userMfaRepository->method('findByUserId')->willReturn($userMfa);
         $this->userMfaRepository->expects($this->once())->method('save')
-            ->with($this->callback(fn(UserMfa $saved) => !str_contains((string)$saved->getRecoveryCodes(), 'recovery-one')));
+            ->with($this->callback(fn(UserMfa $saved): bool => !str_contains((string)$saved->getRecoveryCodes(), 'recovery-one')));
 
         $this->assertFalse($this->service->consumeRecoveryCode(1, 'wrong-code'));
         $this->assertFalse($this->service->consumeRecoveryCode(1, 'wrong-code'));
@@ -611,8 +611,8 @@ class MfaServiceTest extends TestCase
         $this->mailService->expects($this->never())->method('sendVerificationCode');
 
         $sends = [
-            fn() => $this->service->sendEmailVerificationCode(1, 'test@example.com'),
-            fn() => $this->service->refreshEmailVerificationCodeIfNeeded(1, 'test@example.com'),
+            fn(): string => $this->service->sendEmailVerificationCode(1, 'test@example.com'),
+            fn(): ?string => $this->service->refreshEmailVerificationCodeIfNeeded(1, 'test@example.com'),
         ];
         foreach ($sends as $send) {
             try {

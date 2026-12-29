@@ -132,7 +132,7 @@ class ZONEMDRecordValidator implements DnsRecordValidatorInterface
         // Serial, scheme and hash algorithm are stored as plain digits
         $content = preg_replace_callback(
             '/^\s*(\d+)(\s+)(\d+)(\s+)(\d+)/',
-            fn($m) => (ltrim($m[1], '0') ?: '0') . $m[2] . (int)$m[3] . $m[4] . (int)$m[5],
+            fn($m): string => (ltrim($m[1], '0') ?: '0') . $m[2] . (int)$m[3] . $m[4] . (int)$m[5],
             $content
         );
 

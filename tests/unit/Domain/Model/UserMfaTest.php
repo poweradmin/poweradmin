@@ -89,7 +89,7 @@ class UserMfaTest extends TestCase
     #[Test]
     public function testSha256EntryFromTheEarlierFormatVerifiesOnceAndStaysUntilUsed(): void
     {
-        $sha = fn(string $c) => 'sha256:' . hash('sha256', $c);
+        $sha = fn(string $c): string => 'sha256:' . hash('sha256', $c);
         $mfa = $this->makeMfaWithCodes([$sha('aaaaaaaaaa'), $sha('bbbbbbbbbb')]);
 
         $this->assertFalse($mfa->validateRecoveryCode('cccccccccc'));

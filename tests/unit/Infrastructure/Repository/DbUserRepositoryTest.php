@@ -532,15 +532,15 @@ class DbUserRepositoryTest extends TestCase
     {
         return [
             'getUserByEmail' => [
-                static fn(DbUserRepository $r) => $r->getUserByEmail('jose@example.com'),
+                static fn(DbUserRepository $r): ?array => $r->getUserByEmail('jose@example.com'),
                 'WHERE LOWER(CONVERT(users.email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email) LIMIT 1',
             ],
             'countUsersByEmail' => [
-                static fn(DbUserRepository $r) => $r->countUsersByEmail('shared@example.com'),
+                static fn(DbUserRepository $r): int => $r->countUsersByEmail('shared@example.com'),
                 'SELECT COUNT(*) FROM users WHERE LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email)',
             ],
             'emailUsedByOtherUser' => [
-                static fn(DbUserRepository $r) => $r->emailUsedByOtherUser(7, 'shared@example.com'),
+                static fn(DbUserRepository $r): bool => $r->emailUsedByOtherUser(7, 'shared@example.com'),
                 'LOWER(CONVERT(email USING utf8mb4)) COLLATE utf8mb4_bin = LOWER(:email) AND id <> :id',
             ],
         ];

@@ -60,7 +60,7 @@ class ApiSearchOwnViewTest extends TestCase
         $this->backend->method('countZoneRecords')->willReturn(0);
 
         $this->zones = $this->createMock(ZoneRepositoryInterface::class);
-        $this->zones->method('getOwnedZoneIds')->willReturnCallback(fn(int $userId) => $userId === 7 ? [2] : []);
+        $this->zones->method('getOwnedZoneIds')->willReturnCallback(fn(int $userId): array => $userId === 7 ? [2] : []);
     }
 
     private function parameters(bool $zones): array

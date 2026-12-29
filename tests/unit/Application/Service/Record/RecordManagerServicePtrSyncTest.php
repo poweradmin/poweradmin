@@ -65,9 +65,9 @@ class RecordManagerServicePtrSyncTest extends PermissionServiceTestCase
     {
         $domains = $this->createMock(DomainRepositoryInterface::class);
         $domains->method('getDomainNameById')->willReturnMap([[1, 'example.com'], [5, '2.0.192.in-addr.arpa']]);
-        $domains->method('getBestMatchingZoneIdFromName')->willReturnCallback(fn(string $name) => str_ends_with($name, '.in-addr.arpa') ? 5 : -1);
-        $domains->method('getDomainIdByName')->willReturnCallback(fn(string $name) => $name === 'example.com' ? 1 : null);
-        $domains->method('getDomainType')->willReturnCallback(fn(int $id) => in_array($id, $slaveZoneIds, true) ? 'SLAVE' : 'MASTER');
+        $domains->method('getBestMatchingZoneIdFromName')->willReturnCallback(fn(string $name): int => str_ends_with($name, '.in-addr.arpa') ? 5 : -1);
+        $domains->method('getDomainIdByName')->willReturnCallback(fn(string $name): ?int => $name === 'example.com' ? 1 : null);
+        $domains->method('getDomainType')->willReturnCallback(fn(int $id): string => in_array($id, $slaveZoneIds, true) ? 'SLAVE' : 'MASTER');
 
         $manager = $this->createMock(RecordManagerInterface::class);
         $manager->method('addRecordGetId')->willReturn(RecordWriteResult::ok(99));

@@ -147,6 +147,6 @@ class ApiZoneRepositoryListFilterSortTest extends TestCase
         $this->assertSame(2, $repository->getZoneCountFiltered($ids, null));
         $this->assertSame(['a_b.test'], $this->names($repository->getAllZonesFiltered($ids, null, null, 1, 1)));
         $this->assertSame(1, $repository->getZoneCountFiltered($ids, 5));
-        $this->assertSame([], array_filter($this->preparedSql, fn(string $sql) => str_contains($sql, ':zone_id_')));
+        $this->assertSame([], array_filter($this->preparedSql, fn(string $sql): bool => str_contains($sql, ':zone_id_')));
     }
 }

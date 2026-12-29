@@ -80,7 +80,7 @@ class PermissionCatalogueTest extends TestCase
         $this->assertSame(PermissionCatalogue::permissions(), self::parseInsertRows($sql, 'perm_items'));
 
         $templates = array_map(
-            fn(array $t) => [$t['id'], $t['name'], $t['descr'], $t['template_type']],
+            fn(array $t): array => [$t['id'], $t['name'], $t['descr'], $t['template_type']],
             PermissionCatalogue::templates()
         );
         $this->assertSame($templates, self::parseInsertRows($sql, 'perm_templ'));
@@ -88,7 +88,7 @@ class PermissionCatalogueTest extends TestCase
         $this->assertSame(PermissionCatalogue::templateItems(), self::parseInsertRows($sql, 'perm_templ_items'));
 
         $groups = array_map(
-            fn(array $g) => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null],
+            fn(array $g): array => [$g['id'], $g['name'], $g['description'], PermissionCatalogue::templateId($g['template']), null],
             PermissionCatalogue::groups()
         );
         $this->assertSame($groups, self::parseInsertRows($sql, 'user_groups'));

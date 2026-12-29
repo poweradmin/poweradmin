@@ -1080,7 +1080,7 @@ class DbZoneTemplateRepository implements ZoneTemplateRepositoryInterface
             ] + ($count === null ? ['count_unknown' => true] : []);
         }
 
-        usort($result, fn($a, $b) => strcasecmp($a['name'], $b['name']));
+        usort($result, fn($a, $b): int => strcasecmp($a['name'], $b['name']));
         return self::uniqueByZoneId($result);
     }
 

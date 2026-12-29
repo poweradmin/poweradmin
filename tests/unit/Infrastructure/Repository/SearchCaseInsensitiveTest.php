@@ -96,7 +96,7 @@ class SearchCaseInsensitiveTest extends TestCase
         $zones->fetchZones($parameters, '%hello%', $reverse, $reverseString, 'all', null, 'name', 'ASC', 10, true, 1);
         $zones->getFoundZones($parameters, '%hello%', $reverse, $reverseString, 'all', null);
 
-        return array_values(array_filter($this->queries, fn(string $sql) => !str_contains($sql, "'xn--%'")));
+        return array_values(array_filter($this->queries, fn(string $sql): bool => !str_contains($sql, "'xn--%'")));
     }
 
     public function testPostgresSearchUsesIlike(): void

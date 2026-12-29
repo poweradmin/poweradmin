@@ -43,7 +43,7 @@ class HandleExceptionResponseTest extends TestCase
         $logger->expects($this->once())->method('error')
             ->with(
                 $this->anything(),
-                $this->callback(fn(array $ctx) => $ctx['message'] === 'SQLSTATE[42S02]: secret table missing')
+                $this->callback(fn(array $ctx): bool => $ctx['message'] === 'SQLSTATE[42S02]: secret table missing')
             );
 
         $controller = (new ReflectionClass(TestableHandleExceptionController::class))

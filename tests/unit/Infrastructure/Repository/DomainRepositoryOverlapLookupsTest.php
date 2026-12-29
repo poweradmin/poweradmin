@@ -85,8 +85,8 @@ class DomainRepositoryOverlapLookupsTest extends TestCase
     /** @return iterable<string, array{0: callable(self): DomainRepositoryInterface}> */
     public static function repositories(): iterable
     {
-        yield 'sql' => [fn(self $test) => $test->sqlRepository()];
-        yield 'api' => [fn(self $test) => $test->apiRepository()];
+        yield 'sql' => [fn(self $test): DomainRepositoryInterface => $test->sqlRepository()];
+        yield 'api' => [fn(self $test): DomainRepositoryInterface => $test->apiRepository()];
     }
 
     #[Test]

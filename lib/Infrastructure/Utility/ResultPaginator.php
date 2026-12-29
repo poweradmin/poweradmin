@@ -152,7 +152,7 @@ final class ResultPaginator
             return $data;
         }
 
-        return array_values(array_filter($data, fn($item) => ZoneStartingLetter::matches((string)($item[$field] ?? ''), $letter)));
+        return array_values(array_filter($data, fn($item): bool => ZoneStartingLetter::matches((string)($item[$field] ?? ''), $letter)));
     }
 
     /**

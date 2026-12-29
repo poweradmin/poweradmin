@@ -111,7 +111,7 @@ class RecordResourceTest extends TestCase
 
     public function testTheIdFormatterDecidesTheIdType(): void
     {
-        $item = RecordResource::listItem(['id' => 'pdns:abc', 'name' => 'a', 'type' => 'A', 'content' => '', 'ttl' => 1], fn($id) => 'x-' . $id);
+        $item = RecordResource::listItem(['id' => 'pdns:abc', 'name' => 'a', 'type' => 'A', 'content' => '', 'ttl' => 1], fn($id): string => 'x-' . $id);
 
         $this->assertSame('x-pdns:abc', $item['id']);
     }

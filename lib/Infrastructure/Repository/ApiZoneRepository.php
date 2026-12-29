@@ -337,7 +337,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
             return $zones;
         }
 
-        $zoneIds = array_values(array_unique(array_map(fn($z) => (int)$z['id'], $zones)));
+        $zoneIds = array_values(array_unique(array_map(fn($z): int => (int)$z['id'], $zones)));
         $placeholders = implode(',', array_fill(0, count($zoneIds), '?'));
 
         $stmt = $this->db->prepare(
@@ -403,7 +403,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
                 return 0;
             }
             $ownedIds = $this->getOwnedZoneIds($userId);
-            $zones = array_filter($zones, fn($z) => in_array((int)($z['id'] ?? 0), $ownedIds, true));
+            $zones = array_filter($zones, fn($z): bool => in_array((int)($z['id'] ?? 0), $ownedIds, true));
         }
 
         // As in the lists: a shared id counts only the zone it opens (see SharedZoneIds)
@@ -413,13 +413,13 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         }
 
         if ($letterStart !== ZoneStartingLetter::ALL) {
-            $zones = array_filter($zones, fn($z) => ZoneStartingLetter::matches(rtrim($z['name'] ?? '', '.'), $letterStart));
+            $zones = array_filter($zones, fn($z): bool => ZoneStartingLetter::matches(rtrim($z['name'] ?? '', '.'), $letterStart));
         }
 
         if ($zoneType === 'forward') {
-            $zones = array_filter($zones, fn($z) => !DnsHelper::isReverseZoneName($z['name'] ?? ''));
+            $zones = array_filter($zones, fn($z): bool => !DnsHelper::isReverseZoneName($z['name'] ?? ''));
         } elseif ($zoneType === 'reverse') {
-            $zones = array_filter($zones, fn($z) => DnsHelper::isReverseZoneName($z['name'] ?? ''));
+            $zones = array_filter($zones, fn($z): bool => DnsHelper::isReverseZoneName($z['name'] ?? ''));
         }
 
         return count($zones);

@@ -174,6 +174,6 @@ class DbZoneRepositoryListFilterSortTest extends TestCase
         $this->assertSame(['gamma.test'], $this->names($repository->getAllZonesFiltered($ids, null, null, 1, 1)));
         $this->assertSame(['a_b.example'], $this->names($repository->getAllZonesFiltered($ids, 9, null, null, null, 'a_b')));
         $this->assertSame(0, $repository->getZoneCountFiltered($ids, 5));
-        $this->assertSame([], array_filter($this->preparedSql, fn(string $sql) => str_contains($sql, ':zone_id_')));
+        $this->assertSame([], array_filter($this->preparedSql, fn(string $sql): bool => str_contains($sql, ':zone_id_')));
     }
 }

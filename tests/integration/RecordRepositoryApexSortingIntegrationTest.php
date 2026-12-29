@@ -133,7 +133,7 @@ class RecordRepositoryApexSortingIntegrationTest extends TestCase
 
     private function recordOrder(array $records): array
     {
-        return array_map(fn($r) => [$r['name'], $r['type']], $records);
+        return array_map(fn($r): array => [$r['name'], $r['type']], $records);
     }
 
     public function testApexRecordsPinnedAtTopWhenSortingByNameAsc(): void

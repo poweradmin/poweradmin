@@ -268,7 +268,7 @@ class SamlResponseValidationTest extends TestCase
 
     public function testAssertionIsCheckedWithThePathPrefixAProxyStripped(): void
     {
-        $this->mockConfig->method('get')->willReturnCallback(fn(string $group, string $key) => $key === 'providers'
+        $this->mockConfig->method('get')->willReturnCallback(fn(string $group, string $key): array => $key === 'providers'
             ? ['idp' => ['entity_id' => 'https://idp.example.com', 'sso_url' => 'https://idp.example.com/sso']]
             : []);
         $this->mockSamlConfig->method('getServiceProviderConfig')

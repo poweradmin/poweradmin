@@ -131,7 +131,7 @@ final class PermissionCatalogue
             [10, 'Guests', 'Temporary group with no permissions. Suitable for users awaiting approval.', 'group', self::ROLE_GUEST],
         ];
 
-        return array_map(fn(array $row) => [
+        return array_map(fn(array $row): array => [
             'id' => $row[0],
             'name' => $row[1],
             'descr' => $row[2],
@@ -147,7 +147,7 @@ final class PermissionCatalogue
     {
         return array_values(array_filter(
             self::templates(),
-            fn(array $template) => $template['template_type'] === $templateType
+            fn(array $template): bool => $template['template_type'] === $templateType
         ));
     }
 

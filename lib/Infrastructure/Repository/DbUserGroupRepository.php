@@ -45,7 +45,7 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
         $stmt = $this->db->query($query);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): UserGroup => $this->mapRowToEntity($row), $results);
     }
 
     public function findByUserId(int $userId): array
@@ -60,7 +60,7 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
         $stmt->execute([':user_id' => $userId]);
         $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return array_map(fn($row) => $this->mapRowToEntity($row), $results);
+        return array_map(fn($row): UserGroup => $this->mapRowToEntity($row), $results);
     }
 
     /**
@@ -101,7 +101,7 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
 
     public function getGroupIdsForUser(int $userId): array
     {
-        return array_map(fn($group) => (int) $group->getId(), $this->findByUserId($userId));
+        return array_map(fn($group): int => (int) $group->getId(), $this->findByUserId($userId));
     }
 
     public function findById(int $id): ?UserGroup

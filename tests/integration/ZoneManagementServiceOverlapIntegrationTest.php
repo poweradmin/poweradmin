@@ -40,6 +40,7 @@ use Psr\Log\NullLogger;
 use TestHelpers\ZoneTemplateServiceBuilder;
 use Poweradmin\Domain\Service\Validation\Refusal;
 use Poweradmin\Infrastructure\Session\ArraySession;
+use Poweradmin\Domain\Service\Dns\DomainManagerInterface;
 
 /**
  * Integration test for the API zone-creation path. Confirms that the
@@ -136,7 +137,7 @@ class ZoneManagementServiceOverlapIntegrationTest extends TestCase
             new RepositoryFactory($this->db, $config, $backend, new ArraySession()),
             new PermissionService(new DbUserRepository($this->db, $config, $backend->allocatesZoneIdsLocally())),
             new RecordChangeLogger($this->db, $config, new SessionActor(new ArraySession())),
-            fn() => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor(new ArraySession()), new ArraySession()))->domainManager(),
+            fn(): DomainManagerInterface => (new ControllerServiceFactory($this->db, $config, new NullLogger(), new SessionActor(new ArraySession()), new ArraySession()))->domainManager(),
             ZoneTemplateServiceBuilder::build(
                 new DbZoneTemplateRepository($this->db, $config, $backend),
                 $config,

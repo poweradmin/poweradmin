@@ -45,7 +45,7 @@ class AuthMethodTest extends TestCase
     public function testExternalAuthMethodsListMatchesIsExternal(): void
     {
         $derived = array_values(array_map(
-            fn(AuthMethod $m) => $m->value,
+            fn(AuthMethod $m): string => $m->value,
             array_filter(AuthMethod::cases(), fn(AuthMethod $m) => $m->isExternal())
         ));
 

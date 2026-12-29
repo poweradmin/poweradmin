@@ -39,6 +39,8 @@ use Poweradmin\Infrastructure\Service\MessageService;
 use Poweradmin\Tests\Unit\Application\Controller\RecordingPageOutput;
 use Psr\Log\NullLogger;
 use TestHelpers\FakeConfiguration;
+use Poweradmin\Domain\Repository\ZoneChangeRequestRepositoryInterface;
+use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 
 /**
  * Shared fixture for the change request controllers: an in-memory configuration
@@ -100,9 +102,9 @@ abstract class ChangeRequestControllerTestCase extends TestCase
         // whatever permission and repository doubles a test plants
         $this->factory->method('changeApprovalContext')->willReturn(new ChangeApprovalContext(
             $config,
-            fn() => $this->factory->permissionService(),
-            fn() => $this->factory->zoneRepository(),
-            fn() => $this->factory->zoneChangeRequestRepository()
+            fn(): PermissionService => $this->factory->permissionService(),
+            fn(): ZoneRepositoryInterface => $this->factory->zoneRepository(),
+            fn(): ZoneChangeRequestRepositoryInterface => $this->factory->zoneChangeRequestRepository()
         ));
 
         $registry = new ModuleRegistry($config);

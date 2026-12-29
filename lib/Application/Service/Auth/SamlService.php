@@ -252,7 +252,7 @@ final class SamlService
         }
 
         try {
-            return $this->withProxyServerVars(fn() => $this->processAssertion($providerId, $flow['request_id'] ?? null), $this->getAcsUrl());
+            return $this->withProxyServerVars(fn(): ?string => $this->processAssertion($providerId, $flow['request_id'] ?? null), $this->getAcsUrl());
         } catch (\Exception $e) {
             $this->logger->error('SAML authentication error: {error}', ['error' => $e->getMessage()]);
             $sessionEntity = new FlashMessage(_('Authentication failed!'), 'danger');

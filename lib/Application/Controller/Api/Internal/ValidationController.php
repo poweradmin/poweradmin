@@ -33,6 +33,7 @@ use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Service\Auth\UserContextService;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Poweradmin\Domain\Model\PdnsCapabilities;
 
 /**
  * Internal endpoint /api/internal/validation: validates a record against a zone before it is submitted.
@@ -48,7 +49,7 @@ class ValidationController extends InternalApiController
         parent::__construct($request);
 
         $backendProvider = $this->services()->dnsBackendProvider();
-        $validatorRegistry = new DnsValidatorRegistry($this->getConfig(), $backendProvider, fn() => $this->services()->backend()->pdnsCapabilities());
+        $validatorRegistry = new DnsValidatorRegistry($this->getConfig(), $backendProvider, fn(): PdnsCapabilities => $this->services()->backend()->pdnsCapabilities());
         $dnsCommonValidator = new DnsCommonValidator($backendProvider);
         $dnsViolationValidator = new DNSViolationValidator($this->services()->repositoryFactory()->createRecordRepository());
 

@@ -138,7 +138,7 @@ class TKEYRecordValidator implements DnsRecordValidatorInterface
         // Mode and error are stored as plain digits
         $content = preg_replace_callback(
             '/^(\s*\S+\s+\S+\s+\S+\s+)(\d+)(\s+)(\d+)/',
-            fn($m) => $m[1] . (int)$m[2] . $m[3] . (int)$m[4],
+            fn($m): string => $m[1] . (int)$m[2] . $m[3] . (int)$m[4],
             $content
         );
 

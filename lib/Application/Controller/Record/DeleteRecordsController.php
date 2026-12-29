@@ -51,7 +51,7 @@ class DeleteRecordsController extends BaseController
             return;
         }
 
-        $record_ids = array_values(array_filter($raw_ids, fn($id) => is_int($id) || is_string($id)));
+        $record_ids = array_values(array_filter($raw_ids, fn($id): bool => is_int($id) || is_string($id)));
 
         $this->refuseZonesNeedingApproval($record_ids);
 
@@ -213,7 +213,7 @@ class DeleteRecordsController extends BaseController
         }
         unset($record);
 
-        $has_ip_records = (bool)array_filter($records, fn($r) => in_array($r['type'] ?? '', ['A', 'AAAA'], true));
+        $has_ip_records = (bool)array_filter($records, fn($r): bool => in_array($r['type'] ?? '', ['A', 'AAAA'], true));
 
         $this->setPageTitle(_('Delete records'));
         $this->render('delete_records.html', [

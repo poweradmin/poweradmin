@@ -297,8 +297,8 @@ class DomainRecordCreatorTest extends TestCase
     public function testLogsTheCreatedARecordToTheZoneLog(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 5 ? '2.0.192.in-addr.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 5 ? '2.0.192.in-addr.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')->willReturn(RecordWriteResult::ok(1));
         $audit = $this->createMock(AuditLoggerInterface::class);
@@ -314,8 +314,8 @@ class DomainRecordCreatorTest extends TestCase
     public function testDoesNotLogARefusedWrite(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 5 ? '2.0.192.in-addr.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 5 ? '2.0.192.in-addr.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')->willReturn(RecordWriteResult::forbidden('no'));
         $audit = $this->createMock(AuditLoggerInterface::class);
@@ -331,8 +331,8 @@ class DomainRecordCreatorTest extends TestCase
     {
         $written = null;
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')->willReturnCallback(function ($domainId, $name, $type, $content) use (&$written) {
             $written = [$domainId, $name, $type, $content];
@@ -351,8 +351,8 @@ class DomainRecordCreatorTest extends TestCase
     {
         $written = null;
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')->willReturnCallback(function ($domainId, $name, $type, $content) use (&$written) {
             $written = $content;
@@ -370,8 +370,8 @@ class DomainRecordCreatorTest extends TestCase
     public function testRefusesAnIp6ArpaPtrThatIsNotAFullAddress(): void
     {
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->expects($this->never())->method('addRecordGetId');
         $config = new FakeConfiguration(['interface' => ['add_domain_record' => true], 'dns' => ['ttl' => 3600]]);
@@ -386,8 +386,8 @@ class DomainRecordCreatorTest extends TestCase
         $written = [];
         $zone128 = '1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa';
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => match ($id) {
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => match ($id) {
             6 => $zone128,
             7 => '55.2.0.192.in-addr.arpa',
             default => 'example.com',
@@ -409,8 +409,8 @@ class DomainRecordCreatorTest extends TestCase
     {
         $written = null;
         $domainRepository = $this->createMock(DomainRepositoryInterface::class);
-        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name) => $name === 'example.com' ? 1 : null);
-        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id) => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
+        $domainRepository->method('getDomainIdByName')->willReturnCallback(fn($name): ?int => $name === 'example.com' ? 1 : null);
+        $domainRepository->method('getDomainNameById')->willReturnCallback(fn($id): string => $id === 6 ? '8.b.d.0.1.0.0.2.ip6.arpa' : 'example.com');
         $recordManager = $this->createMock(RecordManagerInterface::class);
         $recordManager->method('addRecordGetId')->willReturnCallback(function ($domainId, $name, $type, $content) use (&$written) {
             $written = [$domainId, $name, $type, $content];

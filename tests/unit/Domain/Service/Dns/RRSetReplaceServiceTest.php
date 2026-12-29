@@ -83,7 +83,7 @@ class RRSetReplaceServiceTest extends TestCase
         );
 
         $this->records = $this->createMock(RecordRepositoryInterface::class);
-        $this->records->method('getRRSetRecords')->willReturnCallback(fn() => $this->existing);
+        $this->records->method('getRRSetRecords')->willReturnCallback(fn(): array => $this->existing);
 
         $this->manager = $this->createMock(RecordManagerInterface::class);
         $this->manager->method('deleteRecord')->willReturnCallback(function ($id) {
@@ -114,7 +114,7 @@ class RRSetReplaceServiceTest extends TestCase
     private function service(): RRSetReplaceService
     {
         $config = $this->createMock(ConfigurationInterface::class);
-        $config->method('get')->willReturnCallback(fn($group, $key) => match ($key) {
+        $config->method('get')->willReturnCallback(fn($group, $key): string|bool|int => match ($key) {
             'hostmaster' => 'hostmaster@example.com',
             'bump_serial_on_unchanged_save' => $this->bumpOnUnchangedSave,
             default => 86400,
@@ -129,7 +129,7 @@ class RRSetReplaceServiceTest extends TestCase
      */
     private static function input(array $contents): array
     {
-        return array_map(fn(string $c) => ['content' => $c, 'priority' => 0, 'disabled' => 0], $contents);
+        return array_map(fn(string $c): array => ['content' => $c, 'priority' => 0, 'disabled' => 0], $contents);
     }
 
     public function testBumpsTheSerialInsideTheTransactionAndRectifiesAfterTheCommit(): void

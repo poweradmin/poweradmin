@@ -52,13 +52,13 @@ class ZoneOwnershipLimitTest extends TestCase
             $this->log[] = "lock:user:$id";
         });
         $users->method('countDirectlyOwnedZones')->willReturnCallback(
-            fn(array $ids) => array_combine($ids, array_map(fn(int $id) => count($this->owned[$id] ?? []), $ids))
+            fn(array $ids): array => array_combine($ids, array_map(fn(int $id): int => count($this->owned[$id] ?? []), $ids))
         );
         $users->method('findZoneLimits')->willReturnCallback(
-            fn(array $ids) => array_combine($ids, array_map(fn(int $id) => $this->userLimits[$id] ?? null, $ids))
+            fn(array $ids): array => array_combine($ids, array_map(fn(int $id) => $this->userLimits[$id] ?? null, $ids))
         );
         $users->method('getUserById')->willReturnCallback(
-            fn(int $id) => $id === 99 ? null : ['id' => $id, 'username' => [self::ALICE => 'alice', self::BOB => 'bob'][$id] ?? 'admin']
+            fn(int $id): ?array => $id === 99 ? null : ['id' => $id, 'username' => [self::ALICE => 'alice', self::BOB => 'bob'][$id] ?? 'admin']
         );
         $users->method('setZoneLimit')->willReturnCallback(function (int $id, ?int $limit) {
             $this->writes[] = ['user', $id, $limit];
@@ -83,7 +83,7 @@ class ZoneOwnershipLimitTest extends TestCase
         $zoneGroups->method('exists')->willReturnCallback(fn(int $zoneId, int $groupId): bool => in_array("$zoneId:$groupId", $this->grants, true));
 
         $permissions = $this->createMock(PermissionService::class);
-        $permissions->method('isAdmin')->willReturnCallback(fn(int $id) => $id === self::SUPERUSER);
+        $permissions->method('isAdmin')->willReturnCallback(fn(int $id): bool => $id === self::SUPERUSER);
 
         $config = $this->createMock(ConfigurationInterface::class);
         $config->method('get')->willReturnCallback(fn(string $group, string $key, mixed $default = null) => $this->settings[$key] ?? $default);
