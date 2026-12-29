@@ -2868,4 +2868,22 @@ ZONE;
 
         $this->assertSame(['\\# 4 000a0000', '\\# 2 0000', '\\# 1 00'], array_map(fn($r) => $r->content, $records));
     }
+
+    public function testByte0xA0InsideALetterIsNotReadAsWhitespace(): void
+    {
+        $locale = setlocale(LC_CTYPE, '0');
+        // \s follows the locale once setlocale() has run, as it has in the application
+        setlocale(LC_CTYPE, 'en_US.UTF-8', 'C.UTF-8');
+        try {
+            $result = (new BindZoneFileParser())->parse("\$ORIGIN example.com.\n\$TTL 3600\nt IN TXT voil\xC3\xA0\n\$ORIGIN voil\xC3\xA0.example.com.\nwww IN A 192.0.2.1\n");
+        } finally {
+            setlocale(LC_CTYPE, $locale);
+        }
+
+        $records = array_map(fn($record) => [$record->name, $record->type, $record->content], $result->getRecords());
+        $this->assertSame([
+            ['t.example.com', 'TXT', "\"voil\xC3\xA0\""],
+            ["www.voil\xC3\xA0.example.com", 'A', '192.0.2.1'],
+        ], $records);
+    }
 }
