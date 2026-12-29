@@ -54,7 +54,7 @@
                 {% endif %}
             {% endif %}
             <div class="d-grid">
-                <button type="submit" data-testid="login-button" name="authenticate" class="btn {{ remote_user_name ? 'btn-outline-primary' : 'btn-primary' }}">{% trans %}Log in{% endtrans %}</button>
+                <button type="submit" data-testid="login-button" name="authenticate" data-busy-text="{% trans %}Log in{% endtrans %}" class="btn {{ remote_user_name ? 'btn-outline-primary' : 'btn-primary' }}">{% trans %}Log in{% endtrans %}</button>
             </div>
             {% endif %}
             {% if (oidc_enabled and oidc_providers) or (saml_enabled and saml_providers) %}
