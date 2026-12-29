@@ -66,8 +66,6 @@ class ProtocolDetector
 
     /**
      * Check if the connection is secure (HTTPS).
-     *
-     * @return bool
      */
     public function isSecure(): bool
     {

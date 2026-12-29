@@ -62,7 +62,6 @@ class RecordCommentService implements RecordCommentEditorInterface
      * @param string $comment Comment text
      * @param int|string $recordId Record ID for per-record comment linking
      * @param string|null $account Optional account/username
-     * @return RecordComment|null
      */
     public function createCommentForRecord(
         int $domainId,
@@ -110,7 +109,6 @@ class RecordCommentService implements RecordCommentEditorInterface
      * @param string $type Record type
      * @param string $comment Comment text
      * @param string|null $account Optional account/username
-     * @return RecordComment|null
      */
     public function createComment(
         int $domainId,
@@ -134,7 +132,6 @@ class RecordCommentService implements RecordCommentEditorInterface
      * @param int $domainId Domain/zone ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return bool
      */
     public function deleteComment(int $domainId, string $name, string $type): bool
     {
@@ -147,7 +144,6 @@ class RecordCommentService implements RecordCommentEditorInterface
      * @param int $domainId Domain/zone ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return bool
      */
     public function deleteLegacyComment(int $domainId, string $name, string $type): bool
     {
@@ -235,7 +231,6 @@ class RecordCommentService implements RecordCommentEditorInterface
      * @param string $newType New record type
      * @param string $comment Comment text
      * @param string|null $account Optional account/username
-     * @return RecordComment|null
      */
     public function updateComment(
         int $domainId,

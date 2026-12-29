@@ -31,7 +31,6 @@ interface ZoneReadBackendInterface
      * Check if a zone exists by name.
      *
      * @param string $zoneName Zone name
-     * @return bool
      */
     public function zoneExists(string $zoneName): bool;
 

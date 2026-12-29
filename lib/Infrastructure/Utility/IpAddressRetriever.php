@@ -77,8 +77,6 @@ class IpAddressRetriever
      * configured trusted proxy (security.trusted_proxies). Direct-internet peers
      * cannot be trusted to send accurate headers, so their values are ignored to
      * prevent audit-log spoofing and per-IP rate-limit bypass.
-     *
-     * @return string
      */
     public function getClientIp(): string
     {

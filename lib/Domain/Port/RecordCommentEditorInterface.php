@@ -39,7 +39,6 @@ interface RecordCommentEditorInterface
      * @param string $comment Comment text
      * @param int|string $recordId Record ID for per-record comment linking
      * @param string|null $account Optional account/username
-     * @return RecordComment|null
      */
     public function updateCommentForRecord(
         int $domainId,
@@ -56,7 +55,6 @@ interface RecordCommentEditorInterface
      * @param int $domainId Domain/zone ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return RecordComment|null
      */
     public function findComment(int $domainId, string $name, string $type): ?RecordComment;
 
@@ -64,7 +62,6 @@ interface RecordCommentEditorInterface
      * Find a comment for a specific record.
      *
      * @param int|string $recordId Record ID
-     * @return RecordComment|null
      */
     public function findCommentByRecordId(int|string $recordId): ?RecordComment;
 }

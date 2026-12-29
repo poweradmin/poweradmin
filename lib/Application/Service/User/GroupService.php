@@ -76,7 +76,6 @@ class GroupService
      * @param int $groupId Group ID
      * @param int $userId Current user ID
      * @param bool $isAdmin Whether the user is an admin
-     * @return UserGroup|null
      * @throws InvalidArgumentException If user doesn't have permission to view the group
      */
     public function getGroupById(int $groupId, int $userId, bool $isAdmin): ?UserGroup
@@ -105,7 +104,6 @@ class GroupService
      *
      * @param int $groupId Group ID
      * @param int $userId User ID
-     * @return bool
      */
     public function canUserViewGroup(int $groupId, int $userId): bool
     {
@@ -127,7 +125,6 @@ class GroupService
      * @param int $permTemplId Permission template ID
      * @param string|null $description Optional description
      * @param int|null $createdBy User ID who created the group
-     * @return UserGroup
      * @throws InvalidArgumentException If name is empty or already exists
      */
     public function createGroup(
@@ -260,7 +257,6 @@ class GroupService
      *
      * @param string $name Group name to check
      * @param int|null $excludeGroupId Group ID to exclude from check (for updates)
-     * @return bool
      */
     public function isGroupNameAvailable(string $name, ?int $excludeGroupId = null): bool
     {

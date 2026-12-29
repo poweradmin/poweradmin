@@ -58,7 +58,6 @@ final class RequestValidator
      * Validates data and returns constraint violations.
      *
      * @param array $data The data to validate.
-     * @return ConstraintViolationListInterface
      */
     public function validate(array $data): ConstraintViolationListInterface
     {

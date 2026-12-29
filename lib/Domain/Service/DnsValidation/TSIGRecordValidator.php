@@ -346,7 +346,6 @@ class TSIGRecordValidator implements DnsRecordValidatorInterface
      * Legacy adapter method for backward compatibility
      *
      * @param string $algorithmName
-     * @return bool
      */
     private function isValidAlgorithmName(string $algorithmName): bool
     {
@@ -358,7 +357,6 @@ class TSIGRecordValidator implements DnsRecordValidatorInterface
      * Validates MAC (base64 or hex string)
      *
      * @param string $mac
-     * @return bool
      */
     private function isValidMac(string $mac): bool
     {
@@ -382,7 +380,6 @@ class TSIGRecordValidator implements DnsRecordValidatorInterface
      * Validates other-data (base64 or hex string)
      *
      * @param string $otherData
-     * @return bool
      */
     private function isValidOtherData(string $otherData): bool
     {

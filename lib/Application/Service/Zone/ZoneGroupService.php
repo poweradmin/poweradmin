@@ -273,7 +273,6 @@ class ZoneGroupService
      *
      * @param int $domainId Zone/Domain ID
      * @param int $groupId Group ID
-     * @return bool
      */
     public function isGroupOwner(int $domainId, int $groupId): bool
     {

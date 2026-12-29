@@ -45,7 +45,6 @@ class FormStateService
      *
      * @param string $formId Unique identifier for the form
      * @param array $data Form data to store
-     * @return void
      */
     public function saveFormData(string $formId, array $data): void
     {
@@ -93,7 +92,6 @@ class FormStateService
      * Explicitly clear form data when it's no longer needed
      *
      * @param string $formId Unique identifier for the form
-     * @return void
      */
     public function clearFormData(string $formId): void
     {
@@ -106,8 +104,6 @@ class FormStateService
 
     /**
      * Clean up expired form data from the session
-     *
-     * @return void
      */
     private function cleanupExpiredData(): void
     {

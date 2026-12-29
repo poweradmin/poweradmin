@@ -990,7 +990,6 @@ class ZonesRecordsController extends PublicApiController
      * Format a record ID preserving encoded string IDs from API backend.
      *
      * @param mixed $id Record ID (int for SQL, encoded string for API)
-     * @return int|string
      */
     private function formatRecordId(mixed $id): int|string
     {

@@ -36,7 +36,6 @@ interface RecordWriteBackendInterface
      * @param string $content Record content
      * @param int $ttl Time-to-live
      * @param int $prio Priority
-     * @return bool
      */
     public function addRecord(int $domainId, string $name, string $type, string $content, int $ttl, int $prio): bool;
 
@@ -85,7 +84,6 @@ interface RecordWriteBackendInterface
      * @param int $disabled Whether record is disabled (0 or 1)
      * @param array|null $comment RRset comment ['content' => string, 'account' => string]; null leaves
      *                            comments untouched, empty content clears them. SQL mode ignores it.
-     * @return bool
      */
     public function editRecord(int|string $recordId, string $name, string $type, string $content, int $ttl, int $prio, int $disabled, ?array $comment = null): bool;
 
@@ -105,7 +103,6 @@ interface RecordWriteBackendInterface
      * Delete a DNS record by ID.
      *
      * @param int|string $recordId Record ID (int for SQL mode, encoded string for API mode)
-     * @return bool
      */
     public function deleteRecord(int|string $recordId): bool;
 

@@ -138,7 +138,6 @@ class ZoneSortingService
      * Get reverse zone type filter from a submitted value, falling back to session.
      *
      * @param mixed $submittedType Filter value as submitted; anything but a string is ignored
-     * @return string
      */
     public function getReverseZoneTypeFilter(mixed $submittedType = null): string
     {

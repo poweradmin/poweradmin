@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -114,7 +114,6 @@ interface ApiKeyRepositoryInterface
      *
      * @param int $apiKeyId The ID of the API key
      * @param int[] $zoneIds The zone IDs to store (empty array clears the restriction)
-     * @return void
      */
     public function saveZoneIds(int $apiKeyId, array $zoneIds): void;
 

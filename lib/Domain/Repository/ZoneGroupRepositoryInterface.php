@@ -66,7 +66,6 @@ interface ZoneGroupRepositoryInterface
      *
      * @param int $domainId
      * @param int $groupId
-     * @return ZoneGroup
      */
     public function add(int $domainId, int $groupId): ZoneGroup;
 
@@ -75,7 +74,6 @@ interface ZoneGroupRepositoryInterface
      *
      * @param int $domainId
      * @param int $groupId
-     * @return bool
      */
     public function remove(int $domainId, int $groupId): bool;
 
@@ -89,7 +87,6 @@ interface ZoneGroupRepositoryInterface
      *
      * @param int $domainId
      * @param int $groupId
-     * @return bool
      */
     public function exists(int $domainId, int $groupId): bool;
 

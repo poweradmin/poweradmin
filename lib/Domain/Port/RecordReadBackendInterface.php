@@ -51,7 +51,6 @@ interface RecordReadBackendInterface
      * @param string $type Record type
      * @param string $content Record content
      * @param int|null $prio For MX and SRV only a record at this priority counts; null matches any
-     * @return bool
      */
     public function recordExists(int $domainId, string $name, string $type, string $content, ?int $prio = null): bool;
 

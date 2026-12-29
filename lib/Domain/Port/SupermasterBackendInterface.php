@@ -33,7 +33,6 @@ interface SupermasterBackendInterface
      * @param string $masterIp Supermaster IP address
      * @param string $nsName Nameserver hostname
      * @param string $account Account name
-     * @return bool
      */
     public function addSupermaster(string $masterIp, string $nsName, string $account): bool;
 
@@ -42,7 +41,6 @@ interface SupermasterBackendInterface
      *
      * @param string $masterIp Supermaster IP address
      * @param string $nsName Nameserver hostname
-     * @return bool
      */
     public function deleteSupermaster(string $masterIp, string $nsName): bool;
 
@@ -61,7 +59,6 @@ interface SupermasterBackendInterface
      * @param string $newMasterIp New IP
      * @param string $newNsName New nameserver
      * @param string $account Account name
-     * @return bool
      */
     public function updateSupermaster(string $oldMasterIp, string $oldNsName, string $newMasterIp, string $newNsName, string $account): bool;
 }

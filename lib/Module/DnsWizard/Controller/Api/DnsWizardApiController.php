@@ -43,8 +43,6 @@ class DnsWizardApiController extends InternalApiController
 
     /**
      * Run the controller
-     *
-     * @return void
      */
     public function run(): void
     {
@@ -100,8 +98,6 @@ class DnsWizardApiController extends InternalApiController
      * List all available wizards
      *
      * GET /api/internal/dns-wizard?action=list
-     *
-     * @return JsonResponse
      */
     private function listWizards(): JsonResponse
     {
@@ -120,8 +116,6 @@ class DnsWizardApiController extends InternalApiController
      * Get wizard form schema
      *
      * GET /api/internal/dns-wizard?action=schema&type=DMARC
-     *
-     * @return JsonResponse
      */
     private function getWizardSchema(): JsonResponse
     {
@@ -151,8 +145,6 @@ class DnsWizardApiController extends InternalApiController
      *
      * POST /api/internal/dns-wizard?action=validate
      * Body: { "type": "DMARC", "formData": {...} }
-     *
-     * @return JsonResponse
      */
     private function validateWizardData(): JsonResponse
     {
@@ -185,8 +177,6 @@ class DnsWizardApiController extends InternalApiController
      *
      * POST /api/internal/dns-wizard?action=preview
      * Body: { "type": "DMARC", "formData": {...} }
-     *
-     * @return JsonResponse
      */
     private function previewWizardRecord(): JsonResponse
     {
@@ -232,8 +222,6 @@ class DnsWizardApiController extends InternalApiController
      *
      * POST /api/internal/dns-wizard?action=parse
      * Body: { "type": "DMARC", "content": "v=DMARC1; p=none;", "recordData": {...} }
-     *
-     * @return JsonResponse
      */
     private function parseExistingRecord(): JsonResponse
     {
@@ -269,8 +257,6 @@ class DnsWizardApiController extends InternalApiController
      *
      * POST /api/internal/dns-wizard?action=generate
      * Body: { "type": "DMARC", "formData": {...} }
-     *
-     * @return JsonResponse
      */
     private function generateRecord(): JsonResponse
     {
@@ -304,8 +290,6 @@ class DnsWizardApiController extends InternalApiController
      * POST /api/internal/dns-wizard?action=create
      * Body: { "zone_id": 1, "name": "@", "type": "TXT", "content": "...", "ttl": 3600, "priority": 0 }
      * Headers: X-CSRF-Token: <token>
-     *
-     * @return JsonResponse
      */
     private function createRecord(): JsonResponse
     {

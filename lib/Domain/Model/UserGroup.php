@@ -111,7 +111,6 @@ readonly class UserGroup
      * @param int $permTemplId Permission template ID
      * @param string|null $description Optional description
      * @param int|null $createdBy User ID who created the group
-     * @return self
      */
     public static function create(
         string $name,
@@ -136,7 +135,6 @@ readonly class UserGroup
      * @param string|null $name New name
      * @param string|null $description New description
      * @param int|null $permTemplId New permission template ID
-     * @return self
      */
     public function update(
         ?string $name = null,

@@ -376,7 +376,6 @@ class PasswordResetService
      *
      * @param string $token
      * @param string $newPassword
-     * @return bool
      */
     public function resetPassword(string $token, #[\SensitiveParameter] string $newPassword): bool
     {

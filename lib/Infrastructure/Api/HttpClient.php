@@ -286,7 +286,6 @@ class HttpClient
      *
      * @param string $message Error message
      * @param array $details Additional error details for logging
-     * @return void
      */
     private function logApiError(string $message, array $details = []): void
     {

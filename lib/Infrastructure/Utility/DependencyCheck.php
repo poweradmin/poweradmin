@@ -43,8 +43,6 @@ final class DependencyCheck
      * Verifies that required PHP extensions are installed.
      *
      * If any required extension is missing, the script will be terminated with an error message.
-     *
-     * @return void
      */
     public static function verifyExtensions(): void
     {

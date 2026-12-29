@@ -131,7 +131,6 @@ final class ConfigValidator
      * @param string $group Settings group
      * @param string $key Setting key
      * @param mixed $default Default value
-     * @return mixed
      */
     private function getSetting(string $group, string $key, mixed $default = null): mixed
     {

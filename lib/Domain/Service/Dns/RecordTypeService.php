@@ -44,7 +44,6 @@ class RecordTypeService
      * @param ?PdnsCapabilities $caps Filter out types the connected server
      *     does not support. Pass null to skip filtering (e.g. from contexts
      *     that don't have access to the session-cached PowerDNS version).
-     * @return array
      */
     public function getAllTypes(?PdnsCapabilities $caps = null): array
     {
@@ -93,7 +92,6 @@ class RecordTypeService
      * @param bool $isDnsSecEnabled
      * @param ?PdnsCapabilities $caps See getAllTypes().
      * @param bool $includeSoa Set false in add-record flows; SOA is auto-created with the zone and PowerDNS allows only one.
-     * @return array
      */
     public function getDomainZoneTypes(bool $isDnsSecEnabled, ?PdnsCapabilities $caps = null, bool $includeSoa = true): array
     {
@@ -116,7 +114,6 @@ class RecordTypeService
      * @param bool $isDnsSecEnabled
      * @param ?PdnsCapabilities $caps See getAllTypes().
      * @param bool $includeSoa See getDomainZoneTypes().
-     * @return array
      */
     public function getReverseZoneTypes(bool $isDnsSecEnabled, ?PdnsCapabilities $caps = null, bool $includeSoa = true): array
     {
@@ -162,8 +159,6 @@ class RecordTypeService
 
     /**
      * Get deprecated record types.
-     *
-     * @return array
      */
     public function getDeprecatedTypes(): array
     {
@@ -175,7 +170,6 @@ class RecordTypeService
      *
      * @param array $types
      * @param bool $isDnsSecEnabled
-     * @return array
      */
     private function mergeDnsSecTypes(array $types, bool $isDnsSecEnabled): array
     {

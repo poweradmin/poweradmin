@@ -657,7 +657,6 @@ class ZonesController extends PublicApiController
      *
      * @param int $zoneId Zone ID
      * @param string $account Account value
-     * @return void
      */
     private function updateDomainAccount(int $zoneId, string $account): void
     {

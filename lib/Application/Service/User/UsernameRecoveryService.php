@@ -266,7 +266,6 @@ class UsernameRecoveryService
      * Default: Delete records older than 30 days
      *
      * @param int $days Number of days to keep records (default: 30)
-     * @return void
      */
     public function cleanupOldRequests(int $days = 30): void
     {

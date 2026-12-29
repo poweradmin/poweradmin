@@ -330,7 +330,6 @@ final class DbCompat
      * @param object $db The database connection object
      * @param string $db_type The database type
      * @param string $originalSqlMode The original SQL mode to be restored.
-     * @return void
      */
     public static function restoreSqlMode(object $db, string $db_type, string $originalSqlMode): void
     {
@@ -517,7 +516,6 @@ final class DbCompat
      * expressions must appear in select list"); MySQL and SQLite allow it.
      *
      * @param string|null $db_type The type of database (e.g., "mysql", "sqlite", etc.)
-     * @return bool
      */
     public static function distinctAllowsOrderByExpression(?string $db_type): bool
     {

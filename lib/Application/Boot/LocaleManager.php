@@ -59,7 +59,6 @@ class LocaleManager
      * Sets the locale for the application.
      *
      * @param string $locale The locale to set.
-     * @return void
      */
     public function setLocale(string $locale): void
     {

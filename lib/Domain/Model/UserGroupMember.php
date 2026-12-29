@@ -95,7 +95,6 @@ readonly class UserGroupMember
      *
      * @param int $groupId Group ID
      * @param int $userId User ID
-     * @return self
      */
     public static function create(int $groupId, int $userId): self
     {

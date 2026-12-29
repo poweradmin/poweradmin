@@ -981,7 +981,6 @@ class UserManagementService
      * refusal array, or the write result; only true commits.
      *
      * @param callable(): (array|bool) $work
-     * @return array|bool
      */
     private function underUberuserLock(callable $work): array|bool
     {

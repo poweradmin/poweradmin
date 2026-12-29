@@ -164,7 +164,6 @@ abstract class BaseSearch
      * Restores the original SQL mode for the MySQL database connection if needed.
      *
      * @param string $originalSqlMode The original SQL mode to be restored.
-     * @return void
      */
     protected function restoreSqlMode(string $originalSqlMode): void
     {

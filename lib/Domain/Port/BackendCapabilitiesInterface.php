@@ -32,8 +32,6 @@ interface BackendCapabilitiesInterface
      *
      * Callers can use this to adjust behavior (e.g., skip manual SOA serial
      * updates, show notices about search limitations).
-     *
-     * @return bool
      */
     public function isApiBackend(): bool;
 
@@ -43,8 +41,6 @@ interface BackendCapabilitiesInterface
      * True for the SQL backend, where the PowerDNS tables share the connection. False
      * for the API backend: it writes over HTTP and then reads the local zones table for
      * the new ids, and an open transaction would hide those rows.
-     *
-     * @return bool
      */
     public function supportsLocalWriteTransaction(): bool;
 
@@ -53,8 +49,6 @@ interface BackendCapabilitiesInterface
      *
      * True for the SQL backend. False for the API backend, whose record ids are
      * encoded composite keys (see RecordIdentifier) that do not fit an INT column.
-     *
-     * @return bool
      */
     public function recordIdsAreNumeric(): bool;
 
@@ -64,8 +58,6 @@ interface BackendCapabilitiesInterface
      * True for the API backend, where PowerDNS seeds the SOA on zone creation and
      * template SOA records are skipped. False for the SQL backend, which stores
      * whatever SOA Poweradmin writes.
-     *
-     * @return bool
      */
     public function managesSoaRecord(): bool;
 
@@ -76,8 +68,6 @@ interface BackendCapabilitiesInterface
      * True for the API backend: createZone() inserts the zones row itself and a zone
      * is identified by that row alone. False for the SQL backend, where the id is
      * domains.id, the caller adds the zones row and a zone without a domains row is stale.
-     *
-     * @return bool
      */
     public function allocatesZoneIdsLocally(): bool;
 
@@ -86,8 +76,6 @@ interface BackendCapabilitiesInterface
      *
      * True for the API backend, whose zone list reports the signed serial. False
      * for the SQL backend, which only sees the stored SOA serial.
-     *
-     * @return bool
      */
     public function providesSignedSerial(): bool;
 
@@ -97,8 +85,6 @@ interface BackendCapabilitiesInterface
      * True for the SQL backend, which counts in the query. False for the API
      * backend, where counts are resolved per page and a sort would only order
      * the rows already on screen.
-     *
-     * @return bool
      */
     public function supportsRecordCountSort(): bool;
 
@@ -108,8 +94,6 @@ interface BackendCapabilitiesInterface
      * True for the SQL backend, which joins the Poweradmin ownership tables in
      * the list query. False for the API backend, whose zone list comes from
      * PowerDNS and cannot join them.
-     *
-     * @return bool
      */
     public function supportsGroupSort(): bool;
 
@@ -118,8 +102,6 @@ interface BackendCapabilitiesInterface
      *
      * True for the API backend, and for the SQL backend when a PowerDNS API is
      * configured. False otherwise, as there is no way to trigger a transfer.
-     *
-     * @return bool
      */
     public function supportsZoneRetrieve(): bool;
 
@@ -128,8 +110,6 @@ interface BackendCapabilitiesInterface
      *
      * True for the API backend, and for the SQL backend when a PowerDNS API is
      * configured. False otherwise, as there is no way to trigger a NOTIFY.
-     *
-     * @return bool
      */
     public function supportsZoneNotify(): bool;
 
@@ -138,8 +118,6 @@ interface BackendCapabilitiesInterface
      *
      * True for the API backend, where the zones table is synced from PowerDNS.
      * False for the SQL backend, where the domains table is the source itself.
-     *
-     * @return bool
      */
     public function syncsZoneListFromServer(): bool;
 }

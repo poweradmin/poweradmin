@@ -45,7 +45,6 @@ class MfaSessionManager
      *
      * @param int $userId The user ID
      * @param string|null $binding The user's current enrolment, to end a session verified under an earlier one
-     * @return void
      */
     public function setMfaRequired(int $userId, ?string $binding = null): void
     {
@@ -87,7 +86,6 @@ class MfaSessionManager
      * Marks MFA as completed and sets the user as fully authenticated
      *
      * @param string|null $binding The user's current enrolment, remembered for setMfaRequired()
-     * @return void
      */
     public function setMfaVerified(?string $binding = null): void
     {
@@ -113,8 +111,6 @@ class MfaSessionManager
 
     /**
      * Check if MFA is required for the current user
-     *
-     * @return bool
      */
     public function isMfaRequired(): bool
     {
@@ -167,8 +163,6 @@ class MfaSessionManager
 
     /**
      * Reset all MFA-related session variables
-     *
-     * @return void
      */
     public function reset(): void
     {

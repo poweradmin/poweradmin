@@ -317,7 +317,6 @@ class TKEYRecordValidator implements DnsRecordValidatorInterface
      * Validates time format (Unix timestamp or YYYYMMDDHHmmSS)
      *
      * @param string $time
-     * @return bool
      */
     private function isValidTime(string $time): bool
     {
@@ -348,7 +347,6 @@ class TKEYRecordValidator implements DnsRecordValidatorInterface
      * Validates key data (base64 or hex string)
      *
      * @param string $keyData
-     * @return bool
      */
     private function isValidKeyData(string $keyData): bool
     {

@@ -69,8 +69,6 @@ class IpHelper
 
     /**
      * Get the IP validator instance
-     *
-     * @return IPAddressValidator
      */
     private static function getIPValidator(): IPAddressValidator
     {

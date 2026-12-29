@@ -430,7 +430,6 @@ class EmailTemplateService implements EmailTemplateRendererInterface
      * Check if a custom template exists
      *
      * @param string $template Template name
-     * @return bool
      */
     public function hasCustomTemplate(string $template): bool
     {
@@ -439,8 +438,6 @@ class EmailTemplateService implements EmailTemplateRendererInterface
 
     /**
      * Get available template paths for debugging
-     *
-     * @return array
      */
     public function getTemplatePaths(): array
     {

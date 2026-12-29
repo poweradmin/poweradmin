@@ -117,8 +117,6 @@ final class RecordDisplayService
 
     /**
      * Check if hostname-only display is enabled
-     *
-     * @return bool
      */
     public function isHostnameOnlyEnabled(): bool
     {

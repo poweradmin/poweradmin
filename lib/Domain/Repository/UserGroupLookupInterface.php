@@ -33,7 +33,6 @@ interface UserGroupLookupInterface
      * Find a group by ID
      *
      * @param int $id
-     * @return UserGroup|null
      */
     public function findById(int $id): ?UserGroup;
 
@@ -41,7 +40,6 @@ interface UserGroupLookupInterface
      * Find a group by name
      *
      * @param string $name
-     * @return UserGroup|null
      */
     public function findByName(string $name): ?UserGroup;
 
@@ -92,8 +90,6 @@ interface UserGroupLookupInterface
 
     /**
      * Count all groups
-     *
-     * @return int
      */
     public function countAll(): int;
 }

@@ -45,7 +45,6 @@ interface ZoneWriteBackendInterface
      *
      * @param int $domainId Domain ID
      * @param string $zoneName Zone name (needed for API calls)
-     * @return bool
      */
     public function deleteZone(int $domainId, string $zoneName): bool;
 
@@ -56,7 +55,6 @@ interface ZoneWriteBackendInterface
      *
      * @param int $domainId Domain ID
      * @param string $type New zone type
-     * @return bool
      */
     public function updateZoneType(int $domainId, string $type): bool;
 
@@ -65,7 +63,6 @@ interface ZoneWriteBackendInterface
      *
      * @param int $domainId Domain ID
      * @param string $masterIp Master IP address
-     * @return bool
      */
     public function updateZoneMaster(int $domainId, string $masterIp): bool;
 
@@ -76,7 +73,6 @@ interface ZoneWriteBackendInterface
      * since PowerDNS then pulls secondaries on its own refresh schedule.
      *
      * @param int $domainId Domain ID
-     * @return bool
      */
     public function retrieveZone(int $domainId): bool;
 
@@ -86,7 +82,6 @@ interface ZoneWriteBackendInterface
      * Needs a configured PowerDNS API; without one the SQL backend returns false.
      *
      * @param int $domainId Domain ID
-     * @return bool
      */
     public function notifyZone(int $domainId): bool;
 
@@ -95,7 +90,6 @@ interface ZoneWriteBackendInterface
      *
      * @param int $domainId Domain ID
      * @param string $account Account value
-     * @return bool
      */
     public function updateZoneAccount(int $domainId, string $account): bool;
 

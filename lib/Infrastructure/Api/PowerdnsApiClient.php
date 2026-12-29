@@ -206,7 +206,6 @@ class PowerdnsApiClient
      * Rectify a zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function rectifyZone(Zone $zone): bool
     {
@@ -228,7 +227,6 @@ class PowerdnsApiClient
      * Enable DNSSEC for a zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function secureZone(Zone $zone): bool
     {
@@ -248,7 +246,6 @@ class PowerdnsApiClient
      * Disable DNSSEC for a zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function unsecureZone(Zone $zone): bool
     {
@@ -278,7 +275,6 @@ class PowerdnsApiClient
      * Get all zones from the PowerDNS server
      *
      * @param bool $withDnssec Set false when the caller ignores DNSSEC state
-     * @return array
      */
     public function getAllZones(bool $withDnssec = true): array
     {
@@ -406,7 +402,6 @@ class PowerdnsApiClient
      * Create a new zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function createZone(Zone $zone): bool
     {
@@ -428,7 +423,6 @@ class PowerdnsApiClient
      * Update a zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function updateZone(Zone $zone): bool
     {
@@ -450,7 +444,6 @@ class PowerdnsApiClient
      * Delete a zone
      *
      * @param Zone $zone
-     * @return bool
      */
     public function deleteZone(Zone $zone): bool
     {
@@ -469,7 +462,6 @@ class PowerdnsApiClient
      * Get DNSSEC keys for a zone
      *
      * @param Zone $zone
-     * @return array
      */
     public function getZoneKeys(Zone $zone): array
     {
@@ -634,7 +626,6 @@ class PowerdnsApiClient
      *
      * @param Zone $zone
      * @param CryptoKey $key
-     * @return bool
      */
     public function activateZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -655,7 +646,6 @@ class PowerdnsApiClient
      *
      * @param Zone $zone
      * @param CryptoKey $key
-     * @return bool
      */
     public function deactivateZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -676,7 +666,6 @@ class PowerdnsApiClient
      *
      * @param Zone $zone
      * @param CryptoKey $key
-     * @return bool
      */
     public function removeZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -695,7 +684,6 @@ class PowerdnsApiClient
      * Check if a zone is secured with DNSSEC
      *
      * @param Zone $zone
-     * @return bool
      */
     public function isZoneSecured(Zone $zone): bool
     {
@@ -769,7 +757,6 @@ class PowerdnsApiClient
      * @param Zone $zone
      * @param string $kind Metadata kind
      * @param array $metadata Array of metadata values
-     * @return bool
      */
     public function createZoneMetadata(Zone $zone, string $kind, array $metadata): bool
     {
@@ -794,7 +781,6 @@ class PowerdnsApiClient
      * @param Zone $zone
      * @param string $kind Metadata kind
      * @param array $metadata Array of metadata values
-     * @return bool
      */
     public function updateZoneMetadata(Zone $zone, string $kind, array $metadata): bool
     {
@@ -818,7 +804,6 @@ class PowerdnsApiClient
      *
      * @param Zone $zone
      * @param string $kind Metadata kind
-     * @return bool
      */
     public function deleteZoneMetadata(Zone $zone, string $kind): bool
     {
@@ -835,8 +820,6 @@ class PowerdnsApiClient
 
     /**
      * Get PowerDNS configuration
-     *
-     * @return array
      */
     public function getConfig(): array
     {
@@ -855,8 +838,6 @@ class PowerdnsApiClient
 
     /**
      * Get PowerDNS server information
-     *
-     * @return array
      */
     public function getServerInfo(): array
     {
@@ -892,8 +873,6 @@ class PowerdnsApiClient
 
     /**
      * Get PowerDNS server metrics
-     *
-     * @return array
      */
     public function getMetrics(): array
     {
@@ -1354,7 +1333,6 @@ class PowerdnsApiClient
      *
      * @param string $zoneName Zone name (with trailing dot)
      * @param array $data Zone properties to update
-     * @return bool
      */
     public function updateZoneProperties(string $zoneName, array $data): bool
     {
@@ -1376,7 +1354,6 @@ class PowerdnsApiClient
      * scheduled refresh. Returns false when the master refuses the transfer.
      *
      * @param string $zoneName Zone name (with trailing dot)
-     * @return bool
      */
     public function retrieveZone(string $zoneName): bool
     {
@@ -1395,7 +1372,6 @@ class PowerdnsApiClient
      * Queue a NOTIFY to the secondaries of a primary zone.
      *
      * @param string $zoneName Zone name (with trailing dot)
-     * @return bool
      */
     public function notifyZone(string $zoneName): bool
     {
@@ -1419,7 +1395,6 @@ class PowerdnsApiClient
      *
      * @param string $zoneName Zone name (with trailing dot)
      * @param array $rrsets Array of RRset change objects
-     * @return bool
      */
     public function patchZoneRRsets(string $zoneName, array $rrsets): bool
     {
@@ -1538,8 +1513,6 @@ class PowerdnsApiClient
 
     /**
      * Get all autoprimaries
-     *
-     * @return array
      */
     public function getAutoprimaries(): array
     {
@@ -1564,7 +1537,6 @@ class PowerdnsApiClient
      * @param string $ip IP address
      * @param string $nameserver Nameserver hostname
      * @param string $account Account name
-     * @return bool
      */
     public function addAutoprimary(string $ip, string $nameserver, string $account = ''): bool
     {
@@ -1589,7 +1561,6 @@ class PowerdnsApiClient
      *
      * @param string $ip IP address
      * @param string $nameserver Nameserver hostname
-     * @return bool
      */
     public function deleteAutoprimary(string $ip, string $nameserver): bool
     {
@@ -1610,8 +1581,6 @@ class PowerdnsApiClient
 
     /**
      * Get all TSIG keys
-     *
-     * @return array
      */
     public function getTsigKeys(): array
     {
@@ -1666,7 +1635,6 @@ class PowerdnsApiClient
      * Delete a TSIG key
      *
      * @param string $keyId TSIG key ID
-     * @return bool
      */
     public function deleteTsigKey(string $keyId): bool
     {
@@ -1686,7 +1654,6 @@ class PowerdnsApiClient
      *
      * @param string $keyId TSIG key ID
      * @param array $data Key properties to update
-     * @return bool
      */
     public function updateTsigKey(string $keyId, array $data): bool
     {

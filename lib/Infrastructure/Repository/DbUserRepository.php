@@ -1062,7 +1062,6 @@ class DbUserRepository implements UserRepositoryInterface
      * It's called during user deletion to ensure referential integrity.
      *
      * @param int $userId User ID
-     * @return void
      */
     private function cleanupExternalAuthLinks(int $userId): void
     {

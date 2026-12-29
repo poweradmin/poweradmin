@@ -193,7 +193,6 @@ class DnsDataService
      * @param string $perm 'own' or 'all'
      * @param string $letterStart Starting letter filter
      * @param string $zoneType 'forward', 'reverse', or 'all'
-     * @return int
      */
     public function countZones(string $perm, string $letterStart = 'all', string $zoneType = 'forward'): int
     {

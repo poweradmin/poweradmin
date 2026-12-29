@@ -28,8 +28,6 @@ class PermissionHelper
 {
     /**
      * Get the permission mappings.
-     *
-     * @return array
      */
     public static function getPermissionMappings(): array
     {

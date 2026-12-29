@@ -45,7 +45,6 @@ class UserAgreementService
      * Check if user agreement is required for the given user
      *
      * @param int $userId
-     * @return bool
      */
     public function isAgreementRequired(int $userId): bool
     {
@@ -77,7 +76,6 @@ class UserAgreementService
      * @param int $userId
      * @param string $ipAddress
      * @param string $userAgent
-     * @return bool
      */
     public function recordAgreementAcceptance(
         int $userId,
@@ -94,7 +92,6 @@ class UserAgreementService
      * Always returns the default template since customization is done via content inclusion
      *
      * @param string $theme Current theme (e.g., 'default')
-     * @return string
      */
     public function getAgreementTemplate(string $theme = 'default'): string
     {
@@ -105,7 +102,6 @@ class UserAgreementService
      * Check if custom agreement content exists
      *
      * @param string $theme Current theme (e.g., 'default')
-     * @return bool
      */
     public function hasCustomContent(string $theme = 'default'): bool
     {
@@ -115,8 +111,6 @@ class UserAgreementService
 
     /**
      * Get current agreement version
-     *
-     * @return string
      */
     public function getCurrentVersion(): string
     {
@@ -125,8 +119,6 @@ class UserAgreementService
 
     /**
      * Check if agreement system is enabled
-     *
-     * @return bool
      */
     public function isEnabled(): bool
     {

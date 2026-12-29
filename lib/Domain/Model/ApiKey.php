@@ -323,8 +323,6 @@ class ApiKey implements JsonSerializable
 
     /**
      * Whether this API key is restricted to read-only (view/GET) requests
-     *
-     * @return bool
      */
     public function isReadonly(): bool
     {
@@ -383,8 +381,6 @@ class ApiKey implements JsonSerializable
 
     /**
      * Specifies data which should be serialized to JSON
-     *
-     * @return array
      */
     public function jsonSerialize(): array
     {

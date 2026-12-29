@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -50,7 +50,6 @@ interface UserGroupMemberRepositoryInterface
      *
      * @param int $groupId
      * @param int $userId
-     * @return UserGroupMember
      */
     public function add(int $groupId, int $userId): UserGroupMember;
 
@@ -59,7 +58,6 @@ interface UserGroupMemberRepositoryInterface
      *
      * @param int $groupId
      * @param int $userId
-     * @return bool
      */
     public function remove(int $groupId, int $userId): bool;
 
@@ -68,7 +66,6 @@ interface UserGroupMemberRepositoryInterface
      *
      * @param int $groupId
      * @param int $userId
-     * @return bool
      */
     public function exists(int $groupId, int $userId): bool;
 }

@@ -51,7 +51,6 @@ interface CatalogBackendInterface
      * it is not a member.
      *
      * @param int $domainId Domain ID
-     * @return string
      */
     public function getZoneCatalog(int $domainId): string;
 
@@ -60,7 +59,6 @@ interface CatalogBackendInterface
      *
      * @param int $domainId Domain ID
      * @param string $catalogName Producer zone name in canonical form, or '' to clear
-     * @return bool
      */
     public function updateZoneCatalog(int $domainId, string $catalogName): bool;
 }

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -33,7 +33,6 @@ interface UserGroupWriterInterface
      * Save (create or update) a group
      *
      * @param UserGroup $group
-     * @return UserGroup
      */
     public function save(UserGroup $group): UserGroup;
 
@@ -41,7 +40,6 @@ interface UserGroupWriterInterface
      * Delete a group by ID
      *
      * @param int $id
-     * @return bool
      */
     public function delete(int $id): bool;
 
@@ -57,7 +55,6 @@ interface UserGroupWriterInterface
      * Count members in a group
      *
      * @param int $groupId
-     * @return int
      */
     public function countMembers(int $groupId): int;
 
@@ -65,7 +62,6 @@ interface UserGroupWriterInterface
      * Count zones owned by a group
      *
      * @param int $groupId
-     * @return int
      */
     public function countZones(int $groupId): int;
 

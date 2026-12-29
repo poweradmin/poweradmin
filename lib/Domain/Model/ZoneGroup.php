@@ -87,7 +87,6 @@ readonly class ZoneGroup
      *
      * @param int $domainId Domain/Zone ID
      * @param int $groupId Group ID
-     * @return self
      */
     public static function create(
         int $domainId,

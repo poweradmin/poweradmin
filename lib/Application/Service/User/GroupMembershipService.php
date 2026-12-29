@@ -57,7 +57,6 @@ class GroupMembershipService
      *
      * @param int $groupId Group ID
      * @param int $userId User ID
-     * @return UserGroupMember
      * @throws InvalidArgumentException If group not found or membership already exists
      */
     public function addUserToGroup(int $groupId, int $userId): UserGroupMember
@@ -220,7 +219,6 @@ class GroupMembershipService
      *
      * @param int $groupId Group ID
      * @param int $userId User ID
-     * @return bool
      */
     public function isUserMember(int $groupId, int $userId): bool
     {

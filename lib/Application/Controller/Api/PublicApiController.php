@@ -104,8 +104,6 @@ abstract class PublicApiController extends AbstractApiController
 
     /**
      * Authenticate the API request using API key or HTTP Basic auth
-     *
-     * @return void
      */
     protected function authenticateApiRequest(): void
     {
@@ -362,8 +360,6 @@ abstract class PublicApiController extends AbstractApiController
     /**
      * Reject the request with 403 when the API key's read-only/operation scope
      * does not permit the HTTP method. This is a request-global gate.
-     *
-     * @return void
      */
     protected function enforceApiKeyMethodScope(): void
     {

@@ -127,7 +127,6 @@ interface DomainRepositoryInterface
      * Get Zone(s) details from Zone IDs
      *
      * @param array $zones Zone IDs
-     * @return array
      */
     public function getZoneInfoFromIds(array $zones): array;
 

@@ -44,7 +44,6 @@ interface RecordCommentRepositoryInterface
      * @param int $domainId Domain ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return bool
      */
     public function delete(int $domainId, string $name, string $type): bool;
 
@@ -54,7 +53,6 @@ interface RecordCommentRepositoryInterface
      * @param int $domainId Domain ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return bool
      */
     public function deleteLegacyComment(int $domainId, string $name, string $type): bool;
 
@@ -72,7 +70,6 @@ interface RecordCommentRepositoryInterface
      * @param int $domainId Domain ID
      * @param string $name Record name
      * @param string $type Record type
-     * @return RecordComment|null
      */
     public function find(int $domainId, string $name, string $type): ?RecordComment;
 
@@ -83,7 +80,6 @@ interface RecordCommentRepositoryInterface
      * @param string $oldName Previous record name
      * @param string $oldType Previous record type
      * @param RecordComment $comment The updated comment
-     * @return RecordComment|null
      */
     public function update(int $domainId, string $oldName, string $oldType, RecordComment $comment): ?RecordComment;
 

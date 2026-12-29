@@ -73,8 +73,6 @@ class MfaService
 
     /**
      * Get the user MFA repository
-     *
-     * @return UserMfaRepositoryInterface
      */
     public function getUserMfaRepository(): UserMfaRepositoryInterface
     {
@@ -820,7 +818,6 @@ class MfaService
      *
      * @param int $userId The user ID
      * @param string|null $email User's email address (optional, for logging)
-     * @return void
      */
     public function updateMfaSecretAfterLogin(int $userId, ?string $email = null): void
     {

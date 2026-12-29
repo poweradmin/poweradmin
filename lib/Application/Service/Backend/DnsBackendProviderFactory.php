@@ -53,7 +53,6 @@ final class DnsBackendProviderFactory
      * @param ConfigurationInterface $config Configuration object
      * @param SessionInterface $session The request's session, which holds the API outage banner state
      * @param LoggerInterface|null $logger PSR-3 logger
-     * @return DnsBackendProviderInterface
      */
     public static function create(PDO $db, ConfigurationInterface $config, SessionInterface $session, ?LoggerInterface $logger = null): DnsBackendProviderInterface
     {

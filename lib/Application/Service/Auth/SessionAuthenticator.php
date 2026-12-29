@@ -156,8 +156,6 @@ final class SessionAuthenticator
      *
      * Checks if user is logging in, logging out, or session expired and performs
      * actions accordingly
-     *
-     * @return void
      */
     public function authenticate(): void
     {

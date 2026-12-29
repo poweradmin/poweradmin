@@ -60,7 +60,6 @@ class ConfigurationManager implements ConfigurationInterface
      *
      * @param LoggerInterface $logger
      * @param bool $flushPending false keeps them queued for a later call (a monitoring probe)
-     * @return void
      */
     public function setLogger(LoggerInterface $logger, bool $flushPending = true): void
     {
@@ -79,8 +78,6 @@ class ConfigurationManager implements ConfigurationInterface
 
     /**
      * Get the singleton instance
-     *
-     * @return ConfigurationManager
      */
     public static function getInstance(): ConfigurationManager
     {
@@ -93,8 +90,6 @@ class ConfigurationManager implements ConfigurationInterface
 
     /**
      * Initialize the configuration
-     *
-     * @return void
      */
     public function initialize(): void
     {

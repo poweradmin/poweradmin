@@ -106,8 +106,6 @@ class SystemRequirements
 
     /**
      * Check if PHP version meets minimum requirements
-     *
-     * @return bool
      */
     public static function isPhpVersionSupported(): bool
     {
@@ -116,8 +114,6 @@ class SystemRequirements
 
     /**
      * Check if all required extensions are loaded
-     *
-     * @return bool
      */
     public static function areRequiredExtensionsLoaded(): bool
     {
@@ -126,8 +122,6 @@ class SystemRequirements
 
     /**
      * Check if at least one database extension is loaded
-     *
-     * @return bool
      */
     public static function isDatabaseExtensionLoaded(): bool
     {
@@ -136,8 +130,6 @@ class SystemRequirements
 
     /**
      * Check if all system requirements are met
-     *
-     * @return bool
      */
     public static function areAllRequirementsMet(): bool
     {

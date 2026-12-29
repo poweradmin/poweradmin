@@ -70,7 +70,6 @@ class TXTRecordValidator implements DnsRecordValidatorInterface
      * Zone templates have a VARCHAR(2048) constraint on the content column
      *
      * @param HostnameValidator $hostnameValidator
-     * @return self
      */
     public static function forZoneTemplate(HostnameValidator $hostnameValidator): self
     {

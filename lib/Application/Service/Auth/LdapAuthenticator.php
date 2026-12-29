@@ -454,7 +454,6 @@ final class LdapAuthenticator
      * Update LDAP authentication cache with current timestamp
      *
      * @param string $ipAddress Client IP address
-     * @return void
      */
     private function updateAuthenticationCache(string $ipAddress): void
     {
@@ -496,8 +495,6 @@ final class LdapAuthenticator
 
     /**
      * Invalidate LDAP authentication cache
-     *
-     * @return void
      */
     public function invalidateAuthenticationCache(): void
     {

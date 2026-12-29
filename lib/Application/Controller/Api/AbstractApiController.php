@@ -160,7 +160,6 @@ abstract class AbstractApiController extends BaseController
      * @param mixed $data The data to return
      * @param int $status HTTP status code
      * @param array $headers Additional headers to include
-     * @return JsonResponse
      */
     protected function returnJsonResponse($data, int $status = 200, array $headers = []): JsonResponse
     {
@@ -215,7 +214,6 @@ abstract class AbstractApiController extends BaseController
      * listing the methods the endpoint supports.
      *
      * @param string[] $allowedMethods HTTP methods the endpoint handles (e.g. ['GET', 'POST'])
-     * @return JsonResponse
      */
     protected function methodNotAllowed(array $allowedMethods): JsonResponse
     {
@@ -230,7 +228,6 @@ abstract class AbstractApiController extends BaseController
      * @param string $message Error message
      * @param int $status HTTP status code
      * @param string|null $code Optional error code
-     * @return JsonResponse
      */
     protected function returnErrorResponse(string $message, int $status = 400, ?string $code = null): JsonResponse
     {

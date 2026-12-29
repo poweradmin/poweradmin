@@ -653,8 +653,6 @@ abstract class BaseController
 
     /**
      * Get current user ID
-     *
-     * @return int|null
      */
     protected function getCurrentUserId(): ?int
     {
@@ -706,8 +704,6 @@ abstract class BaseController
 
     /**
      * Get the user context service
-     *
-     * @return UserContextService
      */
     protected function getUserContextService(): UserContextService
     {
