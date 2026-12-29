@@ -33,6 +33,9 @@ use Poweradmin\Domain\Service\DnsIdnService;
  */
 class BindZoneFileParser
 {
+    /** ctype_space() and \s also match byte 0xA0 on macOS, which is part of letters such as "à" in UTF-8 */
+    private const WHITESPACE = " \t\n\r\v\f";
+
     /** Marks a relative name kept because the file had no $ORIGIN; resolveKeptName() qualifies it. */
     public const KEPT_RELATIVE = '.@';
 
@@ -86,7 +89,7 @@ class BindZoneFileParser
 
             // Handle directives
             if ($trimmed[0] === '$') {
-                $parts = preg_split('/\s+/', $trimmed);
+                $parts = preg_split('/[' . self::WHITESPACE . ']+/', $trimmed);
                 $directive = strtoupper($parts[0]);
 
                 if ($directive === '$ORIGIN') {
@@ -384,7 +387,7 @@ class BindZoneFileParser
         $len = strlen($line);
         for ($i = 0; $i < $len; $i++) {
             $char = $line[$i];
-            if (!$inQuote && ctype_space($char)) {
+            if (!$inQuote && strspn($char, self::WHITESPACE) > 0) {
                 if ($token !== '') {
                     $tokens[] = $token;
                     $token = '';
@@ -397,7 +400,7 @@ class BindZoneFileParser
                 $i += strlen($match[0]) - 1;
                 continue;
             }
-            if ($char === '\\' && $i + 1 < $len && ($inQuote || !ctype_space($line[$i + 1]))) {
+            if ($char === '\\' && $i + 1 < $len && ($inQuote || strspn($line[$i + 1], self::WHITESPACE) === 0)) {
                 $token .= $char . $line[++$i];
                 continue;
             }
