@@ -1,6 +1,6 @@
 {% import '_macros.html' as macros %}
 {# The controller queues the refusal text as a system message; this covers a refusal without one #}
-{% if form_data and form_data.error and not form_data.errorMessage %}
+{% if form_data and form_data.error and not (form_data.errorMessage|default('')) %}
 {% include 'message_alert.html' with {message: {type: 'error', content: 'Record could not be added. Please check the record data and try again.'|trans}} only %}
 {% endif %}
 {{ macros.breadcrumb([
