@@ -181,6 +181,10 @@ class BindZoneFileGenerator
             case 'ALIAS':
                 return $this->ensureTrailingDot($content);
 
+            case 'MR':
+                // Generic RFC 3597 content (\# <length> <hex>) holds no name
+                return str_starts_with($content, '\\#') ? $content : $this->ensureTrailingDot($content);
+
             case 'AFSDB':
             case 'KX':
                 // An older row kept the subtype or preference only in prio
@@ -199,7 +203,12 @@ class BindZoneFileGenerator
                 }
                 return $content;
 
+            case 'LP':
+                $parts = preg_split('/\s+/', $content);
+                return count($parts) === 2 ? $parts[0] . ' ' . $this->ensureTrailingDot($parts[1]) : $content;
+
             case 'RP':
+            case 'MINFO':
                 $parts = preg_split('/\s+/', $content);
                 if (count($parts) === 2) {
                     return $this->ensureTrailingDot($parts[0]) . ' ' . $this->ensureTrailingDot($parts[1]);

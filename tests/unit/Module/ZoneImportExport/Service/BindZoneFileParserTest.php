@@ -4,6 +4,8 @@ namespace Poweradmin\Tests\Unit\Module\ZoneImportExport\Service;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Domain\Model\RecordType;
+use Poweradmin\Domain\Service\DnsValidation\DefaultRecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\CAARecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HINFORecordValidator;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
@@ -2742,5 +2744,128 @@ ZONE;
         $this->assertSame('com.', BindZoneFileParser::stripAbsoluteDot('com.', '.'));
         $this->assertSame('.', BindZoneFileParser::stripAbsoluteDot('.', 'example.com'));
         $this->assertSame('host.', BindZoneFileParser::stripAbsoluteDot('host..', 'example.com'));
+    }
+
+    // --- LP, MINFO, MR, LUA and other less common types ---
+
+    public function testEveryRecordTypeIsRead(): void
+    {
+        $known = (new \ReflectionClassConstant(BindZoneFileParser::class, 'KNOWN_TYPES'))->getValue();
+        $types = array_filter(
+            (new \ReflectionClass(RecordType::class))->getConstants(),
+            fn($value, $name) => $value === $name,
+            ARRAY_FILTER_USE_BOTH
+        );
+
+        $this->assertContains('LUA', $types);
+        $this->assertSame([], array_values(array_diff($types, $known)));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function lessCommonTypeProvider(): array
+    {
+        return [
+            'LUA' => ['LUA A "ifportup(443, {\'192.0.2.1\', \'192.0.2.2\'}) ; return x"', 'A "ifportup(443, {\'192.0.2.1\', \'192.0.2.2\'}) ; return x"'],
+            'L32' => ['L32 10 10.1.2.0', '10 10.1.2.0'],
+            'L64' => ['L64 10 2001:0DB8:1140:1000', '10 2001:0DB8:1140:1000'],
+            'RKEY' => ['RKEY 0 3 8 AwEAAa==', '0 3 8 AwEAAa=='],
+            'WALLET quoted' => ['WALLET "BTC" "bc1q xyz"', '"BTC" "bc1q xyz"'],
+            'WALLET unquoted' => ['WALLET BTC bc1qxyz', '"BTC" "bc1qxyz"'],
+            'LP relative' => ['LP 10 l64', '10 l64.example.org.'],
+            'LP origin' => ['LP 10 @', '10 example.org.'],
+            'LP full' => ['LP 10 l64.example.net.', '10 l64.example.net.'],
+            'LP root' => ['LP 10 .', '10 .'],
+            'MINFO relative' => ['MINFO admin errors', 'admin.example.org errors.example.org'],
+            'MINFO origin and root' => ['MINFO @ .', 'example.org .'],
+            'MINFO full' => ['MINFO a.example.net. b.example.net.', 'a.example.net b.example.net'],
+            'MR relative' => ['MR new', 'new.example.org.'],
+            'MR full' => ['MR new.example.net.', 'new.example.net.'],
+        ];
+    }
+
+    #[DataProvider('lessCommonTypeProvider')]
+    public function testLessCommonTypesAreRead(string $rdata, string $expected): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.org.\nhost 3600 IN $rdata\n");
+
+        $this->assertSame([], $parsed->getWarnings());
+        $this->assertSame([$expected], array_map(fn($r) => $r->content, $parsed->getRecords()));
+    }
+
+    public function testLpMinfoAndMrWithoutOriginAreResolvedAtImport(): void
+    {
+        $records = $this->parser->parse("a IN LP 10 l64\na IN MINFO admin @\na IN MR new\n")->getRecords();
+
+        $this->assertSame(
+            ['10 l64.example.org.', 'admin.example.org example.org', 'new.example.org.'],
+            array_map(fn($r) => BindZoneFileParser::resolveKeptOrigin($r->type, $r->content, 'example.org'), $records)
+        );
+    }
+
+    public function testExportedLessCommonTypesSurviveARoundTrip(): void
+    {
+        $stored = [
+            ['LP', '10 l64.example.net.', '10 l64.example.net.'],
+            ['LP', '20 l64.example.com', '20 l64.example.com.'],
+            ['MINFO', 'a.example.net b.example.com', 'a.example.net b.example.com'],
+            ['MINFO', '. .', '. .'],
+            ['MR', 'new.example.net.', 'new.example.net.'],
+            ['LUA', 'TXT "; if (x) then return \'a  b\' end"', 'TXT "; if (x) then return \'a  b\' end"'],
+            ['L32', '10 192.0.2.1', '10 192.0.2.1'],
+            ['WALLET', '"BTC" "bc1q xyz"', '"BTC" "bc1q xyz"'],
+            ['MR', '\\# 1 00', '\\# 1 00'],
+        ];
+        $rows = array_map(fn($r) => ['name' => 'host.example.com', 'type' => $r[0], 'content' => $r[1], 'ttl' => 3600, 'prio' => 0], $stored);
+
+        $parsed = $this->parser->parse((new BindZoneFileGenerator())->generate('example.com', $rows));
+
+        $this->assertSame([], $parsed->getWarnings());
+        $this->assertSame(array_map(fn($r) => [$r[0], $r[2]], $stored), array_map(fn($r) => [$r->type, $r->content], $parsed->getRecords()));
+    }
+
+    public function testOldPoweradminExportKeepsLpMinfoAndMrNamesAsWritten(): void
+    {
+        $content = ";; Zone: example.com.\n;; Exported: 2026-01-01 10:00:00\n\$ORIGIN example.com.\n"
+            . "h 3600 IN LP 10 l64.example.net\nh 3600 IN MINFO a.example.net b.example.net\nh 3600 IN MR new.example.net\n";
+
+        $this->assertSame(
+            ['10 l64.example.net', 'a.example.net b.example.net', 'new.example.net'],
+            array_map(fn($r) => $r->content, $this->parser->parse($content)->getRecords())
+        );
+    }
+
+    public function testStoredNameDotsOfLpMinfoAndMrAreIgnored(): void
+    {
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('LP', '10 l64.example.net.', '10 l64.example.net'));
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('MINFO', 'a.example.net b.example.net', 'a.example.net. b.example.net.'));
+        $this->assertTrue(BindZoneFileParser::sameButNameDots('MR', 'new.example.net.', 'new.example.net'));
+        $this->assertFalse(BindZoneFileParser::sameButNameDots('LP', '10 l64.example.net.', '20 l64.example.net'));
+    }
+
+    #[DataProvider('lessCommonTypeProvider')]
+    public function testImportedLessCommonTypesPassTheirValidators(string $rdata): void
+    {
+        $dependency = $this->createMock(ConfigurationManager::class);
+        $dependency->method('get')->willReturnCallback(fn(string $group, string $key, mixed $default = null): mixed => $default);
+        $record = $this->parser->parse("\$ORIGIN example.org.\nhost 3600 IN $rdata\n")->getRecords()[0];
+        $class = "Poweradmin\\Domain\\Service\\DnsValidation\\{$record->type}RecordValidator";
+        $result = (class_exists($class) ? new $class($dependency) : new DefaultRecordValidator($dependency, $record->type))->validate($record->content, 'host.example.org', 0, 3600, 86400);
+
+        $this->assertTrue($result->isValid(), $record->content . ': ' . implode(' ', $result->getErrors()));
+        $this->assertSame($record->content, $result->getData()['content']);
+    }
+
+    public function testGenericContentOfWalletIsNotTurnedIntoStrings(): void
+    {
+        $records = $this->parser->parse("\$ORIGIN example.org.\nh IN WALLET \\# 3 010203\n")->getRecords();
+
+        $this->assertSame(['\\# 3 010203'], array_map(fn($r) => $r->content, $records));
+    }
+
+    public function testGenericContentOfLpMinfoAndMrIsKeptAsWritten(): void
+    {
+        $records = $this->parser->parse("\$ORIGIN example.org.\nh IN LP \\# 4 000a0000\nh IN MINFO \\# 2 0000\nh IN MR \\# 1 00\n")->getRecords();
+
+        $this->assertSame(['\\# 4 000a0000', '\\# 2 0000', '\\# 1 00'], array_map(fn($r) => $r->content, $records));
     }
 }
