@@ -31,15 +31,11 @@ interface UserGroupWriterInterface
 {
     /**
      * Save (create or update) a group
-     *
-     * @param UserGroup $group
      */
     public function save(UserGroup $group): UserGroup;
 
     /**
      * Delete a group by ID
-     *
-     * @param int $id
      */
     public function delete(int $id): bool;
 
@@ -53,15 +49,11 @@ interface UserGroupWriterInterface
 
     /**
      * Count members in a group
-     *
-     * @param int $groupId
      */
     public function countMembers(int $groupId): int;
 
     /**
      * Count zones owned by a group
-     *
-     * @param int $groupId
      */
     public function countZones(int $groupId): int;
 

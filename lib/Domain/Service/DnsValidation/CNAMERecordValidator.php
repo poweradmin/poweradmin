@@ -47,7 +47,6 @@ class CNAMERecordValidator implements DnsRecordValidatorInterface
     /**
      * Constructor
      *
-     * @param HostnameValidator $hostnameValidator
      * @param RecordReadBackendInterface $backendProvider DNS backend the conflict lookups read from
      */
     public function __construct(HostnameValidator $hostnameValidator, RecordReadBackendInterface $backendProvider)

@@ -279,7 +279,6 @@ class ZonesChangeRequestsController extends PublicApiController
     /**
      * Normalises one posted action and runs its permission and existence checks.
      *
-     * @param mixed $action
      * @return array<string, mixed>|JsonResponse The planned step, or the refusal
      */
     private function plan(int $userId, int $zoneId, string $zoneName, int $index, mixed $action): array|JsonResponse

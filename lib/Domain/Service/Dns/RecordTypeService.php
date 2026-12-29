@@ -89,7 +89,6 @@ class RecordTypeService
     /**
      * Get domain zone record types.
      *
-     * @param bool $isDnsSecEnabled
      * @param ?PdnsCapabilities $caps See getAllTypes().
      * @param bool $includeSoa Set false in add-record flows; SOA is auto-created with the zone and PowerDNS allows only one.
      */
@@ -111,7 +110,6 @@ class RecordTypeService
     /**
      * Get reverse zone record types.
      *
-     * @param bool $isDnsSecEnabled
      * @param ?PdnsCapabilities $caps See getAllTypes().
      * @param bool $includeSoa See getDomainZoneTypes().
      */
@@ -167,9 +165,6 @@ class RecordTypeService
 
     /**
      * Merge DNSSEC types if enabled.
-     *
-     * @param array $types
-     * @param bool $isDnsSecEnabled
      */
     private function mergeDnsSecTypes(array $types, bool $isDnsSecEnabled): array
     {

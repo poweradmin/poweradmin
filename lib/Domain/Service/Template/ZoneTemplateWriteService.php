@@ -256,7 +256,6 @@ class ZoneTemplateWriteService
      * @param string $description description
      * @param int $userid user id
      * @param array $records array of zone records
-     * @param array $options
      * @param string $domain domain to substitute with '[ZONE]' (optional)
      *
      * @return ZoneTemplateWriteResult Success carries a warning naming the record types left out

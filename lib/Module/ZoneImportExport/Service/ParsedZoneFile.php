@@ -40,8 +40,6 @@ readonly class ParsedZoneFile
     private array $warnings;
 
     /**
-     * @param string|null $origin
-     * @param int $defaultTtl
      * @param ParsedRecord[] $records
      * @param string[] $warnings
      */

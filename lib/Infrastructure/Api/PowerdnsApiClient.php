@@ -204,8 +204,6 @@ class PowerdnsApiClient
 
     /**
      * Rectify a zone
-     *
-     * @param Zone $zone
      */
     public function rectifyZone(Zone $zone): bool
     {
@@ -225,8 +223,6 @@ class PowerdnsApiClient
 
     /**
      * Enable DNSSEC for a zone
-     *
-     * @param Zone $zone
      */
     public function secureZone(Zone $zone): bool
     {
@@ -244,8 +240,6 @@ class PowerdnsApiClient
 
     /**
      * Disable DNSSEC for a zone
-     *
-     * @param Zone $zone
      */
     public function unsecureZone(Zone $zone): bool
     {
@@ -400,8 +394,6 @@ class PowerdnsApiClient
 
     /**
      * Create a new zone
-     *
-     * @param Zone $zone
      */
     public function createZone(Zone $zone): bool
     {
@@ -421,8 +413,6 @@ class PowerdnsApiClient
 
     /**
      * Update a zone
-     *
-     * @param Zone $zone
      */
     public function updateZone(Zone $zone): bool
     {
@@ -442,8 +432,6 @@ class PowerdnsApiClient
 
     /**
      * Delete a zone
-     *
-     * @param Zone $zone
      */
     public function deleteZone(Zone $zone): bool
     {
@@ -460,8 +448,6 @@ class PowerdnsApiClient
 
     /**
      * Get DNSSEC keys for a zone
-     *
-     * @param Zone $zone
      */
     public function getZoneKeys(Zone $zone): array
     {
@@ -623,9 +609,6 @@ class PowerdnsApiClient
 
     /**
      * Activate a DNSSEC key
-     *
-     * @param Zone $zone
-     * @param CryptoKey $key
      */
     public function activateZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -643,9 +626,6 @@ class PowerdnsApiClient
 
     /**
      * Deactivate a DNSSEC key
-     *
-     * @param Zone $zone
-     * @param CryptoKey $key
      */
     public function deactivateZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -663,9 +643,6 @@ class PowerdnsApiClient
 
     /**
      * Remove a DNSSEC key
-     *
-     * @param Zone $zone
-     * @param CryptoKey $key
      */
     public function removeZoneKey(Zone $zone, CryptoKey $key): bool
     {
@@ -682,8 +659,6 @@ class PowerdnsApiClient
 
     /**
      * Check if a zone is secured with DNSSEC
-     *
-     * @param Zone $zone
      */
     public function isZoneSecured(Zone $zone): bool
     {
@@ -707,7 +682,6 @@ class PowerdnsApiClient
     /**
      * Get all metadata for a zone
      *
-     * @param Zone $zone
      * @return array Array of metadata entries [['kind' => string, 'metadata' => string[]], ...]
      */
     public function getZoneMetadata(Zone $zone): array
@@ -730,7 +704,6 @@ class PowerdnsApiClient
     /**
      * Get a specific metadata kind for a zone
      *
-     * @param Zone $zone
      * @param string $kind Metadata kind (e.g., 'ALLOW-AXFR-FROM', 'TSIG-ALLOW-AXFR')
      * @return array Metadata entry ['kind' => string, 'metadata' => string[]]
      */
@@ -754,7 +727,6 @@ class PowerdnsApiClient
     /**
      * Create metadata for a zone
      *
-     * @param Zone $zone
      * @param string $kind Metadata kind
      * @param array $metadata Array of metadata values
      */
@@ -778,7 +750,6 @@ class PowerdnsApiClient
     /**
      * Update metadata for a zone, replacing existing entries of the given kind
      *
-     * @param Zone $zone
      * @param string $kind Metadata kind
      * @param array $metadata Array of metadata values
      */
@@ -802,7 +773,6 @@ class PowerdnsApiClient
     /**
      * Delete all metadata of a given kind for a zone
      *
-     * @param Zone $zone
      * @param string $kind Metadata kind
      */
     public function deleteZoneMetadata(Zone $zone, string $kind): bool

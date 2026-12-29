@@ -31,15 +31,11 @@ interface UserGroupLookupInterface
 {
     /**
      * Find a group by ID
-     *
-     * @param int $id
      */
     public function findById(int $id): ?UserGroup;
 
     /**
      * Find a group by name
-     *
-     * @param string $name
      */
     public function findByName(string $name): ?UserGroup;
 
@@ -67,7 +63,6 @@ interface UserGroupLookupInterface
     /**
      * Find groups by user ID (groups the user belongs to)
      *
-     * @param int $userId
      * @return UserGroup[]
      */
     public function findByUserId(int $userId): array;
@@ -83,7 +78,6 @@ interface UserGroupLookupInterface
     /**
      * Get the IDs of the groups the user belongs to
      *
-     * @param int $userId
      * @return array<int, int>
      */
     public function getGroupIdsForUser(int $userId): array;

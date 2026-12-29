@@ -60,7 +60,6 @@ class ApiErrorException extends RuntimeException
     /**
      * Get a specific detail by key
      *
-     * @param string $key
      * @param mixed $default
      * @return mixed
      */
@@ -71,8 +70,6 @@ class ApiErrorException extends RuntimeException
 
     /**
      * Check if a specific detail exists
-     *
-     * @param string $key
      */
     public function hasDetail(string $key): bool
     {

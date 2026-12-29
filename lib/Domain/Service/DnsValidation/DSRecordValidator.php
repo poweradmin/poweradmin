@@ -58,8 +58,6 @@ class DSRecordValidator implements DnsRecordValidatorInterface
 
     /**
      * Constructor
-     *
-     * @param HostnameValidator $hostnameValidator
      */
     public function __construct(HostnameValidator $hostnameValidator)
     {

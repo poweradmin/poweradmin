@@ -42,7 +42,6 @@ final class ZoneSearch extends BaseSearch implements ZoneSearchInterface
      * @param string $permission_view The permission view for the search (e.g. 'all' or 'own' zones).
      * @param int|null $userId The user an 'own' view is limited to.
      * @param string $sort_zones_by The column to sort the zone results by.
-     * @param string $zone_sort_direction
      * @param int $iface_rowamount The number of rows to display per page.
      * @param bool $iface_zone_comments The number of zone comments to display.
      * @param int $page The current page number.

@@ -54,7 +54,6 @@ class TXTRecordValidator implements DnsRecordValidatorInterface
     private ?int $maxLength;
 
     /**
-     * @param HostnameValidator $hostnameValidator
      * @param int|null $maxLength Maximum content length (null = no limit for normal records)
      */
     public function __construct(HostnameValidator $hostnameValidator, ?int $maxLength = null)
@@ -68,8 +67,6 @@ class TXTRecordValidator implements DnsRecordValidatorInterface
     /**
      * Create a validator instance for zone template records
      * Zone templates have a VARCHAR(2048) constraint on the content column
-     *
-     * @param HostnameValidator $hostnameValidator
      */
     public static function forZoneTemplate(HostnameValidator $hostnameValidator): self
     {

@@ -52,7 +52,6 @@ class ALIASRecordValidator implements DnsRecordValidatorInterface
     /**
      * Constructor
      *
-     * @param HostnameValidator $hostnameValidator
      * @param RecordReadBackendInterface|null $backendProvider Reader for the same-name checks; without it none run
      */
     public function __construct(HostnameValidator $hostnameValidator, ?RecordReadBackendInterface $backendProvider = null)

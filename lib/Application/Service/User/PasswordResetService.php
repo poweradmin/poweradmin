@@ -123,7 +123,6 @@ class PasswordResetService
     /**
      * Create a password reset request
      *
-     * @param string $email
      * @return bool Always returns true for security (don't reveal if email exists)
      */
     public function createResetRequest(string $email): bool
@@ -297,7 +296,6 @@ class PasswordResetService
     /**
      * Validate a password reset token
      *
-     * @param string $token
      * @return array|null Returns user data if valid, null otherwise
      */
     public function validateToken(string $token): ?array
@@ -373,9 +371,6 @@ class PasswordResetService
 
     /**
      * Reset password using a valid token
-     *
-     * @param string $token
-     * @param string $newPassword
      */
     public function resetPassword(string $token, #[\SensitiveParameter] string $newPassword): bool
     {

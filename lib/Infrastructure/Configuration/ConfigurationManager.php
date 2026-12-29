@@ -58,7 +58,6 @@ class ConfigurationManager implements ConfigurationInterface
      * Messages raised while loading the configuration are replayed through the logger given
      * here, so logging.type decides whether they appear.
      *
-     * @param LoggerInterface $logger
      * @param bool $flushPending false keeps them queued for a later call (a monitoring probe)
      */
     public function setLogger(LoggerInterface $logger, bool $flushPending = true): void

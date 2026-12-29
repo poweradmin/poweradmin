@@ -32,7 +32,6 @@ interface UserGroupMemberRepositoryInterface
     /**
      * Find all members of a group
      *
-     * @param int $groupId
      * @return UserGroupMember[]
      */
     public function findByGroupId(int $groupId): array;
@@ -40,32 +39,22 @@ interface UserGroupMemberRepositoryInterface
     /**
      * Find all groups a user belongs to
      *
-     * @param int $userId
      * @return UserGroupMember[]
      */
     public function findByUserId(int $userId): array;
 
     /**
      * Add a user to a group
-     *
-     * @param int $groupId
-     * @param int $userId
      */
     public function add(int $groupId, int $userId): UserGroupMember;
 
     /**
      * Remove a user from a group
-     *
-     * @param int $groupId
-     * @param int $userId
      */
     public function remove(int $groupId, int $userId): bool;
 
     /**
      * Check if a user is a member of a group
-     *
-     * @param int $groupId
-     * @param int $userId
      */
     public function exists(int $groupId, int $userId): bool;
 }

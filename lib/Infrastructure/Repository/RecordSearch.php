@@ -44,7 +44,6 @@ final class RecordSearch extends BaseSearch implements RecordSearchInterface
      * @param string $permission_view The permission view for the search.
      * @param int|null $userId The user an 'own' view is limited to.
      * @param string $sort_records_by The column to sort the records by.
-     * @param string $record_sort_direction
      * @param bool $iface_search_group_records Whether to group records or not.
      * @param int $iface_rowamount The number of rows to display per page.
      * @param bool $iface_record_comments Whether to display record comments or not.

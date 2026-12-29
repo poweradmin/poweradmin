@@ -288,9 +288,6 @@ class HostnameValidator
      *
      * Matches end of string (haystack) against another string (needle)
      *
-     * @param string $needle
-     * @param string $haystack
-     *
      * @return bool true if ends with specified string, otherwise false
      */
     public static function endsWith(string $needle, string $haystack): bool

@@ -61,7 +61,6 @@ class APLRecordValidator implements DnsRecordValidatorInterface
     /**
      * Constructor
      *
-     * @param HostnameValidator $hostnameValidator
      * @param ConfigurationInterface $config Read for dns.domain only
      */
     public function __construct(HostnameValidator $hostnameValidator, ConfigurationInterface $config)

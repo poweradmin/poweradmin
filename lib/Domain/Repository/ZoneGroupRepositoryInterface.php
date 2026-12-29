@@ -32,7 +32,6 @@ interface ZoneGroupRepositoryInterface
     /**
      * Find all groups that own a zone
      *
-     * @param int $domainId
      * @return ZoneGroup[]
      */
     public function findByDomainId(int $domainId): array;
@@ -48,7 +47,6 @@ interface ZoneGroupRepositoryInterface
     /**
      * Find all zones owned by a group
      *
-     * @param int $groupId
      * @return ZoneGroup[]
      */
     public function findByGroupId(int $groupId): array;
@@ -56,24 +54,16 @@ interface ZoneGroupRepositoryInterface
     /**
      * Lock the zone's group rows for the rest of the open transaction, so a
      * concurrent removal waits instead of deciding on stale group counts.
-     *
-     * @param int $domainId
      */
     public function lockZoneGroups(int $domainId): void;
 
     /**
      * Add a group as zone owner
-     *
-     * @param int $domainId
-     * @param int $groupId
      */
     public function add(int $domainId, int $groupId): ZoneGroup;
 
     /**
      * Remove a group from zone owners
-     *
-     * @param int $domainId
-     * @param int $groupId
      */
     public function remove(int $domainId, int $groupId): bool;
 
@@ -84,9 +74,6 @@ interface ZoneGroupRepositoryInterface
 
     /**
      * Check if a group owns a zone
-     *
-     * @param int $domainId
-     * @param int $groupId
      */
     public function exists(int $domainId, int $groupId): bool;
 

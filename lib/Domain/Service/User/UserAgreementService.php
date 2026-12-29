@@ -43,8 +43,6 @@ class UserAgreementService
 
     /**
      * Check if user agreement is required for the given user
-     *
-     * @param int $userId
      */
     public function isAgreementRequired(int $userId): bool
     {
@@ -72,10 +70,6 @@ class UserAgreementService
 
     /**
      * Record user agreement acceptance
-     *
-     * @param int $userId
-     * @param string $ipAddress
-     * @param string $userAgent
      */
     public function recordAgreementAcceptance(
         int $userId,

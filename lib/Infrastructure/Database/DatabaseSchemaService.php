@@ -187,7 +187,6 @@ class DatabaseSchemaService
      * schema-global, so a name that doesn't already carry the table name is prefixed with it to
      * avoid collisions between the generic names the structure array reuses across tables.
      *
-     * @param string $tableName
      * @param array $indexes Map of index name => definition
      */
     public function createIndexes(string $tableName, array $indexes): void
@@ -234,7 +233,6 @@ class DatabaseSchemaService
      * SQLite is skipped: it can only declare foreign keys inline at CREATE TABLE time (no
      * ALTER TABLE ADD CONSTRAINT), matching the installer's long-standing behavior there.
      *
-     * @param string $tableName
      * @param array $foreignKeys Map of constraint name => ['table' => ref, 'fields' => [local => ref], 'ondelete'?, 'onupdate'?]
      */
     public function createForeignKeys(string $tableName, array $foreignKeys): void

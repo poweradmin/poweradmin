@@ -331,8 +331,6 @@ class ApiKey implements JsonSerializable
 
     /**
      * Set whether this API key is restricted to read-only requests
-     *
-     * @param bool $isReadonly
      */
     public function setIsReadonly(bool $isReadonly): void
     {
