@@ -576,7 +576,7 @@ class ZoneFileImportController extends BaseController
      */
     private function useStoredNameDots(\stdClass $record, int $zoneId, RecordRepositoryInterface $recordRepository): void
     {
-        if (!in_array(strtoupper((string)$record->type), ['SVCB', 'HTTPS', 'RP'], true)) {
+        if (!in_array(strtoupper((string)$record->type), ['SVCB', 'HTTPS', 'RP', 'LP', 'MINFO', 'MR'], true)) {
             return;
         }
         foreach ($recordRepository->getRRSetRecords($zoneId, (string)$record->name, (string)$record->type) as $stored) {

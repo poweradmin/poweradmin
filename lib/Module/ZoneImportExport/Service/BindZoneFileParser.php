@@ -38,12 +38,13 @@ final class BindZoneFileParser
     public const KEPT_RELATIVE = '.@';
 
     private const KNOWN_TYPES = [
-        'A', 'AAAA', 'AFSDB', 'ALIAS', 'APL', 'CAA', 'CDNSKEY', 'CDS', 'CERT',
-        'CNAME', 'CSYNC', 'DHCID', 'DLV', 'DNAME', 'DNSKEY', 'DS', 'EUI48',
-        'EUI64', 'HINFO', 'HTTPS', 'IPSECKEY', 'KEY', 'KX', 'LOC', 'MX',
-        'NAPTR', 'NID', 'NS', 'NSEC', 'NSEC3', 'NSEC3PARAM', 'OPENPGPKEY',
-        'PTR', 'RP', 'RRSIG', 'SMIMEA', 'SOA', 'SPF', 'SRV', 'SSHFP',
-        'SVCB', 'TKEY', 'TLSA', 'TSIG', 'TXT', 'URI', 'ZONEMD',
+        'A', 'AAAA', 'AFSDB', 'ALIAS', 'APL', 'BRID', 'CAA', 'CDNSKEY', 'CDS',
+        'CERT', 'CNAME', 'CSYNC', 'DHCID', 'DLV', 'DNAME', 'DNSKEY', 'DS',
+        'EUI48', 'EUI64', 'HHIT', 'HINFO', 'HTTPS', 'IPSECKEY', 'KEY', 'KX',
+        'L32', 'L64', 'LOC', 'LP', 'LUA', 'MINFO', 'MR', 'MX', 'NAPTR', 'NID',
+        'NS', 'NSEC', 'NSEC3', 'NSEC3PARAM', 'OPENPGPKEY', 'PTR', 'RESINFO',
+        'RKEY', 'RP', 'RRSIG', 'SMIMEA', 'SOA', 'SPF', 'SRV', 'SSHFP', 'SVCB',
+        'TKEY', 'TLSA', 'TSIG', 'TXT', 'URI', 'WALLET', 'ZONEMD',
     ];
 
     // Fits the comments.comment column on every supported database
@@ -617,6 +618,12 @@ final class BindZoneFileParser
                 $content = $this->parseTxtRdata($rdataTokens);
                 break;
 
+            case 'RESINFO':
+            case 'WALLET':
+                // Generic RFC 3597 content is not a list of strings
+                $content = ($rdataTokens[0] ?? '') === '\\#' ? implode(' ', $rdataTokens) : $this->parseTxtRdata($rdataTokens);
+                break;
+
             case 'CAA':
                 if (count($rdataTokens) < 3) {
                     return null;
@@ -661,6 +668,30 @@ final class BindZoneFileParser
                 if (!$this->legacyExport && count($rdataTokens) >= 2) {
                     $rdataTokens[0] = $this->makeAbsoluteTarget($rdataTokens[0], $origin, true);
                     $rdataTokens[1] = $this->makeAbsoluteTarget($rdataTokens[1], $origin, true);
+                }
+                $content = implode(' ', $rdataTokens);
+                break;
+
+            // The count checks leave generic RFC 3597 content (\# <length> <hex>) as written
+            case 'LP':
+                if (!$this->legacyExport && count($rdataTokens) === 2) {
+                    $rdataTokens[1] = $this->makeAbsoluteTarget($rdataTokens[1], $origin, true);
+                }
+                $content = implode(' ', $rdataTokens);
+                break;
+
+            case 'MR':
+                if (!$this->legacyExport && count($rdataTokens) === 1) {
+                    $rdataTokens[0] = $this->makeAbsoluteTarget($rdataTokens[0], $origin, true);
+                }
+                $content = implode(' ', $rdataTokens);
+                break;
+
+            case 'MINFO':
+                // Stored without the dots, unlike RP
+                if (!$this->legacyExport && count($rdataTokens) === 2) {
+                    $rdataTokens[0] = $this->makeAbsolute($rdataTokens[0], $origin);
+                    $rdataTokens[1] = $this->makeAbsolute($rdataTokens[1], $origin);
                 }
                 $content = implode(' ', $rdataTokens);
                 break;
@@ -737,15 +768,16 @@ final class BindZoneFileParser
             'SOA' => [0, 1],
             'NAPTR' => [5],
             'ALIAS' => [0],
-            'SVCB', 'HTTPS' => [1],
-            'RP' => [0, 1],
+            'SVCB', 'HTTPS', 'LP' => [1],
+            'RP', 'MINFO' => [0, 1],
+            'MR' => [0],
             default => [],
         };
         if ($positions === [] || !str_contains($content, '@')) {
             return $content;
         }
 
-        $dotted = in_array(strtoupper($type), ['SVCB', 'HTTPS', 'RP'], true);
+        $dotted = in_array(strtoupper($type), ['SVCB', 'HTTPS', 'RP', 'LP', 'MR'], true);
         $tokens = self::splitTokens($content);
         foreach ($positions as $i) {
             if (isset($tokens[$i])) {
@@ -762,14 +794,15 @@ final class BindZoneFileParser
     }
 
     /**
-     * Whether two contents of an SVCB, HTTPS or RP record differ at most in the trailing dots of
-     * their names: the SQL backends keep those as typed, while the import writes them dotted.
+     * Whether two contents of an SVCB, HTTPS, RP, LP, MINFO or MR record differ at most in the trailing dots of
+     * their names: a stored row may hold them in either form, while the import writes one.
      */
     public static function sameButNameDots(string $type, string $content, string $stored): bool
     {
         $positions = match (strtoupper($type)) {
-            'SVCB', 'HTTPS' => [1],
-            'RP' => [0, 1],
+            'SVCB', 'HTTPS', 'LP' => [1],
+            'RP', 'MINFO' => [0, 1],
+            'MR' => [0],
             default => null,
         };
         if ($positions === null) {
