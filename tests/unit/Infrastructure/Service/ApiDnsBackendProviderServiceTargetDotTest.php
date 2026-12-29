@@ -37,7 +37,7 @@ use Poweradmin\Infrastructure\Session\ArraySession;
 use Psr\Log\NullLogger;
 
 /**
- * PowerDNS refuses an SVCB or HTTPS target without its trailing dot (422 "Not in expected
+ * PowerDNS refuses an SVCB, HTTPS, LP or MINFO name without its trailing dot (422 "Not in expected
  * format"), so API mode writes the target dotted and builds the record id from that form.
  */
 class ApiDnsBackendProviderServiceTargetDotTest extends TestCase
@@ -53,6 +53,12 @@ class ApiDnsBackendProviderServiceTargetDotTest extends TestCase
             'root target' => ['HTTPS', '1 . alpn=h2', '1 . alpn=h2'],
             'alias mode without params' => ['SVCB', '0 svc.example.com', '0 svc.example.com.'],
             'HTTPS with a quoted value holding a space' => ['HTTPS', '1 web.example.com ech="a b"', '1 web.example.com. ech="a b"'],
+            'LP target' => ['LP', '10 l64.example.com', '10 l64.example.com.'],
+            'dotted LP target' => ['LP', '10 l64.example.com.', '10 l64.example.com.'],
+            'both MINFO mailboxes' => ['MINFO', 'admin.example.com errors.example.com', 'admin.example.com. errors.example.com.'],
+            'MINFO with one dotted mailbox' => ['MINFO', 'admin.example.com. errors.example.com', 'admin.example.com. errors.example.com.'],
+            'MINFO with a root mailbox' => ['MINFO', '. errors.example.com', '. errors.example.com.'],
+            'generic MINFO content untouched' => ['MINFO', '\\# 2 0000', '\\# 2 0000'],
             'other types untouched' => ['TXT', '"1 a b"', '"1 a b"'],
             'generic RFC 3597 content untouched' => ['SVCB', '\\# 4 00010000', '\\# 4 00010000'],
         ];
@@ -70,6 +76,24 @@ class ApiDnsBackendProviderServiceTargetDotTest extends TestCase
 
         $this->assertSame('1 svc.example.com. alpn=h2', $this->patched[0]['records'][0]['content']);
         $this->assertSame('1 svc.example.com. alpn=h2', RecordIdentifier::decode((string)$id)['content']);
+    }
+
+    #[DataProvider('undottedAndStored')]
+    public function testLpAndMinfoAreWrittenDottedAndFoundUndotted(string $type, string $typed, string $stored): void
+    {
+        $id = (string)$this->provider()->addRecordGetId(1, 't.example.com', $type, $typed, 3600, 0);
+
+        $this->assertSame($stored, $this->patched[0]['records'][0]['content']);
+        $this->assertSame($stored, RecordIdentifier::decode($id)['content']);
+        $this->assertTrue($this->provider([['content' => $stored, 'disabled' => false]])->recordExists(1, 't.example.com', $type, $typed));
+    }
+
+    public static function undottedAndStored(): array
+    {
+        return [
+            'LP' => ['LP', '10 l64.example.com', '10 l64.example.com.'],
+            'MINFO' => ['MINFO', 'admin.example.com errors.example.com', 'admin.example.com. errors.example.com.'],
+        ];
     }
 
     public function testTheUndottedFormOfAStoredRecordExists(): void
