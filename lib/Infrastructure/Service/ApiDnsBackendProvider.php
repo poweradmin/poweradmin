@@ -1639,21 +1639,26 @@ class ApiDnsBackendProvider implements DnsBackendProvider
     }
 
     /**
-     * PowerDNS refuses an SVCB or HTTPS target without its trailing dot; SQL mode stores
-     * it as typed and older exports wrote it that way. Only the target field is touched.
+     * PowerDNS refuses an SVCB, HTTPS or LP target, or a MINFO mailbox, without its trailing dot
+     * through its API; SQL mode stores it as typed. Only those fields are touched.
      */
     public static function withServiceTargetDot(string $type, string $content): string
     {
+        [$pattern, $limit] = match ($type) {
+            RecordType::SVCB, RecordType::HTTPS, RecordType::LP => ['/^(\s*\S+\s+)(\S+)/', 1],
+            RecordType::MINFO => ['/(\s*)(\S+)/', 2],
+            default => [null, 0],
+        };
         // Generic RFC 3597 content (\# <length> <hex>) has no target field
-        if (($type !== RecordType::SVCB && $type !== RecordType::HTTPS) || str_starts_with(ltrim($content), '\\#')) {
+        if ($pattern === null || str_starts_with(ltrim($content), '\\#')) {
             return $content;
         }
 
         return (string)preg_replace_callback(
-            '/^(\s*\S+\s+)(\S+)/',
-            static fn (array $m): string => $m[1] . ($m[2] === '.' || str_ends_with($m[2], '.') ? $m[2] : $m[2] . '.'),
+            $pattern,
+            static fn (array $m): string => $m[1] . (str_ends_with($m[2], '.') ? $m[2] : $m[2] . '.'),
             $content,
-            1
+            $limit
         );
     }
 
