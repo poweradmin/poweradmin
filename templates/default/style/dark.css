@@ -1062,3 +1062,9 @@ a:focus-visible, .nav-link:focus-visible, .btn:focus-visible, button:focus-visib
     .record-edit-table select,
     .record-edit-table textarea { width: 100%; min-width: 0 !important; }
 }
+
+/* WCAG 2.5.8: single-letter page links (zone letter filter) stay at least 24px wide */
+.pagination-sm .page-link {
+    min-width: 1.5rem;
+    text-align: center;
+}
