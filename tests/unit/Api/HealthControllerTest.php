@@ -190,7 +190,7 @@ class HealthControllerTest extends TestCase
     {
         $controller = $this->controllerWithAFailingDatabase();
 
-        $emitted = $this->captureErrorLog(function () use ($controller) {
+        $emitted = $this->captureErrorLog(function () use ($controller): void {
             $response = $controller->buildResponse();
 
             $this->assertSame(503, $response->getStatusCode());
