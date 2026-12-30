@@ -825,8 +825,12 @@ class ZonesRecordsControllerUpdateDeleteTest extends V2ControllerTestCase
         $this->records->method('getRecordById')->willReturn($this->existingRecord());
         $this->records->method('getRecordFromId')->willReturn($this->existingRecord(['name' => 'web.example.com']));
         $this->recordManager->method('editRecord')->willReturn(RecordWriteResult::ok());
-        $this->comments->method('findComment')->with(self::ZONE_ID, 'www.example.com', 'A')
-            ->willReturn(RecordComment::create(self::ZONE_ID, 'www.example.com', 'A', 'keep me', 'someone'));
+        $this->comments->method('findComment')->willReturnCallback(
+            static fn(int $zoneId, string $name): ?RecordComment => $name === 'www.example.com'
+                ? RecordComment::create($zoneId, $name, 'A', 'keep me', 'someone')
+                : null
+        );
+        $this->records->method('readRecordsByName')->willReturn([]);
         $this->comments->expects($this->once())->method('updateComment')
             ->with(self::ZONE_ID, 'www.example.com', 'A', 'web.example.com', 'A', 'keep me', 'apiuser');
 

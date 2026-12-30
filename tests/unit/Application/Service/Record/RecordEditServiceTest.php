@@ -499,8 +499,12 @@ class RecordEditServiceTest extends TestCase
     public function testWithoutACommentARenameCarriesTheExistingOneAlong(): void
     {
         $this->reread['name'] = 'web.example.com';
-        $this->comments->method('findComment')->with(self::ZONE_ID, 'www.example.com', 'A')
-            ->willReturn(RecordComment::create(self::ZONE_ID, 'www.example.com', 'A', 'keep me', 'someone'));
+        $this->comments->method('findComment')->willReturnCallback(
+            static fn(int $zoneId, string $name): ?RecordComment => $name === 'www.example.com'
+                ? RecordComment::create($zoneId, $name, 'A', 'keep me', 'someone')
+                : null
+        );
+        $this->records->method('readRecordsByName')->willReturn([]);
         $this->comments->expects($this->once())->method('updateComment')
             ->with(self::ZONE_ID, 'www.example.com', 'A', 'web.example.com', 'A', 'keep me', 'alice');
         $this->comments->expects($this->never())->method('updateCommentForRecord');

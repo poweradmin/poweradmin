@@ -633,6 +633,11 @@ final class SqlRecordRepository implements RecordRepositoryInterface
         return ($comment === false || $comment === null || $comment === '') ? null : (string)$comment;
     }
 
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): array
+    {
+        return $this->getRecordsByName($domainId, $name, $type);
+    }
+
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array
     {
         $records_table = $this->tableNameService->getTable(PdnsTable::RECORDS);

@@ -873,7 +873,12 @@ class EditRecordControllerTest extends SeamControllerTestCase
             'ttl' => 3600,
             'prio' => 0,
         ];
-        $this->comments->method('findComment')->willReturn(RecordComment::create(self::ZONE_ID, 'old.example.com', 'A', 'keep me', 'someone'));
+        $this->comments->method('findComment')->willReturnCallback(
+            static fn(int $zoneId, string $name): ?RecordComment => $name === 'old.example.com'
+                ? RecordComment::create($zoneId, $name, 'A', 'keep me', 'someone')
+                : null
+        );
+        $this->records->method('readRecordsByName')->willReturn([]);
         $this->comments->expects($this->once())->method('updateComment')
             ->with(self::ZONE_ID, 'old.example.com', 'A', 'new.example.com', 'A', 'keep me', self::USERNAME);
 

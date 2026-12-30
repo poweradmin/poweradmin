@@ -266,6 +266,11 @@ final class ApiRecordRepository implements RecordRepositoryInterface
         return $this->backendProvider->getRecordsByName($domainId, $name, $type);
     }
 
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): ?array
+    {
+        return $this->backendProvider->readRecordsByName($domainId, $name, $type);
+    }
+
     public function getRecordsAtOrUnder(int $domainId, string $name): array
     {
         $name = rtrim($name, '.');

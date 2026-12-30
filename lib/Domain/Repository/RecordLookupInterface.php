@@ -99,6 +99,9 @@ interface RecordLookupInterface
      */
     public function getRecordsByName(int $domainId, string $name, ?string $type = null): array;
 
+    /** Like getRecordsByName(), but null when the records could not be read. */
+    public function readRecordsByName(int $domainId, string $name, ?string $type = null): ?array;
+
     /**
      * Get the enabled records in a zone at a name or anywhere below it, matched
      * case-insensitively. Empty non-terminals are excluded.
