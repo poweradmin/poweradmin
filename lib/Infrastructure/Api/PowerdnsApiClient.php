@@ -118,6 +118,12 @@ class PowerdnsApiClient
         return $this->zoneListCache[$endpoint] ??= $this->request('GET', $endpoint);
     }
 
+    /** Makes the next zone list read ask PowerDNS again */
+    public function forgetZoneList(): void
+    {
+        $this->zoneListCache = [];
+    }
+
     private function buildEndpoint(string $path): string
     {
         return self::API_VERSION_PATH . "/servers/$this->serverName" . $path;

@@ -118,6 +118,9 @@ class ZoneSyncService
         // locally (and is added) instead of as a local row PowerDNS no longer lists (and is removed)
         $localZones = $this->getLocalZones();
 
+        // A list cached earlier in this request is older than the rows just read
+        DnsBackendProviderFactory::apiClientFrom($this->backendProvider)?->forgetZoneList();
+
         // Only name/kind/master are mirrored, so the DNSSEC lookup is skipped
         // unless the caller is about to read the list with it anyway
         $apiZones = $this->backendProvider->getZones($withDnssec);
