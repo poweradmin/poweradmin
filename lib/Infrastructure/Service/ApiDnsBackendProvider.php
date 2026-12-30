@@ -1664,7 +1664,7 @@ class ApiDnsBackendProvider implements DnsBackendProvider
 
     /**
      * Whether two contents name one record once written the way PowerDNS stores it:
-     * ech quoted, SVCB/HTTPS target dotted, hostname targets without the dot.
+     * ech quoted, SVCB/HTTPS/LP/MINFO targets dotted, hostname targets without the dot.
      */
     public static function sameStoredContent(string $type, string $content, string $other): bool
     {
