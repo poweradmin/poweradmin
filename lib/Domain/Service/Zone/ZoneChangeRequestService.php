@@ -378,6 +378,10 @@ class ZoneChangeRequestService
             if (RecordManager::sameContent($type, $content, $storedContent)) {
                 return true;
             }
+            // The API backend stores one form of a name, so a filed one without its dot is the same record
+            if ($this->backend->isApiBackend() && RecordManager::sameContent($type, DnsFormatter::apiStoredForm($type, $content), DnsFormatter::apiStoredForm($type, $storedContent))) {
+                return true;
+            }
             // An older KX, AFSDB or NID row kept its number only in prio
             $folded = RecordType::contentWithPreference($type, $storedContent, (int)($stored['prio'] ?? 0));
             if ($folded !== $storedContent && RecordManager::sameContent($type, $content, $folded)) {
@@ -720,7 +724,7 @@ class ZoneChangeRequestService
             return null;
         }
         foreach ($this->records->getRecordsByName($zoneId, $name, $type) as $row) {
-            if (!RecordManager::recordFieldsDiffer($wanted, $row)) {
+            if (!RecordManager::recordFieldsDiffer($wanted, $row, $this->backend->isApiBackend())) {
                 return $row;
             }
         }

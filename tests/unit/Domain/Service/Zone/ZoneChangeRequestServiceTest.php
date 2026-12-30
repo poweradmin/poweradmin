@@ -983,6 +983,50 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->assertNotNull($request->appliedAt);
     }
 
+    public function testAnAddTheApiBackendHoldsWithItsTargetDottedIsADuplicate(): void
+    {
+        $this->records = $this->createMock(RecordRepositoryInterface::class);
+        $this->records->method('getRecordsByName')->willReturn([['id' => '9', 'content' => 'admin.example.com. errors.example.com.', 'prio' => 0]]);
+        $row = ['name' => 'new.example.com', 'type' => 'MINFO', 'content' => 'admin.example.com errors.example.com', 'ttl' => 300, 'prio' => 0];
+        $id = $this->repository->create(self::ZONE_ID, self::ZONE, ZoneChangeRequest::KIND_RECORDS, self::REQUESTER, 'alice', null, null, [['op' => 'add', 'after' => $row]], null);
+        $request = $this->repository->find($id);
+
+        // SQL mode stores the content as typed, so there the two are different records
+        $this->assertSame([], $this->makeService()->staleActions($request));
+        $this->assertTrue($this->makeService()->fileRecordAdd(self::ZONE_ID, self::ZONE, $row, self::REQUESTER, 'alice')->success);
+
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->assertSame([0], $this->makeService()->staleActions($request));
+        $this->assertSame(Refusal::CONFLICT, $this->makeService()->fileRecordAdd(self::ZONE_ID, self::ZONE, $row, self::REQUESTER, 'alice')->refusal);
+    }
+
+    public function testARetrySkipsWhatTheApiBackendAlreadyHoldsWithItsTargetDotted(): void
+    {
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $row = fn(string $id, string $name, string $content): array => ['id' => $id, 'domain_id' => self::ZONE_ID, 'name' => $name, 'type' => 'LP', 'content' => $content, 'ttl' => 300, 'prio' => 0, 'disabled' => 0];
+        $this->records = $this->createMock(RecordRepositoryInterface::class);
+        // The edited record's old id no longer resolves, as its content is part of the id
+        $this->records->method('getRecordFromId')->willReturn(null);
+        $this->records->method('getRecordsByName')->willReturnCallback(fn(int $zoneId, string $name): array => match ($name) {
+            'new.example.com' => [$row('added', $name, '10 a.example.com.')],
+            'www.example.com' => [$row('edited', $name, '10 c.example.com.')],
+            default => [],
+        });
+        $this->recordManager->expects($this->never())->method('addRecordGetId');
+        $this->recordManager->expects($this->never())->method('editRecord');
+        $filed = fn(string $name, string $content): array => ['name' => $name, 'type' => 'LP', 'content' => $content, 'ttl' => 300, 'prio' => 0, 'disabled' => false];
+        $id = $this->repository->create(self::ZONE_ID, self::ZONE, ZoneChangeRequest::KIND_RECORDS, self::REQUESTER, 'alice', null, null, [
+            ['op' => 'add', 'after' => $filed('new.example.com', '10 a.example.com')],
+            ['op' => 'edit', 'record_id' => 'old-encoded-id', 'before' => $filed('www.example.com', '10 b.example.com.'), 'after' => $filed('www.example.com', '10 c.example.com')],
+        ], null);
+        $this->repository->markReviewed($id, ZoneChangeRequest::STATUS_APPROVED, self::REVIEWER, 'bob', null);
+        $this->repository->markFailed($id, 'Action 3 failed: boom. Applied before the failure: 1, 2.');
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertTrue($result->success, (string)$result->message);
+    }
+
     public function testAnAddIsAppliedWhenTheStoredRowDiffersInTtl(): void
     {
         $this->records = $this->createMock(RecordRepositoryInterface::class);
