@@ -2958,4 +2958,38 @@ ZONE;
             ["www.voil\xC3\xA0.example.com", 'A', '192.0.2.1'],
         ], $records);
     }
+
+    private static function originOfLength(int $length): string
+    {
+        $label = str_repeat('a', 63);
+        $base = "$label.$label.$label.";
+
+        return $base . str_repeat('b', $length - strlen($base));
+    }
+
+    public function testAnOriginOf253CharactersIsAccepted(): void
+    {
+        $origin = self::originOfLength(253);
+        $result = (new BindZoneFileParser())->parse("\$ORIGIN $origin.\nwww IN A 192.0.2.1\n");
+
+        $this->assertSame(1, $result->getRecordCount());
+    }
+
+    /** @return array<string, array{string}> */
+    public static function overlongOrigins(): array
+    {
+        return [
+            'absolute' => ['$ORIGIN ' . self::originOfLength(254) . '.'],
+            'appended to the previous one' => ['$ORIGIN ' . self::originOfLength(250) . ".\n\$ORIGIN abc"],
+        ];
+    }
+
+    #[DataProvider('overlongOrigins')]
+    public function testAnOverlongOriginRejectsTheWholeFile(string $directives): void
+    {
+        $content = "\$ORIGIN example.com.\nwww IN A 192.0.2.1\n$directives\nmail IN A 192.0.2.2\n";
+        $result = (new BindZoneFileParser())->parse($content);
+
+        $this->assertSame(0, $result->getRecordCount());
+    }
 }
