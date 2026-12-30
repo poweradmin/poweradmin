@@ -142,6 +142,9 @@ class ZoneSyncService
         // fetched then shows up as missing locally (harmless) instead of as an orphan.
         $localZones = $this->getLocalZones();
 
+        // A list cached earlier in this request predates the local rows just read
+        $this->backendProvider->forgetZoneList();
+
         // Only name/kind/master are mirrored, so the DNSSEC lookup is skipped
         // unless the caller is about to read the list with it anyway
         $apiZones = $this->backendProvider->getZones($withDnssec);

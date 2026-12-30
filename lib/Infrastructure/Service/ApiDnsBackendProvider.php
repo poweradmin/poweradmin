@@ -1567,6 +1567,11 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
         return $zones;
     }
 
+    public function forgetZoneList(): void
+    {
+        $this->client->forgetZoneList();
+    }
+
     public function getZonesByIds(array $domainIds): array
     {
         $zones = [];

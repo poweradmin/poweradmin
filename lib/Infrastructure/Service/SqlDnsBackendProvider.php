@@ -1035,6 +1035,10 @@ final class SqlDnsBackendProvider implements DnsBackendProviderInterface
         return $zones;
     }
 
+    public function forgetZoneList(): void
+    {
+    }
+
     public function getZonesByIds(array $domainIds): array
     {
         $domainIds = array_values(array_unique(array_map('intval', $domainIds)));

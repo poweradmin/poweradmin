@@ -189,4 +189,10 @@ interface ZoneReadBackendInterface
      * @return array{is_disabled: bool, is_missing_soa: bool}|null
      */
     public function getZoneSoaHealth(string $zoneName, string $kind): ?array;
+
+    /**
+     * Make the next getZones() call read the list again instead of reusing this request's copy.
+     * The SQL backend keeps none.
+     */
+    public function forgetZoneList(): void;
 }
