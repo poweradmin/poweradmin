@@ -144,10 +144,10 @@ class DatabaseConsistencyService
      *
      * @return array{status: string, message: string, data: array}
      */
-    public function checkSlaveZonesHaveMasters(): array
+    public function checkSlaveZonesHaveMasters(?array $apiZones = null): array
     {
         if ($this->isApiBackend()) {
-            $allZones = $this->backendProvider->getZones();
+            $allZones = $apiZones ?? $this->backendProvider->getZones();
             $slavesWithoutMaster = [];
             foreach ($allZones as $z) {
                 $kind = strtoupper($z['kind'] ?? $z['type'] ?? '');
@@ -436,6 +436,22 @@ class DatabaseConsistencyService
     }
 
     /**
+     * Ask the report's own check again: the zone may have changed since the report was shown.
+     */
+    private function isStillSlaveWithoutMaster(int $zoneId): bool
+    {
+        if ($this->isApiBackend()) {
+            // Read from PowerDNS, not the local mirror; a failed read is no match
+            $zone = $this->backendProvider->getZoneById($zoneId);
+            $report = $this->checkSlaveZonesHaveMasters($zone === null ? [] : [$zone]);
+        } else {
+            $report = $this->checkSlaveZonesHaveMasters();
+        }
+
+        return in_array($zoneId, array_map('intval', array_column($report['data'], 'id')), true);
+    }
+
+    /**
      * Delete a slave zone
      *
      * @param int $zoneId The zone ID to delete
@@ -443,6 +459,10 @@ class DatabaseConsistencyService
      */
     public function deleteSlaveZone(int $zoneId): bool
     {
+        if (!$this->isStillSlaveWithoutMaster($zoneId)) {
+            return false;
+        }
+
         if ($this->isApiBackend()) {
             // Delete DNS zone first, then metadata (so metadata survives if API fails)
             $zoneName = $this->backendProvider->getZoneNameById($zoneId) ?? '';

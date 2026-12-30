@@ -40,7 +40,7 @@ class ZoneRemovalDetachesLogsTest extends TestCase
     protected function setUp(): void
     {
         $this->db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        $this->db->exec("CREATE TABLE domains (id INTEGER PRIMARY KEY, name TEXT, type TEXT)");
+        $this->db->exec("CREATE TABLE domains (id INTEGER PRIMARY KEY, name TEXT, type TEXT, master TEXT)");
         $this->db->exec("CREATE TABLE comments (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, comment TEXT)");
         $this->db->exec("CREATE TABLE record_comment_links (record_id TEXT PRIMARY KEY, comment_id INTEGER UNIQUE)");
         $this->db->exec("CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, content TEXT)");
@@ -78,6 +78,7 @@ class ZoneRemovalDetachesLogsTest extends TestCase
         $backend = $this->createStub(DnsBackendProvider::class);
         $backend->method('isApiBackend')->willReturn(true);
         $backend->method('getZoneNameById')->willReturn('gone.example');
+        $backend->method('getZoneById')->willReturn(['id' => 7, 'name' => 'gone.example', 'type' => 'SLAVE', 'master' => '']);
         $backend->method('deleteZone')->willReturn(true);
 
         $this->assertTrue((new DatabaseConsistencyService($this->db, $config, $backend))->deleteSlaveZone(7));

@@ -131,6 +131,7 @@ class RecordDeleteCommentLinkCleanupTest extends TestCase
         $this->assertSame(['10', '12'], $this->links());
         $this->assertSame(['c10', 'c12'], $this->comments());
 
+        $this->db->exec("UPDATE domains SET type = 'SLAVE' WHERE id = 1");
         $this->assertTrue($checks->deleteSlaveZone(1));
         $this->assertSame([], $this->links());
         $this->assertSame([], $this->comments());
