@@ -307,7 +307,9 @@ class BindZoneFileParser
 
         // Handle unclosed parens
         if ($buffer !== '') {
-            $result[] = str_replace(['(', ')'], '', $buffer);
+            $result[] = self::luaScriptOffset($buffer) !== null
+                ? $this->stripParensOutsideQuotes($buffer)
+                : str_replace(['(', ')'], '', $buffer);
         }
 
         return $result;
@@ -880,12 +882,15 @@ class BindZoneFileParser
     }
 
     /**
-     * Strip parentheses that are outside quoted strings (multiline syntax markers).
+     * Strip grouping parentheses outside quoted strings (multiline syntax markers); those of an unquoted LUA script stay.
      */
     private function stripParensOutsideQuotes(string $line): string
     {
+        $scriptOffset = self::luaScriptOffset($line);
         $result = '';
         $inQuote = false;
+        $grouping = 0;
+        $script = 0;
         $len = strlen($line);
         for ($i = 0; $i < $len; $i++) {
             $char = $line[$i];
@@ -894,14 +899,44 @@ class BindZoneFileParser
             } elseif ($char === '"') {
                 $inQuote = !$inQuote;
                 $result .= $char;
+            } elseif ($char === '(' && !$inQuote && $scriptOffset !== null && $i >= $scriptOffset) {
+                $script++;
+                $result .= $char;
+            } elseif ($char === ')' && !$inQuote && $scriptOffset !== null && $i >= $scriptOffset && ($script > 0 || $grouping === 0)) {
+                $script = max(0, $script - 1);
+                $result .= $char;
             } elseif (($char === '(' || $char === ')') && !$inQuote) {
+                $grouping = $char === '(' ? $grouping + 1 : max(0, $grouping - 1);
                 // A grouping paren separates tokens, so foo(bar) does not fuse into foobar
                 $result .= ' ';
             } else {
                 $result .= $char;
             }
         }
+
         return $result;
+    }
+
+    /**
+     * Where the unquoted script of a LUA record line starts, or null when the line has none.
+     */
+    private static function luaScriptOffset(string $line): ?int
+    {
+        if (stripos($line, 'LUA') === false) {
+            return null;
+        }
+
+        $gap = '[()' . self::WHITESPACE . ']';
+        // Only a space or tab leaves the owner out, and a backslash does not escape whitespace, as in parseRecordLine()
+        $owner = '(?:(?=[ \t])|(?:[^()"\\\\' . self::WHITESPACE . ']|\\\\[^' . self::WHITESPACE . '])++)';
+        $ttlOrClass = '(?:' . $gap . '++(?:IN|\d+(?:[smhdwy]\d*)*)(?=' . $gap . ')){0,2}+';
+        $recordType = '(?:(?:' . implode('|', self::KNOWN_TYPES) . ')(?=[()"' . self::WHITESPACE . ']|$)' . $gap . '*+)?+';
+        $quoted = '(?:"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"' . $gap . '*+)*+';
+        // Generic RFC 3597 content (\# <length> <hex>) is not a script
+        $script = '(?!\\\\#)([^()"' . self::WHITESPACE . '])';
+        $pattern = '/^' . $owner . $ttlOrClass . $gap . '++LUA' . $gap . '++' . $recordType . $quoted . $script . '/is';
+
+        return preg_match($pattern, $line, $match, PREG_OFFSET_CAPTURE) === 1 ? $match[1][1] : null;
     }
 
     private function isTtlValue(string $token): bool
