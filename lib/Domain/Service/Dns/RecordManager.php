@@ -42,6 +42,7 @@ use Poweradmin\Domain\Service\UserContextService;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\RecordChangeLogger;
 use Poweradmin\Infrastructure\Repository\DbUserRepository;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Service\MessageService;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -539,7 +540,8 @@ class RecordManager implements RecordManagerInterface
                     'id' => $record['rid'],
                     'name' => $name,
                     'type' => $record['type'],
-                    'content' => $content,
+                    // The API backend stores some names dotted; the log must not show that as a change
+                    'content' => $this->backendProvider->isApiBackend() ? ApiDnsBackendProvider::withServiceTargetDot($record['type'], $content) : $content,
                     'ttl' => $validatedTtl,
                     'prio' => $validatedPrio,
                     'disabled' => $record['disabled'] ?? false,
