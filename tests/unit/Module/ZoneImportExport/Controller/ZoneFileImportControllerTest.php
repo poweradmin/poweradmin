@@ -287,6 +287,18 @@ class ZoneFileImportControllerTest extends SeamControllerTestCase
         $this->assertNull($this->session->get(self::SESSION_KEY));
     }
 
+    public function testUploadWithAnOverlongOriginIsRefusedAndNothingIsStashed(): void
+    {
+        $this->post(['import_mode' => 'new']);
+        $this->upload('$ORIGIN ' . str_repeat('a.', 126) . "aa.\n@ IN A 192.0.2.1\n");
+
+        $controller = $this->makeController();
+        $halt = $this->haltOf(fn() => $controller->run());
+
+        $this->assertStringContainsString('This is an invalid zone name.', $halt->getMessage());
+        $this->assertNull($this->session->get(self::SESSION_KEY));
+    }
+
     public function testExecuteWithMoreRecordsThanTheCapWritesNothing(): void
     {
         $this->post(['import_mode' => 'new']);

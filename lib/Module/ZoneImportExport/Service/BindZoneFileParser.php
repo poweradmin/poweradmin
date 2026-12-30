@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Module\ZoneImportExport\Service;
 
+use LengthException;
 use Poweradmin\Domain\Service\Dns\BindZoneFileGenerator;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Utility\DnsIdnService;
@@ -53,6 +54,8 @@ final class BindZoneFileParser
     // Fits the comments.comment column on every supported database
     private const MAX_COMMENT_BYTES = 65535;
 
+    private const MAX_NAME_LENGTH = 253;
+
     // Largest TTL PowerDNS accepts (signed 32-bit)
     private const MAX_TTL = 2147483647;
 
@@ -65,6 +68,15 @@ final class BindZoneFileParser
         $this->autoTtlValue = $autoTtlValue;
     }
 
+    /** The origin is appended to every relative name, so an overlong one multiplies across the file. */
+    private static function assertOriginLength(string $origin, int $lineNum): void
+    {
+        if (strlen($origin) > self::MAX_NAME_LENGTH) {
+            throw new LengthException(sprintf('Line %d: $ORIGIN is longer than %d characters', $lineNum + 1, self::MAX_NAME_LENGTH));
+        }
+    }
+
+    /** @throws LengthException when an $ORIGIN is too long to be a DNS name */
     public function parse(string $content): ParsedZoneFile
     {
         if (str_starts_with($content, "\xEF\xBB\xBF")) {
@@ -124,9 +136,11 @@ final class BindZoneFileParser
                     if ($stated !== null && $origin !== null && self::isRelativeOrigin($stated, $origin, $fullOrigins)) {
                         // A branch of the zone, so the zone keeps its name
                         $origin = $stated . '.' . $origin;
+                        self::assertOriginLength($origin, $lineNum);
                         continue;
                     }
                     $origin = $stated === null ? null : rtrim($stated, '.');
+                    self::assertOriginLength((string)$origin, $lineNum);
                     if ($origin !== null && $origin !== '') {
                         $fullOrigins[] = $origin;
                     }

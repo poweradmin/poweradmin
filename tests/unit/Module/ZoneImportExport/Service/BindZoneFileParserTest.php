@@ -25,6 +25,34 @@ class BindZoneFileParserTest extends TestCase
         $this->parser = new BindZoneFileParser(300);
     }
 
+    public function testAnOriginOfTheLongestAllowedLengthIsAccepted(): void
+    {
+        $origin = str_repeat('a.', 126) . 'a';
+        $this->assertSame(253, strlen($origin));
+
+        $parsed = $this->parser->parse("\$ORIGIN $origin.\nwww IN A 192.0.2.1\n");
+
+        $this->assertSame($origin, $parsed->getOrigin());
+    }
+
+    #[DataProvider('overlongOrigins')]
+    public function testAnOverlongOriginRejectsTheWholeFile(string $directives): void
+    {
+        $this->expectException(\LengthException::class);
+
+        $this->parser->parse("\$ORIGIN example.com.\n" . $directives . "www IN A 192.0.2.1\n");
+    }
+
+    /** @return array<string, array{string}> */
+    public static function overlongOrigins(): array
+    {
+        return [
+            'stated in full' => ['$ORIGIN ' . str_repeat('a.', 126) . "aa.\n"],
+            // 241 + 1 + 'example.com' is 253, so one more label goes over
+            'reached by a relative name' => ['$ORIGIN ' . str_repeat('a.', 120) . "a\n\$ORIGIN b\n"],
+        ];
+    }
+
     public function testParseSimpleZoneFile(): void
     {
         $content = <<<ZONE
