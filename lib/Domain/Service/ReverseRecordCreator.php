@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2025 Poweradmin Development Team
+ *  Copyright 2010-2026 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -130,6 +130,7 @@ class ReverseRecordCreator
         if ($contentRev === null) {
             return false;
         }
+        $name = rtrim((string)$name, '.');
 
         $tableNameService = new TableNameService($this->config);
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
@@ -137,10 +138,11 @@ class ReverseRecordCreator
         // Look for a PTR record pointing to this name
         $query = "SELECT id, domain_id FROM $records_table 
                   WHERE type = 'PTR' AND name = ? 
-                  AND (content = ? OR content LIKE ?)";
+                  AND LOWER(content) IN (?, ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$contentRev, $name, "$name.%"]);
+        $lowerName = strtolower($name);
+        $stmt->execute([$contentRev, $lowerName, "$lowerName."]);
 
         $result = $stmt->fetch();
         if ($result) {
@@ -193,10 +195,12 @@ class ReverseRecordCreator
         // Look for A or AAAA record with matching hostname and IP address
         $query = "SELECT id, domain_id FROM $records_table 
                   WHERE type = ? AND content = ? 
-                  AND (name = ? OR name LIKE ?)";
+                  AND name IN (?, ?, ?, ?)";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname.%"]);
+        // PowerDNS only searches for lower case names; LOWER(name) would bypass the index on that column
+        $lowerHostname = strtolower($hostname);
+        $stmt->execute([$recordType, $ipAddress, $hostname, "$hostname.", $lowerHostname, "$lowerHostname."]);
 
         $result = $stmt->fetch();
         if ($result) {
