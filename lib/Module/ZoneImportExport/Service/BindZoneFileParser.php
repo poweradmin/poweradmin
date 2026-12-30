@@ -635,7 +635,7 @@ class BindZoneFileParser
                 break;
 
             case 'MINFO':
-                // Stored without the dots, unlike RP
+                // Without the dots, unlike RP; the API backend adds them back when it writes
                 if (!$this->legacyExport && count($rdataTokens) === 2) {
                     $rdataTokens[0] = $this->makeAbsolute($rdataTokens[0], $origin);
                     $rdataTokens[1] = $this->makeAbsolute($rdataTokens[1], $origin);
@@ -876,7 +876,7 @@ class BindZoneFileParser
 
     /**
      * Like makeAbsolute(), but the root name "." stays "." (SVCB service mode, RP with no TXT name).
-     * With $keepDot a qualified name ends in a dot: the stored form of RP, and of SVCB/HTTPS in API mode.
+     * With $keepDot a qualified name ends in a dot: the stored form of RP and MR, and of SVCB, HTTPS and LP in API mode.
      */
     private function makeAbsoluteTarget(string $name, ?string $origin, bool $keepDot = false): string
     {
