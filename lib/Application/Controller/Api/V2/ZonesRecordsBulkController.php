@@ -813,7 +813,7 @@ class ZonesRecordsBulkController extends PublicApiController
             $content = (string)inet_ntop($packed);
         }
 
-        // The API backend stores an SVCB or HTTPS target dotted, so both spellings are one record there
+        // The API backend stores an SVCB, HTTPS, LP or MINFO target dotted, so both spellings are one record there
         if ($this->backendProvider->isApiBackend()) {
             $content = DnsFormatter::withServiceTargetDot($type, $content);
         }

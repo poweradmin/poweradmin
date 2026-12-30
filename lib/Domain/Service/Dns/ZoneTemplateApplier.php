@@ -367,7 +367,7 @@ class ZoneTemplateApplier
                     'id' => $recordId,
                     'name' => $name,
                     'type' => $type,
-                    // The API backend stores an SVCB or HTTPS target dotted, so the log shows it that way
+                    // The API backend stores an SVCB, HTTPS, LP or MINFO target dotted, so the log shows it that way
                     'content' => $this->backendProvider->isApiBackend() ? DnsFormatter::withServiceTargetDot($type, $content) : $content,
                     'ttl' => $ttl,
                     'prio' => $prio,

@@ -239,7 +239,7 @@ class RecordManager implements RecordManagerInterface
         return RecordType::hasPriority(strtoupper($type)) ? $prio . ' ' . $content : $content;
     }
 
-    /** The content as the change log shows it: on the API backend the SVCB/HTTPS target dotted, as PowerDNS stores it */
+    /** The content as the change log shows it: on the API backend an SVCB, HTTPS, LP or MINFO target is dotted, as PowerDNS stores it */
     private function loggedContent(string $type, string $content): string
     {
         return $this->backendProvider->isApiBackend() ? DnsFormatter::withServiceTargetDot($type, $content) : $content;
