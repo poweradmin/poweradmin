@@ -69,6 +69,8 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     /** @var list<array<string, mixed>> The after side of each change-log edit entry */
     private array $loggedEdits = [];
 
+    private bool $bumpOnUnchangedSave = true;
+
     #[Test]
     public function editingARecordIntoACopyOfASiblingIsRefused(): void
     {
@@ -334,6 +336,55 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    #[DataProvider('unchangedSaves')]
+    public function anUnchangedSaveWritesNothingWhenOnlyTheDotDiffersOnTheApiBackend(string $type, string $stored, string $submitted): void
+    {
+        $this->bumpOnUnchangedSave = false;
+        $this->rrset = [$this->row(self::RECORD_ID, $stored, $type)];
+        $manager = $this->manager();
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->backend->expects($this->never())->method('editRecord');
+
+        $result = $manager->editRecord($this->edit($type, $submitted));
+
+        $this->assertTrue($result->success);
+        $this->assertFalse($result->changed);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function unchangedSaves(): array
+    {
+        return [
+            'MINFO' => ['MINFO', 'admin.example.test. errors.example.test.', 'admin.example.test errors.example.test'],
+            'LP' => ['LP', '10 l64.example.test.', '10 l64.example.test'],
+            'SVCB' => ['SVCB', '1 svc.example.test. alpn=h2', '1 svc.example.test alpn=h2'],
+            'CNAME typed with its dot' => ['CNAME', 'target.example.test', 'target.example.test.'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('smallChanges')]
+    public function aSmallChangeIsStillWrittenWhenUnchangedSavesKeepTheSerial(bool $apiBackend, string $stored, string $submitted): void
+    {
+        $this->bumpOnUnchangedSave = false;
+        $this->rrset = [$this->row(self::RECORD_ID, $stored, 'LP')];
+        $manager = $this->manager();
+        $this->backend->method('isApiBackend')->willReturn($apiBackend);
+        $this->backend->expects($this->once())->method('editRecord')->willReturn(true);
+
+        $this->assertTrue($manager->editRecord($this->edit('LP', $submitted))->changed);
+    }
+
+    /** @return array<string, array{bool, string, string}> */
+    public static function smallChanges(): array
+    {
+        return [
+            'letter case on the API backend' => [true, '10 l64.example.test.', '10 L64.example.test'],
+            'the dot in SQL mode, which stores it as typed' => [false, '10 l64.example.test.', '10 l64.example.test'],
+        ];
+    }
+
+    #[Test]
     public function aGenuineChangeIsWritten(): void
     {
         $this->rrset = [$this->row(self::RECORD_ID, '192.0.2.1'), $this->row(self::SIBLING_ID, '192.0.2.2')];
@@ -386,7 +437,7 @@ class RecordManagerEditDuplicateTest extends PermissionServiceTestCase
         $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $config = new FakeConfiguration([
             'database' => ['type' => 'sqlite', 'pdns_db_name' => ''],
-            'dns' => ['ttl' => 3600, 'hostmaster' => 'hostmaster.example.test'],
+            'dns' => ['ttl' => 3600, 'hostmaster' => 'hostmaster.example.test', 'bump_serial_on_unchanged_save' => $this->bumpOnUnchangedSave],
         ]);
 
         $validation = $this->createMock(DnsRecordValidationServiceInterface::class);

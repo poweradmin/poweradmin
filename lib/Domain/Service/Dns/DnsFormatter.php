@@ -79,6 +79,12 @@ class DnsFormatter
         );
     }
 
+    /** The form the API backend writes content in and reads it back: SVCB, HTTPS, LP and MINFO names dotted, hostname dots off. */
+    public static function apiStoredForm(string $type, string $content): string
+    {
+        return self::stripTrailingDotFromContent($type, self::withServiceTargetDot($type, $content));
+    }
+
     /**
      * Writes an SVCB or HTTPS ech value in quotes, the form PowerDNS stores and serves.
      * Its API refuses an unquoted ech value ("Not in expected format"); SQL mode reads both.

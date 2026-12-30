@@ -210,6 +210,27 @@ class RRSetReplaceServiceTest extends TestCase
         $this->assertContains('updateSOASerial', $this->calls);
     }
 
+    public function testAnUnchangedReplaceIgnoresTheTargetDotOnlyOnTheApiBackend(): void
+    {
+        $this->bumpOnUnchangedSave = false;
+        $this->existing = [
+            ['id' => 5, 'content' => '10 a.example.com.', 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
+            ['id' => 6, 'content' => '20 b.example.com.', 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
+        ];
+        $input = self::input(['20 b.example.com', '10 a.example.com']);
+
+        // SQL mode stores the content as typed, so the dot is a change there
+        $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'LP', 300, $input);
+        $this->assertContains('add:10 a.example.com', $this->calls);
+
+        $this->calls = [];
+        $this->useApiBackend();
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'LP', 300, $input);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(['validate:20 b.example.com', 'validate:10 a.example.com'], $this->calls);
+    }
+
     public function testAnUnchangedReplaceIsStillWrittenByDefault(): void
     {
         $this->existing = [['id' => 5, 'content' => '192.0.2.1', 'ttl' => 300, 'prio' => 0, 'disabled' => 0]];
