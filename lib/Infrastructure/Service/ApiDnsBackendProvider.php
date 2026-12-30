@@ -789,6 +789,26 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         ));
     }
 
+    /**
+     * Like getRecordsByName() with a type, but null when PowerDNS could not be read.
+     */
+    public function readRecordsByName(int $domainId, string $name, string $type): ?array
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return null;
+        }
+        $zoneData = $this->client->getZoneRrset(self::ensureTrailingDot($zoneName), self::ensureTrailingDot($name), $type);
+        if ($zoneData === null) {
+            return null;
+        }
+
+        return array_values(array_filter(
+            $this->flattenRrsets($zoneData, $domainId, $zoneName),
+            fn(array $r): bool => strcasecmp($r['name'], $name) === 0 && $r['type'] === $type
+        ));
+    }
+
     public function getSOARecord(int $domainId): string
     {
         $zoneName = $this->getZoneNameByLocalId($domainId);
