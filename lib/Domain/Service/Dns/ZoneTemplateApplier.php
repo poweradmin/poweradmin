@@ -123,13 +123,30 @@ class ZoneTemplateApplier
             $conflicts = [];
             $unlisted = [];
             if ($templateId !== 0) {
+                // One read ahead of every write: a failed one taken for an empty zone would drop
+                // the links and write records blind
+                $links = [];
+                $zoneRecords = null;
+                if (!$this->backendProvider->recordIdsAreNumeric()) {
+                    $links = $this->recordLinks->listEncodedLinks($zoneId, $templateId);
+                    if ($links !== [] || ($writeRecords && $this->zoneTemplateRepository->getZoneTemplateRecords($templateId) !== [])) {
+                        $zoneRecords = $this->backendProvider->readRecordsByZoneId($zoneId);
+                        if ($zoneRecords === null) {
+                            $this->logger->error('Applying template {template} to zone {zone} failed: the zone records could not be read', ['template' => $templateId, 'zone' => $zoneId]);
+                            return ZoneWriteResult::backendFailure(_('An error occurred. Please try again.'));
+                        }
+                    }
+                }
                 // Read first: the SOA goes with the linked records when this template wrote it
                 $soaRecord = $this->soaRecordManager->getSOARecord($zoneId);
-                [$refused, $removedTypes] = $this->removeTemplateRecords($zoneId, $templateId);
+                [$refused, $removedTypes, $deletedIds] = $this->removeTemplateRecords($zoneId, $templateId, $links, $zoneRecords ?? []);
+                if ($zoneRecords !== null) {
+                    $zoneRecords = array_filter($zoneRecords, static fn(array $record): bool => !in_array((string) ($record['id'] ?? ''), $deletedIds, true));
+                }
                 $writtenTypes = [];
                 if ($writeRecords) {
                     $soaRemoved = in_array(RecordType::SOA, $removedTypes, true);
-                    [$writeRefused, $conflicts, $unlisted, $writtenTypes] = $this->writeTemplateRecords($zoneId, $templateId, $defaultTtl, $soaRecord, $soaRemoved);
+                    [$writeRefused, $conflicts, $unlisted, $writtenTypes] = $this->writeTemplateRecords($zoneId, $templateId, $defaultTtl, $soaRecord, $soaRemoved, $zoneRecords);
                     $refused = array_merge($refused, $writeRefused);
                 }
                 // A written SOA already carries the next serial
@@ -205,9 +222,12 @@ class ZoneTemplateApplier
      * zone's type list now refuses stay, linked, as a stored record keeps its type on edits too.
      * So does the SOA when the template no longer has one, since nothing would replace it.
      *
-     * @return array{0: list<string>, 1: list<string>} API backend records PowerDNS refused to delete, and the types of the removed records
+     * @param list<array<string, mixed>> $links API backend links of this template in the zone
+     * @param array<int, array<string, mixed>> $zoneRecords The zone as read before any write (API backend)
+     * @return array{0: list<string>, 1: list<string>, 2: list<string>} API backend records PowerDNS refused to delete,
+     *     the types of the removed records, and the ids of the API backend records deleted
      */
-    private function removeTemplateRecords(int $zoneId, int $templateId): array
+    private function removeTemplateRecords(int $zoneId, int $templateId, array $links, array $zoneRecords): array
     {
         $domain = (string) $this->domainRepository->getDomainNameById($zoneId);
         // The apex NS is rewritten past the lists like the SOA, so it is replaced rather than kept
@@ -220,19 +240,18 @@ class ZoneTemplateApplier
         if ($this->backendProvider->recordIdsAreNumeric()) {
             $removed = $this->recordLinks->removeLinkedRecords($zoneId, $templateId, $keep);
             $this->logDeletes($removed, $zoneId);
-            return [[], self::typesOf($removed)];
+            return [[], self::typesOf($removed), []];
         }
 
         // Pre-existing API zones from before records_zone_templ_api have no links,
         // so their template records are left in place rather than matched fuzzily.
-        $links = $this->recordLinks->listEncodedLinks($zoneId, $templateId);
         if ($links === []) {
-            return [[], []];
+            return [[], [], []];
         }
 
         // Records removed out-of-band are unlinked but not deleted or logged.
         $recordsByEncodedId = [];
-        foreach ($this->backendProvider->getRecordsByZoneId($zoneId) as $record) {
+        foreach ($zoneRecords as $record) {
             if (isset($record['id'])) {
                 $recordsByEncodedId[(string) $record['id']] = $record;
             }
@@ -241,6 +260,7 @@ class ZoneTemplateApplier
         $removed = [];
         $refused = [];
         $unlink = [];
+        $deletedIds = [];
         foreach ($links as $link) {
             $recordId = (string) $link['record_id'];
             // A KX, AFSDB or NID linked while its number sat in prio is read back with it in the content
@@ -260,8 +280,9 @@ class ZoneTemplateApplier
                 continue;
             }
             $unlink[] = (int) $link['id'];
+            $deletedIds[] = $recordId;
             $removed[] = [
-                'id' => $record['id'] ?? null,
+                'id' => $record['id'],
                 'name' => $record['name'] ?? null,
                 'type' => $record['type'] ?? null,
                 'content' => $record['content'] ?? null,
@@ -274,7 +295,7 @@ class ZoneTemplateApplier
 
         $this->recordLinks->removeEncodedLinks($unlink);
 
-        return [$refused, self::typesOf($removed)];
+        return [$refused, self::typesOf($removed), $deletedIds];
     }
 
     /**
@@ -294,11 +315,12 @@ class ZoneTemplateApplier
      *
      * @param string $soaRecord The SOA content the zone had before the apply
      * @param bool $soaRemoved Whether that SOA was removed with the template's earlier records
+     * @param array<int, array<string, mixed>>|null $zoneRecords What the zone still holds; null reads it (SQL backend)
      * @return array{0: list<string>, 1: list<string>, 2: list<string>, 3: list<string>} API backend records PowerDNS
      *     refused to add, records skipped for a CNAME conflict, records whose type the zone's type list refuses,
      *     and the types of the written records
      */
-    private function writeTemplateRecords(int $zoneId, int $templateId, int $defaultTtl, string $soaRecord, bool $soaRemoved): array
+    private function writeTemplateRecords(int $zoneId, int $templateId, int $defaultTtl, string $soaRecord, bool $soaRemoved, ?array $zoneRecords): array
     {
         $written = [];
         $refused = [];
@@ -307,7 +329,7 @@ class ZoneTemplateApplier
         $domain = (string) $this->domainRepository->getDomainNameById($zoneId);
         $templateRecords = $this->zoneTemplateRepository->getZoneTemplateRecords($templateId);
 
-        $typesByName = $templateRecords === [] ? [] : $this->recordTypesByName($zoneId);
+        $typesByName = $templateRecords === [] ? [] : self::recordTypesByName($zoneRecords ?? $this->backendProvider->getRecordsByZoneId($zoneId));
         $templateEntriesByName = $this->templateEntriesByName($templateRecords, $domain);
 
         foreach ($templateRecords as $record) {
@@ -381,12 +403,13 @@ class ZoneTemplateApplier
     /**
      * The record types the zone holds, keyed by lowercase owner name.
      *
+     * @param array<int, array<string, mixed>> $records
      * @return array<string, list<string>>
      */
-    private function recordTypesByName(int $zoneId): array
+    private static function recordTypesByName(array $records): array
     {
         $typesByName = [];
-        foreach ($this->backendProvider->getRecordsByZoneId($zoneId) as $record) {
+        foreach ($records as $record) {
             $name = strtolower(rtrim((string) ($record['name'] ?? ''), '.'));
             $typesByName[$name][] = strtoupper((string) ($record['type'] ?? ''));
         }

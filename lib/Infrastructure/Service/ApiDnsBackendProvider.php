@@ -1228,15 +1228,18 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     public function getRecordsByZoneId(int $domainId, ?string $type = null): array
     {
-        $zoneName = $this->getZoneNameByLocalId($domainId);
-        if ($zoneName === null) {
-            return [];
-        }
-        $records = $this->getZoneRecords($domainId, $zoneName);
+        $records = $this->readRecordsByZoneId($domainId) ?? [];
         if ($type !== null) {
             $records = array_values(array_filter($records, fn($r) => $r['type'] === $type));
         }
         return $records;
+    }
+
+    public function readRecordsByZoneId(int $domainId): ?array
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+
+        return $zoneName === null ? null : $this->readZoneRecords($domainId, $zoneName);
     }
 
     public function getHeldZoneRecords(int $domainId, string $zoneName): array
@@ -1650,10 +1653,15 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     public function getZoneRecords(int $domainId, string $zoneName): array
     {
+        return $this->readZoneRecords($domainId, $zoneName) ?? [];
+    }
+
+    private function readZoneRecords(int $domainId, string $zoneName): ?array
+    {
         $apiName = self::ensureTrailingDot($zoneName);
         $zoneData = $this->client->getZone($apiName);
         if ($zoneData === null) {
-            return [];
+            return null;
         }
 
         return $this->flattenRrsets($zoneData, $domainId, $zoneName);

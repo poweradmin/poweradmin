@@ -68,6 +68,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         ]);
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
         $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('readRecordsByZoneId')->willReturn([]);
         $this->backend->method('recordExists')->willReturn(false);
         $this->backend->expects($this->once())->method('addRecordGetId')->willReturnCallback(function () {
             $this->events[] = 'backend';
@@ -102,6 +103,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         ]);
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
         $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('readRecordsByZoneId')->willReturn([]);
         // The zone holds the target at priority 10 only
         $this->backend->method('recordExists')->willReturnCallback(
             static fn(int $zoneId, string $name, string $type, string $content, ?int $prio = null): bool => $prio === null || $prio === 10
@@ -129,7 +131,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         $oldId = \Poweradmin\Domain\ValueObject\RecordIdentifier::encode('example.com', 'example.com', 'KX', 'kx.example.com', 20);
         $newId = \Poweradmin\Domain\ValueObject\RecordIdentifier::encode('example.com', 'example.com', 'KX', '20 kx.example.com', 0);
         $this->links->method('listEncodedLinks')->willReturn([['id' => 3, 'record_id' => $oldId]]);
-        $this->backend->method('getRecordsByZoneId')->willReturn([
+        $this->backend->method('readRecordsByZoneId')->willReturn([
             ['id' => $newId, 'name' => 'example.com', 'type' => 'KX', 'content' => '20 kx.example.com', 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
         ]);
         $this->backend->expects($this->once())->method('deleteRecord')->with($newId)->willReturn(true);
@@ -148,6 +150,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
         ]);
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
         $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('readRecordsByZoneId')->willReturn([]);
         $this->backend->method('isApiBackend')->willReturn(true);
         $this->backend->method('recordExists')->willReturn(false);
         $this->backend->method('addRecordGetId')->willReturn('rec-1');
@@ -167,6 +170,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
     {
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
         $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('readRecordsByZoneId')->willReturn([]);
         $this->links->method('listEncodedLinks')->willThrowException(new \RuntimeException('boom'));
         $this->transaction->method('inTransaction')->willReturn(false);
         $this->transaction->expects($this->never())->method('begin');
@@ -182,6 +186,7 @@ class ZoneTemplateApplierTransactionTest extends TestCase
     {
         $this->backend->method('supportsLocalWriteTransaction')->willReturn(false);
         $this->backend->method('recordIdsAreNumeric')->willReturn(false);
+        $this->backend->method('readRecordsByZoneId')->willReturn([]);
         $this->links->method('listEncodedLinks')->willReturn([]);
         $this->transaction->method('inTransaction')->willReturn(true);
         $this->transaction->expects($this->once())->method('begin');

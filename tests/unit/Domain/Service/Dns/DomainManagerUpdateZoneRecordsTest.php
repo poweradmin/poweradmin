@@ -952,6 +952,7 @@ class DomainManagerUpdateZoneRecordsTest extends PermissionServiceTestCase
         $stub->method('recordIdsAreNumeric')->willReturn(!$isApi);
         $stub->method('managesSoaRecord')->willReturn($isApi);
         $stub->method('allocatesZoneIdsLocally')->willReturn($isApi);
+        $stub->method('readRecordsByZoneId')->willReturnCallback(static fn(int $id): array => $stub->getRecordsByZoneId($id));
         return $stub;
     }
 
