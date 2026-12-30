@@ -2728,6 +2728,84 @@ ZONE;
         $this->assertSame('"a)" "b("', $records[0]->content);
     }
 
+    #[DataProvider('luaParenthesesProvider')]
+    public function testLuaScriptKeepsItsParentheses(string $line, string $content): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.com.\n$line\nnext 300 IN A 192.0.2.9\n");
+
+        $this->assertSame([], $parsed->getWarnings());
+        $this->assertSame(
+            [['LUA', $content], ['A', '192.0.2.9']],
+            array_map(fn(ParsedRecord $r): array => [$r->type, $r->content], $parsed->getRecords())
+        );
+    }
+
+    public static function luaParenthesesProvider(): array
+    {
+        $script = "ifportup(443, {'192.0.2.1', '192.0.2.2'})";
+
+        return [
+            'unquoted script' => ["www 300 IN LUA A $script", "A $script"],
+            'no record type word' => ["www 300 IN LUA $script", $script],
+            'space before the parenthesis' => ["www LUA A ifportup (443, {\"192.0.2.1\"})", "A ifportup (443, {\"192.0.2.1\"})"],
+            'owner left out, function definition' => ["\tLUA A function f(a) return g(a) end", 'A function f(a) return g(a) end'],
+            'lowercase type, TTL with a unit' => ["www IN 5m lua A $script", "A $script"],
+            'comment after the script' => ["www IN LUA A $script ; note (x)", "A $script"],
+            'opening parenthesis in single quotes' => ["www IN LUA A foo('(')", "A foo('(')"],
+            'closing parenthesis in single quotes' => ["www IN LUA A foo(')')", "A foo(')')"],
+            'script over two lines' => ["www IN LUA A ifportup(443,\n    {'192.0.2.1'})", "A ifportup(443, {'192.0.2.1'})"],
+            'script grouped on one line' => ["www IN LUA A ( $script )", "A $script"],
+            'script grouped over lines' => ["www IN LUA A (\n    $script )", "A $script"],
+            'type and script grouped over lines' => ["www IN LUA (\n    A $script )", "A $script"],
+            'quoted script grouped on one line' => ["www IN LUA A ( \"$script\" )", "A \"$script\""],
+            'quoted script grouped over lines' => ["www IN LUA A (\n    \"$script\"\n    )", "A \"$script\""],
+            'second string grouped' => ['www IN LUA A "part1" ( "part2" )', 'A "part1" "part2"'],
+            'generic content grouped' => ["www IN LUA \\# 4 ( abcd\n    ef01 )", '\\# 4 abcd ef01'],
+        ];
+    }
+
+    #[DataProvider('unbalancedLuaGroupingProvider')]
+    public function testUnbalancedLuaGroupingDoesNotSwallowTheNextRecord(string $line): void
+    {
+        $records = $this->parser->parse("\$ORIGIN example.com.\n$line\nnext 300 IN A 192.0.2.9\n")->getRecords();
+
+        $this->assertSame(['www.example.com', 'next.example.com'], array_map(fn(ParsedRecord $r): string => $r->name, $records));
+        $this->assertSame('192.0.2.9', $records[1]->content);
+    }
+
+    public static function unbalancedLuaGroupingProvider(): array
+    {
+        return [
+            'parenthesis in single quotes' => ["www IN LUA A ( foo('(') )"],
+            'script cut at a semicolon' => ['www IN LUA A ( f(x); g(y) )'],
+            'group not closed' => ['www IN LUA A ( f(x)'],
+            'closing parenthesis on its own line' => ["www IN LUA A (\n    f(x)\n    )"],
+        ];
+    }
+
+    public function testParenthesesOfOtherTypesNextToTheWordLuaAreStripped(): void
+    {
+        $parsed = $this->parser->parse("\$ORIGIN example.com.\nlua IN TXT foo(bar)\nwww IN TXT LUA foo(bar)\n");
+
+        $this->assertSame(['"foo" "bar"', '"LUA" "foo" "bar"'], array_map(fn(ParsedRecord $r): string => $r->content, $parsed->getRecords()));
+    }
+
+    public function testUnquotedLuaScriptSurvivesExportAndImport(): void
+    {
+        $content = "A ifportup(443, {'192.0.2.1', '192.0.2.2'})";
+        $records = [
+            ['name' => 'on.example.com', 'type' => 'LUA', 'content' => $content, 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
+            ['name' => 'off.example.com', 'type' => 'LUA', 'content' => $content, 'ttl' => 300, 'prio' => 0, 'disabled' => 1],
+        ];
+
+        $parsed = $this->parser->parse((new BindZoneFileGenerator())->generate('example.com', $records, false, true));
+
+        $this->assertSame(
+            [[$content, false], [$content, true]],
+            array_map(fn(ParsedRecord $r): array => [$r->content, $r->disabled], $parsed->getRecords())
+        );
+    }
+
     public function testEscapedBackslashBeforeQuoteEndsTheQuotedString(): void
     {
         $content = "\$ORIGIN example.com.\n"
