@@ -53,6 +53,8 @@ class BindZoneFileParser
 
     private const MAX_TTL = 2147483647;
 
+    private const MAX_NAME_LENGTH = 253;
+
     private int $autoTtlValue;
     private bool $legacyExport = false;
 
@@ -97,11 +99,15 @@ class BindZoneFileParser
                     if ($stated !== null && $origin !== null && self::isRelativeOrigin($stated, $origin, $fullOrigins)) {
                         // A branch of the zone, so the zone keeps its name
                         $origin = $stated . '.' . $origin;
-                        continue;
+                    } else {
+                        $origin = $stated === null ? null : rtrim($stated, '.');
+                        if ($origin !== null && $origin !== '') {
+                            $fullOrigins[] = $origin;
+                        }
                     }
-                    $origin = $stated === null ? null : rtrim($stated, '.');
-                    if ($origin !== null && $origin !== '') {
-                        $fullOrigins[] = $origin;
+                    // No record can be owned below such a name, and repeated appends grow it without bound
+                    if (strlen($origin ?? '') > self::MAX_NAME_LENGTH) {
+                        return new ParsedZoneFile(null, $defaultTtl, [], $warnings);
                     }
                     continue;
                 }
