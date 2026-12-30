@@ -44,6 +44,8 @@ use Psr\Log\NullLogger;
  */
 class SqlConsistencyChecks extends AbstractConsistencyChecks
 {
+    private const SLAVE_WITHOUT_MASTER = "d.type = 'SLAVE' AND (d.master IS NULL OR d.master = '' OR d.master = '0.0.0.0')";
+
     private string $domainsTable;
     private ?TransactionInterface $transactionPort = null;
     private string $recordsTable;
@@ -248,9 +250,7 @@ class SqlConsistencyChecks extends AbstractConsistencyChecks
         $stmt = $this->db->query("
             SELECT d.id, d.name, d.master
             FROM {$this->domainsTable} d
-            WHERE d.type = 'SLAVE'
-            AND (d.master IS NULL OR d.master = '' OR d.master = '0.0.0.0')
-        ");
+            WHERE " . self::SLAVE_WITHOUT_MASTER);
 
         $slavesWithoutMaster = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
@@ -638,6 +638,13 @@ class SqlConsistencyChecks extends AbstractConsistencyChecks
 
     public function deleteSlaveZone(int $zoneId): bool
     {
+        // The report may be old: a zone given a master since then is left alone
+        $stmt = $this->db->prepare("SELECT 1 FROM {$this->domainsTable} d WHERE d.id = :id AND " . self::SLAVE_WITHOUT_MASTER);
+        $stmt->execute(['id' => $zoneId]);
+        if ($stmt->fetchColumn() === false) {
+            return false;
+        }
+
         $this->transaction()->begin();
         try {
             SharedZoneIds::pointApiKeyScopesAtNoZone($this->db, $zoneId);

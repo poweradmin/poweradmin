@@ -325,6 +325,12 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     /** Deletes the DNS zone first so the ownership rows survive a failed API call. */
     public function deleteSlaveZone(int $zoneId): bool
     {
+        // The report may be old, so PowerDNS is asked again; an unreadable zone stays
+        $zone = $this->backend->getZoneById($zoneId);
+        if ($zone === null || !self::isSlaveWithoutMaster($zone)) {
+            return false;
+        }
+
         $zoneName = $this->backend->getZoneNameById($zoneId) ?? '';
         if (!$this->backend->deleteZone($zoneId, $zoneName)) {
             return false;
@@ -469,15 +475,11 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
     {
         $slavesWithoutMaster = [];
         foreach ($zones as $zone) {
-            if (strtoupper($zone['type'] ?? '') !== 'SLAVE') {
-                continue;
-            }
-            $master = $zone['master'] ?? '';
-            if (empty($master) || $master === '0.0.0.0') {
+            if (self::isSlaveWithoutMaster($zone)) {
                 $slavesWithoutMaster[] = [
                     'id' => (int)($zone['id'] ?? 0),
                     'name' => rtrim($zone['name'] ?? '', '.'),
-                    'master' => $master,
+                    'master' => $zone['master'] ?? '',
                 ];
             }
         }
@@ -488,6 +490,14 @@ final class ApiConsistencyChecks extends AbstractConsistencyChecks
             'warning',
             _('%d slave zones found without master IP addresses')
         );
+    }
+
+    /** @param array<string, mixed> $zone */
+    private static function isSlaveWithoutMaster(array $zone): bool
+    {
+        $master = $zone['master'] ?? '';
+
+        return strtoupper($zone['type'] ?? '') === 'SLAVE' && (empty($master) || $master === '0.0.0.0');
     }
 
     /** @param list<array<string, mixed>> $zones */

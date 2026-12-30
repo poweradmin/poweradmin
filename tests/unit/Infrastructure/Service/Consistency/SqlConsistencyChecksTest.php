@@ -25,6 +25,7 @@ namespace Poweradmin\Tests\Unit\Infrastructure\Service\Consistency;
 use Poweradmin\Domain\Service\Zone\ZoneOwnershipLimit;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Domain\Service\Dns\DefaultSoaBuilder;
@@ -518,6 +519,29 @@ class SqlConsistencyChecksTest extends TestCase
         $this->assertSame(1, $this->rows('domains'));
         $this->assertSame(1, $this->rows('records'));
         $this->assertSame(1, $this->rows('zones'));
+    }
+
+    #[DataProvider('zonesNoLongerReportable')]
+    public function testDeleteSlaveZoneKeepsAZoneTheReportWouldNoLongerList(string $type, string $master): void
+    {
+        $this->domain(1, 'slave.example.com', $type, $master);
+        $this->record(1, 1, 'slave.example.com', 'NS', 'ns1');
+        $this->zoneRow(1, 5);
+
+        $this->assertFalse($this->checker()->deleteSlaveZone(1));
+
+        $this->assertSame(1, $this->rows('domains', 'id = 1'));
+        $this->assertSame(1, $this->rows('records', 'domain_id = 1'));
+        $this->assertSame(1, $this->rows('zones', 'domain_id = 1'));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function zonesNoLongerReportable(): array
+    {
+        return [
+            'master set since' => ['SLAVE', '192.0.2.1'],
+            'no longer a slave' => ['NATIVE', ''],
+        ];
     }
 
     public function testDeleteSlaveZoneRemovesItsMetadataKeysAndTemplateLinks(): void

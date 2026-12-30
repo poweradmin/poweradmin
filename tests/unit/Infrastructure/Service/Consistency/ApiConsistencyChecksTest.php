@@ -26,6 +26,7 @@ use Poweradmin\Domain\Service\Zone\ZoneOwnershipLimit;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
 use Poweradmin\Domain\Config\ConfigurationInterface;
@@ -65,6 +66,9 @@ class ApiConsistencyChecksTest extends TestCase
 
     private bool $deleteSucceeds = true;
 
+    /** @var array<string, mixed>|null What PowerDNS says about a zone when it is read again */
+    private ?array $liveZone = null;
+
     protected function setUp(): void
     {
         $this->session = new ArraySession();
@@ -78,6 +82,8 @@ class ApiConsistencyChecksTest extends TestCase
         $this->db->exec("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT)");
 
         $this->provider = $this->createMock(DnsBackendProviderInterface::class);
+        $this->liveZone = ['type' => 'SLAVE', 'master' => ''];
+        $this->provider->method('getZoneById')->willReturnCallback(fn(): ?array => $this->liveZone);
         $this->provider->method('getRecordsByZoneId')->willReturnCallback(
             fn(int $zoneId, ?string $type = null): array => array_values(array_filter(
                 $this->records[$zoneId] ?? [],
@@ -565,6 +571,29 @@ class ApiConsistencyChecksTest extends TestCase
         $this->db->exec("DROP TABLE zones_groups");
 
         $this->assertFalse($this->checker()->deleteSlaveZone(1));
+    }
+
+    /** @param array<string, mixed>|null $live */
+    #[DataProvider('zonesNoLongerReportable')]
+    public function testDeleteSlaveZoneKeepsAZoneTheReportWouldNoLongerList(?array $live): void
+    {
+        $this->liveZone = $live;
+        $this->provider->method('getZoneNameById')->willReturn('slave.example.com');
+        $this->provider->expects($this->never())->method('deleteZone');
+        $this->zoneRow(1, 1, 5, 'slave.example.com');
+
+        $this->assertFalse($this->checker()->deleteSlaveZone(1));
+        $this->assertSame(1, $this->rows('zones', 'domain_id = 1'));
+    }
+
+    /** @return array<string, array{array<string, mixed>|null}> */
+    public static function zonesNoLongerReportable(): array
+    {
+        return [
+            'master set since' => [['type' => 'SLAVE', 'master' => '192.0.2.1']],
+            'no longer a slave' => [['type' => 'NATIVE', 'master' => '']],
+            'zone unreadable' => [null],
+        ];
     }
 
     public function testDeleteOrphanedRecordNeverDeletesALiveRecord(): void

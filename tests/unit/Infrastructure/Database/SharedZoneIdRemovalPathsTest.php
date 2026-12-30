@@ -115,6 +115,7 @@ class SharedZoneIdRemovalPathsTest extends TestCase
     {
         $backend = $this->createMock(DnsBackendProviderInterface::class);
         $backend->method('getZoneNameById')->willReturn('b.example');
+        $backend->method('getZoneById')->willReturn(['type' => 'SLAVE', 'master' => '']);
         $backend->method('deleteZone')->willReturn(true);
 
         return new ApiConsistencyChecks(
