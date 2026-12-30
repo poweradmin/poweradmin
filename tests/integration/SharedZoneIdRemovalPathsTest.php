@@ -94,6 +94,16 @@ class SharedZoneIdRemovalPathsTest extends SqliteIntegrationTestCase
         return $backend;
     }
 
+    private function apiBackendWithoutMaster(): object
+    {
+        $backend = $this->apiBackend();
+        $backend->method('getZoneById')->willReturnCallback(
+            static fn(int $id): array => ['id' => $id, 'name' => 'b.example', 'type' => 'SLAVE', 'master' => '']
+        );
+
+        return $backend;
+    }
+
     private function domainManager(): DomainManager
     {
         $repo = $this->createMock(DomainRepositoryInterface::class);
@@ -269,7 +279,7 @@ class SharedZoneIdRemovalPathsTest extends SqliteIntegrationTestCase
     #[RunInSeparateProcess]
     public function testTheConsistencyCheckDeletingTheZoneAnIdOpensLeavesItsApiKeysMatchingNoZone(): void
     {
-        $service = new DatabaseConsistencyService($this->db, $this->primeConfig('api'), $this->apiBackend());
+        $service = new DatabaseConsistencyService($this->db, $this->primeConfig('api'), $this->apiBackendWithoutMaster());
 
         $this->assertTrue($service->deleteSlaveZone(5));
 
@@ -280,7 +290,7 @@ class SharedZoneIdRemovalPathsTest extends SqliteIntegrationTestCase
     #[RunInSeparateProcess]
     public function testTheConsistencyCheckDeletingAZoneWhoseIdOpensNothingElseKeepsItsApiKeys(): void
     {
-        $service = new DatabaseConsistencyService($this->db, $this->primeConfig('api'), $this->apiBackend());
+        $service = new DatabaseConsistencyService($this->db, $this->primeConfig('api'), $this->apiBackendWithoutMaster());
 
         $this->assertTrue($service->deleteSlaveZone(3));
 

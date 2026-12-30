@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Domain\Service;
 
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\DatabaseConsistencyService;
 use Poweradmin\Domain\Service\DnsBackendProvider;
@@ -45,7 +46,7 @@ class DatabaseConsistencySlaveZoneDeleteTest extends TestCase
                 "CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER)",
                 "CREATE TABLE comments (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, modified_at INTEGER, account TEXT, comment TEXT)",
                 "CREATE TABLE record_comment_links (record_id TEXT PRIMARY KEY, comment_id INTEGER UNIQUE)",
-                "CREATE TABLE zones (id INTEGER PRIMARY KEY, domain_id INTEGER, owner INTEGER)",
+                "CREATE TABLE zones (id INTEGER PRIMARY KEY, domain_id INTEGER, owner INTEGER, zone_name TEXT)",
                 "CREATE TABLE zones_groups (id INTEGER PRIMARY KEY, domain_id INTEGER, group_id INTEGER)",
                 "CREATE TABLE api_key_zones (id INTEGER PRIMARY KEY, api_key_id INTEGER, zone_id INTEGER, UNIQUE (api_key_id, zone_id))",
                 "CREATE TABLE domainmetadata (id INTEGER PRIMARY KEY, domain_id INTEGER, kind TEXT, content TEXT)",
@@ -112,5 +113,64 @@ class DatabaseConsistencySlaveZoneDeleteTest extends TestCase
 
         $this->assertNull($this->db->query("SELECT zone_id FROM log_zones WHERE event = 'slave'")->fetchColumn() ?: null);
         $this->assertSame(4, (int)$this->db->query("SELECT zone_id FROM log_zones WHERE event = 'other'")->fetchColumn());
+    }
+
+    public function testAZoneThatGotAMasterSinceTheReportIsNotDeleted(): void
+    {
+        $this->db->exec("UPDATE domains SET master = '192.0.2.1' WHERE id = 3");
+
+        $this->assertFalse($this->sqlService()->deleteSlaveZone(3));
+        $this->assertFalse($this->sqlService()->deleteSlaveZone(4));
+
+        $this->assertSame(2, (int)$this->db->query("SELECT COUNT(*) FROM domains")->fetchColumn());
+        $this->assertSame(2, (int)$this->db->query("SELECT COUNT(*) FROM zones")->fetchColumn());
+    }
+
+    /** @return array<string, array{array<string, mixed>|null}> */
+    public static function zonesThatMustStay(): array
+    {
+        return [
+            'has a master now' => [['id' => 3, 'name' => 'slave.example', 'type' => 'SLAVE', 'master' => '192.0.2.1']],
+            'is a master zone now' => [['id' => 3, 'name' => 'slave.example', 'type' => 'MASTER', 'master' => '']],
+            'cannot be read' => [null],
+        ];
+    }
+
+    /** @param array<string, mixed>|null $zone */
+    #[DataProvider('zonesThatMustStay')]
+    public function testInApiModePowerDnsIsAskedAgainBeforeDeleting(?array $zone): void
+    {
+        $provider = $this->createMock(DnsBackendProvider::class);
+        $provider->method('isApiBackend')->willReturn(true);
+        $provider->method('getZoneById')->willReturn($zone);
+        $provider->expects($this->never())->method('deleteZone');
+        $config = ConfigurationManager::getInstance();
+        $config->initialize();
+
+        $this->assertFalse((new DatabaseConsistencyService($this->db, $config, $provider))->deleteSlaveZone(3));
+        $this->assertSame(2, (int)$this->db->query("SELECT COUNT(*) FROM zones")->fetchColumn());
+    }
+
+    public function testInApiModeAZoneStillWithoutAMasterIsDeleted(): void
+    {
+        $provider = $this->createMock(DnsBackendProvider::class);
+        $provider->method('isApiBackend')->willReturn(true);
+        $provider->method('getZoneById')->willReturn(['id' => 3, 'name' => 'slave.example', 'type' => 'SLAVE', 'master' => '']);
+        $provider->expects($this->once())->method('deleteZone')->willReturn(true);
+        $config = ConfigurationManager::getInstance();
+        $config->initialize();
+
+        $this->assertTrue((new DatabaseConsistencyService($this->db, $config, $provider))->deleteSlaveZone(3));
+        $this->assertSame(1, (int)$this->db->query("SELECT COUNT(*) FROM zones")->fetchColumn());
+    }
+
+    private function sqlService(): DatabaseConsistencyService
+    {
+        $provider = $this->createMock(DnsBackendProvider::class);
+        $provider->method('isApiBackend')->willReturn(false);
+        $config = ConfigurationManager::getInstance();
+        $config->initialize();
+
+        return new DatabaseConsistencyService($this->db, $config, $provider);
     }
 }
