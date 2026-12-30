@@ -1285,6 +1285,23 @@ class ApiDnsBackendProvider implements DnsBackendProvider
     }
 
     /**
+     * Records of a zone like getRecordsByZoneId(), but null when the zone cannot be read.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function readZoneRecords(int $domainId): ?array
+    {
+        $zoneName = $this->getZoneNameByLocalId($domainId);
+        if ($zoneName === null) {
+            return null;
+        }
+
+        $zoneData = $this->client->getZone(self::ensureTrailingDot($zoneName));
+
+        return $zoneData === null ? null : $this->flattenRrsets($zoneData, $domainId, $zoneName);
+    }
+
+    /**
      * The records of a zone this request has already downloaded; never reads.
      * Empty when the zone body is not held.
      */

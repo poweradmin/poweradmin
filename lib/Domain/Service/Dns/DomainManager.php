@@ -44,6 +44,7 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\RecordChangeLogger;
 use Poweradmin\Infrastructure\Repository\DbRecordCommentRepository;
 use Poweradmin\Infrastructure\Repository\DbUserRepository;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Service\MessageService;
 use Poweradmin\Infrastructure\Database\TableNameService;
 use Poweradmin\Infrastructure\Database\PdnsTable;
@@ -1138,6 +1139,19 @@ class DomainManager implements DomainManagerInterface
         $tableNameService = new TableNameService($this->config);
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
+        // Read before the first write: a failed read looks like an empty zone and would drop every link
+        $snapshot = [];
+        if ($isApiBackend && $zone_template_id != 0) {
+            $snapshot = $this->backendProvider instanceof ApiDnsBackendProvider
+                ? $this->backendProvider->readZoneRecords($zone_id)
+                : $this->backendProvider->getRecordsByZoneId($zone_id);
+            if ($snapshot === null) {
+                $zoneName = (string) $this->domainRepository->getDomainNameById($zone_id);
+                $this->messageService->addSystemError(sprintf(_('Failed to update zone records: %s'), $zoneName));
+                return false;
+            }
+        }
+
         $this->db->beginTransaction();
         try {
             $soaKept = false;
@@ -1151,7 +1165,8 @@ class DomainManager implements DomainManagerInterface
                     // API mode: encoded RecordIdentifier IDs are kept in the
                     // string-keyed records_zone_templ_api table so we can
                     // remove only the records this template applied here.
-                    $this->deleteTemplateRecordsViaApi($zone_id, $zone_template_id, $dns_ttl);
+                    $deletedIds = $this->deleteTemplateRecordsViaApi($zone_id, $zone_template_id, $snapshot);
+                    $snapshot = array_filter($snapshot, fn(array $record): bool => !in_array((string) ($record['id'] ?? ''), $deletedIds, true));
                 } else {
                     // Snapshot template-linked records before the bulk delete so the audit log
                     // captures every removal. A link to a record in another zone is stale: skip it.
@@ -1219,7 +1234,7 @@ class DomainManager implements DomainManagerInterface
                         $this->db->commit();
                     }
 
-                    $typesByName = $templ_records === [] ? [] : $this->recordTypesByName($zone_id);
+                    $typesByName = $templ_records === [] ? [] : self::recordTypesByName($isApiBackend ? $snapshot : $this->backendProvider->getRecordsByZoneId($zone_id));
                     $templateEntriesByName = self::templateEntriesByName($templ_records, (string) $domain, $zoneTemplate);
 
                     // Process each template record
@@ -1338,6 +1353,13 @@ class DomainManager implements DomainManagerInterface
                                 // string-keyed records_zone_templ_api because their
                                 // encoded RecordIdentifier IDs don't fit an INT column.
                                 if ($isApiBackend) {
+                                    // A link kept after a refused delete must not be doubled
+                                    $stmt = $this->db->prepare("DELETE FROM records_zone_templ_api WHERE domain_id = :zone_id AND record_id = :record_id AND zone_templ_id = :zone_template_id");
+                                    $stmt->bindValue(':zone_id', $zone_id, PDO::PARAM_INT);
+                                    $stmt->bindValue(':record_id', (string) $record_id, PDO::PARAM_STR);
+                                    $stmt->bindValue(':zone_template_id', $zone_template_id, PDO::PARAM_INT);
+                                    $stmt->execute();
+
                                     $stmt = $this->db->prepare("INSERT INTO records_zone_templ_api (domain_id, record_id, zone_templ_id) VALUES (:zone_id, :record_id, :zone_template_id)");
                                     $stmt->bindValue(':zone_id', $zone_id, PDO::PARAM_INT);
                                     $stmt->bindValue(':record_id', (string) $record_id, PDO::PARAM_STR);
@@ -1428,8 +1450,11 @@ class DomainManager implements DomainManagerInterface
      * Pre-existing API zones from before records_zone_templ_api was introduced
      * have no mapping rows, so their template records are left in place rather
      * than being matched fuzzily; the operator removes them by hand.
+     *
+     * @param array<int, array<string, mixed>> $zoneRecords the zone as read before any write
+     * @return list<string> the IDs of the records deleted
      */
-    private function deleteTemplateRecordsViaApi(int $zone_id, int $zone_template_id, int $dns_ttl): void
+    private function deleteTemplateRecordsViaApi(int $zone_id, int $zone_template_id, array $zoneRecords): array
     {
         $stmt = $this->db->prepare(
             "SELECT id, record_id
@@ -1442,7 +1467,7 @@ class DomainManager implements DomainManagerInterface
         $mappingRows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         if ($mappingRows === []) {
-            return;
+            return [];
         }
 
         // Index zone records by encoded ID so the audit log can capture full
@@ -1450,21 +1475,27 @@ class DomainManager implements DomainManagerInterface
         // backend (e.g. removed out-of-band) are still removed from the mapping
         // below, but skip the deleteRecord/log call for them.
         $recordsByEncodedId = [];
-        foreach ($this->backendProvider->getRecordsByZoneId($zone_id) as $record) {
+        foreach ($zoneRecords as $record) {
             if (isset($record['id'])) {
                 $recordsByEncodedId[(string) $record['id']] = $record;
             }
         }
 
         $deletedMappingIds = [];
+        $deletedIds = [];
         foreach ($mappingRows as $mapping) {
             $encodedId = (string) $mapping['record_id'];
             $record = $recordsByEncodedId[$encodedId] ?? null;
 
-            if ($record !== null && $this->backendProvider->deleteRecord($encodedId)) {
+            // A record PowerDNS refused to delete keeps its link so a later apply retries it
+            if ($record !== null) {
+                if (!$this->backendProvider->deleteRecord($encodedId)) {
+                    continue;
+                }
+                $deletedIds[] = $encodedId;
                 $this->captureChange(function () use ($record, $zone_id): void {
                     $this->changeLogger->logRecordDelete([
-                        'id' => $record['id'] ?? null,
+                        'id' => $record['id'],
                         'name' => $record['name'] ?? null,
                         'type' => $record['type'] ?? null,
                         'content' => $record['content'] ?? null,
@@ -1477,12 +1508,16 @@ class DomainManager implements DomainManagerInterface
             $deletedMappingIds[] = (int) $mapping['id'];
         }
 
-        $placeholders = implode(',', array_fill(0, count($deletedMappingIds), '?'));
-        $cleanup = $this->db->prepare("DELETE FROM records_zone_templ_api WHERE id IN ($placeholders)");
-        foreach ($deletedMappingIds as $i => $id) {
-            $cleanup->bindValue($i + 1, $id, PDO::PARAM_INT);
+        if ($deletedMappingIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($deletedMappingIds), '?'));
+            $cleanup = $this->db->prepare("DELETE FROM records_zone_templ_api WHERE id IN ($placeholders)");
+            foreach ($deletedMappingIds as $i => $id) {
+                $cleanup->bindValue($i + 1, $id, PDO::PARAM_INT);
+            }
+            $cleanup->execute();
         }
-        $cleanup->execute();
+
+        return $deletedIds;
     }
 
     /**
@@ -1499,12 +1534,13 @@ class DomainManager implements DomainManagerInterface
     /**
      * The record types the zone holds, keyed by lowercase owner name.
      *
+     * @param array<int, array<string, mixed>> $records
      * @return array<string, list<string>>
      */
-    private function recordTypesByName(int $zoneId): array
+    private static function recordTypesByName(array $records): array
     {
         $typesByName = [];
-        foreach ($this->backendProvider->getRecordsByZoneId($zoneId) as $record) {
+        foreach ($records as $record) {
             $name = strtolower(rtrim((string) ($record['name'] ?? ''), '.'));
             $typesByName[$name][] = strtoupper((string) ($record['type'] ?? ''));
         }
