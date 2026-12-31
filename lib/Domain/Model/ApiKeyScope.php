@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -34,6 +34,10 @@ final readonly class ApiKeyScope
 {
     /** @var array<string, true>|null */
     private ?array $owners;
+    /** @var array<string, true>|null */
+    private ?array $types;
+    /** @var array<string, true>|null */
+    private ?array $ownerZones;
 
     public const OP_VIEW = 'view';
     public const OP_CREATE = 'create';
@@ -47,13 +51,15 @@ final readonly class ApiKeyScope
      * @param string[]|null $operations Operations the key may perform; null means all
      * @param bool $isReadonly When true, only view (GET) requests are allowed
      * @param string[]|null $recordNames Exact fully qualified owners, null for all names
+     * @param string[]|null $recordTypes Record type allowlist, null for all types
      */
     public function __construct(
         private ?array $zoneIds,
         private ?array $operations,
         private bool $isReadonly,
         ?array $recordNames = null,
-        private bool $acmeOnly = false
+        private bool $acmeOnly = false,
+        ?array $recordTypes = null
     ) {
         $owners = [];
         foreach ($recordNames ?? [] as $name) {
@@ -63,6 +69,32 @@ final readonly class ApiKeyScope
             }
         }
         $this->owners = $recordNames === null ? null : $owners;
+        $types = [];
+        foreach ($recordTypes ?? [] as $type) {
+            $type = self::canonicalRecordType($type);
+            if ($type !== null) {
+                $types[$type] = true;
+            }
+        }
+        $this->types = $recordTypes === null ? null : $types;
+
+        // A zone can contain an allowed owner even before its first record is created.
+        $zones = [];
+        foreach (array_keys($owners) as $owner) {
+            $owner = (string)$owner;
+            $name = $owner;
+            while (true) {
+                if (!$this->acmeOnly || str_starts_with($owner, '_acme-challenge.')) {
+                    $zones[$name] = true;
+                }
+                $dot = strpos($name, '.');
+                if ($dot === false) {
+                    break;
+                }
+                $name = substr($name, $dot + 1);
+            }
+        }
+        $this->ownerZones = $recordNames === null ? null : $zones;
     }
 
     /**
@@ -128,7 +160,33 @@ final readonly class ApiKeyScope
 
     public function hasRecordRestriction(): bool
     {
-        return $this->owners !== null || $this->acmeOnly;
+        return $this->owners !== null || $this->types !== null || $this->acmeOnly;
+    }
+
+    public function hasRecordNameRestriction(): bool
+    {
+        return $this->owners !== null;
+    }
+
+    public function isZoneNameAllowed(string $zone): bool
+    {
+        if ($this->ownerZones === null) {
+            return true;
+        }
+        $name = self::canonicalOwner($zone);
+        return $name !== null && isset($this->ownerZones[$name]);
+    }
+
+    public static function canonicalRecordType(string $type): ?string
+    {
+        $type = strtoupper(trim($type));
+        if (!preg_match('/^[A-Z][A-Z0-9]{0,62}$/D', $type)) {
+            return null;
+        }
+        if (preg_match('/^TYPE([0-9]+)$/D', $type, $matches) && (int)$matches[1] > 65535) {
+            return null;
+        }
+        return $type;
     }
 
     /** The caller also checks zone and operation permissions. Pass absolute ASCII names. */
@@ -147,10 +205,12 @@ final readonly class ApiKeyScope
         if ($zone !== null && ($suffix === null || ($owner !== $suffix && !str_ends_with($owner, '.' . $suffix)))) {
             return false;
         }
-        if ($this->acmeOnly && ($owner === $suffix || !str_starts_with($owner, '_acme-challenge.') || strtoupper($type) !== 'TXT')) {
+        $recordType = self::canonicalRecordType($type);
+        if ($this->acmeOnly && (!str_starts_with($owner, '_acme-challenge.') || $recordType !== 'TXT')) {
             return false;
         }
-        return $this->owners === null || isset($this->owners[$owner]);
+        return ($this->owners === null || isset($this->owners[$owner]))
+            && ($this->types === null || ($recordType !== null && isset($this->types[$recordType])));
     }
 
     /** A wildcard is a literal DNS owner, never a glob. */

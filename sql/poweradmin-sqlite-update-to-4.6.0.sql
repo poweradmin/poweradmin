@@ -83,6 +83,11 @@ COMMIT;
 ALTER TABLE users ADD COLUMN max_zones integer DEFAULT NULL;
 ALTER TABLE user_groups ADD COLUMN max_zones INTEGER DEFAULT NULL;
 
+-- Optional record restrictions for API keys (#1379)
+ALTER TABLE api_keys ADD COLUMN record_names TEXT NULL;
+ALTER TABLE api_keys ADD COLUMN record_types TEXT NULL;
+ALTER TABLE api_keys ADD COLUMN acme_only SMALLINT NOT NULL DEFAULT 0;
+
 -- The log pages sort and filter by created_at
 CREATE INDEX IF NOT EXISTS idx_log_users_created_at ON log_users(created_at);
 CREATE INDEX IF NOT EXISTS idx_log_zones_created_at ON log_zones(created_at);
@@ -121,7 +126,3 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);
 -- Zones left unnamed by older versions get zone_name from the PowerDNS domains table in
 -- poweradmin-sqlite-update-to-4.6.0-backfill.sql. Run it after this script when the database
 -- holds the PowerDNS tables (SQL backend); SQLite cannot skip a statement on a missing table.
-
--- Optional record restrictions for API keys (#1379)
-ALTER TABLE api_keys ADD COLUMN record_names TEXT NULL;
-ALTER TABLE api_keys ADD COLUMN acme_only SMALLINT NOT NULL DEFAULT 0;

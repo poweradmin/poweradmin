@@ -565,4 +565,25 @@ class DbApiKeyRepositoryTest extends TestCase
 
         $this->assertSame(0, (int)$pdo->query('SELECT COUNT(*) FROM api_key_zones')->fetchColumn());
     }
+
+    #[Test]
+    public function testRecordTypeScopeRoundTripsWithoutChangingTheStoredSecret(): void
+    {
+        [$pdo, $repository] = $this->sqliteKeys();
+        $secret = DbApiKeyRepository::hashSecretKey('pwa_record_scope');
+        $this->insertKey($pdo, 7, 'Scoped', $secret);
+        $key = $repository->findById(7);
+        $this->assertNull($key->getRecordTypes());
+
+        $key->setRecordScope(['www.example.org'], false, ['A', 'AAAA']);
+        $repository->save($key);
+        $reloaded = $repository->findById(7);
+        $this->assertSame(['A', 'AAAA'], $reloaded->getRecordTypes());
+        $this->assertSame(['www.example.org'], $reloaded->getRecordNames());
+        $this->assertSame($secret, $this->storedSecret($pdo, 7));
+
+        $reloaded->setRecordScope(null, false);
+        $repository->save($reloaded);
+        $this->assertNull($repository->findById(7)->getRecordTypes());
+    }
 }

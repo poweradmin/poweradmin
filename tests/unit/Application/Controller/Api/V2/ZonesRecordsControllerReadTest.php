@@ -540,4 +540,21 @@ class ZonesRecordsControllerReadTest extends V2ControllerTestCase
 
         return $this->callHandler($controller, $handler);
     }
+
+    public function testOutOfScopeRecordIdAnswersLikeAMissingRecord(): void
+    {
+        $this->scope = new ApiKeyScope(null, null, false, ['www.example.com'], false, ['A']);
+        $this->records->method('getRecordById')->willReturnMap([
+            [7, ['id' => 7, 'domain_id' => self::ZONE_ID, 'name' => 'www.example.com', 'type' => 'TXT']],
+            [8, ['id' => 8, 'domain_id' => self::ZONE_ID, 'name' => 'other.example.com', 'type' => 'A']],
+            [9, null],
+        ]);
+        $this->records->expects($this->never())->method('getCommentForRecord');
+        $missing = $this->invokeHandler('getRecord', ['record_id' => 9]);
+        foreach ([7, 8] as $id) {
+            $response = $this->invokeHandler('getRecord', ['record_id' => $id]);
+            $this->assertSame(404, $response->getStatusCode());
+            $this->assertSame($this->decode($missing), $this->decode($response));
+        }
+    }
 }

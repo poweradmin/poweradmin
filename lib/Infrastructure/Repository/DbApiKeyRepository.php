@@ -212,10 +212,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 INSERT INTO api_keys (
                     name, secret_key, created_by, created_at, last_used_at, disabled, expires_at,
-                    is_readonly, allowed_operations, record_names, acme_only
+                    is_readonly, allowed_operations, record_names, acme_only, record_types
                 ) VALUES (
                     :name, :secretKey, :createdBy, :createdAt, :lastUsedAt, :disabled, :expiresAt,
-                    :isReadonly, :allowedOperations, :recordNames, :acmeOnly
+                    :isReadonly, :allowedOperations, :recordNames, :acmeOnly, :recordTypes
                 )
             ");
             $stmt->bindValue(':secretKey', self::hashSecretKey($apiKey->getSecretKey()));
@@ -226,7 +226,7 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
                     is_readonly = :isReadonly, allowed_operations = :allowedOperations,
-                    record_names = :recordNames, acme_only = :acmeOnly
+                    record_names = :recordNames, acme_only = :acmeOnly, record_types = :recordTypes
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -238,7 +238,7 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
                     is_readonly = :isReadonly, allowed_operations = :allowedOperations,
-                    record_names = :recordNames, acme_only = :acmeOnly
+                    record_names = :recordNames, acme_only = :acmeOnly, record_types = :recordTypes
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -247,6 +247,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         $names = $apiKey->getRecordNames();
         $stmt->bindValue(':recordNames', $names === null ? null : implode(',', $names));
         $stmt->bindValue(':acmeOnly', (int)$apiKey->isAcmeOnly());
+        $types = $apiKey->getRecordTypes();
+        $stmt->bindValue(':recordTypes', $types === null ? null : implode(',', $types), $types === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $allowedOperations = $apiKey->getAllowedOperations();
 
         $stmt->bindValue(':name', $apiKey->getName());
@@ -392,7 +394,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
 
         $apiKey->setRecordScope(
             isset($data['record_names']) ? explode(',', $data['record_names']) : null,
-            (bool)($data['acme_only'] ?? false)
+            (bool)($data['acme_only'] ?? false),
+            isset($data['record_types']) ? explode(',', $data['record_types']) : null
         );
         $operations = $data['allowed_operations'] ?? null;
         if ($operations !== null && $operations !== '') {

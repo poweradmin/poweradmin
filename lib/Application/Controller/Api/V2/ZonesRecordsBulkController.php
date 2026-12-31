@@ -255,7 +255,7 @@ class ZonesRecordsBulkController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 

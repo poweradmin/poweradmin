@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -415,5 +415,41 @@ class ZonesControllerReadTest extends V2ControllerTestCase
         $this->inject($controller, 'pathParameters', $pathParameters);
 
         return $this->callHandler($controller, $handler);
+    }
+
+    public function testRecordNameScopeFiltersBeforePaginationAndHidesZoneDetails(): void
+    {
+        $this->scope = new ApiKeyScope(null, null, false, ['www.example.com']);
+        $this->permissions->method('getUserVisibleZoneIds')->willReturn(null);
+        $this->zones->expects($this->never())->method('getZoneCountFiltered');
+        $this->zones->expects($this->once())->method('getAllZonesFiltered')
+            ->with(null, null, null, null, null)
+            ->willReturn([
+                ['id' => 1, 'name' => 'unrelated.example.net'],
+                ['id' => 2, 'name' => 'example.com', 'type' => 'MASTER'],
+                ['id' => 3, 'name' => 'ample.com'],
+            ]);
+
+        $body = $this->decode($this->listZones(['per_page' => 1]));
+        $this->assertSame([['id' => 2, 'name' => 'example.com']], $body['data']['zones']);
+        $this->assertSame(1, $body['pagination']['total']);
+    }
+
+    public function testARecordRestrictedKeyGetsTheStoredZoneIdAsANumber(): void
+    {
+        $this->scope = new ApiKeyScope(null, null, false, ['www.example.com']);
+        $this->permissions->method('canViewZone')->willReturn(true);
+        $this->zones->method('getZoneById')->willReturn(['id' => '14', 'name' => 'example.com']);
+        $response = $this->invokeHandler('getZone', [], ['id' => (string)self::ZONE_ID]);
+        $this->assertSame(['id' => 14, 'name' => 'example.com'], $this->decode($response)['data']['zone']);
+    }
+
+    public function testAnUnrelatedZoneIsNotDiscoverableById(): void
+    {
+        $this->scope = new ApiKeyScope(null, null, false, ['www.example.net']);
+        $this->zones->method('getZoneById')->willReturn(['id' => self::ZONE_ID, 'name' => 'example.com']);
+        $response = $this->getZone();
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('Zone not found', $this->messageOf($response));
     }
 }
