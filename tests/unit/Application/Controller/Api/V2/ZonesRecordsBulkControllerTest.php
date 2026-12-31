@@ -81,6 +81,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
     private ApiKeyScope $scope;
     private int $zoneIdParameter = self::ZONE_ID;
     private bool $localTransactions = true;
+    private ?string $ifMatch = null;
     /** Canonical id the backend reports for the zone, as for a zone moved from SQL to API mode */
     private ?int $canonicalZoneId = null;
     private ?FakeConfiguration $config = null;
@@ -153,6 +154,19 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
 
         $this->assertSame(403, $response->getStatusCode());
         $this->assertSame('Changes to this zone require approval; create a change request instead', $this->messageOf($response));
+    }
+
+    public function testIfMatchIsRejectedBeforeAnyBulkWrite(): void
+    {
+        $this->ifMatch = '"rrset-version"';
+        $this->recordManager->expects($this->never())->method('addRecordGetId');
+        $this->recordManager->expects($this->never())->method('editRecord');
+        $this->recordManager->expects($this->never())->method('deleteRecord');
+
+        $response = $this->bulk(['operations' => [$this->createOperation()]]);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('If-Match is not supported on bulk record operations', $this->messageOf($response));
     }
 
     public function testAMissingOperationsFieldIs400(): void
@@ -1626,7 +1640,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
             [],
             [],
             [],
-            ['CONTENT_TYPE' => 'application/json'],
+            ['CONTENT_TYPE' => 'application/json'] + ($this->ifMatch === null ? [] : ['HTTP_IF_MATCH' => $this->ifMatch]),
             (string)json_encode($body)
         ));
 

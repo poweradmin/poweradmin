@@ -428,6 +428,9 @@ test_rrset_if_match() {
     api_request_v2 "PATCH" "$base/rrsets" "$replacement" 200 "Replace using the current tag" "$current"
     api_request_v2 "DELETE" "$base/rrsets/version/A" "" 204 "Delete an existing set" "*"
     api_request_v2 "PUT" "$base/rrsets" "$replacement" 412 "Do not recreate a missing set" "*"
+
+    api_request_v2 "POST" "$base/records/bulk" '{"operations":[{"action":"create","name":"bulk-if-match","type":"A","content":"192.0.2.45","ttl":300}]}' 400 "Reject If-Match on bulk operations" "*"
+    api_request_v2 "GET" "$base/rrsets/bulk-if-match/A" "" 404 "Refused bulk request wrote no records"
 }
 
 ##############################################################################

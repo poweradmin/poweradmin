@@ -237,7 +237,7 @@ class ZonesRecordsBulkController extends PublicApiController
     )]
     #[OA\Response(
         response: 400,
-        description: 'Invalid request data, or more operations than api.bulk_max_operations allows (1000 by default)'
+        description: 'Invalid request data, unsupported If-Match header, or more operations than api.bulk_max_operations allows (1000 by default)'
     )]
     private function bulkRecordOperations(): JsonResponse
     {
@@ -267,6 +267,10 @@ class ZonesRecordsBulkController extends PublicApiController
 
             if (($approval = $this->refuseWhenChangeRequestRequired($this->apiPermissionService, $userId, $zoneId)) !== null) {
                 return $approval;
+            }
+
+            if ($this->request->headers->has('If-Match')) {
+                return $this->returnApiError('If-Match is not supported on bulk record operations', 400);
             }
 
             $input = $this->getValidatedJsonBody() ?? [];
