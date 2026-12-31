@@ -133,7 +133,7 @@ class ZoneTemplateApplier
                         $zoneRecords = $this->backendProvider->readRecordsByZoneId($zoneId);
                         if ($zoneRecords === null) {
                             $this->logger->error('Applying template {template} to zone {zone} failed: the zone records could not be read', ['template' => $templateId, 'zone' => $zoneId]);
-                            return ZoneWriteResult::backendFailure(_('An error occurred. Please try again.'));
+                            return ZoneWriteResult::backendFailure(_('The records of this zone could not be loaded from the PowerDNS API.'));
                         }
                     }
                 }

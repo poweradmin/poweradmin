@@ -89,7 +89,7 @@ class ZoneTemplateApplierFailedReadTest extends TestCase
     private function assertFailed(\Poweradmin\Domain\Service\Dns\ZoneWriteResult $result): void
     {
         $this->assertFalse($result->success);
-        $this->assertSame('An error occurred. Please try again.', $result->message);
+        $this->assertSame('The records of this zone could not be loaded from the PowerDNS API.', $result->message);
     }
 
     private function applier(): ZoneTemplateApplier
