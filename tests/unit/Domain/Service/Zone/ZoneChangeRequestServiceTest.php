@@ -178,6 +178,9 @@ class ZoneChangeRequestServiceTest extends TestCase
     #[TestWith(['MX', 'mail.example.net', 'mail.example.net.'])]
     #[TestWith(['HTTPS', '1 svc.example.net.', '1 svc.example.net'])]
     #[TestWith(['MINFO', 'a.example.net. b.example.net.', 'a.example.net b.example.net'])]
+    #[TestWith(['SOA', 'ns1.example.com. hostmaster.example.com. 2024010101 10800 3600 604800 3600', 'ns1.example.com hostmaster.example.com 2024010101 10800 3600 604800 3600'])]
+    #[TestWith(['SOA', 'ns1.example.com. hostmaster.example.com. 2024010101 10800 3600 604800 3600', 'ns1.example.com. hostmaster.example.com 2024010101 10800 3600 604800 3600'])]
+    #[TestWith(['SOA', 'ns1.example.com. hostmaster.example.com. 2024010101 10800 3600 604800 3600', 'ns1.example.com hostmaster.example.com. 2024010101 10800 3600 604800 3600'])]
     public function testAnEditOfOnlyTheTrailingDotFilesNothingOnTheApiBackend(string $type, string $stored, string $typed): void
     {
         $this->backend->method('isApiBackend')->willReturn(true);
@@ -215,6 +218,23 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->validator->expects($this->once())->method('validateRecord')->willReturn(ValidationResult::failure('Invalid hostname.'));
 
         $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', 'CNAME', 'www.example.net..', 3600, 0, false, null)]));
+
+        $this->assertSame(ZoneChangeRequestResult::CODE_VALIDATION, $result->code);
+    }
+
+    #[TestWith(['ns2.example.com hostmaster.example.com 2024010101 10800 3600 604800 3600'])]
+    #[TestWith(['ns1.example.com hostmaster.example.com 2024010102 10800 3600 604800 3600'])]
+    #[TestWith(['ns1.example.com.. hostmaster.example.com. 2024010101 10800 3600 604800 3600'])]
+    #[TestWith(['ns1.example.com. hostmaster.example.com.. 2024010101 10800 3600 604800 3600'])]
+    #[TestWith(['ns1.example.com hostmaster.example.com 2024010101 10800 3600 604800'])]
+    public function testAnSoaEditOfMoreThanTheNameDotsIsStillValidatedOnTheApiBackend(string $typed): void
+    {
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->stored['5'] = ['type' => 'SOA', 'content' => 'ns1.example.com. hostmaster.example.com. 2024010101 10800 3600 604800 3600'] + $this->stored['5'];
+        $this->validator = $this->createMock(DnsRecordValidationServiceInterface::class);
+        $this->validator->expects($this->once())->method('validateRecord')->willReturn(ValidationResult::failure('Invalid SOA.'));
+
+        $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', 'SOA', $typed, 3600, 0, false, null)]));
 
         $this->assertSame(ZoneChangeRequestResult::CODE_VALIDATION, $result->code);
     }

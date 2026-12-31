@@ -187,8 +187,16 @@ class ZoneChangeRequestService
         // A name ending in two dots is invalid, so it goes on to validation
         return $this->backend->isApiBackend()
             && !str_ends_with($typed, '..')
-            && DnsFormatter::apiStoredForm($type, $typed) === DnsFormatter::apiStoredForm($type, $stored)
+            && self::storedForm($type, $typed) === self::storedForm($type, $stored)
             && !$change->log->hasChanged(['content' => $stored] + $change->record);
+    }
+
+    private static function storedForm(string $type, string $content): string
+    {
+        // PowerDNS dots both SOA names; content with fields missing goes on to validation as typed
+        return $type === 'SOA'
+            ? (string)preg_replace('/^(\S*[^\s.])\.? (\S*[^\s.])\.? (?=(?:\S+ ){4}\S+$)/', '$1. $2. ', $content)
+            : DnsFormatter::apiStoredForm($type, $content);
     }
 
     /**
