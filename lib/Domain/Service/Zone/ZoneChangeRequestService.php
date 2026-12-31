@@ -534,6 +534,7 @@ class ZoneChangeRequestService
     private function replayActions(ZoneChangeRequest $request, int $reviewerId, string $reviewerName, bool $rolledBackOnFailure, bool &$recordsWritten, array $vacated = []): ?array
     {
         $applied = [];
+        $this->zoneEdit->startSave();
         foreach ($request->actions as $index => $action) {
             $result = $this->applyAction($request, $action, $reviewerId, $reviewerName, $vacated);
             if (!$result->success) {

@@ -67,4 +67,23 @@ interface RecordCommentEditorInterface
      * @return RecordComment|null
      */
     public function findCommentByRecordId(int|string $recordId): ?RecordComment;
+
+    /** Whether records sharing a name and type can each have their own comment. */
+    public function supportsPerRecordComments(): bool;
+
+    /**
+     * Moves an RRset comment to another name or type, replacing whatever the old name holds.
+     */
+    public function updateComment(
+        int $domainId,
+        string $oldName,
+        string $oldType,
+        string $newName,
+        string $newType,
+        string $comment,
+        ?string $account = null
+    ): ?RecordComment;
+
+    /** Deletes the RRset comment at a name and type, leaving comments linked to single records. */
+    public function deleteLegacyComment(int $domainId, string $name, string $type): bool;
 }

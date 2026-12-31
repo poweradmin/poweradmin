@@ -57,6 +57,8 @@ class ZoneEditService
     /** @var list<RecordLog|Closure(): void>|null Audit lines held back until their transaction ends; null when not holding */
     private ?array $heldAudit = null;
 
+    private RecordCommentCarrier $carrier;
+
     /**
      * @param bool $recordCommentsEnabled Whether record comments are edited and stored with a save
      * @param bool $zoneCommentsEnabled Whether the zone comment is stored with a save
@@ -78,6 +80,13 @@ class ZoneEditService
         private readonly bool $zoneCommentsEnabled,
         private readonly ?TransactionInterface $transaction = null
     ) {
+        $this->startSave();
+    }
+
+    /** Call before the writeRow() calls of one save, so renamed comments are tracked across its rows only. */
+    public function startSave(): void
+    {
+        $this->carrier = new RecordCommentCarrier($this->comments, $this->records);
     }
 
     /**
@@ -229,6 +238,7 @@ class ZoneEditService
         $errors = [];
         $recordsWritten = false;
         $unresolved = [];
+        $this->startSave();
         $plans = $this->planRows($submission);
         $changes = array_values(array_filter(array_column($plans, 2)));
         $vacated = $this->canSaveTogether() ? $this->vacatedRecords($changes) : [];
@@ -507,6 +517,15 @@ class ZoneEditService
         $record['type'] = strtoupper(trim((string)$record['type']));
         $log = $change->log;
 
+        // With comments hidden none is submitted, so a renamed record has to take its own along
+        $before = $this->recordCommentsEnabled ? null : $this->records->getRecordFromId($record['rid']);
+        $oldName = (string)($before['name'] ?? '');
+        $oldType = (string)($before['type'] ?? '');
+        $carried = null;
+        if ($before !== null && ((string)$record['name'] !== $oldName || $record['type'] !== $oldType)) {
+            $carried = $this->carrier->commentToCarry($submission->zoneId, $oldName, $oldType, fn(): ?array => $this->recordManager->previewEdit($record)->key);
+        }
+
         $newComment = (string)($record['comment'] ?? '');
         $edited = $this->recordManager->editRecord($record, false, $this->recordCommentsEnabled ? [
             'content' => $newComment,
@@ -521,6 +540,10 @@ class ZoneEditService
             $this->heldAudit[] = $log;
         } else {
             $log->write();
+        }
+
+        if ($before !== null && $edited->key !== null) {
+            $this->carrier->carry($carried, $submission->zoneId, $oldName, $oldType, $edited->key['name'], $edited->key['type'], RecordIdHelper::normalizeId($record['rid']), $submission->username);
         }
 
         if ($this->recordCommentsEnabled) {

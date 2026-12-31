@@ -37,6 +37,7 @@ use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\Dns\RecordWriteResult;
 use Poweradmin\Domain\Service\DnsValidation\HostnamePolicy;
 use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
+use Poweradmin\Domain\Service\Zone\RecordCommentCarrier;
 use Poweradmin\Domain\Utility\RecordIdHelper;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Domain\Utility\DnsHelper;
@@ -70,6 +71,7 @@ class ZonesRecordsBulkController extends PublicApiController
     private array $batchFreedKeys = [];
     /** @var array<int|string, string> Stored content by id of the records the batch's updates move away */
     private array $batchVacated = [];
+    private ?RecordCommentCarrier $commentCarrier = null;
     private RecordManagerInterface $recordManager;
     private ApiPermissionService $apiPermissionService;
     private BackendCapabilitiesInterface $backendProvider;
@@ -374,6 +376,7 @@ class ZonesRecordsBulkController extends PublicApiController
         $this->batchCreated = [];
         $this->batchGoneIds = [];
         $this->batchFreedKeys = [];
+        $this->commentCarrier = null;
         // Only the transaction undoes the writes when one refused update was skipped as vacated
         $this->batchVacated = $useTransaction && !$this->validateOnly ? $this->vacatedRecords($zoneId, $operations, $zoneType, $zoneName) : [];
         // Only non-SOA changes bump the serial, so a user-supplied SOA serial stays.
@@ -634,6 +637,13 @@ class ZonesRecordsBulkController extends PublicApiController
 
         $username = $this->getAuthenticatedUsername();
         $rrsetComment = $comment === null ? null : ['content' => $comment, 'account' => $username];
+        $oldName = (string)$existingRecord['name'];
+        $oldType = (string)$existingRecord['type'];
+        $carried = null;
+        // Read before the write: the API drops the old RRset, comment included, with its last record
+        if ($comment === null && !$this->validateOnly && ((string)$recordData['name'] !== $oldName || $recordData['type'] !== $oldType)) {
+            $carried = $this->commentCarrier()->commentToCarry($zoneId, $oldName, $oldType, fn(): ?array => $this->recordManager->previewEdit($recordData)->key);
+        }
         $result = $this->recordManager->editRecord($recordData, false, $rrsetComment, $this->validateOnly, $this->batchVacated);
         $newKey = $this->batchKey((string)$recordData['name'], (string)$recordData['type'], (string)$recordData['content'], (int)($recordData['prio'] ?? 0));
         // As on create: a real run applies the batch's earlier delete or re-key first
@@ -657,8 +667,17 @@ class ZonesRecordsBulkController extends PublicApiController
         if ($comment !== null && !$this->validateOnly) {
             $this->storeUpdatedComment($zoneId, $recordId, $recordData, $comment, $username);
         }
+        // Also with a comment sent: later rows must know this record moved
+        if (!$this->validateOnly && $result->key !== null) {
+            $this->commentCarrier()->carry($carried, $zoneId, $oldName, $oldType, $result->key['name'], $result->key['type'], $recordId, $username);
+        }
 
         return $result->changed ? $recordData['type'] : null;
+    }
+
+    private function commentCarrier(): RecordCommentCarrier
+    {
+        return $this->commentCarrier ??= new RecordCommentCarrier($this->services()->recordCommentService(), $this->recordRepository);
     }
 
     /**

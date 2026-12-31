@@ -41,6 +41,7 @@ use Poweradmin\Domain\Service\Dns\RecordWriteResult;
 use Poweradmin\Domain\Service\Dns\ReverseRecordCreator;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
 use Poweradmin\Domain\Service\Zone\ChangeApprovalPolicy;
+use Poweradmin\Domain\Service\Zone\RecordCommentCarrier;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Utility\DnsIdnService;
 use Poweradmin\Domain\Utility\RecordIdHelper;
@@ -268,36 +269,18 @@ class RecordEditService
             return;
         }
 
-        $oldName = (string)($request->current['name'] ?? '');
-        $oldType = (string)($request->current['type'] ?? '');
-        $newName = (string)$stored['name'];
-        $newType = (string)$stored['type'];
-        if ($carried === null || $carried->getComment() === '' || ($oldName === $newName && $oldType === $newType)) {
-            return;
-        }
-
-        $id = RecordIdHelper::normalizeId($recordId);
-        // The record's own comment wins, the empty one that marks "none" included
-        if ($this->comments->findCommentByRecordId($id) !== null) {
-            return;
-        }
-
-        $remaining = $this->records->readRecordsByName($request->zoneId, $oldName, $oldType);
-        // An unreadable zone counts as records left behind, so their comment is never removed
-        $shared = $remaining === null || array_filter($remaining, static fn(array $row): bool => (string)$row['id'] !== (string)$recordId) !== [];
-        if (!$shared && !$this->comments->supportsPerRecordComments()) {
-            $this->comments->updateComment($request->zoneId, $oldName, $oldType, $newName, $newType, $carried->getComment(), $request->username);
-            return;
-        }
-
-        $copy = $this->comments->updateCommentForRecord($request->zoneId, $newName, $newType, $carried->getComment(), $id, $request->username);
-        // Only the unlinked comment goes: a record renamed earlier still has its own under the old name
-        if (!$shared && $copy !== null) {
-            $this->comments->deleteLegacyComment($request->zoneId, $oldName, $oldType);
-        }
+        $this->commentCarrier()->carry(
+            $carried,
+            $request->zoneId,
+            (string)($request->current['name'] ?? ''),
+            (string)($request->current['type'] ?? ''),
+            (string)$stored['name'],
+            (string)$stored['type'],
+            $recordId,
+            $request->username
+        );
     }
 
-    /** The old RRset's comment, unless carrying it would replace the one the new name already has. */
     private function commentToCarry(RecordEditRequest $request, string $newName): ?RecordComment
     {
         $oldName = (string)($request->current['name'] ?? '');
@@ -306,11 +289,12 @@ class RecordEditService
             return null;
         }
 
-        $carried = $this->comments->findComment($request->zoneId, $oldName, $oldType);
-        if ($carried === null || $this->comments->supportsPerRecordComments()) {
-            return $carried;
-        }
+        return $this->commentCarrier()->commentToCarry($request->zoneId, $oldName, $oldType, fn(): array => ['name' => $newName, 'type' => $request->type]);
+    }
 
-        return $this->comments->findComment($request->zoneId, $newName, $request->type) === null ? $carried : null;
+    /** One per call: a single edit has no earlier moves to remember. */
+    private function commentCarrier(): RecordCommentCarrier
+    {
+        return new RecordCommentCarrier($this->comments, $this->records);
     }
 }

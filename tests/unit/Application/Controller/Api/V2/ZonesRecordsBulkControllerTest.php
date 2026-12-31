@@ -28,6 +28,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\V2\ZonesRecordsBulkController;
 use Poweradmin\Application\Service\Record\RecordCommentService;
+use Poweradmin\Infrastructure\Repository\DbRecordCommentRepository;
 use Poweradmin\Application\Service\Record\RecordCommentSyncService;
 use Poweradmin\Application\Service\Record\RecordManagerService;
 use Poweradmin\Application\Service\Web\AuditService;
@@ -71,6 +72,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
     private AuditService&MockObject $audit;
     private ReverseRecordCreator&MockObject $reverseCreator;
     private RecordCommentService&MockObject $comments;
+    private ?RecordCommentService $storedComments = null;
     private RecordManagerService&MockObject $recordManagerService;
     private RecordCommentSyncService&MockObject $commentSync;
 
@@ -1493,6 +1495,112 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $this->assertSame(2, $body['data']['updated']);
     }
 
+    public function testARenameWithoutACommentCarriesItAlong(): void
+    {
+        $comments = $this->renamableRecords(['www.example.com']);
+        $this->storeComment($comments, 'www', 'web server');
+
+        $response = $this->bulk(['operations' => [['action' => 'update', 'id' => 1, 'name' => 'web']]]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('web server', $comments->findCommentByRecordId(1)?->getComment());
+        $this->assertNull($comments->findComment(self::ZONE_ID, 'www.example.com', 'A'));
+    }
+
+    public function testASwapByBulkUpdateDoesNotHandTheCommentToTheRecordThatHadNone(): void
+    {
+        $comments = $this->renamableRecords(['www.example.com', 'web.example.com']);
+        $this->storeComment($comments, 'web', 'second');
+
+        $response = $this->bulk(['operations' => [
+            ['action' => 'update', 'id' => 1, 'name' => 'web'],
+            ['action' => 'update', 'id' => 2, 'name' => 'www'],
+        ]]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('second', $comments->findCommentByRecordId(2)?->getComment());
+        $this->assertNull($comments->findCommentByRecordId(1));
+        $this->assertNull($comments->findComment(self::ZONE_ID, 'web.example.com', 'A'));
+    }
+
+    public function testARenameWithACommentStoresTheSentOne(): void
+    {
+        $comments = $this->renamableRecords(['www.example.com']);
+        $this->storeComment($comments, 'www', 'web server');
+        $this->records->method('getNewRecordId')->willReturn(1);
+
+        $response = $this->bulk(['operations' => [['action' => 'update', 'id' => 1, 'name' => 'web', 'comment' => 'sent']]]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('sent', $comments->findCommentByRecordId(1)?->getComment());
+    }
+
+    public function testARefusedRenameLeavesTheCommentWhereItIs(): void
+    {
+        // No transaction, as over the API: nothing would undo a comment moved for a refused write
+        $this->localTransactions = false;
+        $comments = $this->renamableRecords(['www.example.com'], RecordWriteResult::failure('refused'));
+        $this->storeComment($comments, 'www', 'web server');
+
+        $response = $this->bulk(['operations' => [['action' => 'update', 'id' => 1, 'name' => 'web']]]);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame('web server', $comments->findComment(self::ZONE_ID, 'www.example.com', 'A')?->getComment());
+        $this->assertNull($comments->findCommentByRecordId(1));
+    }
+
+    public function testAnApiDryRunDoesNotTouchTheCommentOfARenamedRecord(): void
+    {
+        $this->localTransactions = false;
+        $comments = $this->renamableRecords(['www.example.com']);
+        $this->storeComment($comments, 'www', 'web server');
+
+        [$response] = $this->dryRun([['action' => 'update', 'id' => 1, 'name' => 'web']]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('web server', $comments->findComment(self::ZONE_ID, 'www.example.com', 'A')?->getComment());
+        $this->assertNull($comments->findCommentByRecordId(1));
+    }
+
+    /**
+     * A records stored by id and a record manager that renames them, over a real comment store.
+     *
+     * @param list<string> $names Stored A record names, ids from 1
+     */
+    private function renamableRecords(array $names, ?RecordWriteResult $refusal = null): RecordCommentService
+    {
+        $rows = [];
+        foreach ($names as $index => $name) {
+            $rows[$index + 1] = ['id' => $index + 1, 'name' => $name, 'content' => '192.0.2.' . ($index + 1)] + $this->storedARecord();
+        }
+        $this->records->method('getRecordById')->willReturnCallback(function (int|string $id) use (&$rows): ?array {
+            return $rows[(int)$id] ?? null;
+        });
+        $this->records->method('readRecordsByName')->willReturnCallback(function (int $zoneId, string $name) use (&$rows): array {
+            return array_values(array_filter($rows, static fn(array $row): bool => $row['name'] === $name));
+        });
+        $this->recordManager->method('editRecord')->willReturnCallback(function (array $record) use (&$rows, $refusal): RecordWriteResult {
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            $rows[(int)$record['rid']]['name'] = (string)$record['name'];
+
+            return RecordWriteResult::saved(['name' => (string)$record['name'], 'type' => (string)$record['type'], 'content' => (string)$record['content']]);
+        });
+
+        $this->txDb = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->txDb->exec('CREATE TABLE comments (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, modified_at INTEGER, account TEXT, comment TEXT)');
+        $this->txDb->exec('CREATE TABLE record_comment_links (record_id TEXT PRIMARY KEY, comment_id INTEGER UNIQUE)');
+        $repository = new DbRecordCommentRepository($this->txDb, new FakeConfiguration(['database' => ['type' => 'sqlite', 'pdns_db_name' => '']]));
+
+        return $this->storedComments = new RecordCommentService($repository, $repository);
+    }
+
+    private function storeComment(RecordCommentService $comments, string $label, string $text): void
+    {
+        $this->txDb?->exec("INSERT INTO comments (domain_id, name, type, modified_at, comment) VALUES (" . self::ZONE_ID . ", '$label.example.com', 'A', 1, '$text')");
+    }
+
     /**
      * @param array<string, mixed> $overrides
      * @return array<string, mixed>
@@ -1527,7 +1635,7 @@ class ZonesRecordsBulkControllerTest extends V2ControllerTestCase
         $factory = $this->createMock(ControllerServiceFactory::class);
         $factory->method('auditService')->willReturn($this->audit);
         $factory->method('reverseRecordCreator')->willReturn($this->reverseCreator);
-        $factory->method('recordCommentService')->willReturn($this->comments);
+        $factory->method('recordCommentService')->willReturn($this->storedComments ?? $this->comments);
         $factory->method('recordCommentSyncService')->willReturn($this->commentSync);
         $factory->method('recordManagerService')->willReturn($this->recordManagerService);
         $factory->method('soaRecordManager')->willReturn($soaManager ?? $this->createMock(SOARecordManagerInterface::class));
