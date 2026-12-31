@@ -539,7 +539,7 @@ class ZonesRecordsBulkController extends PublicApiController
         // Clean up legacy RRset comments if no similar records remain
         $similarRecords = $this->recordRepository->getRRSetRecords($zoneId, $existingRecord['name'], $recordType);
         if (empty($similarRecords)) {
-            $this->recordCommentService->deleteComment($zoneId, $existingRecord['name'], $recordType);
+            $this->recordCommentService->deleteLegacyComment($zoneId, $existingRecord['name'], $recordType);
         }
 
         return $recordType;
