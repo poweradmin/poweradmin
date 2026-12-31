@@ -41,6 +41,11 @@
                         <textarea class="form-control" id="record_names" name="record_names" rows="3" maxlength="16000">{{ api_key.recordNames|default([])|join("\n") }}</textarea>
                         <div class="form-text">{% trans %}One full DNS name per line in ASCII. A star matches only the literal wildcard record. Leave blank for all names.{% endtrans %}</div>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="record_types">{% trans %}Allowed record types{% endtrans %}</label>
+                        <input class="form-control" id="record_types" name="record_types" type="text" maxlength="4096" value="{{ api_key.recordTypes|default([])|join(', ') }}" placeholder="A, AAAA, TXT">
+                        <div class="form-text">{% trans %}Comma-separated record types. Leave blank for all types.{% endtrans %}</div>
+                    </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="acme_only" name="acme_only" {% if api_key is defined and api_key.isAcmeOnly %}checked{% endif %}>
                         <label class="form-check-label" for="acme_only">{% trans %}Restrict further to TXT records under the _acme-challenge label{% endtrans %}</label>

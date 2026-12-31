@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -182,11 +182,11 @@ class ApiKeysController extends BaseController
             // Stored raw: Twig escapes on output, so a pre-escaped name would show entities and grow on every save
             $name = trim($this->httpRequest->getPostString('name'));
             $expiresAt = $this->getSafeRequestValue('expires_at');
-            if (isset($this->requestData['record_names']) && !is_string($this->requestData['record_names'])) {
-                $this->showError(_('Invalid record name list.'));
+            $scope = $this->getScopeInputFromRequest();
+            if ($scope === null) {
+                $this->showError(_('Invalid record name or type list.'));
                 return;
             }
-            $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
             // Invalid UTF-8 would be stored and then break the list page's escaper
@@ -269,11 +269,11 @@ class ApiKeysController extends BaseController
             $name = trim($this->httpRequest->getPostString('name'));
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $disabled = $this->getSafeRequestValue('disabled') === 'on';
-            if (isset($this->requestData['record_names']) && !is_string($this->requestData['record_names'])) {
-                $this->showError(_('Invalid record name list.'));
+            $scope = $this->getScopeInputFromRequest();
+            if ($scope === null) {
+                $this->showError(_('Invalid record name or type list.'));
                 return;
             }
-            $scope = $this->getScopeInputFromRequest();
 
             // Validate form data
             // Invalid UTF-8 would be stored and then break the list page's escaper
@@ -306,6 +306,7 @@ class ApiKeysController extends BaseController
                 'operations' => $apiKey->getAllowedOperations(),
                 'zones' => $apiKey->getZoneIds(),
                 'record_names' => $apiKey->getRecordNames(),
+                'record_types' => $apiKey->getRecordTypes(),
                 'acme_only' => $apiKey->isAcmeOnly(),
             ];
 
@@ -330,6 +331,7 @@ class ApiKeysController extends BaseController
                         'operations' => $updated->key->getAllowedOperations(),
                         'zones' => $updated->key->getZoneIds(),
                         'record_names' => $updated->key->getRecordNames(),
+                        'record_types' => $updated->key->getRecordTypes(),
                         'acme_only' => $updated->key->isAcmeOnly(),
                     ])
                 );
@@ -391,8 +393,8 @@ class ApiKeysController extends BaseController
     /**
      * The scope fields an edit changed, for the audit line; unchanged ones are left out.
      *
-     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, acme_only?: bool} $before
-     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, acme_only?: bool} $after
+     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, record_types?: ?array, acme_only?: bool} $before
+     * @param array{read_only: bool, operations: ?array, zones: ?array, record_names?: ?array, record_types?: ?array, acme_only?: bool} $after
      * @return array<string, string>
      */
     public static function scopeChanges(array $before, array $after): array
@@ -404,7 +406,7 @@ class ApiKeysController extends BaseController
         if (($before['acme_only'] ?? false) !== ($after['acme_only'] ?? false)) {
             $changes['acme_only'] = !empty($after['acme_only']) ? 'yes' : 'no';
         }
-        foreach (['operations', 'zones', 'record_names'] as $field) {
+        foreach (['operations', 'zones', 'record_names', 'record_types'] as $field) {
             $old = self::scopeList($before[$field] ?? null);
             $new = self::scopeList($after[$field] ?? null);
             if ($old !== $new) {
@@ -602,22 +604,37 @@ class ApiKeysController extends BaseController
     }
 
     /**
-     * Read the optional scope fields (read-only, operations, zones) from the form.
+     * Read the optional scope fields (read-only, operations, zones, record names and types) from the form.
+     * Null means a record list was not posted as text; the caller must refuse the form.
      *
-     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[], records: array{names: string, acme: bool}|null}
+     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[], records: array{names?: string, acme?: bool, types?: string}|null}|null
      */
-    private function getScopeInputFromRequest(): array
+    private function getScopeInputFromRequest(): ?array
     {
+        foreach (['record_names', 'record_types'] as $list) {
+            if (isset($this->requestData[$list]) && !is_string($this->requestData[$list])) {
+                return null;
+            }
+        }
+
         // Only extract raw form values here; ApiKeyService sanitizes the operation
         // list and the model/repository normalize the zone IDs on persistence.
         $operations = $this->requestData['operations'] ?? null;
         $zones = $this->requestData['zones'] ?? [];
 
+        $records = [];
+        if (isset($this->requestData['record_names'])) {
+            $records['names'] = $this->httpRequest->getPostString('record_names');
+            $records['acme'] = $this->getSafeRequestValue('acme_only') === 'on';
+        } elseif (isset($this->requestData['acme_only'])) {
+            $records['acme'] = $this->getSafeRequestValue('acme_only') === 'on';
+        }
+        if (isset($this->requestData['record_types'])) {
+            $records['types'] = $this->httpRequest->getPostString('record_types');
+        }
+
         return [
-            'records' => isset($this->requestData['record_names']) || isset($this->requestData['acme_only']) ? [
-                'names' => $this->httpRequest->getPostString('record_names'),
-                'acme' => $this->getSafeRequestValue('acme_only') === 'on',
-            ] : null,
+            'records' => $records === [] ? null : $records,
             'is_readonly' => $this->getSafeRequestValue('is_readonly') === 'on',
             // A single value is wrapped so the service can refuse it instead of reading "all"
             'operations' => is_array($operations) || $operations === null ? $operations : [$operations],

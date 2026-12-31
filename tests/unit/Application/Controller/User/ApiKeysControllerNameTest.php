@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Application\Controller\User;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Poweradmin\Application\Controller\RequestHalted;
 use Poweradmin\Application\Controller\User\ApiKeysController;
@@ -98,6 +99,31 @@ class ApiKeysControllerNameTest extends SeamControllerTestCase
         } catch (RequestHalted) {
             // showError halts the request
         }
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function malformedRecordLists(): array
+    {
+        return [
+            'names on add' => ['api_keys_add', 'record_names'],
+            'types on add' => ['api_keys_add', 'record_types'],
+            'names on edit' => ['api_keys_edit', 'record_names'],
+            'types on edit' => ['api_keys_edit', 'record_types'],
+        ];
+    }
+
+    #[DataProvider('malformedRecordLists')]
+    public function testARecordListPostedAsAnArrayNeverSavesTheKey(string $page, string $field): void
+    {
+        $service = $this->service();
+        $service->method('getApiKey')->with(7)->willReturn(new ApiKey('ok', 'pwa_secret', self::USER_ID, null, null, false, null, 7));
+        $service->expects($this->never())->method('createApiKey');
+        $service->expects($this->never())->method('updateApiKey');
+
+        $this->post(['id' => '7', 'name' => 'ok', $field => ['www.example.org']]);
+        $config = $this->configure(['api' => ['enabled' => true]]);
+        $this->expectException(RequestHalted::class);
+        (new ApiKeysController(['page' => $page] + $this->requestData(), $this->environment($config)))->run();
     }
 
     private function service(): ApiKeyService&MockObject

@@ -158,7 +158,10 @@ class DynamicDnsController extends PublicApiController
             return $this->returnApiError($e->getMessage(), 400);
         }
 
-        if (!$scope->isRecordAllowed($hostname->getValue(), 'A', null)) {
+        if (
+            (($dualstack || $ipList->hasIpv4Addresses()) && !$scope->isRecordAllowed($hostname->getValue(), 'A', null))
+            || (($dualstack || $ipList->hasIpv6Addresses()) && !$scope->isRecordAllowed($hostname->getValue(), 'AAAA', null))
+        ) {
             return $this->recordScopeDenied();
         }
 

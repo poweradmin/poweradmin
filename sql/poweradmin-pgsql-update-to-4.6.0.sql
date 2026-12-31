@@ -175,6 +175,11 @@ END $$;
 ALTER TABLE "public"."users" ADD COLUMN IF NOT EXISTS "max_zones" integer DEFAULT NULL;
 ALTER TABLE "public"."user_groups" ADD COLUMN IF NOT EXISTS "max_zones" integer DEFAULT NULL;
 
+-- Optional record restrictions for API keys (#1379)
+ALTER TABLE "public"."api_keys" ADD COLUMN IF NOT EXISTS "record_names" TEXT NULL;
+ALTER TABLE "public"."api_keys" ADD COLUMN IF NOT EXISTS "record_types" TEXT NULL;
+ALTER TABLE "public"."api_keys" ADD COLUMN IF NOT EXISTS "acme_only" SMALLINT NOT NULL DEFAULT 0;
+
 -- An encoded API record id holds the zone name twice plus the content, so an SOA
 -- in a long zone outgrew varchar(255) and zone creation from a template failed
 ALTER TABLE "public"."records_zone_templ_api" ALTER COLUMN "record_id" TYPE text;
@@ -317,7 +322,3 @@ BEGIN
            ))
       );
 END $$;
-
--- Optional record restrictions for API keys (#1379)
-ALTER TABLE api_keys ADD COLUMN record_names TEXT NULL;
-ALTER TABLE api_keys ADD COLUMN acme_only SMALLINT NOT NULL DEFAULT 0;

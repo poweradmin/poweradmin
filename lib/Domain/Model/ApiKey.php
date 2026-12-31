@@ -45,6 +45,8 @@ class ApiKey implements JsonSerializable
     /** @var string[]|null */
     private ?array $recordNames = null;
     private bool $acmeOnly = false;
+    /** @var string[]|null */
+    private ?array $recordTypes = null;
 
     private bool $isReadonly = false;
     /** @var string[]|null Operations the key may perform; null means all */
@@ -63,11 +65,20 @@ class ApiKey implements JsonSerializable
         return $this->acmeOnly;
     }
 
-    /** @param string[]|null $names */
-    public function setRecordScope(?array $names, bool $acmeOnly): void
+    /** @return string[]|null */
+    public function getRecordTypes(): ?array
+    {
+        return $this->recordTypes;
+    }
+
+    /** @param string[]|null $names
+     * @param string[]|null $types
+     */
+    public function setRecordScope(?array $names, bool $acmeOnly, ?array $types = null): void
     {
         $this->recordNames = $names;
         $this->acmeOnly = $acmeOnly;
+        $this->recordTypes = $types;
     }
 
     /**
@@ -428,6 +439,7 @@ class ApiKey implements JsonSerializable
             'creatorFullname' => $this->creatorFullname,
             'isReadonly' => $this->isReadonly,
             'recordNames' => $this->recordNames,
+            'recordTypes' => $this->recordTypes,
             'acmeOnly' => $this->acmeOnly,
             'allowedOperations' => $this->allowedOperations,
             'zoneIds' => $this->zoneIds,

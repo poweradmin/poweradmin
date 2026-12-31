@@ -128,6 +128,40 @@ PREPARE repair FROM @repair;
 EXECUTE repair;
 DEALLOCATE PREPARE repair;
 
+-- Optional record restrictions for API keys (#1379)
+SET @has_column = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'api_keys' AND column_name = 'record_names'
+);
+SET @repair = IF(@has_column = 0,
+    'ALTER TABLE `api_keys` ADD COLUMN `record_names` TEXT NULL',
+    'SELECT ''api_keys.record_names already present'' AS notice');
+PREPARE repair FROM @repair;
+EXECUTE repair;
+DEALLOCATE PREPARE repair;
+
+SET @has_column = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'api_keys' AND column_name = 'record_types'
+);
+SET @repair = IF(@has_column = 0,
+    'ALTER TABLE `api_keys` ADD COLUMN `record_types` TEXT NULL',
+    'SELECT ''api_keys.record_types already present'' AS notice');
+PREPARE repair FROM @repair;
+EXECUTE repair;
+DEALLOCATE PREPARE repair;
+
+SET @has_column = (
+    SELECT COUNT(*) FROM information_schema.columns
+    WHERE table_schema = DATABASE() AND table_name = 'api_keys' AND column_name = 'acme_only'
+);
+SET @repair = IF(@has_column = 0,
+    'ALTER TABLE `api_keys` ADD COLUMN `acme_only` SMALLINT NOT NULL DEFAULT 0',
+    'SELECT ''api_keys.acme_only already present'' AS notice');
+PREPARE repair FROM @repair;
+EXECUTE repair;
+DEALLOCATE PREPARE repair;
+
 -- An encoded API record id holds the zone name twice plus the content, so an SOA
 -- in a long zone outgrew varchar(255) and zone creation from a template failed
 ALTER TABLE `records_zone_templ_api` MODIFY `record_id` text NOT NULL;
@@ -327,7 +361,3 @@ SET @saml_links_bin = IF(@has_saml_links > 0,
 PREPARE saml_links_bin FROM @saml_links_bin;
 EXECUTE saml_links_bin;
 DEALLOCATE PREPARE saml_links_bin;
-
--- Optional record restrictions for API keys (#1379)
-ALTER TABLE api_keys ADD COLUMN record_names TEXT NULL;
-ALTER TABLE api_keys ADD COLUMN acme_only SMALLINT NOT NULL DEFAULT 0;

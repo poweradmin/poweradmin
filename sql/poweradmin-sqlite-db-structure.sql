@@ -248,6 +248,7 @@ CREATE TABLE api_keys (
     is_readonly BOOLEAN NOT NULL DEFAULT 0,
     allowed_operations VARCHAR(255) NULL,
     record_names TEXT NULL,
+    record_types TEXT NULL,
     acme_only SMALLINT NOT NULL DEFAULT 0,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 );

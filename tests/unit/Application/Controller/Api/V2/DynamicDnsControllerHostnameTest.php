@@ -83,4 +83,34 @@ final class DynamicDnsControllerHostnameTest extends V2ControllerTestCase
 
         $this->assertSame(409, $this->callHandler($controller, 'updateRecord')->getStatusCode());
     }
+
+    public function testTypeRestrictedKeysCheckBothAddressFamilies(): void
+    {
+        foreach (
+            [
+            [['A'], ['ipv4' => '192.0.2.1'], 200],
+            [['AAAA'], ['ipv6' => '2001:db8::1'], 200],
+            [['A'], ['ipv6' => '2001:db8::1'], 403],
+            [['A'], ['ipv4' => '192.0.2.1', 'dualstack' => true], 403],
+            [['AAAA'], ['ipv6' => '2001:db8::1', 'dualstack' => true], 403],
+            [['A', 'AAAA'], ['ipv4' => '192.0.2.1', 'dualstack' => true], 200],
+            ] as [$types, $payload, $status]
+        ) {
+            $permissions = $this->createMock(ApiPermissionService::class);
+            $permissions->method('userHasPermission')->willReturn(true);
+            $update = $this->createMock(DynamicDnsUpdateService::class);
+            $update->expects($status === 200 ? $this->once() : $this->never())->method('applyForUser')
+                ->willReturn(['status' => 'good', 'zone_id' => 3, 'applied_ipv4' => [], 'applied_ipv6' => [], 'changed' => true]);
+
+            $controller = $this->bareController(DynamicDnsController::class);
+            $this->injectBaseCollaborators($controller, 'POST', ['hostname' => 'host.example.com'] + $payload);
+            $this->inject($controller, 'apiPermissionService', $permissions);
+            $this->inject($controller, 'updateService', $update);
+            $this->inject($controller, 'validationService', new DynamicDnsValidationService(new FakeConfiguration()));
+            $this->inject($controller, 'authenticatedUserId', 1);
+            $this->inject($controller, 'apiKeyScope', new ApiKeyScope(null, null, false, null, false, $types));
+
+            $this->assertSame($status, $this->callHandler($controller, 'updateRecord')->getStatusCode());
+        }
+    }
 }

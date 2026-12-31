@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -263,7 +263,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 
@@ -401,7 +401,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 
@@ -416,11 +416,10 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError('Record not found in this zone', 404);
             }
 
-            $zoneName = $this->services()->domainRepository()->getDomainNameById($zoneId);
-
             if (!$this->getApiKeyScope()->isRecordAllowed((string)$record['name'], (string)$record['type'], (string)$zone['name'])) {
-                return $this->recordScopeDenied();
+                return $this->returnApiError('Record not found in this zone', 404);
             }
+            $zoneName = $this->services()->domainRepository()->getDomainNameById($zoneId);
             $record['comment'] = $this->recordRepository->getCommentForRecord($recordId, $zoneId, (string)$record['name'], (string)$record['type']);
             $formattedRecord = RecordResource::item($record, $zoneId, $zoneName, $this->formatRecordId(...));
 
@@ -557,7 +556,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 
@@ -827,7 +826,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 
@@ -842,14 +841,15 @@ class ZonesRecordsController extends PublicApiController
 
             // Get existing record
             $existingRecord = $this->recordRepository->getRecordById($recordId);
-            if (!$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)) {
+            // An out-of-scope record must answer exactly like a missing one, If-Match included
+            if (
+                !$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)
+                || !$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])
+            ) {
                 if (($failed = $this->checkRRSetPrecondition($zoneId, [])) !== null) {
                     return $failed;
                 }
                 return $this->returnApiError('Record not found in this zone', 404);
-            }
-            if (!$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])) {
-                return $this->recordScopeDenied();
             }
 
             // Block SOA/NS edits for users limited to zone_content_edit_own_as_client
@@ -1038,7 +1038,7 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify zone exists
             $zone = $this->zoneRepository->getZoneById($zoneId);
-            if (!$zone) {
+            if (!$zone || !$this->getApiKeyScope()->isZoneNameAllowed((string)($zone['name'] ?? ''))) {
                 return $this->returnApiError('Zone not found', 404);
             }
 
@@ -1053,14 +1053,15 @@ class ZonesRecordsController extends PublicApiController
 
             // Verify record exists in this zone
             $existingRecord = $this->recordRepository->getRecordById($recordId);
-            if (!$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)) {
+            // An out-of-scope record must answer exactly like a missing one, If-Match included
+            if (
+                !$existingRecord || !$this->recordBelongsToZone($existingRecord, $zoneId, $zone['name'] ?? null)
+                || !$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])
+            ) {
                 if (($failed = $this->checkRRSetPrecondition($zoneId, [])) !== null) {
                     return $failed;
                 }
                 return $this->returnApiError('Record not found in this zone', 404);
-            }
-            if (!$this->getApiKeyScope()->isRecordAllowed((string)$existingRecord['name'], (string)$existingRecord['type'], (string)$zone['name'])) {
-                return $this->recordScopeDenied();
             }
 
             // The stored type decides which records a client-limited caller may touch

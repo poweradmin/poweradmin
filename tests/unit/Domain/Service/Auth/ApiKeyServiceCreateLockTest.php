@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -30,6 +30,7 @@ use Poweradmin\Domain\Repository\ApiKeyRepositoryInterface;
 use Poweradmin\Domain\Repository\UserAdminInterface;
 use Poweradmin\Domain\Repository\UserLookupInterface;
 use Poweradmin\Domain\Service\Auth\ApiKeyService;
+use Poweradmin\Domain\Service\Dns\RecordTypeService;
 use Poweradmin\Domain\Service\Auth\ApiKeyWriteResult;
 use TestHelpers\FakeConfiguration;
 use TestHelpers\PermissionServiceTestCase;
@@ -103,12 +104,15 @@ class ApiKeyServiceCreateLockTest extends PermissionServiceTestCase
 
     private function service(int $max): ApiKeyService
     {
+        $config = new FakeConfiguration(['api' => ['enabled' => true, 'max_keys_per_user' => $max]]);
+
         return new ApiKeyService(
             $this->keys,
             $this->createMock(UserLookupInterface::class),
-            new FakeConfiguration(['api' => ['enabled' => true, 'max_keys_per_user' => $max]]),
+            $config,
             $this->buildPermissionService(permissionsByUser: [7 => [Permission::PERM_API_MANAGE_KEYS]]),
             new StubActor(7),
+            new RecordTypeService($config),
             null,
             $this->transaction,
             $this->locks

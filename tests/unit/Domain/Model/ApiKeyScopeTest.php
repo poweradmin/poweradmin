@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -151,5 +151,52 @@ class ApiKeyScopeTest extends TestCase
         $limited = new ApiKeyScope(null, null, false, ['_acme-challenge.example.org'], true);
         $this->assertFalse($limited->isRecordAllowed('_acme-challenge.www.example.org', 'TXT', 'example.org'));
         $this->assertFalse($limited->isRecordAllowed('_acme-challenge.example.org', 'A', null));
+    }
+
+    public function testAcmeKeyMayWriteTxtAtTheApexOfADelegatedChallengeZone(): void
+    {
+        $zone = '_acme-challenge.example.org';
+        foreach ([new ApiKeyScope(null, null, false, null, true), new ApiKeyScope(null, null, false, [$zone], true)] as $scope) {
+            $this->assertTrue($scope->isZoneNameAllowed($zone));
+            $this->assertTrue($scope->isRecordAllowed($zone, 'TXT', $zone));
+            $this->assertFalse($scope->isRecordAllowed($zone, 'SOA', $zone));
+            $this->assertFalse($scope->isRecordAllowed($zone, 'NS', $zone));
+            $this->assertFalse($scope->isRecordAllowed('www.' . $zone, 'TXT', $zone));
+        }
+        $this->assertFalse((new ApiKeyScope(null, null, false, null, true))->isRecordAllowed('example.org', 'TXT', 'example.org'));
+    }
+
+    public function testRecordTypesIntersectWithNamesAndAcme(): void
+    {
+        $scope = new ApiKeyScope(null, null, false, ['www.example.org'], false, ['a', 'AAAA']);
+        $this->assertTrue($scope->isRecordAllowed('www.example.org', 'A', 'example.org'));
+        $this->assertTrue($scope->isRecordAllowed('www.example.org', 'aaaa', 'example.org'));
+        $this->assertFalse($scope->isRecordAllowed('www.example.org', 'TXT', 'example.org'));
+        $this->assertFalse($scope->isRecordAllowed('other.example.org', 'A', 'example.org'));
+
+        $typesOnly = new ApiKeyScope(null, null, false, null, false, ['TXT']);
+        $this->assertTrue($typesOnly->hasRecordRestriction());
+        $this->assertFalse($typesOnly->hasRecordNameRestriction());
+        $this->assertTrue($typesOnly->isZoneNameAllowed('example.net'));
+        $this->assertTrue($typesOnly->isRecordAllowed('other.example.net', 'TXT', 'example.net'));
+        $this->assertFalse($typesOnly->isRecordAllowed('other.example.net', 'A', 'example.net'));
+        $this->assertFalse((new ApiKeyScope(null, null, false, null, false, []))->isRecordAllowed('www.example.org', 'A', 'example.org'));
+        $this->assertFalse((new ApiKeyScope(null, null, false, null, true, ['A']))->isRecordAllowed('_acme-challenge.example.org', 'TXT', 'example.org'));
+    }
+
+    public function testOnlyZonesThatCanContainAnAllowedOwnerAreDiscoverable(): void
+    {
+        $scope = new ApiKeyScope(null, null, false, ['WWW.sub.Example.org.']);
+        $this->assertTrue($scope->isZoneNameAllowed('example.org'));
+        $this->assertTrue($scope->isZoneNameAllowed('sub.example.org.'));
+        $this->assertTrue($scope->isZoneNameAllowed('www.sub.example.org'));
+        $this->assertFalse($scope->isZoneNameAllowed('ample.org'));
+        $this->assertFalse($scope->isZoneNameAllowed('other.example.org'));
+        $this->assertFalse($scope->isZoneNameAllowed('www.sub.example.org.evil.net'));
+        $acme = new ApiKeyScope(null, null, false, ['_acme-challenge.example.org'], true);
+        $this->assertTrue($acme->isZoneNameAllowed('example.org'));
+        $this->assertTrue($acme->isZoneNameAllowed('_acme-challenge.example.org'));
+        $this->assertFalse((new ApiKeyScope(null, null, false, ['www.example.org'], true))->isZoneNameAllowed('www.example.org'));
+        $this->assertTrue((new ApiKeyScope(null, null, false, null, true))->isZoneNameAllowed('example.net'));
     }
 }

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -1434,10 +1434,15 @@ class DatabaseStructureHelper
                         'table' => 'api_keys',
                         'flags' => 'not_null'
                     ),
+                    'record_types' => array(
+                        'notnull' => 0,
+                        'type' => 'text',
+                        'name' => 'record_types',
+                        'table' => 'api_keys',
+                        'flags' => ''
+                    ),
                     'record_names' => array(
                         'notnull' => 0,
-                        'length' => 16000,
-                        'fixed' => 0,
                         'type' => 'text',
                         'name' => 'record_names',
                         'table' => 'api_keys',
