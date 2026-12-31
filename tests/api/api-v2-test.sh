@@ -3894,14 +3894,17 @@ test_api_key_scopes() {
     local ops_secret="scopetest-ops-key-bbbbbbbbbbbb"
     local zone_secret="scopetest-zone-key-cccccccccccc"
     local cu_secret="scopetest-cu-key-dddddddddddd"
+    local record_secret="scopetest-records-key-eeeeeeeeeeee"
 
     # Clean any leftovers from a previous run, then seed fresh keys.
-    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu');" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-records');" >/dev/null 2>&1 || true
 
     db_exec "INSERT INTO api_keys (name, secret_key, created_by, is_readonly) VALUES ('scopetest-ro', '$(hash_api_key "$ro_secret")', ${owner_id}, TRUE);" >/dev/null 2>&1
     db_exec "INSERT INTO api_keys (name, secret_key, created_by, allowed_operations) VALUES ('scopetest-ops', '$(hash_api_key "$ops_secret")', ${owner_id}, 'view,create');" >/dev/null 2>&1
     db_exec "INSERT INTO api_keys (name, secret_key, created_by) VALUES ('scopetest-zone', '$(hash_api_key "$zone_secret")', ${owner_id});" >/dev/null 2>&1
     db_exec "INSERT INTO api_keys (name, secret_key, created_by, allowed_operations) VALUES ('scopetest-cu', '$(hash_api_key "$cu_secret")', ${owner_id}, 'view,create,update');" >/dev/null 2>&1
+
+    db_exec "INSERT INTO api_keys (name, secret_key, created_by, restrict_zone_settings) VALUES ('scopetest-records', '$(hash_api_key "$record_secret")', ${owner_id}, TRUE);" >/dev/null 2>&1
 
     # Two zones: one in the zone-scoped key's allowlist, one outside it.
     local zone_a zone_b
@@ -3915,6 +3918,20 @@ test_api_key_scopes() {
     if [[ -n "$zone_key_id" && -n "$zone_a" ]]; then
         db_exec "INSERT INTO api_key_zones (api_key_id, zone_id) VALUES (${zone_key_id}, ${zone_a});" >/dev/null 2>&1
     fi
+
+    # Record operations remain available, but all zone settings writes must be denied.
+    api_request_v2_with_key "$record_secret" "GET" "/zones/${zone_a}" "" 200 "Zone-settings restricted key may read a zone"
+    api_request_v2_with_key "$record_secret" "POST" "/zones" '{"name":"settings-denied.example.com","type":"MASTER"}' 403 "Zone-settings restricted key may not create a zone"
+    api_request_v2_with_key "$record_secret" "PUT" "/zones/${zone_a}" '{"type":"NATIVE"}' 403 "Zone-settings restricted key may not update a zone"
+    api_request_v2_with_key "$record_secret" "DELETE" "/zones/${zone_a}" "" 403 "Zone-settings restricted key may not delete a zone"
+    api_request_v2_with_key "$record_secret" "PUT" "/zones/${zone_a}/rrsets" '{"name":"restricted","type":"A","ttl":3600,"records":[{"content":"192.0.2.1"}]}' 200 "Zone-settings restricted key may replace an RRSet"
+    api_request_v2_with_key "$record_secret" "DELETE" "/zones/${zone_a}/rrsets/restricted/A" "" 204 "Zone-settings restricted key may delete an RRSet"
+    api_request_v2_with_key "$record_secret" "POST" "/zones/${zone_a}/owners" "{\"user_id\":${owner_id}}" 403 "Zone-settings restricted key may not change owners"
+    api_request_v2_with_key "$record_secret" "PUT" "/zones/${zone_a}/metadata/ALLOW-AXFR-FROM" '{"metadata":["192.0.2.1"]}' 403 "Zone-settings restricted key may not update metadata"
+    api_request_v2_with_key "$record_secret" "POST" "/zones/${zone_a}/dnssec" '{"enabled":true}' 403 "Zone-settings restricted key may not enable DNSSEC"
+    api_request_v2_with_key "$record_secret" "POST" "/zones/${zone_a}/dnssec/keys" '{"type":"csk","algorithm":"ecdsa256","bits":256}' 403 "Zone-settings restricted key may not add DNSSEC keys"
+    api_request_v2_with_key "$record_secret" "DELETE" "/zones/${zone_a}/dnssec/keys/1" "" 403 "Zone-settings restricted key may not delete DNSSEC keys"
+    api_request_v2_with_key "$record_secret" "POST" "/zones/${zone_a}/dnssec/rectify" "" 403 "Zone-settings restricted key may not rectify"
 
     # Read-only key: view allowed, every write rejected with 403.
     api_request_v2_with_key "$ro_secret" "GET" "/zones/${zone_a}" "" 200 "Read-only key may GET a zone"
@@ -3996,8 +4013,8 @@ test_api_key_scopes() {
 
     # Cleanup seeded keys (api_key_zones rows cascade / are removed with the key)
     # and the two test zones.
-    db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu'));" >/dev/null 2>&1 || true
-    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu');" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-records'));" >/dev/null 2>&1 || true
+    db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu','scopetest-records');" >/dev/null 2>&1 || true
     [[ -n "$zone_a" ]] && api_request_v2 "DELETE" "/zones/${zone_a}" "" 204 "Cleanup in-scope zone" || true
     [[ -n "$zone_b" ]] && api_request_v2 "DELETE" "/zones/${zone_b}" "" 204 "Cleanup out-of-scope zone" || true
 }

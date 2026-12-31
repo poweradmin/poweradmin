@@ -84,6 +84,11 @@ class ZoneDnssecController extends PublicApiController
         $this->apiClient = DnsBackendProviderFactory::createApiClient($this->config, $this->session(), $this->logger);
     }
 
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         $method = $this->request->getMethod();
@@ -243,6 +248,10 @@ class ZoneDnssecController extends PublicApiController
         $enabled = $data !== null ? $this->inputBool($data, 'enabled') : null;
         if ($enabled === null) {
             return $this->returnApiError('Missing or invalid required field: enabled (boolean)', 400);
+        }
+
+        if (!$enabled && !$this->getApiKeyScope()->isOperationTypeAllowed(ApiKeyScope::OP_DELETE)) {
+            return $this->returnApiError('Forbidden: disabling DNSSEC requires the delete operation', 403);
         }
 
         try {

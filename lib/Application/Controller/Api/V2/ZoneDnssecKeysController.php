@@ -95,6 +95,11 @@ class ZoneDnssecKeysController extends PublicApiController
         $this->apiClient = DnsBackendProviderFactory::createApiClient($this->config, $this->session(), $this->logger);
     }
 
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         if (($this->pathParameters['action'] ?? null) === 'import') {

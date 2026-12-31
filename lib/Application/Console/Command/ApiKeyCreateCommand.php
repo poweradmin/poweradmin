@@ -62,7 +62,7 @@ final class ApiKeyCreateCommand implements CommandInterface
 
     public static function options(): array
     {
-        return ['user', 'name', 'expires', 'readonly'];
+        return ['user', 'name', 'expires', 'readonly', 'restrict-zone-settings'];
     }
 
     public function run(Arguments $arguments, ActorInterface $actor, $stdout, $stderr): int
@@ -89,7 +89,11 @@ final class ApiKeyCreateCommand implements CommandInterface
             throw new InvalidArgumentException('Option --readonly takes no value');
         }
 
-        $created = $this->apiKeyService->createApiKey($name, $expiresAt, $arguments->has('readonly'));
+        if ($arguments->has('restrict-zone-settings') && $arguments->value('restrict-zone-settings') !== null) {
+            throw new InvalidArgumentException('Option --restrict-zone-settings takes no value');
+        }
+
+        $created = $this->apiKeyService->createApiKey($name, $expiresAt, $arguments->has('readonly'), restrictZoneSettings: $arguments->has('restrict-zone-settings'));
         if (!$created->success || $created->key === null) {
             fwrite($stderr, 'Error: ' . ($created->message ?? 'The API key could not be created') . "\n");
             return 1;

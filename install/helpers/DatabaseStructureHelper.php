@@ -1434,6 +1434,16 @@ class DatabaseStructureHelper
                         'table' => 'api_keys',
                         'flags' => 'not_null'
                     ),
+                    'restrict_zone_settings' => array(
+                        'notnull' => 1,
+                        'length' => 1,
+                        'unsigned' => 0,
+                        'default' => 0,
+                        'type' => 'integer',
+                        'name' => 'restrict_zone_settings',
+                        'table' => 'api_keys',
+                        'flags' => 'not_null'
+                    ),
                     'allowed_operations' => array(
                         'notnull' => 0,
                         'length' => 255,

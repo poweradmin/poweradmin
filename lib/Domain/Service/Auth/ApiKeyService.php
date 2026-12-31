@@ -154,8 +154,9 @@ class ApiKeyService
      * @param bool $isReadonly Whether the key is restricted to read-only requests
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[] $zoneIds Zones the key is restricted to; empty means no restriction
+     * @param bool $restrictZoneSettings Refuse zone-level mutations when true
      */
-    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = []): ApiKeyWriteResult
+    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = [], bool $restrictZoneSettings = false): ApiKeyWriteResult
     {
         $userId = $this->actor->userId() ?? 0;
 
@@ -175,7 +176,7 @@ class ApiKeyService
             return $this->zoneScopesNotReady();
         }
 
-        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds): ApiKeyWriteResult {
+        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds, $restrictZoneSettings): ApiKeyWriteResult {
             $maxKeysPerUser = $this->config->get('api', 'max_keys_per_user', 5);
             if ($this->apiKeyRepository->countByUser($userId) >= $maxKeysPerUser && !$this->currentUserHasPermission(Permission::PERM_USER_IS_UEBERUSER)) {
                 return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_LIMIT, _('You have reached the maximum number of API keys allowed.'), Refusal::CONFLICT);
@@ -191,6 +192,7 @@ class ApiKeyService
                 $expiresAt
             );
             $apiKey->setIsReadonly($isReadonly);
+            $apiKey->setRestrictZoneSettings($restrictZoneSettings);
             $apiKey->setAllowedOperations($this->sanitizeOperations($allowedOperations));
 
             $saved = $this->apiKeyRepository->save($apiKey);
@@ -239,8 +241,9 @@ class ApiKeyService
      * @param bool $isReadonly Whether the key is restricted to read-only requests
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[]|null $zoneIds Zones the key is restricted to; null leaves them unchanged, [] clears
+     * @param bool|null $restrictZoneSettings Null preserves the existing restriction
      */
-    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null): ApiKeyWriteResult
+    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null, ?bool $restrictZoneSettings = null): ApiKeyWriteResult
     {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
@@ -269,6 +272,9 @@ class ApiKeyService
         $apiKey->setExpiresAt($expiresAt);
         $apiKey->setDisabled($disabled);
         $apiKey->setIsReadonly($isReadonly);
+        if ($restrictZoneSettings !== null) {
+            $apiKey->setRestrictZoneSettings($restrictZoneSettings);
+        }
         $apiKey->setAllowedOperations($this->sanitizeOperations($allowedOperations));
 
         $saved = $this->apiKeyRepository->save($apiKey);
@@ -471,7 +477,8 @@ class ApiKeyService
             return new ApiKeyScope(
                 $zoneIds === [] ? null : $zoneIds,
                 $apiKey->getAllowedOperations(),
-                $apiKey->isReadonly()
+                $apiKey->isReadonly(),
+                $apiKey->isZoneSettingsRestricted()
             );
         } catch (Exception $e) {
             $this->logger->error('Failed to resolve API key scope: {error}', ['error' => $e->getMessage()]);

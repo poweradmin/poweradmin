@@ -60,9 +60,22 @@ class ApiKeyCreateConsoleTest extends ConsoleSqliteTestCase
         $this->assertNotNull($row);
         $this->assertSame(1, (int) $row['created_by']);
         $this->assertSame(1, (int) $row['is_readonly']);
+        $this->assertSame(0, (int) $row['restrict_zone_settings']);
         $this->assertStringStartsWith('2099-01-31', (string) $row['expires_at']);
         $this->assertNotSame($secret, $row['secret_key']);
         $this->assertSame('sha256$' . hash('sha256', $secret), $row['secret_key']);
+    }
+
+    public function testApiKeyCanRestrictZoneSettings(): void
+    {
+        [$exit, $stdout, $stderr] = $this->runConsole(['api-keys:create', '--user=1', '--name=records-only', '--restrict-zone-settings'], self::$apiSettings);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertMatchesRegularExpression('/^pwa_[0-9a-f]{64}\n$/', $stdout);
+        $row = $this->fetchKey('records-only');
+        $this->assertNotNull($row);
+        $this->assertSame(1, (int) $row['restrict_zone_settings']);
+        $this->assertSame(0, (int) $row['is_readonly']);
     }
 
     public function testAnInactiveUserGetsNoKey(): void

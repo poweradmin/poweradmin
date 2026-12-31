@@ -43,6 +43,20 @@ class ApiKeyScopeTest extends TestCase
         }
     }
 
+    public function testZoneSettingsRestrictionDoesNotRestrictRecordOperations(): void
+    {
+        $scope = new ApiKeyScope([1], null, false, true);
+
+        $this->assertFalse($scope->isZoneSettingsAllowed());
+        $this->assertTrue($scope->isZoneAllowed(1));
+        $this->assertFalse($scope->isZoneAllowed(2));
+        foreach (ApiKeyScope::OPERATIONS as $operation) {
+            $this->assertTrue($scope->isOperationTypeAllowed($operation));
+        }
+        $this->assertTrue(ApiKeyScope::unrestricted()->isZoneSettingsAllowed());
+        $this->assertFalse((new ApiKeyScope(null, null, true))->isZoneSettingsAllowed());
+    }
+
     public function testMethodToOperationMapping(): void
     {
         $this->assertSame(ApiKeyScope::OP_VIEW, ApiKeyScope::methodToOperation('GET'));

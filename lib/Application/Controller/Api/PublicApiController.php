@@ -379,6 +379,10 @@ abstract class PublicApiController extends AbstractApiController
             $this->sendApiKeyOperationForbidden();
         }
 
+        if ($this->mutatesZoneSettings() && !in_array($method, ['GET', 'HEAD'], true) && !$scope->isZoneSettingsAllowed()) {
+            $this->sendAndHalt($this->zoneSettingsForbidden());
+        }
+
         // Every operation this request performs must be permitted. The default is
         // the HTTP method's operation; controllers whose method does not map to a
         // single operation (upserts, DNSSEC toggles, bulk) override the hook below.
@@ -387,6 +391,17 @@ abstract class PublicApiController extends AbstractApiController
                 $this->sendApiKeyOperationForbidden();
             }
         }
+    }
+
+    /** Whether writes through this endpoint are zone-level changes rather than record changes. */
+    protected function mutatesZoneSettings(): bool
+    {
+        return false;
+    }
+
+    protected function zoneSettingsForbidden(): JsonResponse
+    {
+        return $this->returnApiError('Forbidden: this API key is not permitted to change zone settings', 403);
     }
 
     /**

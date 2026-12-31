@@ -55,6 +55,11 @@ class TestableZoneDnssecController extends ZoneDnssecController
         $this->apiClient = $client;
     }
 
+    public function setApiKeyScope(\Poweradmin\Domain\Model\ApiKeyScope $scope): void
+    {
+        $this->apiKeyScope = $scope;
+    }
+
     public function setRequestBody(string $content): void
     {
         $this->request = new Request([], [], [], [], [], [], $content);

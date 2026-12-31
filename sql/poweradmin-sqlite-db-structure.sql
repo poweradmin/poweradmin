@@ -246,6 +246,7 @@ CREATE TABLE api_keys (
     disabled BOOLEAN NOT NULL DEFAULT 0,
     expires_at TIMESTAMP NULL,
     is_readonly BOOLEAN NOT NULL DEFAULT 0,
+    restrict_zone_settings BOOLEAN NOT NULL DEFAULT 0,
     allowed_operations VARCHAR(255) NULL,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 );

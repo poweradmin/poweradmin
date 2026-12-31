@@ -461,6 +461,9 @@ class ChangeRequestsController extends PublicApiController
             return false;
         }
         foreach ($request->actions as $action) {
+            if (($action['op'] ?? null) === ZoneChangeRequest::OP_ZONE_DELETE && !$scope->isZoneSettingsAllowed()) {
+                return false;
+            }
             $operation = match ($action['op'] ?? null) {
                 ZoneChangeRequest::OP_ADD => ApiKeyScope::OP_CREATE,
                 ZoneChangeRequest::OP_DELETE, ZoneChangeRequest::OP_ZONE_DELETE => ApiKeyScope::OP_DELETE,

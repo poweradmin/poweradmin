@@ -385,6 +385,7 @@ CREATE TABLE "public"."api_keys" (
     "disabled" boolean DEFAULT false NOT NULL,
     "expires_at" timestamp,
     "is_readonly" boolean DEFAULT false NOT NULL,
+    "restrict_zone_settings" boolean DEFAULT false NOT NULL,
     "allowed_operations" character varying(255),
     CONSTRAINT "api_keys_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "fk_api_keys_users" FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL

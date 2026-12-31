@@ -105,6 +105,15 @@ PREPARE repair FROM @repair;
 EXECUTE repair;
 DEALLOCATE PREPARE repair;
 
+-- Independent zone-level write restriction; existing keys retain their rights (#1795).
+SET @has_zone_settings_scope = (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'api_keys' AND column_name = 'restrict_zone_settings');
+SET @repair = IF(@has_zone_settings_scope = 0,
+    'ALTER TABLE `api_keys` ADD COLUMN `restrict_zone_settings` tinyint(1) NOT NULL DEFAULT 0',
+    'SELECT ''api_keys.restrict_zone_settings already present'' AS notice');
+PREPARE repair FROM @repair;
+EXECUTE repair;
+DEALLOCATE PREPARE repair;
+
 -- Zone count limit per user and group (#72): NULL uses the dns.default_max_zones_* setting
 SET @has_users_max_zones = (
     SELECT COUNT(*) FROM information_schema.columns

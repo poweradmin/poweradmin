@@ -43,6 +43,7 @@ class ApiKey implements JsonSerializable
     private string $creatorFullname = '';
     private bool $creatorActive = true;
     private bool $isReadonly = false;
+    private bool $restrictZoneSettings = false;
     /** @var string[]|null Operations the key may perform; null means all */
     private ?array $allowedOperations = null;
     /** @var int[]|null Zones the key is restricted to; null/empty means no restriction */
@@ -341,6 +342,16 @@ class ApiKey implements JsonSerializable
         $this->isReadonly = $isReadonly;
     }
 
+    public function isZoneSettingsRestricted(): bool
+    {
+        return $this->restrictZoneSettings;
+    }
+
+    public function setRestrictZoneSettings(bool $restrictZoneSettings): void
+    {
+        $this->restrictZoneSettings = $restrictZoneSettings;
+    }
+
     /**
      * Operations the key may perform (view/create/update/delete); null means all
      *
@@ -405,6 +416,7 @@ class ApiKey implements JsonSerializable
             'creatorUsername' => $this->creatorUsername,
             'creatorFullname' => $this->creatorFullname,
             'isReadonly' => $this->isReadonly,
+            'restrictZoneSettings' => $this->restrictZoneSettings,
             'allowedOperations' => $this->allowedOperations,
             'zoneIds' => $this->zoneIds,
         ];

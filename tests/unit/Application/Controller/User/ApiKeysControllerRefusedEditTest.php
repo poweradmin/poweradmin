@@ -91,6 +91,7 @@ class ApiKeysControllerRefusedEditTest extends SeamControllerTestCase
 
         $saved = new ApiKey('key', 'pwa_secret', self::USER_ID, null, null, false, null, 7);
         $saved->setIsReadonly(true);
+        $saved->setRestrictZoneSettings(true);
         $saved->setAllowedOperations(['zones.read']);
         $saved->setZoneIds([43, 42]);
 
@@ -110,6 +111,7 @@ class ApiKeysControllerRefusedEditTest extends SeamControllerTestCase
         $audit = $this->createMock(AuditService::class);
         $audit->expects($this->once())->method('logApiKeyEdit')->with(7, 'key', [
             'read_only' => 'yes',
+            'restrict_zone_settings' => 'yes',
             'operations_before' => 'all',
             'operations_after' => 'zones.read',
             'zones_before' => '42',
@@ -117,7 +119,7 @@ class ApiKeysControllerRefusedEditTest extends SeamControllerTestCase
         ]);
         $this->factory->method('auditService')->willReturn($audit);
 
-        $this->post(['id' => '7', 'name' => 'key', 'is_readonly' => 'on', 'operations' => ['zones.read'], 'zones' => ['43', '42']]);
+        $this->post(['id' => '7', 'name' => 'key', 'is_readonly' => 'on', 'restrict_zone_settings' => 'on', 'operations' => ['zones.read'], 'zones' => ['43', '42']]);
         $config = $this->configure(['api' => ['enabled' => true]]);
         $controller = new ApiKeysController(['page' => 'api_keys_edit'] + $this->requestData(), $this->environment($config));
 
