@@ -99,7 +99,7 @@ INSERT INTO "perm_items" ("id", "name", "descr") VALUES (83,	'zone_change_approv
 INSERT INTO "perm_items" ("id", "name", "descr") VALUES (84,	'zone_change_approve_others',	'User is allowed to review change requests for any zone');
 -- END generated seed: perm_items
 
-CREATE TABLE perm_templ (id integer PRIMARY KEY, name VARCHAR(128) NOT NULL, descr VARCHAR(1024) NOT NULL, template_type VARCHAR(10) NOT NULL DEFAULT 'user', CHECK(template_type IN ('user', 'group')));
+CREATE TABLE perm_templ (id integer PRIMARY KEY, name VARCHAR(128) NOT NULL, descr VARCHAR(1024) NOT NULL, template_type VARCHAR(10) NOT NULL DEFAULT 'user', CHECK(template_type IN ('user', 'group', 'api_key')));
 
 -- BEGIN generated seed: perm_templ (composer sql:seed)
 INSERT INTO "perm_templ" ("id", "name", "descr", "template_type") VALUES (1,	'Administrator',	'Administrator template with full rights.',	'user');
@@ -247,6 +247,7 @@ CREATE TABLE api_keys (
     expires_at TIMESTAMP NULL,
     is_readonly BOOLEAN NOT NULL DEFAULT 0,
     allowed_operations VARCHAR(255) NULL,
+    permission_template_id INTEGER NULL REFERENCES perm_templ(id) ON DELETE RESTRICT,
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 );
 

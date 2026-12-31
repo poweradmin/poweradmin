@@ -30,7 +30,10 @@
                         <small class="text-muted">{% trans %}Optional: more detailed description of this permission set{% endtrans %}</small>
                     </div>
 
-                    {% if show_user_access_templates and show_group_access_templates %}
+                    {% if templ['template_type'] == 'api_key' %}
+                    <input type="hidden" name="template_type" value="api_key">
+                    <p class="small text-muted">{% trans %}API Key Template{% endtrans %}</p>
+                    {% elseif show_user_access_templates and show_group_access_templates %}
                     <div class="mb-3">
                         <label for="template_type" class="form-label">{% trans %}Template Type{% endtrans %} <span class="text-danger">*</span></label>
                         <select class="form-select form-select-sm" id="template_type" name="template_type" required>

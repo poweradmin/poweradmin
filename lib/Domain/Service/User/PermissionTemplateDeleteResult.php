@@ -32,6 +32,7 @@ enum PermissionTemplateDeleteResult: string
     case IN_USE_BY_USERS = 'in_use_by_users';
     case IN_USE_BY_GROUPS = 'in_use_by_groups';
     case IN_USE_BY_BOTH = 'in_use_by_both';
+    case IN_USE_BY_API_KEYS = 'in_use_by_api_keys';
 
     public static function inUse(bool $byUsers, bool $byGroups): self
     {

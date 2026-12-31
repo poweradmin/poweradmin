@@ -222,7 +222,8 @@ final class AuthServices
             $this->services->actor(),
             null,
             $this->services->transaction(),
-            $this->services->userRepository()
+            $this->services->userRepository(),
+            $this->services->permissionTemplateRepository()
         );
     }
 

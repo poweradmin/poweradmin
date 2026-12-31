@@ -36,6 +36,11 @@ use OpenApi\Attributes as OA;
  */
 class ZoneTemplateRecordsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     /** Fields accepted by the `sort` parameter of GET /zone-templates/{id}/records */
     private const RECORD_SORT_FIELDS = ['name', 'type', 'content', 'ttl', 'priority'];
 

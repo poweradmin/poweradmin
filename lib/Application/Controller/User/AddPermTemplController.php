@@ -93,6 +93,7 @@ class AddPermTemplController extends BaseController
                 $this->permissionTemplate()->getPermissionsByTemplateId(),
                 $this->permissionTemplateWriteService()->callerMaySetSuperuser($this->callerId())
             ),
+            'api_key_templates_allowed' => $this->permissionTemplateWriteService()->callerMaySetSuperuser($this->callerId()),
             'show_user_access_templates' => $this->config->get('permissions', 'show_user_access_templates', true),
             'show_group_access_templates' => $this->config->get('permissions', 'show_group_access_templates', true),
         ]);

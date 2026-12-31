@@ -183,6 +183,11 @@ class ApiKeysController extends BaseController
             $name = trim($this->httpRequest->getPostString('name'));
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $scope = $this->getScopeInputFromRequest();
+            $templateId = $this->templateIdFromRequest();
+            if ($templateId === -1) {
+                $this->showError(_('Invalid API key permission template.'));
+                return;
+            }
 
             // Validate form data
             // Invalid UTF-8 would be stored and then break the list page's escaper
@@ -216,7 +221,8 @@ class ApiKeysController extends BaseController
                 $expiresAtDate,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                permissionTemplateId: $templateId === 0 ? null : $templateId
             );
 
             if ($created->success) {
@@ -239,6 +245,7 @@ class ApiKeysController extends BaseController
             'available_zones' => $this->getAssignableZones(),
             'zone_scopes_ready' => $this->apiKeyService()->zoneScopesReady(),
             'available_operations' => ApiKeyScope::OPERATIONS,
+            'permission_templates' => $this->apiKeyService()->listPermissionTemplates(),
         ]);
     }
 
@@ -265,6 +272,11 @@ class ApiKeysController extends BaseController
             $expiresAt = $this->getSafeRequestValue('expires_at');
             $disabled = $this->getSafeRequestValue('disabled') === 'on';
             $scope = $this->getScopeInputFromRequest();
+            $templateId = $this->templateIdFromRequest();
+            if ($templateId === -1) {
+                $this->showError(_('Invalid API key permission template.'));
+                return;
+            }
 
             // Validate form data
             // Invalid UTF-8 would be stored and then break the list page's escaper
@@ -296,6 +308,7 @@ class ApiKeysController extends BaseController
                 'read_only' => $apiKey->isReadonly(),
                 'operations' => $apiKey->getAllowedOperations(),
                 'zones' => $apiKey->getZoneIds(),
+                'permission_template_id' => $apiKey->getPermissionTemplateId(),
             ];
 
             // Update the API key
@@ -306,7 +319,8 @@ class ApiKeysController extends BaseController
                 $disabled,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                permissionTemplateId: $templateId
             );
 
             if ($updated->success) {
@@ -317,6 +331,7 @@ class ApiKeysController extends BaseController
                         'read_only' => $updated->key->isReadonly(),
                         'operations' => $updated->key->getAllowedOperations(),
                         'zones' => $updated->key->getZoneIds(),
+                        'permission_template_id' => $updated->key->getPermissionTemplateId(),
                     ])
                 );
 
@@ -331,12 +346,22 @@ class ApiKeysController extends BaseController
         $this->renderEditForm($apiKey);
     }
 
+    private function templateIdFromRequest(): ?int
+    {
+        $value = $this->httpRequest->getPostParam('permission_template_id');
+        if ($value === null) {
+            return null;
+        }
+        return is_string($value) && preg_match('/^(0|[1-9][0-9]{0,9})$/D', $value) === 1 && (int)$value <= 2147483647 ? (int)$value : -1;
+    }
+
     private function renderEditForm(ApiKey $apiKey): void
     {
         $this->render('api_key_edit.html', [
             'api_key' => $apiKey,
             'available_zones' => $this->getAssignableZones(),
             'available_operations' => ApiKeyScope::OPERATIONS,
+            'permission_templates' => $this->apiKeyService()->listPermissionTemplates(),
             'selected_zones' => $apiKey->getZoneIds() ?? [],
             'selected_operations' => $apiKey->getAllowedOperations() ?? [],
             'zone_scopes_ready' => $this->apiKeyService()->zoneScopesReady(),
@@ -377,8 +402,8 @@ class ApiKeysController extends BaseController
     /**
      * The scope fields an edit changed, for the audit line; unchanged ones are left out.
      *
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $before
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $after
+     * @param array{read_only: bool, operations: ?array, zones: ?array, permission_template_id?: ?int} $before
+     * @param array{read_only: bool, operations: ?array, zones: ?array, permission_template_id?: ?int} $after
      * @return array<string, string>
      */
     public static function scopeChanges(array $before, array $after): array
@@ -394,6 +419,11 @@ class ApiKeysController extends BaseController
                 $changes[$field . '_before'] = $old;
                 $changes[$field . '_after'] = $new;
             }
+        }
+
+        if (($before['permission_template_id'] ?? null) !== ($after['permission_template_id'] ?? null)) {
+            $changes['permission_template_id_before'] = (string)($before['permission_template_id'] ?? 'inherit');
+            $changes['permission_template_id_after'] = (string)($after['permission_template_id'] ?? 'inherit');
         }
 
         return $changes;

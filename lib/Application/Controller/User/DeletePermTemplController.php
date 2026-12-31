@@ -65,6 +65,11 @@ class DeletePermTemplController extends BaseController
             return;
         }
 
+        if (($templDetails['template_type'] ?? '') === 'api_key' && !$this->hasPermission(Permission::PERM_USER_IS_UEBERUSER)) {
+            $this->setMessage('list_perm_templ', 'error', _('Only administrators may manage API key permission templates.'));
+            $this->redirect('/permissions/templates');
+            return;
+        }
         $result = $this->permissionTemplate()->deletePermissionTemplate($id);
         if ($result->isDeleted()) {
             $this->services()->auditService()->logPermTemplateDelete($id, (string)($templDetails['name'] ?? 'unknown'));

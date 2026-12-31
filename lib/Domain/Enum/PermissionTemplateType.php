@@ -32,6 +32,7 @@ enum PermissionTemplateType: string
 {
     case USER = 'user';
     case GROUP = 'group';
+    case API_KEY = 'api_key';
 
     /**
      * Whether a string names a known template type.

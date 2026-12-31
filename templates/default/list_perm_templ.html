@@ -10,12 +10,13 @@
         </a>
         {% endif %}
     </div>
-    {% if show_user_access_templates and show_group_access_templates %}
+    {% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}
     <div class="px-3 py-2 border-bottom">
         <div class="btn-group btn-group-sm" role="group">
             <button class="btn btn-sm btn-secondary active" data-filter="all">{% trans %}All{% endtrans %}</button>
             <button class="btn btn-sm btn-outline-secondary" data-filter="user">{% trans %}User{% endtrans %}</button>
             <button class="btn btn-sm btn-outline-secondary" data-filter="group">{% trans %}Group{% endtrans %}</button>
+            {% if api_key_templates_allowed %}<button class="btn btn-sm btn-outline-secondary" data-filter="api_key">{% trans %}API Key{% endtrans %}</button>{% endif %}
         </div>
     </div>
     {% endif %}
@@ -26,7 +27,7 @@
                 <tr>
                     <th>{% trans %}Name{% endtrans %}</th>
                     <th class="text-start">{% trans %}Description{% endtrans %}</th>
-                    {% if show_user_access_templates and show_group_access_templates %}<th>{% trans %}Type{% endtrans %}</th>{% endif %}
+                    {% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}<th>{% trans %}Type{% endtrans %}</th>{% endif %}
                     <th class="text-end">{% trans %}Actions{% endtrans %}</th>
                 </tr>
                 </thead>
@@ -40,10 +41,12 @@
                 <tr data-type="{{ template['template_type']|default('user') }}">
                     <td>{{ template['name'] }}</td>
                     <td class="text-truncate text-start" style="max-width: 40vw;" title="{{ template['descr']|default('') }}">{{ template['descr']|default('-') }}</td>
-                    {% if show_user_access_templates and show_group_access_templates %}
+                    {% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}
                     <td>
                         {% if template['template_type'] == 'user' or not template['template_type'] %}
                         <span class="badge bg-primary">{% trans %}User{% endtrans %}</span>
+                        {% elseif template['template_type'] == 'api_key' %}
+                        <span class="badge bg-secondary">{% trans %}API Key{% endtrans %}</span>
                         {% else %}
                         <span class="badge bg-success">{% trans %}Group{% endtrans %}</span>
                         {% endif %}
@@ -66,11 +69,11 @@
     </div>
 </div>
 
-{% if show_user_access_templates and show_group_access_templates %}
+{% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}
 <p class="text-muted small"><i class="bi bi-info-circle me-1"></i><strong>{% trans %}Template Types:{% endtrans %}</strong> <strong>{% trans %}User{% endtrans %}</strong> {% trans %}templates apply globally{% endtrans %}; <strong>{% trans %}Group{% endtrans %}</strong> {% trans %}templates apply only to group-owned zones{% endtrans %}</p>
 {% endif %}
 
-{% if show_user_access_templates and show_group_access_templates %}
+{% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}
 <script>
 (function() {
     const filterButtons = document.querySelectorAll('[data-filter]');

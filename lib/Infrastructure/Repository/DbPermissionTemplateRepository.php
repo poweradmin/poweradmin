@@ -315,11 +315,33 @@ final class DbPermissionTemplateRepository implements PermissionTemplateReposito
             return PermissionTemplateDeleteResult::inUse($usedByUsers, $usedByGroups);
         }
 
-        $stmt = $this->db->prepare("DELETE FROM perm_templ_items WHERE templ_id = :id");
-        $stmt->execute([':id' => $id]);
+        if ($this->validateTemplateType($id, PermissionTemplateType::API_KEY->value)) {
+            $stmt = $this->db->prepare("SELECT id FROM api_keys WHERE permission_template_id = :id");
+            $stmt->execute([':id' => $id]);
+            if ($stmt->fetchColumn() !== false) {
+                return PermissionTemplateDeleteResult::IN_USE_BY_API_KEYS;
+            }
+        }
 
-        $stmt = $this->db->prepare("DELETE FROM perm_templ WHERE id = :id");
-        $stmt->execute([':id' => $id]);
+        // Delete both rows atomically. A concurrent key assignment may trigger the FK restriction.
+        $owned = !$this->transaction()->inTransaction();
+        if ($owned) {
+            $this->transaction()->begin();
+        }
+        try {
+            $stmt = $this->db->prepare("DELETE FROM perm_templ_items WHERE templ_id = :id");
+            $stmt->execute([':id' => $id]);
+            $stmt = $this->db->prepare("DELETE FROM perm_templ WHERE id = :id");
+            $stmt->execute([':id' => $id]);
+            if ($owned) {
+                $this->transaction()->commit();
+            }
+        } catch (Throwable $e) {
+            if ($owned) {
+                $this->transaction()->rollBack();
+            }
+            throw $e;
+        }
 
         return PermissionTemplateDeleteResult::DELETED;
     }

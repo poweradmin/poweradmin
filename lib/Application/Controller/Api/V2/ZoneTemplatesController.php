@@ -38,6 +38,11 @@ use OpenApi\Attributes as OA;
  */
 class ZoneTemplatesController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     /** Fields accepted by the `sort` parameter of GET /zone-templates */
     private const TEMPLATE_SORT_FIELDS = ['id', 'name', 'zones_linked'];
 

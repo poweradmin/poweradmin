@@ -80,6 +80,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 )]
 class ZoneDnssecKeysController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     protected DomainRepositoryInterface $domainRepository;
     protected ApiPermissionService $apiPermissionService;
     protected ?PowerdnsApiClient $apiClient = null;

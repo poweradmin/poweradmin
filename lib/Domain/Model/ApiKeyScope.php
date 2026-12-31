@@ -43,11 +43,13 @@ final readonly class ApiKeyScope
      * @param int[]|null $zoneIds Zones the key may touch; null means no zone restriction
      * @param string[]|null $operations Operations the key may perform; null means all
      * @param bool $isReadonly When true, only view (GET) requests are allowed
+     * @param string[]|null $templatePermissions Explicit grants, null for a legacy key
      */
     public function __construct(
         private ?array $zoneIds,
         private ?array $operations,
-        private bool $isReadonly
+        private bool $isReadonly,
+        private ?array $templatePermissions = null
     ) {
     }
 
@@ -131,6 +133,12 @@ final readonly class ApiKeyScope
     public function getOperations(): ?array
     {
         return $this->operations;
+    }
+
+    /** @return string[]|null */
+    public function getTemplatePermissions(): ?array
+    {
+        return $this->templatePermissions;
     }
 
     public function isReadonly(): bool

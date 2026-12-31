@@ -31,6 +31,16 @@
                     <hr>
                     <h3 class="h6 mb-3">{% trans %}Permissions{% endtrans %}</h3>
 
+                    <div class="mb-3">
+                        <label for="permission_template_id" class="form-label">{% trans %}API key permission template{% endtrans %}</label>
+                        <select class="form-select form-select-sm" id="permission_template_id" name="permission_template_id">
+                            <option value="0">{% trans %}Inherit owner permissions{% endtrans %}</option>
+                            {% for template in permission_templates %}
+                            <option value="{{ template.id }}">{{ template.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">{% trans %}A template limits the key to its explicit grants and the owner's permissions.{% endtrans %}</small>
+                    </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="is_readonly" name="is_readonly">
                         <label class="form-check-label" for="is_readonly">{% trans %}Read-only (allow GET requests only){% endtrans %}</label>

@@ -52,6 +52,11 @@ use Poweradmin\Application\Http\RefusalStatus;
  */
 class ZonesChangeRequestsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private const ONE_ACTION_ONLY = 'Only one action per change request is supported';
 
     private ZoneReadRepositoryInterface $zoneRepository;

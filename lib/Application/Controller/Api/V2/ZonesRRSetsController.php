@@ -46,6 +46,11 @@ use Poweradmin\Domain\Service\Validation\Refusal;
  */
 class ZonesRRSetsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     /** Fields accepted by the `sort` parameter of GET /zones/{id}/rrsets */
     private const RRSET_SORT_FIELDS = ['name', 'type', 'ttl'];
 

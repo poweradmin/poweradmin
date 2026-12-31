@@ -62,7 +62,7 @@ final class ApiKeyCreateCommand implements CommandInterface
 
     public static function options(): array
     {
-        return ['user', 'name', 'expires', 'readonly'];
+        return ['user', 'name', 'expires', 'readonly', 'permission-template'];
     }
 
     public function run(Arguments $arguments, ActorInterface $actor, $stdout, $stderr): int
@@ -89,7 +89,15 @@ final class ApiKeyCreateCommand implements CommandInterface
             throw new InvalidArgumentException('Option --readonly takes no value');
         }
 
-        $created = $this->apiKeyService->createApiKey($name, $expiresAt, $arguments->has('readonly'));
+        $templateId = null;
+        if ($arguments->has('permission-template')) {
+            $value = $arguments->value('permission-template');
+            if ($value === null || preg_match('/^[1-9][0-9]{0,9}$/D', $value) !== 1 || (int)$value > 2147483647) {
+                throw new InvalidArgumentException('Option --permission-template expects a positive template id');
+            }
+            $templateId = (int)$value;
+        }
+        $created = $this->apiKeyService->createApiKey($name, $expiresAt, $arguments->has('readonly'), permissionTemplateId: $templateId);
         if (!$created->success || $created->key === null) {
             fwrite($stderr, 'Error: ' . ($created->message ?? 'The API key could not be created') . "\n");
             return 1;

@@ -1434,6 +1434,14 @@ class DatabaseStructureHelper
                         'table' => 'api_keys',
                         'flags' => 'not_null'
                     ),
+                    'permission_template_id' => array(
+                        'notnull' => 0,
+                        'unsigned' => 0,
+                        'type' => 'integer',
+                        'name' => 'permission_template_id',
+                        'table' => 'api_keys',
+                        'flags' => ''
+                    ),
                     'allowed_operations' => array(
                         'notnull' => 0,
                         'length' => 255,
@@ -1450,6 +1458,11 @@ class DatabaseStructureHelper
                     'idx_api_keys_disabled' => array('disabled')
                 ),
                 'foreign_keys' => array(
+                    'fk_api_keys_permission_template' => array(
+                        'table' => 'perm_templ',
+                        'fields' => array('permission_template_id' => 'id'),
+                        'ondelete' => 'RESTRICT'
+                    ),
                     'fk_api_keys_users' => array(
                         'table' => 'users',
                         'fields' => array('created_by' => 'id'),
