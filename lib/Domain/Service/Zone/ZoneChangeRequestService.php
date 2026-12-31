@@ -135,6 +135,9 @@ class ZoneChangeRequestService
                 $errors[] = sprintf('Record %s was not found in this zone.', (string)$editRow->rid);
                 continue;
             }
+            if ($this->differsOnlyInStoredForm($change, $before)) {
+                continue;
+            }
 
             $row = $change->record;
             // Uppercased after the change check, as the direct save does, so a lowercase stored type validates
@@ -168,6 +171,24 @@ class ZoneChangeRequestService
         }
 
         return $this->store($submission->zoneId, $submission->zoneName, ZoneChangeRequest::KIND_RECORDS, $submission->userId, $submission->username, $comment, $submission->serial, $actions, $zoneComment);
+    }
+
+    /**
+     * The API backend stores one form of a name, so a row that only adds or drops its dot changes nothing.
+     *
+     * @param array<string, mixed> $before
+     */
+    private function differsOnlyInStoredForm(ZoneEditRowChange $change, array $before): bool
+    {
+        $type = strtoupper(trim((string)$change->record['type']));
+        $typed = (string)$change->record['content'];
+        $stored = (string)($before['content'] ?? '');
+
+        // A name ending in two dots is invalid, so it goes on to validation
+        return $this->backend->isApiBackend()
+            && !str_ends_with($typed, '..')
+            && DnsFormatter::apiStoredForm($type, $typed) === DnsFormatter::apiStoredForm($type, $stored)
+            && !$change->log->hasChanged(['content' => $stored] + $change->record);
     }
 
     /**

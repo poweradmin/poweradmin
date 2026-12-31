@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Domain\Service\Zone;
 
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Service\Web\AuditService;
@@ -171,6 +172,51 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->assertFalse($result->success);
         $this->assertSame(ZoneChangeRequestResult::CODE_NO_CHANGES, $result->code);
         $this->assertSame(0, $this->repository->count([]));
+    }
+
+    #[TestWith(['CNAME', 'www.example.net', 'www.example.net.'])]
+    #[TestWith(['MX', 'mail.example.net', 'mail.example.net.'])]
+    #[TestWith(['HTTPS', '1 svc.example.net.', '1 svc.example.net'])]
+    #[TestWith(['MINFO', 'a.example.net. b.example.net.', 'a.example.net b.example.net'])]
+    public function testAnEditOfOnlyTheTrailingDotFilesNothingOnTheApiBackend(string $type, string $stored, string $typed): void
+    {
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->stored['5'] = ['type' => $type, 'content' => $stored] + $this->stored['5'];
+
+        $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', $type, $typed, 3600, 0, false, null)]));
+        $this->assertSame(ZoneChangeRequestResult::CODE_NO_CHANGES, $result->code);
+        $this->assertSame(0, $this->repository->count([]));
+
+        // A real edit in the same save is filed without the dot-only row
+        $mixed = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', $type, $typed, 3600, 0, false, null), $this->row('6', 'mail', '192.0.2.9')]));
+        $this->assertSame(['6'], array_column($this->repository->find($mixed->requestId)->actions, 'record_id'));
+    }
+
+    #[TestWith([true, 300, 0, null])]
+    #[TestWith([true, 3600, 20, null])]
+    #[TestWith([true, 3600, 0, 'new note'])]
+    #[TestWith([false, 3600, 0, null])]
+    public function testATrailingDotEditThatChangesMoreOrIsStoredAsTypedIsFiled(bool $apiBackend, int $ttl, int $prio, ?string $comment): void
+    {
+        $this->backend->method('isApiBackend')->willReturn($apiBackend);
+        $this->stored['5'] = ['type' => 'MX', 'content' => 'www.example.net'] + $this->stored['5'];
+
+        $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', 'MX', 'www.example.net.', $ttl, $prio, false, $comment)]));
+
+        $this->assertTrue($result->success);
+        $this->assertCount(1, $this->repository->find($result->requestId)->actions);
+    }
+
+    public function testANameWithTwoTrailingDotsStillReachesValidationOnTheApiBackend(): void
+    {
+        $this->backend->method('isApiBackend')->willReturn(true);
+        $this->stored['5'] = ['type' => 'CNAME', 'content' => 'www.example.net'] + $this->stored['5'];
+        $this->validator = $this->createMock(DnsRecordValidationServiceInterface::class);
+        $this->validator->expects($this->once())->method('validateRecord')->willReturn(ValidationResult::failure('Invalid hostname.'));
+
+        $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow('5', 'www', 'CNAME', 'www.example.net..', 3600, 0, false, null)]));
+
+        $this->assertSame(ZoneChangeRequestResult::CODE_VALIDATION, $result->code);
     }
 
     public function testAnEditOfALowercaseStoredRowIsValidatedAndFiledUppercase(): void
