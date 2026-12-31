@@ -274,7 +274,7 @@ class RecordManager implements RecordManagerInterface
             $this->changeLogger->logRecordCreate([
                 'name' => $name,
                 'type' => $type,
-                'content' => $content,
+                'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $type, $content),
                 'ttl' => $validatedTtl,
                 'prio' => $validatedPrio,
                 'zone_name' => is_string($zone_name) ? $zone_name : null,
@@ -410,7 +410,7 @@ class RecordManager implements RecordManagerInterface
                 'id' => $recordId,
                 'name' => $name,
                 'type' => $type,
-                'content' => $content,
+                'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $type, $content),
                 'ttl' => $validatedTtl,
                 'prio' => $validatedPrio,
                 'disabled' => (bool)$disabled,
@@ -541,7 +541,7 @@ class RecordManager implements RecordManagerInterface
                     'name' => $name,
                     'type' => $record['type'],
                     // The API backend stores some names dotted; the log must not show that as a change
-                    'content' => $this->backendProvider->isApiBackend() ? ApiDnsBackendProvider::withServiceTargetDot($record['type'], $content) : $content,
+                    'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $record['type'], $content),
                     'ttl' => $validatedTtl,
                     'prio' => $validatedPrio,
                     'disabled' => $record['disabled'] ?? false,

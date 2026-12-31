@@ -1382,7 +1382,7 @@ class DomainManager implements DomainManagerInterface
                                         'id' => $loggedRecordId,
                                         'name' => $name,
                                         'type' => $recordType,
-                                        'content' => $content,
+                                        'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $recordType, $content),
                                         'ttl' => (int) $ttl,
                                         'prio' => $prio,
                                     ], $zone_id);

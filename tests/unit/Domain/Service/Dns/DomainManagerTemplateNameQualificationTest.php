@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\DomainManager;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
+use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\RecordChangeLogger;
 use ReflectionClass;
@@ -126,7 +127,37 @@ class DomainManagerTemplateNameQualificationTest extends SqliteIntegrationTestCa
         $this->assertSame(1, (int)$this->db->query("SELECT COUNT(*) FROM comments WHERE id = 510")->fetchColumn());
     }
 
-    private function makeDomainManager(): DomainManager
+    #[RunInSeparateProcess]
+    public function testATemplateTargetIsLoggedDottedOnTheApiBackend(): void
+    {
+        $this->assertSame(['1 svc.example.com. alpn=h2'], $this->contentsLoggedForAnSvcbTemplate(true));
+    }
+
+    #[RunInSeparateProcess]
+    public function testATemplateTargetIsLoggedAsTypedInSqlMode(): void
+    {
+        $this->assertSame(['1 svc.example.com alpn=h2'], $this->contentsLoggedForAnSvcbTemplate(false));
+    }
+
+    /** @return list<string> */
+    private function contentsLoggedForAnSvcbTemplate(bool $apiBackend): array
+    {
+        $this->db->exec("DELETE FROM zone_templ_records");
+        $this->db->exec("INSERT INTO zone_templ_records (zone_templ_id, name, type, content, ttl, prio) VALUES (" . self::TEMPLATE_ID . ", 'www', 'SVCB', '1 svc.[ZONE] alpn=h2', 300, 0)");
+        $backend = $this->dnsBackendStub($apiBackend);
+        $backend->method('addRecordGetId')->willReturn('new-id');
+        $logged = [];
+        $changeLogger = $this->createMock(RecordChangeLogger::class);
+        $changeLogger->method('logRecordCreate')->willReturnCallback(function (array $record) use (&$logged): void {
+            $logged[] = $record['content'];
+        });
+
+        $this->makeDomainManager($backend, $changeLogger)->updateZoneRecords('sqlite', 3600, self::ZONE_ID, self::TEMPLATE_ID);
+
+        return $logged;
+    }
+
+    private function makeDomainManager(?DnsBackendProvider $backend = null, ?RecordChangeLogger $changeLogger = null): DomainManager
     {
         $config = $this->primeConfig();
         $soa = $this->createMock(SOARecordManagerInterface::class);
@@ -134,14 +165,14 @@ class DomainManagerTemplateNameQualificationTest extends SqliteIntegrationTestCa
         $repo = $this->createMock(DomainRepositoryInterface::class);
         $repo->method('getDomainType')->willReturn('MASTER');
         $repo->method('getDomainNameById')->willReturn('example.com');
-        $changeLogger = $this->createMock(RecordChangeLogger::class);
+        $changeLogger ??= $this->createMock(RecordChangeLogger::class);
 
         return new DomainManager(
             $this->db,
             $config,
             $soa,
             $repo,
-            $this->dnsBackendStub(false),
+            $backend ?? $this->dnsBackendStub(false),
             null,
             $changeLogger
         );

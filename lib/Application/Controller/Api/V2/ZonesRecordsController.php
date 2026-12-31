@@ -575,7 +575,7 @@ class ZonesRecordsController extends PublicApiController
                     'id' => $newRecordId,
                     'name' => $normalizedName,
                     'type' => $type,
-                    'content' => $validatedContent,
+                    'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $type, (string)$validatedContent),
                     'ttl' => $validatedTtl,
                     'prio' => $validatedPriority,
                     'disabled' => (bool) $disabled,

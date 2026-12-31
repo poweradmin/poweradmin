@@ -28,6 +28,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Service\Dns\RecordManager;
 use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
+use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Domain\Service\DnsRecordValidationServiceInterface;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
@@ -83,6 +84,33 @@ class RecordManagerEditChangeLogTest extends SqliteIntegrationTestCase
         $this->assertSame(['10 a.example.com'], $this->logOfEdit(false, 'LP', '10 a.example.com.', '10 a.example.com'));
     }
 
+    #[DataProvider('dottedTargets')]
+    #[RunInSeparateProcess]
+    public function testANewRecordIsLoggedDottedOnTheApiBackend(string $type, string $stored, string $submitted): void
+    {
+        $this->assertSame([$stored, $stored], $this->logOfAdds(true, $type, $submitted));
+    }
+
+    #[RunInSeparateProcess]
+    public function testSqlModeLogsANewRecordAsTyped(): void
+    {
+        $this->assertSame(['10 a.example.com', '10 a.example.com'], $this->logOfAdds(false, 'LP', '10 a.example.com'));
+    }
+
+    /** @return list<string> The logged content of a record added through each of the two add methods */
+    private function logOfAdds(bool $apiBackend, string $type, string $submitted): array
+    {
+        $backend = $this->dnsBackendStub($apiBackend);
+        $backend->expects($this->once())->method('addRecord')->willReturn(true);
+        $backend->expects($this->once())->method('addRecordGetId')->willReturn(6);
+        $manager = $this->manager($backend, $submitted);
+
+        $this->assertTrue($manager->addRecord(self::ZONE_ID, 'www.example.com', $type, $submitted, 3600, 0));
+        $this->assertSame(6, $manager->addRecordGetId(self::ZONE_ID, 'www.example.com', $type, $submitted, 3600, 0));
+
+        return $this->loggedContents();
+    }
+
     /** @return list<string> The after content of each logged edit */
     private function logOfEdit(bool $apiBackend, string $type, string $stored, string $submitted): array
     {
@@ -92,13 +120,21 @@ class RecordManagerEditChangeLogTest extends SqliteIntegrationTestCase
         $backend->method('getRecordById')->willReturn($row);
         $backend->expects($this->once())->method('editRecord')->willReturn(true);
 
+        $manager = $this->manager($backend, $submitted);
+        $this->assertTrue($manager->editRecord(['rid' => 5, 'zid' => self::ZONE_ID, 'name' => 'www.example.com', 'type' => $type, 'content' => $submitted, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0]));
+
+        return $this->loggedContents();
+    }
+
+    private function manager(DnsBackendProvider $backend, string $submitted): RecordManager
+    {
         $validation = $this->createMock(DnsRecordValidationServiceInterface::class);
         $validation->method('validateRecord')->willReturn(ValidationResult::success(['content' => $submitted, 'name' => 'www.example.com', 'ttl' => 3600, 'prio' => 0]));
         $domains = $this->createMock(DomainRepositoryInterface::class);
         $domains->method('getDomainType')->willReturn('MASTER');
         $domains->method('getDomainNameById')->willReturn('example.com');
 
-        $manager = new RecordManager(
+        return new RecordManager(
             $this->db,
             $this->primeConfig(),
             $validation,
@@ -108,8 +144,11 @@ class RecordManagerEditChangeLogTest extends SqliteIntegrationTestCase
             null,
             new RecordChangeLogger($this->db)
         );
-        $this->assertTrue($manager->editRecord(['rid' => 5, 'zid' => self::ZONE_ID, 'name' => 'www.example.com', 'type' => $type, 'content' => $submitted, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0]));
+    }
 
+    /** @return list<string> */
+    private function loggedContents(): array
+    {
         return array_map(
             static fn(string $after): string => json_decode($after, true, 512, JSON_THROW_ON_ERROR)['content'],
             $this->db->query('SELECT after_state FROM log_record_changes ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)

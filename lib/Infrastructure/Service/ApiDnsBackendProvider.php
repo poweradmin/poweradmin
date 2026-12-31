@@ -1679,6 +1679,12 @@ class ApiDnsBackendProvider implements DnsBackendProvider
         );
     }
 
+    /** The content as the change log shows it: in API mode with the target dots PowerDNS stores, in SQL mode as typed */
+    public static function loggedContent(DnsBackendProvider $backend, string $type, string $content): string
+    {
+        return $backend->isApiBackend() ? self::withServiceTargetDot($type, $content) : $content;
+    }
+
     /**
      * Whether two contents name one record once written the way PowerDNS stores it:
      * ech quoted, SVCB/HTTPS/LP/MINFO targets dotted, hostname targets without the dot.

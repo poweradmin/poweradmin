@@ -696,7 +696,7 @@ class ZonesRRSetsController extends PublicApiController
                             'id' => $entry['id'],
                             'name' => $normalizedName,
                             'type' => $type,
-                            'content' => $entry['vr']['content'],
+                            'content' => ApiDnsBackendProvider::loggedContent($this->backendProvider, $type, (string)$entry['vr']['content']),
                             'ttl' => $entry['vr']['ttl'],
                             'prio' => $entry['vr']['priority'],
                             'disabled' => (bool) $entry['vr']['disabled'],
