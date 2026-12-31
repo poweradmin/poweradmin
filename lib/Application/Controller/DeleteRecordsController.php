@@ -206,7 +206,7 @@ class DeleteRecordsController extends BaseController
 
                     // For backward compatibility, also clean up RRset-based comments if no similar records remain
                     if (!$recordRepository->hasSimilarRecords($domain_id, $record_info['name'], $record_info['type'], $record_id)) {
-                        $this->recordCommentService->deleteComment($domain_id, $record_info['name'], $record_info['type']);
+                        $this->recordCommentService->deleteLegacyComment($domain_id, $record_info['name'], $record_info['type']);
                     }
                 }
             }

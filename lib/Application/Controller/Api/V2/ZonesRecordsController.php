@@ -1087,7 +1087,7 @@ class ZonesRecordsController extends PublicApiController
 
             // For backward compatibility, also clean up RRset-based comments if no similar records remain
             if (!$this->recordRepository->hasSimilarRecords($zoneId, $existingRecord['name'], $existingRecord['type'], $recordId)) {
-                $this->recordCommentService->deleteComment($zoneId, $existingRecord['name'], $existingRecord['type']);
+                $this->recordCommentService->deleteLegacyComment($zoneId, $existingRecord['name'], $existingRecord['type']);
             }
 
             // Update SOA serial after deleting the record (except for SOA records themselves)

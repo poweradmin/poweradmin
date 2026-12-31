@@ -209,7 +209,7 @@ class DeleteRecordController extends BaseController
                 // For backward compatibility, also clean up RRset-based comments if no similar records remain
                 $hasSimilarRecords = $recordRepository->hasSimilarRecords($domain_id, $record_info['name'], $record_info['type'], $record_id);
                 if (!$hasSimilarRecords) {
-                    $this->recordCommentService->deleteComment($domain_id, $record_info['name'], $record_info['type']);
+                    $this->recordCommentService->deleteLegacyComment($domain_id, $record_info['name'], $record_info['type']);
                 }
 
                 if ($deletedPtrRecord && $deletedForwardRecord) {
