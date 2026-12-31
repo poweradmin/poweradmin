@@ -2489,6 +2489,28 @@ test_zone_dnssec() {
 
 TEST_CRUD_USER_ID=""
 
+test_capabilities() {
+    print_section "API Capability Discovery Tests"
+
+    api_request_v2 "GET" "/capabilities" "" 200 "Discover API capabilities"
+    assert_json "Capability schema version" "$LAST_RESPONSE_BODY" '.data.schema_version' "1"
+    assert_json "Features are an object" "$LAST_RESPONSE_BODY" '.data.features | type' "object"
+    assert_json "RRset operations advertised" "$LAST_RESPONSE_BODY" '.data.features.rrsets' "true"
+    assert_json "Bulk dry run advertised" "$LAST_RESPONSE_BODY" '.data.features["records.bulk.dry_run"]' "true"
+    assert_json "Availability flags are booleans" "$LAST_RESPONSE_BODY" '[.data.availability[] | type == "boolean"] | all' "true"
+    assert_json "No provider or credential details" "$LAST_RESPONSE_BODY" '.data | keys | join(",")' "availability,features,schema_version"
+    api_request_v2 "POST" "/capabilities" "" 405 "Reject mutation of capabilities"
+
+    local code
+    code=$(curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/json" --max-time 30 "${API_BASE_URL}/api/v2/capabilities")
+    increment_test
+    if [[ "$code" == "401" ]]; then
+        print_pass "Capability discovery requires authentication"
+    else
+        print_fail "Expected 401 for unauthenticated discovery, got $code"
+    fi
+}
+
 test_server_status() {
     print_section "Server Status API Tests"
 
@@ -2546,6 +2568,8 @@ test_server_status_access() {
 
     # The default manager template does not include server_status_view.
     api_request_v2_with_key "$mgr_secret" "GET" "/server/status" "" 403 "User without server_status_view gets 403"
+    api_request_v2_with_key "$mgr_secret" "GET" "/capabilities" "" 200 "User without server_status_view can discover capabilities"
+    assert_json "Server status unavailable without permission" "$LAST_RESPONSE_BODY" '.data.availability["server.status"]' "false"
 
     local zone_id="" zone_key_id
     if api_request_v2 "POST" "/zones" '{"name":"status-scope.example.com","type":"MASTER"}' 201 "Create zone for the zone-scoped key"; then
@@ -2555,6 +2579,8 @@ test_server_status_access() {
     if [[ -n "$zone_key_id" && -n "$zone_id" ]]; then
         db_exec "INSERT INTO api_key_zones (api_key_id, zone_id) VALUES (${zone_key_id}, ${zone_id});" >/dev/null 2>&1
         api_request_v2_with_key "$zone_secret" "GET" "/server/status" "" 403 "Zone-scoped admin key gets 403"
+        api_request_v2_with_key "$zone_secret" "GET" "/capabilities" "" 200 "Zone-scoped admin key can discover capabilities"
+        assert_json "Server status unavailable to zone-scoped key" "$LAST_RESPONSE_BODY" '.data.availability["server.status"]' "false"
     fi
 
     db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('statustest-mgr','statustest-zone'));" >/dev/null 2>&1 || true
@@ -4246,6 +4272,7 @@ main() {
     test_zone_owners || true
     test_zone_metadata || true
     test_zone_dnssec || true
+    test_capabilities || true
     test_server_status || true
     test_metrics || true
     test_zone_dnssec_keys || true
