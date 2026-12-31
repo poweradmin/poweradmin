@@ -471,7 +471,7 @@ class ZonesRRSetsController extends PublicApiController
     #[OA\Parameter(
         name: 'If-Match',
         in: 'header',
-        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set.',
         required: false,
         schema: new OA\Schema(type: 'string')
     )]
@@ -725,7 +725,7 @@ class ZonesRRSetsController extends PublicApiController
     #[OA\Parameter(
         name: 'If-Match',
         in: 'header',
-        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set. A rename checks the original set.',
+        description: 'Optional strong ETag of the current RRSet, a list of tags, or * for an existing set.',
         required: false,
         schema: new OA\Schema(type: 'string')
     )]
