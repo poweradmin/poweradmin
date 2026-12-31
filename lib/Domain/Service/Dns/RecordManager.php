@@ -803,9 +803,9 @@ class RecordManager implements RecordManagerInterface
 
         $this->afterDelete($rid, $record, $zone);
         $zoneId = (int)$record['zid'];
-        // The RRset comment goes once no sibling record is left to carry it
+        // The RRset comment goes once no sibling is left; a linked one belongs to a record renamed away
         if (!$this->repositoryFactory->createRecordRepository()->hasSimilarRecords($zoneId, (string)$record['name'], (string)$record['type'], $rid)) {
-            $this->repositoryFactory->createRecordCommentRepository()->delete($zoneId, (string)$record['name'], (string)$record['type']);
+            $this->repositoryFactory->createRecordCommentRepository()->deleteLegacyComment($zoneId, (string)$record['name'], (string)$record['type']);
         }
 
         if ($finalizeZone) {
@@ -916,7 +916,7 @@ class RecordManager implements RecordManagerInterface
         }
         // Deleting the old set used to take its RRset comment along; the API backend clears it in the same write
         if ($existing !== [] && !$this->backendProvider->isApiBackend()) {
-            $this->repositoryFactory->createRecordCommentRepository()->delete($zoneId, $setName, $type);
+            $this->repositoryFactory->createRecordCommentRepository()->deleteLegacyComment($zoneId, $setName, $type);
         }
         $zoneName = $this->domainRepository->getDomainNameById($zoneId);
         foreach ($prepared as $i => $r) {

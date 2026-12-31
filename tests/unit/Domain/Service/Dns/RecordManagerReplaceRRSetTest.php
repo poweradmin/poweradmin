@@ -41,6 +41,7 @@ use Poweradmin\Domain\Service\Dns\SOARecordManagerInterface;
 use Poweradmin\Domain\Service\Validation\Refusal;
 use Poweradmin\Domain\Service\Validation\ValidationResult;
 use Poweradmin\Infrastructure\Database\PdoTransaction;
+use Poweradmin\Infrastructure\Repository\DbRecordCommentRepository;
 use TestHelpers\FakeConfiguration;
 use TestHelpers\PermissionServiceTestCase;
 use TestHelpers\StubActor;
@@ -66,6 +67,7 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
     private array $permissions = [Permission::PERM_ZONE_CONTENT_EDIT_OTHERS];
     /** @var list<string> Content the validator refuses */
     private array $invalid = [];
+    private ?DbRecordCommentRepository $realComments = null;
 
     protected function setUp(): void
     {
@@ -189,6 +191,49 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
         $this->assertNotContains('commentDelete:www.example.test A', $this->calls);
     }
 
+    #[Test]
+    public function deletingTheLastRecordKeepsTheCommentOfOneRenamedAway(): void
+    {
+        $this->apiBackend = false;
+        $this->stored = [$this->row('5', '192.0.2.1')];
+        $comments = $this->commentsWithRenamedRecord();
+
+        $this->assertTrue($this->manager()->deleteRecord('5')->success);
+
+        $this->assertSame('renamed away', $comments->findByRecordId(9)?->getComment());
+        $this->assertNull($comments->findByRecordId(5));
+        $this->assertNull($comments->find(self::ZONE_ID, 'www.example.test', 'A'));
+    }
+
+    #[Test]
+    public function replacingTheSetKeepsTheCommentOfARecordRenamedAway(): void
+    {
+        $this->apiBackend = false;
+        $this->backendIds = [11];
+        $this->stored = [$this->row('5', '192.0.2.1')];
+        $comments = $this->commentsWithRenamedRecord();
+
+        $this->manager()->replaceRRSet(self::ZONE_ID, 'www.example.test', 'A', 300, $this->stored, self::input(['192.0.2.9']));
+
+        $this->assertSame('renamed away', $comments->findByRecordId(9)?->getComment());
+        $this->assertNull($comments->findByRecordId(5));
+        $this->assertNull($comments->find(self::ZONE_ID, 'www.example.test', 'A'));
+    }
+
+    /** Record 5 is at www with its own and a shared comment; record 9 was renamed away from there. */
+    private function commentsWithRenamedRecord(): DbRecordCommentRepository
+    {
+        $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $db->exec('CREATE TABLE comments (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, modified_at INTEGER, account TEXT, comment TEXT)');
+        $db->exec('CREATE TABLE record_comment_links (record_id TEXT PRIMARY KEY, comment_id INTEGER UNIQUE)');
+        foreach ([1 => 'shared', 2 => 'own', 3 => 'renamed away'] as $id => $comment) {
+            $db->exec("INSERT INTO comments (id, domain_id, name, type, modified_at, comment) VALUES ($id, 10, 'www.example.test', 'A', 1, '$comment')");
+        }
+        $db->exec("INSERT INTO record_comment_links (record_id, comment_id) VALUES ('5', 2), ('9', 3)");
+
+        return $this->realComments = new DbRecordCommentRepository($db, new FakeConfiguration(['database' => ['type' => 'sqlite', 'pdns_db_name' => '']]));
+    }
+
     /**
      * @param list<string> $contents
      * @return list<array{content: string, priority: int, disabled: int}>
@@ -231,14 +276,14 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
             fn(int|string $rid): array => array_values(array_filter($this->stored, static fn(array $r): bool => $r['id'] === (string)$rid))[0] ?? []
         );
         $comments = $this->createMock(RecordCommentRepositoryInterface::class);
-        $comments->method('delete')->willReturnCallback(function (int $zoneId, string $name, string $type): bool {
+        $comments->method('deleteLegacyComment')->willReturnCallback(function (int $zoneId, string $name, string $type): bool {
             $this->calls[] = "commentDelete:$name $type";
             return true;
         });
         $repositoryFactory = $this->createMock(RepositoryFactoryInterface::class);
         $repositoryFactory->method('createRecordRepository')->willReturn($recordRepository);
-        $repositoryFactory->method('createRecordCommentRepository')->willReturn($comments);
-        $repositoryFactory->method('createRecordLinkedCommentRepository')->willReturn(null);
+        $repositoryFactory->method('createRecordCommentRepository')->willReturn($this->realComments ?? $comments);
+        $repositoryFactory->method('createRecordLinkedCommentRepository')->willReturn($this->realComments);
 
         $backend = $this->createMockForIntersectionOfInterfaces([RecordWriteBackendInterface::class, BackendCapabilitiesInterface::class]);
         $this->assertInstanceOf(RecordWriteBackendInterface::class, $backend);
@@ -249,6 +294,8 @@ class RecordManagerReplaceRRSetTest extends PermissionServiceTestCase
             $this->calls[] = "backend:$name $type $ttl " . implode(',', array_map(static fn(array $r): string => $r['content'] . '/' . $r['prio'] . '/' . $r['disabled'], $records));
             return $this->backendIds;
         });
+
+        $backend->method('deleteRecord')->willReturn(true);
 
         $changes = $this->createMock(RecordChangeWriterInterface::class);
         $changes->method('logRecordDelete')->willReturnCallback(function (array $before): void {
