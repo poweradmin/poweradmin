@@ -454,6 +454,23 @@ class ReverseRecordCreatorDeleteTest extends TestCase
         $this->assertSame([], $deleted);
     }
 
+    public function testDeleteForwardRecordReadsAPtrNameInCapitals(): void
+    {
+        $deleted = [];
+        $backend = $this->createMock(DnsBackendProvider::class);
+        $backend->method('isApiBackend')->willReturn(true);
+        $backend->method('searchDnsData')->willReturn(['records' => [
+            ['id' => 55, 'type' => 'A', 'name' => 'host.example.com', 'content' => '192.0.2.10', 'domain_id' => 1],
+            ['id' => 79, 'type' => 'AAAA', 'name' => 'host.example.com', 'content' => '2001:db8::2', 'domain_id' => 1],
+            ['id' => 78, 'type' => 'AAAA', 'name' => 'host.example.com', 'content' => '2001:db8::1', 'domain_id' => 1],
+        ]]);
+        $service = $this->createApiService($this->createMock(DomainRepositoryInterface::class), $this->recordingManager($deleted), $backend);
+
+        $this->assertTrue($service->deleteForwardRecord('10.2.0.192.IN-ADDR.ARPA', 'host.example.com'));
+        $this->assertTrue($service->deleteForwardRecord('1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.B.D.0.1.0.0.2.IP6.ARPA', 'host.example.com'));
+        $this->assertSame([55, 78], $deleted);
+    }
+
     /**
      * @return array<string, list<string>>
      */
