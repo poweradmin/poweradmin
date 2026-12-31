@@ -292,6 +292,8 @@ class ReverseRecordCreator
      */
     private function extractIpFromPtrName(string $ptrName): ?string
     {
+        $ptrName = strtolower($ptrName);
+
         // Handle IPv4 PTR records (e.g., 1.0.168.192.in-addr.arpa)
         if (str_ends_with($ptrName, '.in-addr.arpa')) {
             $octets = explode('.', str_replace('.in-addr.arpa', '', $ptrName));
