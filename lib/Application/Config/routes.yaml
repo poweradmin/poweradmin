@@ -734,6 +734,18 @@ api_v2_user:
     id: '\d+'
   methods: [GET, PUT, PATCH, DELETE]
 
+api_v2_api_keys:
+  path: /api/v2/api-keys
+  controller: Poweradmin\Application\Controller\Api\V2\ApiKeysController::run
+  methods: [GET, POST]
+
+api_v2_api_key:
+  path: /api/v2/api-keys/{id}
+  controller: Poweradmin\Application\Controller\Api\V2\ApiKeysController::run
+  requirements:
+    id: '\d+'
+  methods: [GET, PATCH, DELETE]
+
 api_v2_permission_templates:
   path: /api/v2/permission-templates
   controller: Poweradmin\Application\Controller\Api\V2\PermissionTemplatesController::run

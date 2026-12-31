@@ -1204,11 +1204,10 @@ test_master_port_syntax() {
         assert_json_exists "Zone PUT returns zone type" "$LAST_RESPONSE_BODY" '.data.zone.type'
     fi
 
-    # Test: Update zone description
+    # Secondary zones replicate their content from a primary.
     if [[ -n "$TEST_SLAVE_ZONE_ID" ]]; then
         local update_desc='{"description":"Updated description via API"}'
-        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 200 "Update zone description"
-        assert_json "Zone description updated" "$LAST_RESPONSE_BODY" '.data.zone.description' "Updated description via API"
+        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 403 "Reject description changes on a secondary zone"
     fi
 
     # Test 12: Verify master servers format in GET response
