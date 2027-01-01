@@ -500,6 +500,98 @@ services:
 With `PA_HEALTH_TOKEN` set, send the header from a shell-form check:
 `test: ["CMD-SHELL", "curl -fsS -H \"X-Health-Token: $$PA_HEALTH_TOKEN\" http://localhost/api/health"]`.
 
+### OpenTelemetry export
+
+Poweradmin uses the [OpenTelemetry PHP SDK](https://opentelemetry.io/docs/languages/php/)
+for HTTP server spans, PowerDNS API client spans and audit events. Export is
+off by default. Enable it explicitly with `PA_OTEL_ENABLED=true` or
+`otel.enabled` in `config/settings.php`. Setting a collector URL alone does
+not enable export.
+
+```yaml
+environment:
+  PA_OTEL_ENABLED: "true"
+  PA_OTEL_AUDIT_LOGS: "true"
+  OTEL_SERVICE_NAME: "poweradmin"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4318"
+  OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+  OTEL_TRACES_SAMPLER: "parentbased_traceidratio"
+  OTEL_TRACES_SAMPLER_ARG: "0.1"
+```
+
+This example samples 10% of new traces. Poweradmin ignores incoming
+`traceparent` headers by default. Only enable `PA_OTEL_TRUST_INCOMING_CONTEXT`
+behind a trusted gateway that strips or replaces external trace headers.
+With this option, parent-based samplers respect the upstream sampling
+decision. Audit events remain independent of trace sampling. Point the exporter at a trusted [OTLP/HTTP receiver](https://opentelemetry.io/docs/specs/otlp/).
+Use HTTPS across network boundaries. In Docker, `localhost` refers to the
+Poweradmin container. The bundled PHP Protobuf library works without a
+native extension. For high-volume exports consider `ext-protobuf`.
+
+#### Poweradmin settings
+
+| Docker variable | Key in `otel` | Default | Purpose |
+| --- | --- | --- | --- |
+| `PA_OTEL_ENABLED` | `enabled` | `false` | Enable telemetry for web and API requests |
+| `PA_OTEL_AUDIT_LOGS` | `audit_logs` | `true` | Export audit events when telemetry is enabled |
+| `PA_OTEL_TRUST_INCOMING_CONTEXT` | `trust_incoming_context` | `false` | Continue incoming W3C trace context from a trusted source |
+| `PA_OTEL_ENDPOINT` | `endpoint` | `http://localhost:4318` | Collector base URL |
+| `PA_OTEL_SERVICE_NAME` | `service_name` | `poweradmin` | Default service name |
+| `PA_OTEL_SAMPLE_RATE` | `sample_rate` | `1.0` | Root trace probability from 0 to 1. Zero turns off tracing when no SDK sampler is configured |
+
+#### Standard environment variables
+
+The PHP process reads these variables at runtime. Make them available to
+PHP-FPM if your pool clears its environment. Non-empty `OTEL_*` values
+override the corresponding defaults above. Leave `OTEL_PHP_AUTOLOAD_ENABLED`
+unset. Poweradmin creates request-scoped providers and flushes them at shutdown.
+
+| Variable | Behavior |
+| --- | --- |
+| `OTEL_SDK_DISABLED` | `true` disables both signals, even after opt-in |
+| `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | Service name and comma-separated `key=value` resource attributes. The explicit service name takes precedence |
+| `OTEL_TRACES_EXPORTER`, `OTEL_LOGS_EXPORTER` | `otlp` (default) or `none` per signal. Use `OTEL_TRACES_EXPORTER=none` for audit only |
+| `OTEL_TRACES_SAMPLER` | SDK sampler. Supports `always_on`, `always_off`, `traceidratio` and their `parentbased_` variants |
+| `OTEL_TRACES_SAMPLER_ARG` | Probability for a ratio sampler, such as `0.1` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | HTTP(S) base URL. Poweradmin appends `/v1/traces` and `/v1/logs` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` (default) or `http/json` |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Comma-separated `key=value` headers with percent-encoded values. Supply secrets through the deployment environment |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | Timeout in milliseconds per signal, default 200, subject to the shared export budget |
+
+For a single signal, replace `OTEL_EXPORTER_OTLP_` with
+`OTEL_EXPORTER_OTLP_TRACES_` or `OTEL_EXPORTER_OTLP_LOGS_` in the last
+four rows. A signal-specific URL is used as supplied, including its path.
+A signal-specific header list replaces the common list. Keep credentials,
+queries and fragments out of endpoint URLs.
+
+#### Data and delivery
+
+The request span uses the matched route template. Unmatched requests use
+only the HTTP method. Sampled PowerDNS API requests carry a child
+`traceparent`. Audit entries carry a category, severity, operation name
+(or `audit` for unstructured events) and trace/span IDs. Raw log messages,
+DNS snapshots, query strings and credentials are omitted. Existing API
+request and record change logging settings determine which events are
+produced. Disabling audit export leaves the database and syslog sinks intact.
+
+Poweradmin queues transactional audit events until commit. SQL dry runs
+and rolled-back changes produce no change events. The API request itself
+can still be logged. With the PowerDNS API backend, changes already applied
+remain visible even if a later operation fails.
+
+Each request buffers up to 128 client spans and 128 audit events. At
+shutdown each non-empty signal gets one POST without redirects or retries.
+The HTTP transports share a 200 ms timeout budget. When both signals
+are present, traces get at most 100 ms and logs get the remaining time.
+SDK initialization, serialization and scheduling can add latency. PHP-FPM
+finishes the response before export, but the worker still waits for delivery.
+Use a local collector for buffering and keep the existing audit store for
+durable history.
+
+An invalid signal-specific endpoint or protocol disables that signal only.
+Check configuration warnings and the PHP error log for delivery failures.
+Poweradmin omits exporter exception details to avoid logging credentials.
+
 ### Metrics Endpoint
 
 Prometheus metrics about Poweradmin itself (zones by type, DNSSEC-signed zones, users,

@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Logger;
 
+use Poweradmin\Infrastructure\Telemetry\RequestTelemetry;
 use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
 use PDO;
@@ -50,8 +51,12 @@ class AuditLogWriter
      * Writes one audit line to syslog and, through $dbWrite, to the matching log
      * table when logging.database_enabled is on.
      */
-    private function write(string $message, int $priority, callable $dbWrite): void
+    private function write(string $category, string $message, int $priority, callable $dbWrite): void
     {
+        if (($telemetry = RequestTelemetry::current()) !== null) {
+            preg_match('/^(?:client_ip:\S+(?: user:\S+)? )?operation:([a-z][a-z0-9_]{0,63})(?: |$)/D', $message, $matches);
+            $telemetry->auditAfterCommit($this->db, $category, $matches[1] ?? 'audit', $priority);
+        }
         $this->syslog->log(SyslogLogger::levelFor($priority), $message);
 
         if ($this->config->get('logging', 'database_enabled')) {
@@ -61,7 +66,7 @@ class AuditLogWriter
 
     private function doLog(string $message, int $priority, ?int $zone_id = null): void
     {
-        $this->write($message, $priority, fn() => $zone_id !== null
+        $this->write($zone_id !== null ? 'zone' : 'user', $message, $priority, fn() => $zone_id !== null
             ? (new DbZoneLogger($this->db, $this->config, $this->backendProvider))->doLog($message, $zone_id, $priority)
             : (new DbUserLogger($this->db))->doLog($message, $priority));
     }
@@ -87,7 +92,7 @@ class AuditLogWriter
      */
     public function logDetachedZoneInfo(string $message): void
     {
-        $this->write($message, LOG_INFO, fn() => (new DbZoneLogger($this->db, $this->config, $this->backendProvider))->doLog($message, null, LOG_INFO));
+        $this->write('zone', $message, LOG_INFO, fn() => (new DbZoneLogger($this->db, $this->config, $this->backendProvider))->doLog($message, null, LOG_INFO));
     }
 
     public function logInfo(string $message, ?int $zone_id = null): void
@@ -112,11 +117,11 @@ class AuditLogWriter
 
     private function doLogWithApi(string $message, int $priority): void
     {
-        $this->write($message, $priority, fn() => (new DbApiLogger($this->db))->doLog($message, $priority));
+        $this->write('api', $message, $priority, fn() => (new DbApiLogger($this->db))->doLog($message, $priority));
     }
 
     private function doLogWithGroup(string $message, int $priority, ?int $group_id): void
     {
-        $this->write($message, $priority, fn() => (new DbGroupLogger($this->db))->doLog($message, $group_id, $priority));
+        $this->write('group', $message, $priority, fn() => (new DbGroupLogger($this->db))->doLog($message, $group_id, $priority));
     }
 }

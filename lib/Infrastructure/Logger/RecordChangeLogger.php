@@ -24,6 +24,7 @@ namespace Poweradmin\Infrastructure\Logger;
 
 use InvalidArgumentException;
 use PDO;
+use Poweradmin\Infrastructure\Telemetry\RequestTelemetry;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
@@ -281,6 +282,7 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         $stmt->bindValue(':after_state', $afterState, $afterState === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':client_ip', $this->getClientIp(), PDO::PARAM_STR);
         $stmt->execute();
+        RequestTelemetry::current()?->auditAfterCommit($this->db, 'change', $action, LOG_INFO);
     }
 
     /**

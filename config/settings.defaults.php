@@ -452,6 +452,16 @@ return [
         'cache_seconds' => 0,                          // Reuse the last /api/health result for this many seconds; 0 runs the checks on every request (added in 4.5.0)
     ],
 
+    // Optional OpenTelemetry SDK export via OTLP/HTTP (added in 4.6.0). See DOCKER.md for OTEL_* overrides.
+    'otel' => [
+        'enabled' => false,
+        'endpoint' => 'http://localhost:4318',
+        'service_name' => 'poweradmin',
+        'sample_rate' => 1.0,                         // Fraction of requests traced, independent of audit events
+        'trust_incoming_context' => false,             // Only behind a gateway that sanitizes traceparent
+        'audit_logs' => true,                         // Only when otel.enabled is true
+    ],
+
     /**
      * Metrics Settings
      *

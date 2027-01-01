@@ -20,6 +20,7 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+use Poweradmin\Infrastructure\Telemetry\RequestTelemetry;
 use Poweradmin\Application\Boot\BootContext;
 use Poweradmin\Application\Boot\BootOptions;
 use Poweradmin\Application\Boot\Kernel;
@@ -35,6 +36,21 @@ $context = null;
 
 try {
     $context = Kernel::boot(BootOptions::Web);
+    RequestTelemetry::start(
+        $context->config,
+        $_SERVER['REQUEST_METHOD'] ?? '',
+        $_SERVER['HTTP_TRACEPARENT'] ?? '',
+        $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true)
+    );
+    if (RequestTelemetry::current() !== null) {
+        register_shutdown_function(static function (): void {
+            $status = http_response_code() ?: 200;
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+            RequestTelemetry::finish($status);
+        });
+    }
 
     // A v2 HEAD request is dispatched through the GET handler (see PublicApiController),
     // so buffer the response and drop its body: HEAD must return headers only. The

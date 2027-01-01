@@ -23,6 +23,7 @@
 namespace Poweradmin\Application\Routing;
 
 use Exception;
+use Poweradmin\Infrastructure\Telemetry\RequestTelemetry;
 use Poweradmin\Application\Boot\BootContext;
 use Poweradmin\Application\Controller\BaseController;
 use Poweradmin\Application\Controller\RequestHalted;
@@ -44,6 +45,7 @@ use Symfony\Component\Routing\Route;
 final class SymfonyRouter
 {
     private UrlMatcher $matcher;
+    private \Symfony\Component\Routing\RouteCollection $routes;
     private UrlGenerator $urlGenerator;
     private Request $request;
     private array $routeParameters = [];
@@ -110,6 +112,7 @@ final class SymfonyRouter
             $context->setBaseUrl($baseUrlPrefix);
         }
 
+        $this->routes = $routes;
         $this->matcher = new UrlMatcher($routes, $context);
         $this->urlGenerator = new UrlGenerator($routes, $context);
     }
@@ -129,6 +132,7 @@ final class SymfonyRouter
             $this->routeParameters = $parameters;
             $this->matchedRoute = $parameters['_route'] ?? null;
             $this->routeFound = true;
+            RequestTelemetry::current()?->setRoute($this->routes->get($this->matchedRoute ?? '')?->getPath() ?? '');
 
             $controller = $parameters['_controller'];
 

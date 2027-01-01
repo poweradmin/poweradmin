@@ -23,6 +23,7 @@
 namespace Poweradmin\Infrastructure\Configuration;
 
 use Poweradmin\Infrastructure\Database\DbDriver;
+use Poweradmin\Infrastructure\Telemetry\TelemetrySettings;
 
 /**
  * Checks the loaded settings array for invalid values (syslog, session timeout, theme, PowerDNS API, pdns_db_name).
@@ -106,6 +107,7 @@ final class ConfigValidator
         $this->validateRecaptcha();
         $this->validateRecordTypeLists();
         $this->validateZoneLimitDefaults();
+        $this->validateTelemetry();
         $this->warnOnNonBooleanToggles();
         $this->warnOnUnknownKeys();
 
@@ -136,6 +138,33 @@ final class ConfigValidator
     private function getSetting(string $group, string $key, mixed $default = null): mixed
     {
         return $this->config[$group][$key] ?? $default;
+    }
+
+    private function validateTelemetry(): void
+    {
+        foreach (['enabled', 'audit_logs', 'trust_incoming_context'] as $key) {
+            if (!is_bool($this->getSetting('otel', $key, false))) {
+                $this->warnings['otel.' . $key] = 'Only an unquoted true enables this setting';
+            }
+        }
+        if ($this->getSetting('otel', 'enabled') !== true) {
+            return;
+        }
+
+        $settings = TelemetrySettings::create($this->config['otel']);
+        if ($settings === null) {
+            $this->warnings['otel.service_name'] = 'Use a non-empty OpenTelemetry service name';
+        } else {
+            foreach (['traces', 'logs'] as $signal) {
+                if (($problem = $settings->problem($signal)) !== null) {
+                    $this->warnings["otel.$signal"] = $problem;
+                }
+            }
+        }
+        $rate = $this->getSetting('otel', 'sample_rate', 1);
+        if (!is_numeric($rate) || $rate < 0 || $rate > 1) {
+            $this->warnings['otel.sample_rate'] = 'Use a number between 0 and 1. Invalid rates disable tracing';
+        }
     }
 
     private function warnOnNonBooleanToggles(): void

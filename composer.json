@@ -50,7 +50,9 @@
     "phpseclib/phpseclib": "^3.0.58",
     "symfony/security-bundle": "^7.4.4",
     "symfony/mailer": "^7.4.4",
-    "twig/intl-extra": "^3.26"
+    "twig/intl-extra": "^3.26",
+    "open-telemetry/sdk": "^1.21",
+    "open-telemetry/exporter-otlp": "^1.8"
   },
   "suggest": {
     "ext-ldap": "For LDAP support"
@@ -190,6 +192,7 @@
       "php": "8.2.27"
     },
     "allow-plugins": {
+      "php-http/discovery": false,
       "cweagans/composer-patches": true
     },
     "audit": {
