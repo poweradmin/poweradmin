@@ -564,6 +564,24 @@ api_v2_zone:
     id: '\d+'
   methods: [GET, PUT, DELETE]
 
+api_v2_zone_notify:
+  path: /api/v2/zones/{id}/notify
+  controller: Poweradmin\Application\Controller\Api\V2\ZoneTransferController::run
+  requirements:
+    id: '\d+'
+  defaults:
+    action: notify
+  methods: [POST]
+
+api_v2_zone_retrieve:
+  path: /api/v2/zones/{id}/retrieve
+  controller: Poweradmin\Application\Controller\Api\V2\ZoneTransferController::run
+  requirements:
+    id: '\d+'
+  defaults:
+    action: retrieve
+  methods: [POST]
+
 api_v2_zone_metadata:
   path: /api/v2/zones/{id}/metadata
   controller: Poweradmin\Application\Controller\Api\V2\ZoneMetadataController::run

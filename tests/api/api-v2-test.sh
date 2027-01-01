@@ -1266,6 +1266,23 @@ test_zone_status_codes() {
         assert_json "The listed id opens that zone" "$LAST_RESPONSE_BODY" '.data.zone.name' "dup-status-test.example.com"
     fi
 
+    if [[ -n "$dup_zone_id" && -n "$TEST_SLAVE_ZONE_ID" ]]; then
+        local status_code
+        status_code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+            -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/server/status")
+        if [[ "$status_code" == "501" ]]; then
+            api_request_v2 "POST" "/zones/$dup_zone_id/notify" "" 501 "NOTIFY requires the PowerDNS API"
+            api_request_v2 "POST" "/zones/$TEST_SLAVE_ZONE_ID/retrieve" "" 501 "Retrieve requires the PowerDNS API"
+        else
+            api_request_v2 "POST" "/zones/$dup_zone_id/notify" "" 202 "Queue NOTIFY for a primary"
+            assert_json "NOTIFY identifies the primary" "$LAST_RESPONSE_BODY" '.data.zone_id' "$dup_zone_id"
+            api_request_v2 "POST" "/zones/$TEST_SLAVE_ZONE_ID/retrieve" "" 202 "Queue retrieval for a secondary"
+            assert_json "Retrieve identifies the secondary" "$LAST_RESPONSE_BODY" '.data.zone_id' "$TEST_SLAVE_ZONE_ID"
+            api_request_v2 "POST" "/zones/$dup_zone_id/retrieve" "" 409 "Cannot retrieve a primary"
+            api_request_v2 "POST" "/zones/$TEST_SLAVE_ZONE_ID/notify" "" 409 "Cannot notify from a secondary"
+        fi
+    fi
+
     # Operations on a non-existent zone return 404 (existence checked before permission)
     api_request_v2 "PUT" "/zones/999999" '{"type":"NATIVE"}' 404 "Update non-existent zone returns 404"
     assert_json "Update 404 uses v2 wrapper" "$LAST_RESPONSE_BODY" '.success' 'false'
@@ -3558,6 +3575,8 @@ lug_test_nobody() {
     lug_as lug_nobody "POST" "/zones" '{"name":"lug-nobody.example.com","type":"MASTER"}' 403 "nobody: create zone rejected"
     lug_as lug_nobody "GET" "/zones" "" 200 "nobody: zone list is filtered"
     assert_json "nobody: sees no zones" "$LAST_RESPONSE_BODY" '.data.zones | length' "0"
+    lug_as lug_nobody "POST" "/zones/${z}/notify" "" 404 "NOTIFY hides an invisible zone"
+    lug_as lug_nobody "POST" "/zones/${z}/retrieve" "" 404 "Retrieve hides an invisible zone"
     lug_as lug_nobody "GET" "/zones/${z}" "" 404 "nobody: read zone rejected"
     lug_as lug_nobody "PUT" "/zones/${z}" '{"type":"NATIVE"}' 404 "nobody: update zone rejected"
     lug_as lug_nobody "DELETE" "/zones/${z}" "" 404 "nobody: delete zone rejected"
@@ -3678,6 +3697,8 @@ lug_test_content() {
 
     # Positive control for the record-type gate: content_edit_own may write NS.
     lug_as lug_content "POST" "/zones/${z}/records" '{"name":"sub2","type":"NS","content":"ns1.example.com"}' 201 "content: NS create allowed at own level"
+    lug_as lug_content "POST" "/zones/${z}/notify" "" 403 "NOTIFY requires zone metadata edit rights"
+    lug_as lug_content "POST" "/zones/${z}/retrieve" "" 403 "Retrieve requires zone metadata edit rights"
     lug_as lug_content "PUT" "/zones/${z}" '{"description":"content editors may describe"}' 200 "content: description update allowed"
     lug_as lug_content "PUT" "/zones/${z}" '{"type":"NATIVE"}' 403 "content: zone type change needs meta rights"
     lug_as lug_content "POST" "/zones/${z}/owners" "{\"user_id\":${LUG_UID_nobody}}" 403 "content: add owner needs meta rights"
@@ -3964,6 +3985,13 @@ test_api_key_scopes() {
     api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_b}" "" 403 "Zone-scoped key may not access other zone"
     api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_b}/records" '{"name":"x.scope-denied.example.com","type":"A","content":"192.0.2.1","ttl":3600}' 403 "Zone-scoped key may not write to other zone"
 
+    local action
+    for action in notify retrieve; do
+        api_request_v2_with_key "$ro_secret" "POST" "/zones/${zone_a}/$action" "" 403 "Read-only key may not request $action"
+        api_request_v2_with_key "$ops_secret" "POST" "/zones/${zone_a}/$action" "" 403 "Key without update may not request $action"
+        api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_b}/$action" "" 403 "Zone-scoped key may not request $action on another zone"
+    done
+
     # The list endpoint is filtered, not rejected: only in-scope zones appear.
     if api_request_v2_with_key "$zone_secret" "GET" "/zones" "" 200 "Zone-scoped key lists zones"; then
         if echo "$LAST_RESPONSE_BODY" | jq -e '.data.zones[]? | select(.name == "scope-allowed.example.com")' >/dev/null 2>&1; then
@@ -3993,6 +4021,15 @@ test_api_key_scopes() {
     api_request_v2_with_key "$ops_secret" "POST" "/zones/${zone_a}/dnssec/rectify" "" 403 "Ops key (view+create) may not rectify, an update"
     api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_b}/dnssec/keys" "" 403 "Zone-scoped key may not list another zone's DNSSEC keys"
     api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_b}/dnssec/rectify" "" 403 "Zone-scoped key may not rectify another zone"
+
+    # Both POSTs are updates. Limit the key to that operation and the two transfer zones.
+    if [[ "$keys_read_code" != 501 && -n "$zone_key_id" && -n "$TEST_SLAVE_ZONE_ID" ]]; then
+        db_exec "UPDATE api_keys SET allowed_operations = 'update' WHERE id = ${zone_key_id};" >/dev/null
+        db_exec "INSERT INTO api_key_zones (api_key_id, zone_id) VALUES (${zone_key_id}, ${TEST_SLAVE_ZONE_ID});" >/dev/null
+        api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_a}" "" 403 "Update-only key cannot read the allowed zone"
+        api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_a}/notify" "" 202 "Update-only key may notify an allowed primary"
+        api_request_v2_with_key "$zone_secret" "POST" "/zones/${TEST_SLAVE_ZONE_ID}/retrieve" "" 202 "Update-only key may retrieve an allowed secondary"
+    fi
 
     # Cleanup seeded keys (api_key_zones rows cascade / are removed with the key)
     # and the two test zones.

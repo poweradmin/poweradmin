@@ -194,6 +194,17 @@ class ApiDnsBackendProviderTest extends TestCase
         $this->assertTrue($this->provider->retrieveZone(42));
     }
 
+    public function testRetrieveZoneAsksPowerDnsForTheKindOfAnUnsyncedRow(): void
+    {
+        $stmt = $this->stubCanonicalRowLookup(['zone_name' => 'example.com', 'zone_type' => null]);
+        $this->mockDb->method('prepare')->willReturn($stmt);
+        $this->mockClient->expects($this->once())->method('getZone')->with('example.com.', false)
+            ->willReturn(['kind' => 'Slave', 'masters' => ['192.0.2.1']]);
+        $this->mockClient->expects($this->once())->method('retrieveZone')->with('example.com.')->willReturn(true);
+
+        $this->assertTrue($this->provider->retrieveZone(42));
+    }
+
     public function testRetrieveZoneDoesNothingForNonSlave(): void
     {
         $stmt = $this->createMock(PDOStatement::class);
