@@ -184,6 +184,79 @@ full_pgsql() {
     assert_clean_logs pgsql "${c}" '\] (ERROR|WARNING):'
 }
 
+# Exercise failure paths inside the image without depending on host PHP or Bash.
+full_startup() {
+    local settings="$TMP/settings.php" log="$TMP/startup.log"
+    docker run --rm -i --network none --entrypoint bash "$IMAGE" -es <<'BASH'
+cd /opt/poweradmin/scripts
+source ./liblog.sh
+source ./libvalues.sh
+source ./libsecrets.sh
+source ./poweradmin/env.sh
+source ./libconfig.sh
+CONFIG_FILE=/tmp/check/settings.php
+IS_ROOT=false
+DB_TYPE=sqlite
+umask 022
+
+# A renderer may fail after emitting a prefix, or emit invalid PHP and succeed.
+for failure in render syntax permissions; do
+    (
+        case "$failure" in
+            render) render_config() { printf 'partial'; return 1; } ;;
+            syntax) render_config() { printf '<?php return ['; } ;;
+            permissions) chmod() { return 1; } ;;
+        esac
+        if generate_config >/dev/null 2>&1; then exit 1; fi
+        [[ ! -e "$CONFIG_FILE" ]]
+        if compgen -G '/tmp/check/.settings.*' >/dev/null; then exit 1; fi
+    )
+done
+
+# Replace an empty, permissive file instead of writing credentials through it.
+touch "$CONFIG_FILE"
+chmod 666 "$CONFIG_FILE"
+generate_config
+[[ "$(stat -c %a "$CONFIG_FILE")" == 640 && "$(umask)" == 0022 ]]
+php -l "$CONFIG_FILE"
+export name=existing name__FILE="$CONFIG_FILE"
+if process_secret_files 2>/dev/null; then exit 1; fi
+unset name name__FILE
+export value__FILE=/tmp/check
+if process_secret_files 2>/dev/null; then exit 1; fi
+BASH
+    ok startup "failed generation, cleanup, permissions, retry and secret conflicts"
+
+    : > "$settings"
+    if docker run --rm --network none -e DB_TYPE=sqlite "${DNS_ENV[@]}" \
+        -v "$settings:/app/config/settings.php:ro" "$IMAGE" true >"$log" 2>&1; then
+        fail startup "empty read-only mount accepted"
+    fi
+    grep -q 'Cannot populate mounted configuration' "$log"
+    [[ ! -s "$settings" ]]
+    ok startup "empty read-only mount rejected"
+    docker run --rm --network none -e DB_TYPE=sqlite "${DNS_ENV[@]}" \
+        -v "$settings:/app/config/settings.php" "$IMAGE" php -l /app/config/settings.php >"$log" 2>&1
+    check startup "$(stat -c %a "$settings")" 640 "single-file mount permissions"
+    docker run --rm --network none -v "$settings:/app/config/settings.php:ro" \
+        "$IMAGE" php -l /app/config/settings.php >"$log" 2>&1
+    grep -q 'Using configuration file:' "$log"
+    if grep -q 'Configuration Summary' "$log"; then fail startup "summary on reuse"; fi
+    ok startup "read-only configuration reuse"
+
+    local c="${PREFIX}-fallback" url
+    start_app "$c" 8080 --cap-drop SETFCAP -e DB_TYPE=sqlite
+    url="$(host_url "$c" 8080)"
+    wait_for_http fallback "$c" "$url/" || return 0
+    wait_for_healthy fallback "$c"
+    check fallback "$(docker exec "$c" cat /tmp/.server_port)" 8080 "probe follows fallback port"
+    if docker run --rm --network none --cap-drop SETFCAP -e SERVER_PORT=80 -e DB_TYPE=sqlite \
+        "${DNS_ENV[@]}" "$IMAGE" frankenphp version >"$log" 2>&1; then
+        fail startup "explicit privileged port accepted without capability"
+    fi
+    grep -q 'Cannot bind port 80' "$log"
+}
+
 say smoke "image ${IMAGE}, level ${LEVEL}"
 case "${LEVEL}" in
     basic)
@@ -192,6 +265,7 @@ case "${LEVEL}" in
         ;;
     full)
         docker network create "${NET}" >/dev/null
+        full_startup
         full_sqlite_root
         [ "${SKIP_NONROOT}" = true ] || full_sqlite_nonroot
         full_mysql

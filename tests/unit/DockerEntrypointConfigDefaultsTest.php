@@ -39,6 +39,8 @@ use PHPUnit\Framework\TestCase;
  */
 class DockerEntrypointConfigDefaultsTest extends TestCase
 {
+    use DockerStartupScripts;
+
     private const PROVIDER_CONFIG_GROUP = [
         'LDAP' => 'ldap',
         'OIDC' => 'oidc',
@@ -49,8 +51,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     {
         $repoRoot = dirname(__DIR__, 2);
 
-        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
-        $this->assertNotFalse($entrypoint, 'the Docker startup scripts could not be read');
+        $entrypoint = $this->allStartupScripts();
 
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
@@ -160,25 +161,18 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
      * settings group.
      */
     #[DataProvider('approvalVariableProvider')]
-    public function testEntrypointApprovalDefaultsMatchShippedDefaults(string $variable, string $group, string $key, string $shellVariable): void
+    public function testEntrypointApprovalDefaultsMatchShippedDefaults(string $variable, string $group, string $key): void
     {
         $repoRoot = dirname(__DIR__, 2);
 
-        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
-        $this->assertNotFalse($entrypoint, 'the Docker startup scripts could not be read');
+        $entrypoint = $this->allStartupScripts();
 
         $defaults = require $repoRoot . '/config/settings.defaults.php';
         $this->assertArrayHasKey($key, $defaults[$group], sprintf('%s.%s missing from settings.defaults.php', $group, $key));
         $this->assertFalse($defaults[$group][$key], sprintf('%s.%s must ship disabled', $group, $key));
 
         $this->assertStringContainsString(
-            sprintf('%s=$(to_php_bool "${%s:-false}")', $shellVariable, $variable),
-            $entrypoint,
-            sprintf('%s must default to false in the Docker startup scripts', $variable)
-        );
-
-        $this->assertStringContainsString(
-            sprintf("'%s' => \${%s},", $key, $shellVariable),
+            sprintf("'%s' => " . '$(to_php_bool "${%s:-false}"),', $key, $variable),
             $this->settingsGroupBody($entrypoint, $group),
             sprintf('%s must be emitted as %s.%s in the generated settings.php', $variable, $group, $key)
         );
@@ -187,28 +181,30 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     public static function approvalVariableProvider(): array
     {
         return [
-            'approval enabled' => ['PA_APPROVAL_ENABLED', 'approval', 'enabled', 'approval_enabled'],
-            'approval require review for all' => ['PA_APPROVAL_REQUIRE_REVIEW_FOR_ALL', 'approval', 'require_review_for_all', 'approval_require_review_for_all'],
-            'change request notifications' => ['PA_NOTIFICATION_CHANGE_REQUEST', 'notifications', 'change_request_enabled', 'notification_change_request'],
-            'change request SOA contact mail' => ['PA_NOTIFICATION_CHANGE_REQUEST_SOA_CONTACT', 'notifications', 'change_request_soa_contact', 'notification_change_request_soa_contact'],
+            'approval enabled' => ['PA_APPROVAL_ENABLED', 'approval', 'enabled'],
+            'approval require review for all' => ['PA_APPROVAL_REQUIRE_REVIEW_FOR_ALL', 'approval', 'require_review_for_all'],
+            'change request notifications' => ['PA_NOTIFICATION_CHANGE_REQUEST', 'notifications', 'change_request_enabled'],
+            'change request SOA contact mail' => ['PA_NOTIFICATION_CHANGE_REQUEST_SOA_CONTACT', 'notifications', 'change_request_soa_contact'],
         ];
     }
 
     public function testSelfApprovalVariableDefaultsToTrue(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
+        $entrypoint = $this->allStartupScripts();
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertTrue($defaults['approval']['allow_self_approval']);
-        $this->assertStringContainsString('approval_allow_self_approval=$(to_php_bool "${PA_APPROVAL_ALLOW_SELF_APPROVAL:-true}")', $entrypoint);
-        $this->assertStringContainsString("'allow_self_approval' => \${approval_allow_self_approval},", $this->settingsGroupBody($entrypoint, 'approval'));
+        $this->assertStringContainsString(
+            "'allow_self_approval' => " . '$(to_php_bool "${PA_APPROVAL_ALLOW_SELF_APPROVAL:-true}"),',
+            $this->settingsGroupBody($entrypoint, 'approval')
+        );
     }
 
     public function testFrameAncestorsVariableDefaultsToDenyingAllFraming(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
+        $entrypoint = $this->allStartupScripts();
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertSame([], $defaults['interface']['frame_ancestors']);
@@ -218,7 +214,7 @@ class DockerEntrypointConfigDefaultsTest extends TestCase
     public function testClientIpHeaderDefaultsToAutoAndCaddyFollowsIt(): void
     {
         $repoRoot = dirname(__DIR__, 2);
-        $entrypoint = file_get_contents($repoRoot . '/docker/scripts/libconfig.sh');
+        $entrypoint = $this->allStartupScripts();
         $defaults = require $repoRoot . '/config/settings.defaults.php';
 
         $this->assertSame('auto', $defaults['security']['client_ip_header']);

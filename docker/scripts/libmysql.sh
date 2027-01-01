@@ -1,6 +1,10 @@
 #!/bin/bash
+# Use the same connection options for readiness, schema and admin operations.
+# Requires: libdatabase.sh, libvalues.sh and MariaDB clients.
 
+########################
 # Build MySQL SSL command-line options from DB_SSL / DB_SSL_VERIFY
+########################
 build_mysql_ssl_opts() {
     local db_ssl
     db_ssl=$(to_php_bool "${DB_SSL:-false}")
@@ -13,9 +17,11 @@ build_mysql_ssl_opts() {
     fi
 }
 
+########################
 # Write MySQL credentials to a private temporary file so the password is never passed
 # on the command line, where it is readable until the client scrubs its own arguments.
 # Option-file values interpret backslash escapes, so the value is quoted and escaped.
+########################
 make_mysql_defaults_file() {
     local tmpfile
     tmpfile=$(mktemp)
@@ -25,18 +31,31 @@ make_mysql_defaults_file() {
     printf '%s' "${tmpfile}"
 }
 
-# One place for the client connection arguments: every MySQL/PostgreSQL call below goes
-# through these, so host, port, SSL and credentials cannot drift between call sites.
 MYSQL_DEFAULTS_FILE=""
-# Must run in the main shell (not a subshell) so the file and its cleanup trap persist
-ensure_mysql_defaults_file() {
-    if [ -z "${MYSQL_DEFAULTS_FILE}" ]; then
-        MYSQL_DEFAULTS_FILE=$(make_mysql_defaults_file)
-        # shellcheck disable=SC2064
-        trap "rm -f '${MYSQL_DEFAULTS_FILE}'" EXIT
+
+########################
+# Called both on startup failure and immediately before exec.
+########################
+cleanup_mysql_defaults_file() {
+    if [[ -n "$MYSQL_DEFAULTS_FILE" ]]; then
+        rm -f "$MYSQL_DEFAULTS_FILE"
+        MYSQL_DEFAULTS_FILE=""
     fi
 }
 
+########################
+# Run in the main shell so clients in command substitutions reuse the file.
+########################
+ensure_mysql_defaults_file() {
+    if [ -z "${MYSQL_DEFAULTS_FILE}" ]; then
+        MYSQL_DEFAULTS_FILE=$(make_mysql_defaults_file)
+        trap cleanup_mysql_defaults_file EXIT
+    fi
+}
+
+########################
+# Print one argument per line for mapfile. The defaults file must come first.
+########################
 mysql_connection_args() {
     printf '%s\n' "--defaults-file=${MYSQL_DEFAULTS_FILE}"
     build_mysql_ssl_opts
@@ -45,13 +64,19 @@ mysql_connection_args() {
     printf '%s\n' "-u${DB_USER}"
 }
 
-mysql_client() { # mysql_client [mysql args...] - runs against DB_NAME
+########################
+# Arguments: additional mysql options for DB_NAME.
+########################
+mysql_client() {
     ensure_mysql_defaults_file
     local -a args
     mapfile -t args < <(mysql_connection_args)
     mysql "${args[@]}" "${DB_NAME}" "$@"
 }
 
+########################
+# Probe the server with the same connection options as the schema loader.
+########################
 mysql_ping() {
     ensure_mysql_defaults_file
     local -a args
@@ -59,64 +84,68 @@ mysql_ping() {
     mysqladmin "${args[@]}" ping
 }
 
-# Load the Poweradmin schema into an empty MySQL database (parity with SQLite init).
-# Idempotent: skips when the users table already exists, so existing data is never touched.
+########################
+# Only provision PowerDNS on explicit opt-in and in the same database.
+# A separate PowerDNS schema belongs to its own deployment.
+########################
+init_mysql_pdns_schema() {
+    [[ -z "${PA_PDNS_DB_NAME:-}" ]] || return 0
+    [[ "$(to_php_bool "${PA_INIT_PDNS_SCHEMA:-false}")" == true ]] || return 0
+
+    local pdns_version="${PDNS_VERSION:-$DEFAULT_PDNS_VERSION}"
+    local pdns_table_exists
+    pdns_table_exists=$(mysql_client -sNe \
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$(escape_sql "${DB_NAME}")' AND table_name='domains';" 2>/dev/null) || true
+    [[ "$pdns_table_exists" == 0 ]] || return 0
+
+    local pdns_schema="$SQL_DIR/pdns/${pdns_version}/schema.mysql.sql"
+    if [ ! -f "${pdns_schema}" ]; then
+        warn "PowerDNS MySQL schema file for version ${pdns_version} not found, database may not be properly initialized"
+    elif mysql_client < "${pdns_schema}"; then
+        info "PowerDNS schema (version ${pdns_version}) initialized successfully in MySQL database '${DB_NAME}'"
+    else
+        error "Failed to initialize PowerDNS schema in MySQL database '${DB_NAME}'"
+        return 1
+    fi
+}
+
+########################
+# Bootstrap MySQL only when the users table is absent.
+# Globals: DB_* connection options and schema initialization flags.
+########################
 init_mysql_db() {
     [ "${DB_TYPE}" = "mysql" ] || return 0
 
     # mysqladmin ping succeeds once the server is up, even before credentials are checked
     wait_for_db mysql_ping || true
 
-    # '|| true' keeps a probe failure (DB unreachable / bad credentials) from tripping 'set -e';
-    # the empty-result check below turns it into a graceful skip.
+    # A failed probe skips bootstrap so an existing deployment can still start.
     local table_exists
     table_exists=$(mysql_client -sNe \
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$(escape_sql "${DB_NAME}")' AND table_name='users';" 2>/dev/null) || true
 
     if [ -z "${table_exists}" ]; then
-        log "WARNING: Could not reach MySQL database '${DB_NAME}' to verify schema - skipping auto-initialization"
+        warn "Could not reach MySQL database '${DB_NAME}' to verify schema - skipping auto-initialization"
         return 0
     fi
 
-    # Optionally load the PowerDNS schema (domains, records, ...) into an empty database, matching
-    # SQLite init. Off by default: most MySQL/PostgreSQL deployments provision the PowerDNS schema
-    # separately (dedicated container, DBA) or use the API backend. Set PA_INIT_PDNS_SCHEMA=true to
-    # opt in. Skipped when PA_PDNS_DB_NAME points the PowerDNS tables at a separate database.
-    local init_pdns_schema
-    init_pdns_schema=$(to_php_bool "${PA_INIT_PDNS_SCHEMA:-false}")
-    if [ "${init_pdns_schema}" = "true" ] && [ -z "${PA_PDNS_DB_NAME:-}" ]; then
-        local pdns_version="${PDNS_VERSION:-49}"
-        local pdns_table_exists
-        pdns_table_exists=$(mysql_client -sNe \
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$(escape_sql "${DB_NAME}")' AND table_name='domains';" 2>/dev/null) || true
-        if [ "${pdns_table_exists}" = "0" ]; then
-            local pdns_schema="/app/sql/pdns/${pdns_version}/schema.mysql.sql"
-            if [ ! -f "${pdns_schema}" ]; then
-                log "WARNING: PowerDNS MySQL schema file for version ${pdns_version} not found, database may not be properly initialized"
-            elif mysql_client < "${pdns_schema}"; then
-                log "PowerDNS schema (version ${pdns_version}) initialized successfully in MySQL database '${DB_NAME}'"
-            else
-                log "ERROR: Failed to initialize PowerDNS schema in MySQL database '${DB_NAME}'"
-                exit 1
-            fi
-        fi
-    fi
+    init_mysql_pdns_schema
 
     if [ "${table_exists}" -gt 0 ]; then
-        debug_log "Poweradmin schema already present in MySQL database '${DB_NAME}'"
+        debug "Poweradmin schema already present in MySQL database '${DB_NAME}'"
         return 0
     fi
 
-    log "Poweradmin schema not found in database '${DB_NAME}', initializing..."
-    if [ ! -f "/app/sql/poweradmin-mysql-db-structure.sql" ]; then
-        log "WARNING: Poweradmin MySQL schema file not found, database may not be properly initialized"
+    info "Poweradmin schema not found in database '${DB_NAME}', initializing..."
+    if [ ! -f "$SQL_DIR/poweradmin-mysql-db-structure.sql" ]; then
+        warn "Poweradmin MySQL schema file not found, database may not be properly initialized"
         return 0
     fi
     if mysql_client \
-            < /app/sql/poweradmin-mysql-db-structure.sql; then
-        log "Poweradmin schema initialized successfully in MySQL database '${DB_NAME}'"
+            < "$SQL_DIR/poweradmin-mysql-db-structure.sql"; then
+        info "Poweradmin schema initialized successfully in MySQL database '${DB_NAME}'"
     else
-        log "ERROR: Failed to initialize Poweradmin schema in MySQL database '${DB_NAME}'"
-        exit 1
+        error "Failed to initialize Poweradmin schema in MySQL database '${DB_NAME}'"
+        return 1
     fi
 }

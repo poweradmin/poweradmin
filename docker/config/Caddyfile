@@ -1,0 +1,77 @@
+{
+    frankenphp
+    admin off
+    order php_server before file_server
+}
+
+:{$SERVER_PORT:80} {
+    root * /app
+    encode gzip
+
+    # Keep this limit in sync with PHP post_max_size. PHP alone does not bound JSON or PUT bodies.
+    request_body {
+        max_size {$REQUEST_BODY_MAX_SIZE:20MiB}
+    }
+
+    # Security: Deny access to sensitive directories
+    @denied path /config* /lib* /tests* /vendor* /bin/* /var/*
+    @bootstrap path /vendor/twbs/bootstrap/dist/* /vendor/twbs/bootstrap-icons/font/*
+
+    # Allow Bootstrap files (override general vendor blocking); versioned by the vendor path
+    handle @bootstrap {
+        header Cache-Control "public, max-age=604800"
+        file_server
+    }
+
+    handle @denied {
+        respond "Forbidden" 403
+    }
+
+    # Security: Deny access to hidden files and sensitive file types
+    @hidden path /.* */.* *.sh *.sql *.sqlite *.sqlite3 *.db *.md *.log *.yaml *.yml *.po *.pot *.dat *.example *.json *.lock *.xml *.dist *.neon *.sqlite-wal *.sqlite-shm *.sqlite3-wal *.sqlite3-shm *.db-wal *.db-shm
+    handle @hidden {
+        respond "Forbidden" 403
+    }
+
+    # Scripts and styles carry a content fingerprint in their URL, fonts never change;
+    # icons and images are not versioned, so they get a day
+    @versioned path *.js *.css *.woff *.woff2 *.ttf *.eot
+    handle @versioned {
+        header Cache-Control "public, max-age=31536000"
+        file_server
+    }
+    @images path *.png *.jpg *.jpeg *.gif *.ico *.svg
+    handle @images {
+        header Cache-Control "public, max-age=86400"
+        file_server
+    }
+
+    # API endpoints with CORS; preflight is answered here only, never for the web UI
+    @api path /api*
+    handle @api {
+        header Access-Control-Allow-Origin "{$CORS_ALLOW_ORIGIN:*}"
+        header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        header Access-Control-Allow-Headers "Content-Type, Authorization, X-API-Key"
+        header Access-Control-Max-Age "3600"
+
+        @options method OPTIONS
+        handle @options {
+            respond "" 204
+        }
+
+        rewrite * /index.php{uri}
+        php_server {
+            env HTTP_AUTHORIZATION {http.request.header.Authorization}
+        }
+    }
+
+    # dyndns2 path used by stock dynamic DNS clients
+    rewrite /nic/update /dynamic_update.php
+
+    # Leave existing files to Caddy and route everything else through Symfony.
+    try_files {path} {path}/ /index.php{uri}
+
+    php_server {
+        env HTTP_AUTHORIZATION {http.request.header.Authorization}
+    }
+}

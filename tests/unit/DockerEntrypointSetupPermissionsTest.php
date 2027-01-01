@@ -71,8 +71,8 @@ class DockerEntrypointSetupPermissionsTest extends TestCase
     {
         $block = $this->configBlock();
 
-        $this->assertMatchesRegularExpression('/chown www-data:0 "\$\{target\}" 2>\/dev\/null \|\| log "WARNING:/', $block);
-        $this->assertMatchesRegularExpression('/chmod g\+w "\$\{target\}" 2>\/dev\/null \|\| log "WARNING:/', $block);
+        $this->assertMatchesRegularExpression('/chown www-data:0 "\$\{target\}" 2>\/dev\/null \|\| warn "/', $block);
+        $this->assertMatchesRegularExpression('/chmod g\+w "\$\{target\}" 2>\/dev\/null \|\| warn "/', $block);
     }
 
     public function testTheDataDirectoryKeepsItsRecursiveOwnership(): void
