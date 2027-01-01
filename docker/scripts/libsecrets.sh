@@ -1,27 +1,39 @@
 #!/bin/bash
+# Resolve file-backed environment variables before reading any configuration.
+# Requires: liblog.sh.
 
-# Process Docker secrets - converts *__FILE environment variables to regular variables
+########################
+# Use positional parameters so generic names like name, path and value
+# always refer to the caller's environment, even inside this function.
+# Arguments: source variable, target variable and path.
+########################
+load_secret_file() {
+    [[ -n "$3" ]] || return 0
+    if [[ -n "${!2:-}" ]]; then
+        error "Both $2 and $1 are set but are exclusive"
+        return 1
+    fi
+    if [[ ! -f "$3" || ! -r "$3" ]]; then
+        error "$1 does not point to a readable file"
+        return 1
+    fi
+
+    debug "Loading $2 from $1"
+    local __pa_secret_contents
+    __pa_secret_contents=$(< "$3") || return 1
+    declare -gx "$2=$__pa_secret_contents" || return 1
+    unset "$1"
+}
+
+########################
+# Enumerate exported names only. Values may contain whitespace and newlines.
+# Side effects: export each target and remove its __FILE variable.
+# Returns: nonzero on conflicting values or unreadable files.
+########################
 process_secret_files() {
-    for VAR_NAME in $(env | grep '^[^=]\+__FILE=.\+' | sed -r 's/^([^=]*)__FILE=.*/\1/g'); do
-        VAR_NAME_FILE="${VAR_NAME}__FILE"
-
-        # Check if both regular and __FILE versions are set (they are exclusive)
-        if [ "${!VAR_NAME}" ]; then
-            log "ERROR: Both ${VAR_NAME} and ${VAR_NAME_FILE} are set but are exclusive"
-            exit 1
-        fi
-
-        VAR_FILENAME="${!VAR_NAME_FILE}"
-        log "Getting secret ${VAR_NAME} from ${VAR_FILENAME}"
-
-        # Validate the secret file exists and is readable
-        if [ ! -r "${VAR_FILENAME}" ]; then
-            log "ERROR: ${VAR_FILENAME} does not exist or is not readable"
-            exit 1
-        fi
-
-        # Read the secret file content and export as environment variable
-        export "${VAR_NAME}"="$(<"${VAR_FILENAME}")"
-        unset "${VAR_NAME_FILE}"
-    done
+    local __pa_secret_source
+    while IFS= read -r __pa_secret_source; do
+        [[ "$__pa_secret_source" == ?*__FILE ]] || continue
+        load_secret_file "$__pa_secret_source" "${__pa_secret_source%__FILE}" "${!__pa_secret_source}" || return 1
+    done < <(compgen -e)
 }

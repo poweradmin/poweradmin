@@ -9,6 +9,7 @@ on:
       - Dockerfile
       - docker-entrypoint.sh
       - docker/scripts/**
+      - docker/config/**
       - .dockerignore
       - .hadolint.yaml
       - .github/scripts/docker-smoke.sh

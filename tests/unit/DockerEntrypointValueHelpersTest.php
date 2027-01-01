@@ -39,7 +39,7 @@ class DockerEntrypointValueHelpersTest extends TestCase
         $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
         self::assertNotFalse($script);
 
-        self::$functions = 'log() { echo "$*"; }' . "\n" . $script;
+        self::$functions = 'warn() { echo "$*" >&2; }' . "\n" . $script;
     }
 
     /** @return array<string, array{string, string}> */

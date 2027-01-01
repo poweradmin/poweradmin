@@ -1,9 +1,9 @@
 # Docker Secrets Support for Poweradmin
 
 The Poweradmin container can read any environment variable from a file instead of
-taking it directly, so passwords, API keys and certificates never appear in the
-container's environment. Append `__FILE` to the variable name and point it at the
-file:
+taking it directly, so secrets need not appear in the container definition.
+The entrypoint exports the resolved values to the application.
+Append `__FILE` to the variable name and point it at the file.
 
 ```
 -e DB_PASS__FILE=/run/secrets/db_password
@@ -11,7 +11,8 @@ file:
 
 Secrets are resolved before the container decides how to configure itself, so
 `VAR__FILE` behaves exactly like `VAR` everywhere, including `PA_CONFIG_PATH__FILE`.
-Setting both `VAR` and `VAR__FILE` for the same variable is rejected at startup.
+A non-empty `VAR` conflicts with a non-empty `VAR__FILE`. An empty `VAR` allows
+the file to supply the value. An empty `VAR__FILE` is ignored.
 
 **Full documentation: <https://docs.poweradmin.org/installation/docker-secrets/>**
 

@@ -38,12 +38,8 @@ class DockerEntrypointMappingParserTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         $helpers = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
-        $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libconfig.sh');
         self::assertNotFalse($helpers);
-        self::assertNotFalse($script);
-
-        self::assertSame(1, preg_match('/^    parse_mapping\(\) \{\n.*?\n    \}\n/ms', $script, $m), 'parse_mapping');
-        self::$functions = $helpers . "\n" . $m[0];
+        self::$functions = $helpers;
     }
 
     /**

@@ -113,7 +113,7 @@ class HtaccessDotPathTest extends TestCase
             '.htaccess' => ['.htaccess'],
             'nginx.conf.example' => ['nginx.conf.example'],
             'caddy.conf.example' => ['caddy.conf.example'],
-            'Dockerfile' => ['Dockerfile'],
+            'Caddy' => ['docker/config/Caddyfile'],
         ];
     }
 

@@ -39,7 +39,7 @@ class DockerEntrypointEnvValueCheckTest extends TestCase
         $script = file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libvalues.sh');
         self::assertNotFalse($script);
 
-        self::$functions = 'log() { echo "$*"; }' . "\n" . $script;
+        self::$functions = 'warn() { echo "$*" >&2; }' . "\n" . $script;
     }
 
     /**
@@ -128,7 +128,7 @@ class DockerEntrypointEnvValueCheckTest extends TestCase
 
     public function testZoneLimitDefaultsUseTheWholeNumberCheck(): void
     {
-        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/libconfig.sh');
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/docker/scripts/poweradmin/config/dns.sh');
 
         $this->assertStringContainsString('$(php_uint PA_DNS_DEFAULT_MAX_ZONES_PER_USER ', $script);
         $this->assertStringContainsString('$(php_uint PA_DNS_DEFAULT_MAX_ZONES_PER_GROUP ', $script);

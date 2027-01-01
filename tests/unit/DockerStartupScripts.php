@@ -31,7 +31,7 @@ trait DockerStartupScripts
     private function allStartupScripts(): string
     {
         $root = dirname(__DIR__, 2);
-        $modules = array_merge(glob($root . '/docker/scripts/*.sh') ?: [], glob($root . '/docker/scripts/*/*.sh') ?: []);
+        $modules = array_merge(glob($root . '/docker/scripts/*.sh') ?: [], glob($root . '/docker/scripts/*/*.sh') ?: [], glob($root . '/docker/scripts/*/*/*.sh') ?: []);
         $this->assertNotEmpty($modules, 'No Docker startup modules found');
 
         $contents = '';
