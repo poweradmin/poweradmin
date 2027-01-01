@@ -54,6 +54,42 @@ use Poweradmin\Domain\Service\Zone\ChangeApprovalPolicy;
 /**
  * POST /api/v2/zones/{id}/records/bulk: applies a list of create, update and delete record operations.
  */
+#[OA\Schema(
+    schema: 'BulkResult',
+    required: ['success', 'data'],
+    properties: [
+        new OA\Property(property: 'success', description: 'Whether the operation succeeded', type: 'boolean', example: true),
+        new OA\Property(property: 'message', type: 'string', example: 'Bulk operations completed successfully'),
+        new OA\Property(
+            property: 'data',
+            required: ['total_operations', 'created', 'updated', 'deleted', 'failed', 'errors', 'warnings'],
+            properties: [
+                new OA\Property(property: 'total_operations', type: 'integer', example: 10),
+                new OA\Property(property: 'created', type: 'integer', example: 5),
+                new OA\Property(property: 'updated', type: 'integer', example: 3),
+                new OA\Property(property: 'deleted', type: 'integer', example: 2),
+                new OA\Property(property: 'failed', type: 'integer', example: 0),
+                new OA\Property(property: 'dry_run', type: 'boolean', example: true, description: 'Present and true only for a dry run, whose counts are what would have happened'),
+                new OA\Property(
+                    property: 'errors',
+                    type: 'array',
+                    items: new OA\Items(type: 'string'),
+                    description: 'Array of error messages (if any)'
+                ),
+                new OA\Property(
+                    property: 'warnings',
+                    type: 'array',
+                    items: new OA\Items(type: 'string'),
+                    example: ['Operation 2 (create): PTR record creation failed: There is no matching reverse-zone for: 1.2.0.192.in-addr.arpa.'],
+                    description: 'Non-fatal problems, such as a create_ptr that could not be honoured; the record is still counted in created. Always present, empty when there are none'
+                )
+            ],
+            type: 'object',
+            nullable: true
+        )
+    ],
+    type: 'object'
+)]
 class ZonesRecordsBulkController extends PublicApiController
 {
     private ZoneReadRepositoryInterface $zoneRepository;
@@ -200,44 +236,17 @@ class ZonesRecordsBulkController extends PublicApiController
         )
     )]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
+    #[OA\Response(response: 403, description: 'Forbidden', content: new OA\JsonContent(ref: '#/components/schemas/BulkResult'))]
     #[OA\Response(
         response: 200,
         description: 'Bulk operations completed successfully',
-        content: new OA\JsonContent(
-            properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string', example: 'Bulk operations completed successfully'),
-                new OA\Property(
-                    property: 'data',
-                    properties: [
-                        new OA\Property(property: 'total_operations', type: 'integer', example: 10),
-                        new OA\Property(property: 'created', type: 'integer', example: 5),
-                        new OA\Property(property: 'updated', type: 'integer', example: 3),
-                        new OA\Property(property: 'deleted', type: 'integer', example: 2),
-                        new OA\Property(property: 'failed', type: 'integer', example: 0),
-                        new OA\Property(property: 'dry_run', type: 'boolean', example: true, description: 'Present and true only for a dry run, whose counts are what would have happened'),
-                        new OA\Property(
-                            property: 'errors',
-                            type: 'array',
-                            items: new OA\Items(type: 'string'),
-                            description: 'Array of error messages (if any)'
-                        ),
-                        new OA\Property(
-                            property: 'warnings',
-                            type: 'array',
-                            items: new OA\Items(type: 'string'),
-                            example: ['Operation 2 (create): PTR record creation failed: There is no matching reverse-zone for: 1.2.0.192.in-addr.arpa.'],
-                            description: 'Non-fatal problems, such as a create_ptr that could not be honoured; the record is still counted in created. Always present, empty when there are none'
-                        )
-                    ],
-                    type: 'object'
-                )
-            ]
-        )
+        content: new OA\JsonContent(ref: '#/components/schemas/BulkResult')
     )]
+    #[OA\Response(response: 404, description: 'Zone not found or not visible to the caller')]
     #[OA\Response(
         response: 400,
-        description: 'Invalid request data, or more operations than api.bulk_max_operations allows (1000 by default)'
+        description: 'Invalid request data, or more operations than api.bulk_max_operations allows (1000 by default)',
+        content: new OA\JsonContent(ref: '#/components/schemas/BulkResult')
     )]
     private function bulkRecordOperations(): JsonResponse
     {

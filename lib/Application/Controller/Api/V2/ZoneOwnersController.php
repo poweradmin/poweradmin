@@ -41,6 +41,28 @@ use Exception;
 /**
  * /api/v2/zones/{id}/owners: lists, adds and removes the users who own a zone.
  */
+#[OA\Schema(
+    schema: 'OwnerBatch',
+    required: ['success', 'data'],
+    properties: [
+        new OA\Property(property: 'success', description: 'Whether the operation succeeded', type: 'boolean', example: true),
+        new OA\Property(property: 'message', type: 'string', example: 'Owners added successfully'),
+        new OA\Property(
+            property: 'data',
+            required: ['added', 'skipped', 'not_found', 'over_limit', 'failed'],
+            properties: [
+                new OA\Property(property: 'added', type: 'array', items: new OA\Items(type: 'integer'), example: [5, 6]),
+                new OA\Property(property: 'skipped', type: 'array', items: new OA\Items(type: 'integer'), example: [7]),
+                new OA\Property(property: 'not_found', type: 'array', items: new OA\Items(type: 'integer'), example: []),
+                new OA\Property(property: 'over_limit', type: 'array', items: new OA\Items(type: 'integer'), example: [], description: 'Users not added because they own as many zones as their zone limit allows'),
+                new OA\Property(property: 'failed', type: 'array', items: new OA\Items(type: 'integer'), example: [], description: 'Users the write failed for; the others in the batch are unaffected'),
+            ],
+            type: 'object',
+            nullable: true
+        )
+    ],
+    type: 'object'
+)]
 class ZoneOwnersController extends PublicApiController
 {
     private ZoneOwnershipRepositoryInterface $zoneRepository;
@@ -139,17 +161,20 @@ class ZoneOwnersController extends PublicApiController
         response: 200,
         description: 'Owners retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Owners retrieved successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['owners'],
                     properties: [
                         new OA\Property(
                             property: 'owners',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['user_id', 'username', 'fullname'],
                                 properties: [
                                     new OA\Property(property: 'user_id', type: 'integer', example: 1),
                                     new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -238,27 +263,9 @@ class ZoneOwnersController extends PublicApiController
     #[OA\Response(
         response: 201,
         description: 'Owner(s) added successfully',
-        content: new OA\JsonContent(
-            properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string', example: 'Owners added successfully'),
-                new OA\Property(
-                    property: 'data',
-                    properties: [
-                        new OA\Property(property: 'added', type: 'array', items: new OA\Items(type: 'integer'), example: [5, 6]),
-                        new OA\Property(property: 'skipped', type: 'array', items: new OA\Items(type: 'integer'), example: [7]),
-                        new OA\Property(property: 'not_found', type: 'array', items: new OA\Items(type: 'integer'), example: []),
-                        new OA\Property(property: 'over_limit', type: 'array', items: new OA\Items(type: 'integer'), example: [], description: 'Users not added because they own as many zones as their zone limit allows'),
-                        new OA\Property(property: 'failed', type: 'array', items: new OA\Items(type: 'integer'), example: [], description: 'Users the write failed for; the others in the batch are unaffected'),
-                    ],
-                    type: 'object',
-                    nullable: true
-                )
-            ],
-            type: 'object'
-        )
+        content: new OA\JsonContent(ref: '#/components/schemas/OwnerBatch')
     )]
-    #[OA\Response(response: 200, description: 'Batch processed but no owners were added (all skipped, not found or over their zone limit)')]
+    #[OA\Response(response: 200, description: 'Batch processed but no owners were added (all skipped, not found or over their zone limit)', content: new OA\JsonContent(ref: '#/components/schemas/OwnerBatch'))]
     #[OA\Response(response: 400, description: 'Invalid input')]
     #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(response: 404, description: 'Zone not found, or not visible to the caller')]
@@ -482,10 +489,12 @@ class ZoneOwnersController extends PublicApiController
             )
         ]
     )]
+    #[OA\Response(response: 400, description: 'Cannot remove the last owner')]
     #[OA\Response(
         response: 200,
         description: 'Owner removed successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Owner removed successfully'),

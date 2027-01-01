@@ -50,6 +50,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 #[OA\Schema(
     schema: 'DnssecKey',
+    required: ['id', 'type', 'keytag', 'algorithm', 'algorithm_id', 'bits', 'active', 'dnskey', 'ds', 'sep'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
         new OA\Property(property: 'type', type: 'string', enum: ['ksk', 'zsk', 'csk'], example: 'csk'),
@@ -140,6 +141,7 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 200,
         description: 'DNSSEC keys retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC keys retrieved successfully'),
@@ -187,6 +189,7 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 200,
         description: 'DNSSEC key retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC key retrieved successfully'),
@@ -245,6 +248,7 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 201,
         description: 'DNSSEC key added successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC key added successfully'),
@@ -329,6 +333,7 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 200,
         description: 'DNSSEC key updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC key deactivated successfully'),
@@ -390,8 +395,10 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 200,
         description: 'DNSSEC key deleted successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC key deleted successfully'),
             ],
             type: 'object'
@@ -466,6 +473,7 @@ class ZoneDnssecKeysController extends PublicApiController
         response: 201,
         description: 'DNSSEC key imported successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC key imported successfully'),

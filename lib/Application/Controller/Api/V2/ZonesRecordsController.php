@@ -166,16 +166,19 @@ class ZonesRecordsController extends PublicApiController
         schema: new OA\Schema(type: 'integer', default: 0, minimum: 0)
     )]
     #[OA\Response(response: 400, description: 'Invalid sort parameter')]
+    #[OA\Response(response: 404, description: 'Zone not found or not visible to the caller')]
     #[OA\Response(
         response: 200,
         description: 'Records retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Records retrieved successfully'),
                 new OA\Property(
                     property: 'pagination',
                     description: 'Only present when per_page is given',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 100),
@@ -186,11 +189,13 @@ class ZonesRecordsController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'data',
+                    required: ['records'],
                     properties: [
                         new OA\Property(
                             property: 'records',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['id', 'name', 'type', 'content', 'ttl', 'priority', 'disabled', 'auth', 'comment'],
                                 properties: [
                                     new OA\Property(property: 'id', oneOf: [new OA\Schema(type: 'integer'), new OA\Schema(type: 'string')], example: 1),
                                     new OA\Property(property: 'name', type: 'string', example: 'www.example.com', description: 'Fully qualified name, unlike the relative name of the single-record endpoints'),
@@ -313,14 +318,17 @@ class ZonesRecordsController extends PublicApiController
         response: 200,
         description: 'Record retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Record retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['record'],
                     properties: [
                         new OA\Property(
                             property: 'record',
+                            required: ['id', 'zone_id', 'name', 'type', 'content', 'ttl', 'priority', 'disabled', 'auth', 'comment'],
                             properties: [
                                 new OA\Property(property: 'id', oneOf: [new OA\Schema(type: 'integer'), new OA\Schema(type: 'string')], example: 1),
                                 new OA\Property(property: 'zone_id', type: 'integer', example: 1),
@@ -420,19 +428,24 @@ class ZonesRecordsController extends PublicApiController
         )
     )]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 201,
         description: 'Record created successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Record created successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['record'],
                     properties: [
+                        new OA\Property(property: 'warnings', type: 'array', items: new OA\Items(type: 'string')),
                         new OA\Property(
                             property: 'record',
+                            required: ['id', 'zone_id', 'name', 'type', 'content', 'ttl', 'priority', 'disabled', 'auth', 'comment', 'ptr_created'],
                             properties: [
                                 new OA\Property(property: 'id', oneOf: [new OA\Schema(type: 'integer'), new OA\Schema(type: 'string')], example: 456, nullable: true),
                                 new OA\Property(property: 'zone_id', type: 'integer', example: 1),
@@ -457,6 +470,7 @@ class ZonesRecordsController extends PublicApiController
         response: 400,
         description: 'Bad request - validation failed',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid record type'),
@@ -468,6 +482,7 @@ class ZonesRecordsController extends PublicApiController
         response: 404,
         description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone not found'),
@@ -479,6 +494,7 @@ class ZonesRecordsController extends PublicApiController
         response: 409,
         description: 'An identical record (name, type and content) already exists',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'A record with this hostname, type, and content already exists'),
@@ -682,18 +698,23 @@ class ZonesRecordsController extends PublicApiController
         )
     )]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Record updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Record updated successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['record'],
                     properties: [
+                        new OA\Property(property: 'warnings', type: 'array', items: new OA\Items(type: 'string')),
                         new OA\Property(
                             property: 'record',
+                            required: ['id', 'zone_id', 'name', 'type', 'content', 'ttl', 'priority', 'disabled', 'auth', 'comment', 'ptr_updated'],
                             properties: [
                                 new OA\Property(property: 'id', oneOf: [new OA\Schema(type: 'integer'), new OA\Schema(type: 'string')], example: 1),
                                 new OA\Property(property: 'zone_id', type: 'integer', example: 1),
@@ -719,6 +740,7 @@ class ZonesRecordsController extends PublicApiController
         response: 404,
         description: 'Zone not visible to the caller, or record not found',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Record not found'),
@@ -730,6 +752,7 @@ class ZonesRecordsController extends PublicApiController
         response: 409,
         description: 'Another record with the same name, type and content already exists',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'A record with this hostname, type, and content already exists'),
@@ -911,6 +934,7 @@ class ZonesRecordsController extends PublicApiController
         schema: new OA\Schema(type: 'string')
     )]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 204,
         description: 'Record deleted successfully'
@@ -919,6 +943,7 @@ class ZonesRecordsController extends PublicApiController
         response: 404,
         description: 'Zone not visible to the caller, or record not found',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Record not found'),

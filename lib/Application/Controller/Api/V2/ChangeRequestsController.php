@@ -42,6 +42,7 @@ use Poweradmin\Application\Http\RefusalStatus;
  */
 #[OA\Schema(
     schema: 'ChangeRequest',
+    required: ['id', 'zone_id', 'zone_name', 'kind', 'status', 'requester', 'request_comment', 'base_serial', 'actions', 'zone_comment', 'reviewer', 'review_comment', 'created_at', 'reviewed_at', 'applied_at', 'error'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 12),
         new OA\Property(property: 'zone_id', type: 'integer', example: 3),
@@ -50,6 +51,7 @@ use Poweradmin\Application\Http\RefusalStatus;
         new OA\Property(property: 'status', type: 'string', enum: ['pending', 'approved', 'rejected', 'cancelled', 'failed'], example: 'pending'),
         new OA\Property(
             property: 'requester',
+            required: ['id', 'username'],
             properties: [
                 new OA\Property(property: 'id', type: 'integer', nullable: true, example: 7),
                 new OA\Property(property: 'username', type: 'string', example: 'operator'),
@@ -62,12 +64,50 @@ use Poweradmin\Application\Http\RefusalStatus;
             property: 'actions',
             description: 'The stored actions: add {op, after}, edit {op, record_id, before, after}, delete {op, record_id, before}, zone_delete {op}',
             type: 'array',
-            items: new OA\Items(type: 'object')
+            items: new OA\Items(
+                required: ['op'],
+                properties: [
+                    new OA\Property(property: 'op', type: 'string', enum: ['add', 'edit', 'delete', 'zone_delete']),
+                    new OA\Property(property: 'record_id', oneOf: [new OA\Schema(type: 'integer'), new OA\Schema(type: 'string')]),
+                    new OA\Property(
+                        property: 'before',
+                        required: ['id', 'name', 'type', 'content', 'ttl', 'prio', 'disabled', 'comment', 'zone_name'],
+                        properties: [
+                            new OA\Property(property: 'id', type: 'string', nullable: true),
+                            new OA\Property(property: 'name', type: 'string', nullable: true),
+                            new OA\Property(property: 'type', type: 'string', nullable: true),
+                            new OA\Property(property: 'content', type: 'string', nullable: true),
+                            new OA\Property(property: 'ttl', type: 'integer', nullable: true),
+                            new OA\Property(property: 'prio', type: 'integer', nullable: true),
+                            new OA\Property(property: 'disabled', type: 'boolean', nullable: true),
+                            new OA\Property(property: 'comment', type: 'string', nullable: true),
+                            new OA\Property(property: 'zone_name', type: 'string'),
+                        ],
+                        type: 'object'
+                    ),
+                    new OA\Property(
+                        property: 'after',
+                        required: ['name', 'type', 'content', 'ttl', 'prio', 'disabled', 'comment'],
+                        properties: [
+                            new OA\Property(property: 'name', type: 'string'),
+                            new OA\Property(property: 'type', type: 'string'),
+                            new OA\Property(property: 'content', type: 'string'),
+                            new OA\Property(property: 'ttl', type: 'integer'),
+                            new OA\Property(property: 'prio', type: 'integer'),
+                            new OA\Property(property: 'disabled', type: 'integer'),
+                            new OA\Property(property: 'comment', type: 'string'),
+                        ],
+                        type: 'object'
+                    ),
+                ],
+                type: 'object'
+            )
         ),
         new OA\Property(property: 'zone_comment', type: 'string', nullable: true),
         new OA\Property(
             property: 'reviewer',
             nullable: true,
+            required: ['id', 'username'],
             properties: [
                 new OA\Property(property: 'id', type: 'integer', nullable: true, example: 1),
                 new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -84,10 +124,12 @@ use Poweradmin\Application\Http\RefusalStatus;
 )]
 #[OA\Schema(
     schema: 'ChangeRequestEnvelope',
+    required: ['success', 'data'],
     properties: [
         new OA\Property(property: 'success', type: 'boolean', example: true),
         new OA\Property(
             property: 'data',
+            required: ['change_request'],
             properties: [new OA\Property(property: 'change_request', ref: '#/components/schemas/ChangeRequest')],
             type: 'object'
         ),
@@ -167,10 +209,13 @@ class ChangeRequestsController extends PublicApiController
                 response: 200,
                 description: 'Change requests',
                 content: new OA\JsonContent(
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string'),
                         new OA\Property(
                             property: 'data',
+                            required: ['change_requests'],
                             properties: [
                                 new OA\Property(property: 'change_requests', type: 'array', items: new OA\Items(ref: '#/components/schemas/ChangeRequest')),
                             ],
@@ -179,6 +224,7 @@ class ChangeRequestsController extends PublicApiController
                         new OA\Property(
                             property: 'pagination',
                             description: 'Present when per_page was given, or when a list without per_page was cut at 10000',
+                            required: ['current_page', 'per_page', 'total', 'last_page'],
                             properties: [
                                 new OA\Property(property: 'current_page', type: 'integer', example: 1),
                                 new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -247,10 +293,13 @@ class ChangeRequestsController extends PublicApiController
                 response: 200,
                 description: 'The change request',
                 content: new OA\JsonContent(
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string'),
                         new OA\Property(
                             property: 'data',
+                            required: ['change_request', 'snapshot', 'stale_actions', 'base_serial_mismatch'],
                             properties: [
                                 new OA\Property(property: 'change_request', ref: '#/components/schemas/ChangeRequest'),
                                 new OA\Property(property: 'snapshot', type: 'string', nullable: true, description: 'BIND zone file taken before an approved zone deletion; null when none was kept or the caller may not view the zone'),
@@ -319,7 +368,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden'),
             new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
-            new OA\Response(response: 409, description: 'Already decided'),
+            new OA\Response(response: 409, description: 'Already decided', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
             new OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason'),
         ]
     )]
@@ -347,7 +396,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Forbidden'),
             new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
-            new OA\Response(response: 409, description: 'Already decided'),
+            new OA\Response(response: 409, description: 'Already decided', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
         ]
     )]
     private function rejectChangeRequest(): JsonResponse
@@ -369,7 +418,7 @@ class ChangeRequestsController extends PublicApiController
             new OA\Response(response: 401, description: 'Unauthorized'),
             new OA\Response(response: 403, description: 'Not the requester'),
             new OA\Response(response: 404, description: 'Change request not found, not visible to the caller, or change approval is not enabled'),
-            new OA\Response(response: 409, description: 'Already decided'),
+            new OA\Response(response: 409, description: 'Already decided', content: new OA\JsonContent(ref: '#/components/schemas/ChangeRequestEnvelope')),
         ]
     )]
     private function cancelChangeRequest(): JsonResponse

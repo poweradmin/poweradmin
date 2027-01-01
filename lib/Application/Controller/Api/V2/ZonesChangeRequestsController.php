@@ -147,11 +147,13 @@ class ZonesChangeRequestsController extends PublicApiController
                 response: 201,
                 description: 'Filed',
                 content: new OA\JsonContent(
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Change request filed for review.'),
                         new OA\Property(
                             property: 'data',
+                            required: ['change_request', 'change_requests'],
                             properties: [
                                 new OA\Property(property: 'change_request', ref: '#/components/schemas/ChangeRequest', description: 'The first request filed'),
                                 new OA\Property(property: 'change_requests', type: 'array', items: new OA\Items(ref: '#/components/schemas/ChangeRequest'), description: 'Every request filed by this call'),

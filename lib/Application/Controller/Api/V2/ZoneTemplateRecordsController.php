@@ -232,12 +232,14 @@ class ZoneTemplateRecordsController extends PublicApiController
                 description: 'List of zone template records',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'pagination',
                             description: 'Only present when per_page is given',
                             type: 'object',
+                            required: ['current_page', 'per_page', 'total', 'last_page'],
                             properties: [
                                 new OA\Property(property: 'current_page', type: 'integer', example: 1),
                                 new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -248,12 +250,14 @@ class ZoneTemplateRecordsController extends PublicApiController
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['records'],
                             properties: [
                                 new OA\Property(
                                     property: 'records',
                                     type: 'array',
                                     items: new OA\Items(
                                         type: 'object',
+                                        required: ['id', 'name', 'type', 'content', 'ttl', 'priority'],
                                         properties: [
                                             new OA\Property(property: 'id', type: 'integer', example: 1),
                                             new OA\Property(property: 'name', type: 'string', example: '[ZONE]'),
@@ -348,11 +352,13 @@ class ZoneTemplateRecordsController extends PublicApiController
                 description: 'Zone template record created successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['id'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 5)
                             ]
@@ -443,15 +449,18 @@ class ZoneTemplateRecordsController extends PublicApiController
                 description: 'Zone template record details',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['record'],
                             properties: [
                                 new OA\Property(
                                     property: 'record',
                                     type: 'object',
+                                    required: ['id', 'name', 'type', 'content', 'ttl', 'priority'],
                                     properties: [
                                         new OA\Property(property: 'id', type: 'integer', example: 1),
                                         new OA\Property(property: 'name', type: 'string', example: '[ZONE]'),
@@ -540,6 +549,7 @@ class ZoneTemplateRecordsController extends PublicApiController
                 description: 'Zone template record updated successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Zone template record updated successfully'),
@@ -641,6 +651,7 @@ class ZoneTemplateRecordsController extends PublicApiController
                 description: 'Zone template record deleted successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Zone template record deleted successfully'),

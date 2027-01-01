@@ -127,18 +127,22 @@ class UsersController extends PublicApiController
             )
         ]
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'User information retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'User information retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['user'],
                     properties: [
                         new OA\Property(
                             property: 'user',
+                            required: ['user_id', 'username', 'fullname', 'email', 'description', 'active', 'is_admin', 'permissions', 'perm_templ', 'perm_templ_name', 'max_zones', 'groups', 'created_at', 'updated_at'],
                             properties: [
                                 new OA\Property(property: 'user_id', type: 'integer', example: 1),
                                 new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -158,13 +162,13 @@ class UsersController extends PublicApiController
                                 new OA\Property(
                                     property: 'groups',
                                     type: 'array',
-                                    items: new OA\Items(properties: [
+                                    items: new OA\Items(required: ['id', 'name'], properties: [
                                         new OA\Property(property: 'id', type: 'integer', example: 3),
                                         new OA\Property(property: 'name', type: 'string', example: 'dns-operators')
                                     ], type: 'object')
                                 ),
-                                new OA\Property(property: 'created_at', type: 'string', example: '2025-01-01 12:00:00'),
-                                new OA\Property(property: 'updated_at', type: 'string', example: '2025-01-02 14:30:00')
+                                new OA\Property(property: 'created_at', type: 'string', nullable: true, example: '2025-01-01 12:00:00'),
+                                new OA\Property(property: 'updated_at', type: 'string', nullable: true, example: '2025-01-02 14:30:00')
                             ],
                             type: 'object'
                         )
@@ -173,6 +177,7 @@ class UsersController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'meta',
+                    required: ['timestamp'],
                     properties: [
                         new OA\Property(property: 'timestamp', type: 'string', example: '2025-05-09 08:30:00')
                     ],
@@ -185,8 +190,10 @@ class UsersController extends PublicApiController
         response: 404,
         description: 'User not found',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'User not found'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -302,16 +309,20 @@ class UsersController extends PublicApiController
         response: 200,
         description: 'Users retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Users retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['users'],
                     properties: [
                         new OA\Property(
                             property: 'users',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['user_id', 'username', 'fullname', 'email', 'description', 'active', 'zone_count', 'is_admin', 'perm_templ', 'perm_templ_name', 'max_zones', 'groups'],
                                 properties: [
                                     new OA\Property(property: 'user_id', type: 'integer', example: 1),
                                     new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -327,7 +338,7 @@ class UsersController extends PublicApiController
                                     new OA\Property(
                                         property: 'groups',
                                         type: 'array',
-                                        items: new OA\Items(properties: [
+                                        items: new OA\Items(required: ['id', 'name'], properties: [
                                             new OA\Property(property: 'id', type: 'integer', example: 3),
                                             new OA\Property(property: 'name', type: 'string', example: 'dns-operators')
                                         ], type: 'object')
@@ -341,6 +352,7 @@ class UsersController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'pagination',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -510,18 +522,20 @@ class UsersController extends PublicApiController
         response: 201,
         description: 'User created successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'User created successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['user_id', 'groups'],
                     properties: [
                         new OA\Property(property: 'user_id', type: 'integer', example: 123),
                         new OA\Property(
                             property: 'groups',
                             description: 'Group memberships that were actually created',
                             type: 'array',
-                            items: new OA\Items(properties: [
+                            items: new OA\Items(required: ['id', 'name'], properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 3),
                                 new OA\Property(property: 'name', type: 'string', example: 'dns-operators')
                             ], type: 'object')
@@ -531,6 +545,7 @@ class UsersController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'meta',
+                    required: ['timestamp'],
                     properties: [
                         new OA\Property(property: 'timestamp', type: 'string', example: '2025-05-09 08:30:00')
                     ],
@@ -543,8 +558,10 @@ class UsersController extends PublicApiController
         response: 400,
         description: 'Bad request - validation failed or a group reference did not resolve',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Username is required'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -554,8 +571,10 @@ class UsersController extends PublicApiController
         response: 403,
         description: 'Forbidden - no permission to create users, or groups or max_zones was supplied without user_is_ueberuser',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'You do not have permission to assign groups'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -565,8 +584,10 @@ class UsersController extends PublicApiController
         response: 409,
         description: 'Conflict - username or email already exists',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Username already exists'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -748,11 +769,13 @@ class UsersController extends PublicApiController
         response: 200,
         description: 'User updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'User updated successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['user_id'],
                     properties: [
                         new OA\Property(property: 'user_id', type: 'integer', example: 123)
                     ],
@@ -760,6 +783,7 @@ class UsersController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'meta',
+                    required: ['timestamp'],
                     properties: [
                         new OA\Property(property: 'timestamp', type: 'string', example: '2025-05-09 08:30:00')
                     ],
@@ -772,8 +796,10 @@ class UsersController extends PublicApiController
         response: 400,
         description: 'Bad request - validation failed',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid JSON in request body'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -783,8 +809,10 @@ class UsersController extends PublicApiController
         response: 403,
         description: 'Forbidden - no permission to edit this user, max_zones was supplied without user_is_ueberuser, or current_password is missing or wrong when an API key changes its own password, email or username',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Only superusers may change zone limits'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -794,8 +822,10 @@ class UsersController extends PublicApiController
         response: 404,
         description: 'Not found - user does not exist',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'User not found'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -805,8 +835,10 @@ class UsersController extends PublicApiController
         response: 409,
         description: 'Conflict - username or email already exists, or cannot disable last super admin',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Cannot disable the last remaining super admin user. At least one active super admin must exist in the system.'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -969,10 +1001,12 @@ class UsersController extends PublicApiController
         response: 200,
         description: 'User deleted successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'User deleted successfully. 3 zones transferred'),
-                new OA\Property(property: 'data', properties: [
+                new OA\Property(property: 'data', required: ['zones_affected'], properties: [
                     new OA\Property(property: 'zones_affected', type: 'integer', example: 3)
                 ], type: 'object')
             ]
@@ -982,8 +1016,11 @@ class UsersController extends PublicApiController
         response: 404,
         description: 'Not found - user to delete or transfer target user does not exist',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'User not found')
             ]
         )
@@ -992,8 +1029,11 @@ class UsersController extends PublicApiController
         response: 400,
         description: 'Bad request - user owns zones and no transfer target was provided',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'User owns zones. Please specify transfer_to_user_id to transfer zones to another user.')
             ]
         )
@@ -1002,8 +1042,11 @@ class UsersController extends PublicApiController
         response: 403,
         description: 'Forbidden - caller may not delete this user or may not reassign one of their zones',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'You do not have permission to reassign zone 12')
             ]
         )
@@ -1012,8 +1055,11 @@ class UsersController extends PublicApiController
         response: 409,
         description: 'Conflict - cannot delete the last remaining super admin',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'Cannot delete the last remaining super admin user. At least one super admin must exist in the system.')
             ]
         )
@@ -1103,15 +1149,18 @@ class UsersController extends PublicApiController
             ]
         )
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Permission template assigned successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Permission template assigned successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['user_id', 'perm_templ'],
                     properties: [
                         new OA\Property(property: 'user_id', type: 'integer', example: 123),
                         new OA\Property(property: 'perm_templ', type: 'integer', example: 2)
@@ -1124,8 +1173,10 @@ class UsersController extends PublicApiController
         response: 404,
         description: 'User not found',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'User not found')
             ]
         )
@@ -1134,8 +1185,10 @@ class UsersController extends PublicApiController
         response: 400,
         description: 'Bad request - invalid permission template ID',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid permission template ID')
             ]
         )

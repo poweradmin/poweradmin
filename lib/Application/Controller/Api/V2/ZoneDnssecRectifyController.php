@@ -92,8 +92,10 @@ class ZoneDnssecRectifyController extends PublicApiController
         response: 200,
         description: 'Zone rectified successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
+                new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone rectified successfully'),
             ],
             type: 'object'

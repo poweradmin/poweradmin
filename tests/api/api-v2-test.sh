@@ -142,10 +142,10 @@ delete_created_zones() {
         id="${entry%% *}"
         name="${entry#* }"
         # Only delete while the id still names the zone this run created
-        current=$(curl -s --max-time 10 -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+        current=$(contract_request -s --max-time 10 -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
             "${API_BASE_URL}/api/v2/zones/${id}" 2>/dev/null | jq -r '.data.zone.name // empty' 2>/dev/null) || true
         if [[ "${current%.}" == "${name%.}" ]]; then
-            curl -s --max-time 10 -X DELETE -H "X-API-Key: $API_KEY" \
+            contract_request -s --max-time 10 -X DELETE -H "X-API-Key: $API_KEY" \
                 "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
         fi
     done
@@ -185,7 +185,7 @@ api_request_v2() {
     local response
     local http_code
 
-    response=$(curl "${curl_opts[@]}" "$url")
+    response=$(contract_request "${curl_opts[@]}" "$url")
 
     # Extract HTTP code from last line
     http_code=$(echo "$response" | tail -1)
@@ -217,7 +217,7 @@ extract_json_field() {
 
 # Ids differ per database backend, so resolve the admin user instead of assuming id 1
 resolve_admin_user_id() {
-    ADMIN_USER_ID=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    ADMIN_USER_ID=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r '.data.users[]? | select(.username == "admin") | .user_id' 2>/dev/null || true)
     if [[ -n "$ADMIN_USER_ID" ]]; then
         print_info "Resolved admin user ID: $ADMIN_USER_ID"
@@ -483,17 +483,17 @@ test_record_listing() {
 cleanup_existing_listing_test_data() {
     # The listing tests assert exact counts, so leftovers of an aborted run must go first
     local zones users id
-    zones=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    zones=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/zones" 2>/dev/null)
     for id in $(echo "$zones" | jq -r '.data.zones[]? | select(.name | IN("zlist-a.example.com", "zlist-b.example.com", "zlist-c.example.com")) | .id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
             "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
     done
 
-    users=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    users=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null)
     for id in $(echo "$users" | jq -r '.data.users[]? | select(.username | IN("zlist_user_a", "zlist_user_b")) | .user_id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
             "${API_BASE_URL}/api/v2/users/${id}" >/dev/null 2>&1 || true
     done
 }
@@ -578,7 +578,7 @@ test_ptr_autocreation() {
 
     # Try to create reverse zone, but it may already exist from test data
     local rev_response
-    rev_response=$(curl -s -w "\n%{http_code}" \
+    rev_response=$(contract_request -s -w "\n%{http_code}" \
         -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" -H "Accept: application/json" \
         -X POST -d "$reverse_zone" "${API_BASE_URL}/api/v2/zones" 2>/dev/null)
     local rev_code=$(echo "$rev_response" | tail -1)
@@ -595,7 +595,7 @@ test_ptr_autocreation() {
         # Reverse zone already exists from test data - look it up by name
         print_info "Reverse zone already exists, looking up ID..."
         local existing_zones
-        existing_zones=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+        existing_zones=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
             "${API_BASE_URL}/api/v2/zones?name=2.0.192.in-addr.arpa" 2>/dev/null | jq -r '[.data.zones[]? | select(.name=="2.0.192.in-addr.arpa") | .id][0] // empty')
         if [[ -n "$existing_zones" ]]; then
             TEST_REVERSE_ZONE_ID="$existing_zones"
@@ -680,13 +680,13 @@ test_ptr_autocreation() {
 # from a previous run would make PTR creation fail with "already exists".
 cleanup_stale_ptr_records() {
     local records
-    records=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    records=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/zones/${TEST_REVERSE_ZONE_ID}/records" 2>/dev/null)
 
     local name id
     for name in "$@"; do
         for id in $(echo "$records" | jq -r ".data.records[]? | select(.type == \"PTR\" and .name == \"$name\") | .id" 2>/dev/null); do
-            curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+            contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
                 "${API_BASE_URL}/api/v2/zones/${TEST_REVERSE_ZONE_ID}/records/${id}" >/dev/null 2>&1 || true
         done
     done
@@ -1204,11 +1204,13 @@ test_master_port_syntax() {
         assert_json_exists "Zone PUT returns zone type" "$LAST_RESPONSE_BODY" '.data.zone.type'
     fi
 
-    # Test: Update zone description
+    # Secondary zones replicate their records from a primary.
     if [[ -n "$TEST_SLAVE_ZONE_ID" ]]; then
         local update_desc='{"description":"Updated description via API"}'
-        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 200 "Update zone description"
-        assert_json "Zone description updated" "$LAST_RESPONSE_BODY" '.data.zone.description' "Updated description via API"
+        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 403 "Reject secondary zone description update"
+        if [[ $(jq -r '.message' <<< "$LAST_RESPONSE_BODY") == "Zone comments feature is disabled in configuration" ]]; then
+            ZONE_COMMENTS_DISABLED=true
+        fi
     fi
 
     # Test 12: Verify master servers format in GET response
@@ -1233,6 +1235,15 @@ test_master_port_syntax() {
     # Test 13: MASTER zone should not require masters
     local master_no_masters='{"name":"master-nomasters.example.com","type":"MASTER"}'
     api_request_v2 "POST" "/zones" "$master_no_masters" 201 "MASTER zone without masters field"
+
+    if [[ ${ZONE_COMMENTS_DISABLED:-false} == true ]]; then
+        skip "Update zone description (zone comments disabled)"
+    else
+        local master_id
+        master_id=$(extract_json_field "$LAST_RESPONSE_BODY" "zone_id")
+        api_request_v2 "PUT" "/zones/$master_id" '{"description":"Updated description via API"}' 200 "Update zone description"
+        assert_json "Zone description updated" "$LAST_RESPONSE_BODY" '.data.zone.description' "Updated description via API"
+    fi
 
     # Test 14: SLAVE zone without masters (should fail)
     local slave_no_masters='{"name":"slave-nomasters.example.com","type":"SLAVE"}'
@@ -1278,7 +1289,7 @@ test_zone_status_codes() {
     fi
 
     # Unknown v2 endpoints return 404 in the v2 {success:false} wrapper
-    api_request_v2 "GET" "/this-endpoint-does-not-exist" "" 404 "Unknown v2 endpoint returns 404"
+    ROUTER_ERROR=404 api_request_v2 "GET" "/this-endpoint-does-not-exist" "" 404 "Unknown v2 endpoint returns 404"
     assert_json "Unknown-endpoint 404 uses v2 wrapper" "$LAST_RESPONSE_BODY" '.success' 'false'
 
     # Clean up the zone created for the duplicate test
@@ -1310,7 +1321,7 @@ api_request_groups() {
         args+=(-d "$data")
     fi
 
-    curl "${args[@]}" "$url"
+    contract_request "${args[@]}" "$url"
 }
 
 cleanup_existing_test_groups() {
@@ -1318,9 +1329,9 @@ cleanup_existing_test_groups() {
     local test_names=("Test Admins" "Updated Test Admins" "Debug Test" "Test Update Group" "Updated Name")
 
     for name in "${test_names[@]}"; do
-        local group_id=$(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups" | jq -r ".data.groups[]? | select(.name == \"$name\") | .id" 2>/dev/null)
+        local group_id=$(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups" | jq -r ".data.groups[]? | select(.name == \"$name\") | .id" 2>/dev/null)
         if [[ -n "$group_id" ]]; then
-            curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${group_id}" >/dev/null 2>&1 || true
+            contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${group_id}" >/dev/null 2>&1 || true
         fi
     done
 }
@@ -1462,7 +1473,7 @@ test_groups() {
     if [[ -n "$TEST_GROUP_ID" ]]; then
         # Create a test zone for assignment
         local zone_assign_response
-        zone_assign_response=$(curl -s -w "\n%{http_code}" -H "X-API-Key: $API_KEY" \
+        zone_assign_response=$(contract_request -s -w "\n%{http_code}" -H "X-API-Key: $API_KEY" \
             -H "Content-Type: application/json" -H "Accept: application/json" \
             -X POST "${API_BASE_URL}/api/v2/zones" \
             -d '{"name":"group-assign-test.example.com","type":"MASTER"}' --max-time 30)
@@ -1471,7 +1482,7 @@ test_groups() {
         track_created_zone "group-assign-test.example.com" "$(echo "$zone_assign_response" | sed '$d')"
         if [[ -z "$TEST_ZONE_ASSIGN_ID" ]]; then
             # Zone may already exist, look it up
-            TEST_ZONE_ASSIGN_ID=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+            TEST_ZONE_ASSIGN_ID=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
                 "${API_BASE_URL}/api/v2/zones?name=group-assign-test.example.com" --max-time 30 \
                 | jq -r '.data.zones[0].id // empty')
         fi
@@ -1553,7 +1564,7 @@ test_groups() {
 
     # Cleanup: delete the test zone created for assignment
     if [[ -n "${TEST_ZONE_ASSIGN_ID:-}" ]]; then
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
             "${API_BASE_URL}/api/v2/zones/${TEST_ZONE_ASSIGN_ID}" >/dev/null 2>&1 || true
     fi
 
@@ -1567,17 +1578,17 @@ test_groups() {
 cleanup_existing_group_listing_test_data() {
     # The listing tests assert exact counts, so leftovers of an aborted run must go first
     local id
-    for id in $(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups" 2>/dev/null \
+    for id in $(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups" 2>/dev/null \
         | jq -r '.data.groups[]? | select(.name | IN("glist-alpha", "glist-beta")) | .id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${id}" >/dev/null 2>&1 || true
     done
-    for id in $(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones" 2>/dev/null \
+    for id in $(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones" 2>/dev/null \
         | jq -r '.data.zones[]? | select(.name | IN("glist-a.example.com", "glist-b.example.com")) | .id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
     done
-    for id in $(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users" 2>/dev/null \
+    for id in $(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users" 2>/dev/null \
         | jq -r '.data.users[]? | select(.username == "glist_member") | .user_id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users/${id}" >/dev/null 2>&1 || true
     done
 }
 
@@ -1609,7 +1620,7 @@ test_group_listing() {
     api_request_v2 "POST" "/groups/${alpha_id}/zones" "{\"zone_id\":${zone_a}}" 201 "Assign second zone to group"
     api_request_v2 "POST" "/groups/${alpha_id}/members" "{\"user_id\":${member_id}}" 201 "Add member to group"
     local admin_id
-    admin_id=$(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users?username=admin" 2>/dev/null | jq -r '.data.users[0]?.user_id // empty')
+    admin_id=$(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/users?username=admin" 2>/dev/null | jq -r '.data.users[0]?.user_id // empty')
     api_request_v2 "POST" "/groups/${alpha_id}/members" "{\"user_id\":${admin_id}}" 201 "Add admin to group"
 
     # Group list
@@ -1655,7 +1666,7 @@ test_group_listing() {
 cleanup_existing_test_templates() {
     # Remove any test zone templates from previous runs
     local templates
-    templates=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    templates=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/zone-templates" 2>/dev/null)
 
     local test_names=("API Test Template" "Updated API Test Template")
@@ -1664,7 +1675,7 @@ cleanup_existing_test_templates() {
         local template_id
         template_id=$(echo "$templates" | jq -r ".data.templates[]? | select(.name == \"$name\") | .id" 2>/dev/null)
         if [[ -n "$template_id" ]]; then
-            curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+            contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
                 "${API_BASE_URL}/api/v2/zone-templates/${template_id}" >/dev/null 2>&1 || true
         fi
     done
@@ -1763,7 +1774,7 @@ test_zone_templates() {
             if [[ -n "$template_zone_id" ]]; then
                 print_info "Created zone with template, zone ID: $template_zone_id"
                 # Cleanup the zone
-                curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+                contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
                     "${API_BASE_URL}/api/v2/zones/${template_zone_id}" >/dev/null 2>&1 || true
             fi
         fi
@@ -1868,9 +1879,9 @@ test_permission_listing() {
 
 cleanup_existing_shadow_test_zones() {
     local id
-    for id in $(curl -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones" 2>/dev/null \
+    for id in $(contract_request -s -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones" 2>/dev/null \
         | jq -r '.data.zones[]? | select(.name | IN("shadow-test.example.com", "sub.shadow-test.example.com", "other.shadow-test.example.com")) | .id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
     done
 }
 
@@ -1915,10 +1926,10 @@ test_zone_create_shadowed_records() {
 cleanup_existing_template_listing_test_data() {
     # The listing tests assert exact counts, so leftovers of an aborted run must go first
     local id
-    for id in $(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    for id in $(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/zone-templates" 2>/dev/null \
         | jq -r '.data.templates[]? | select(.name | IN("tlist-alpha", "tlist-beta")) | .id' 2>/dev/null); do
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
             "${API_BASE_URL}/api/v2/zone-templates/${id}" >/dev/null 2>&1 || true
     done
 }
@@ -1982,10 +1993,10 @@ test_zone_template_listing() {
 
 cleanup_existing_test_owner_user() {
     local user_id
-    user_id=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    user_id=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r '.data.users[]? | select(.username == "zone_owner_test_user") | .user_id' 2>/dev/null)
     if [[ -n "$user_id" ]]; then
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
             "${API_BASE_URL}/api/v2/users/${user_id}" >/dev/null 2>&1 || true
     fi
 }
@@ -2395,7 +2406,7 @@ test_zone_dnssec() {
     # Probe the status endpoint. When the PowerDNS API is not configured the
     # controller returns 501; skip the live sign/unsign checks in that case.
     local probe_code
-    probe_code=$(curl -s -o /dev/null -w "%{http_code}" \
+    probe_code=$(contract_request -s -o /dev/null -w "%{http_code}" \
         -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         --max-time 30 \
         "${API_BASE_URL}/api/v2/zones/${TEST_DNSSEC_ZONE_ID}/dnssec")
@@ -2492,12 +2503,12 @@ TEST_CRUD_USER_ID=""
 test_server_status() {
     print_section "Server Status API Tests"
 
-    api_request_v2 "POST" "/server/status" "" 405 "POST on server status returns 405"
+    ROUTER_ERROR=405 api_request_v2 "POST" "/server/status" "" 405 "POST on server status returns 405"
     test_server_status_access
 
     # 501 means the PowerDNS API is not configured; the live checks need it.
     local probe_code
-    probe_code=$(curl -s -o /dev/null -w "%{http_code}" \
+    probe_code=$(contract_request -s -o /dev/null -w "%{http_code}" \
         -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         --max-time 30 \
         "${API_BASE_URL}/api/v2/server/status")
@@ -2578,7 +2589,7 @@ test_zone_dnssec_keys() {
     api_request_v2 "POST" "/zones/999999/dnssec/rectify" "" 404 "Rectify non-existent zone"
 
     local probe_code
-    probe_code=$(curl -s -o /dev/null -w "%{http_code}" \
+    probe_code=$(contract_request -s -o /dev/null -w "%{http_code}" \
         -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         --max-time 30 \
         "${API_BASE_URL}/api/v2/zones/${zone_id}/dnssec/keys")
@@ -2905,7 +2916,7 @@ test_users_crud() {
 # Group assignment at user-creation time (#1330)
 test_users_group_assignment() {
     local group_id group_name="Viewers"
-    group_id=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    group_id=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/groups" 2>/dev/null \
         | jq -r --arg n "$group_name" '.data.groups[]? | select(.name == $n) | .id' 2>/dev/null)
 
@@ -2968,14 +2979,14 @@ test_users_group_assignment() {
 
     increment_test
     local leaked
-    leaked=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    leaked=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null \
         | jq -r '.data.users[]? | select(.username == "api_groups_reject_user") | .user_id' 2>/dev/null)
     if [[ -z "$leaked" || "$leaked" == "null" ]]; then
         print_pass "Rejected group reference left no user behind"
     else
         print_fail "User api_groups_reject_user was created despite a bad group reference"
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
             "${API_BASE_URL}/api/v2/users/$leaked" >/dev/null 2>&1 || true
     fi
 
@@ -2997,10 +3008,10 @@ test_users_group_assignment() {
 
 cleanup_existing_test_crud_user() {
     local user_id
-    user_id=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    user_id=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r '.data.users[]? | select(.username == "api_crud_test_user") | .user_id' 2>/dev/null)
     if [[ -n "$user_id" ]]; then
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
             "${API_BASE_URL}/api/v2/users/$user_id" >/dev/null 2>&1 || true
     fi
 }
@@ -3053,7 +3064,7 @@ cleanup() {
     # Delete test group if still exists
     if [[ -n "$TEST_GROUP_ID" ]]; then
         print_info "Deleting test group $TEST_GROUP_ID..."
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${TEST_GROUP_ID}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" "${API_BASE_URL}/api/v2/groups/${TEST_GROUP_ID}" >/dev/null 2>&1 || true
     fi
 
     # Delete other test zones by name pattern
@@ -3104,14 +3115,14 @@ cleanup_existing_test_zones() {
     )
 
     local all_zones
-    all_zones=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    all_zones=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/zones" 2>/dev/null)
 
     for zone_name in "${test_zone_names[@]}"; do
         local zone_id
         zone_id=$(echo "$all_zones" | jq -r ".data.zones[]? | select(.name==\"$zone_name\") | .id" 2>/dev/null)
         if [[ -n "$zone_id" ]]; then
-            curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+            contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
                 "${API_BASE_URL}/api/v2/zones/$zone_id" >/dev/null 2>&1 || true
         fi
     done
@@ -3123,10 +3134,10 @@ cleanup_existing_test_zones() {
 
 cleanup_existing_ldap_test_user() {
     local user_id
-    user_id=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+    user_id=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r '.data.users[]? | select(.username == "ldap_sync_test_user") | .user_id' 2>/dev/null)
     if [[ -n "$user_id" ]]; then
-        curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+        contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
             "${API_BASE_URL}/api/v2/users/${user_id}" >/dev/null 2>&1 || true
     fi
 }
@@ -3169,10 +3180,10 @@ cleanup_existing_perm_templ_test_users() {
     local usernames=("perm_templ_valid_user" "perm_templ_omitted_user")
     for uname in "${usernames[@]}"; do
         local user_id
-        user_id=$(curl -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
+        user_id=$(contract_request -s -H "X-API-Key: ${API_KEY}" -H "Accept: application/json" \
             "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r ".data.users[]? | select(.username == \"${uname}\") | .user_id" 2>/dev/null)
         if [[ -n "$user_id" ]]; then
-            curl -s -X DELETE -H "X-API-Key: ${API_KEY}" \
+            contract_request -s -X DELETE -H "X-API-Key: ${API_KEY}" \
                 "${API_BASE_URL}/api/v2/users/${user_id}" >/dev/null 2>&1 || true
         fi
     done
@@ -3215,7 +3226,7 @@ api_request_v2_basic() {
     local http_code
     local body
 
-    response=$(curl "${curl_opts[@]}" "${API_BASE_URL}/api/v2${endpoint}")
+    response=$(contract_request "${curl_opts[@]}" "${API_BASE_URL}/api/v2${endpoint}")
     http_code=$(echo "$response" | tail -1)
     body=$(echo "$response" | sed '$d')
 
@@ -3234,18 +3245,18 @@ api_request_v2_basic() {
 
 cleanup_existing_self_edit_test_data() {
     local user_id
-    user_id=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    user_id=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/users" 2>/dev/null | jq -r '.data.users[]? | select(.username == "self_edit_test_user" or .username == "self_edit_hijacked") | .user_id' 2>/dev/null)
     if [[ -n "$user_id" ]]; then
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
             "${API_BASE_URL}/api/v2/users/$user_id" >/dev/null 2>&1 || true
     fi
 
     local templ_id
-    templ_id=$(curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    templ_id=$(contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/permission-templates" 2>/dev/null | jq -r '.data.templates[]? | select(.name == "self_edit_test_templ") | .id' 2>/dev/null)
     if [[ -n "$templ_id" ]]; then
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" \
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" \
             "${API_BASE_URL}/api/v2/permission-templates/$templ_id" >/dev/null 2>&1 || true
     fi
 }
@@ -3423,7 +3434,7 @@ lug_admin() {
 }
 
 lug_admin_get() {
-    curl -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" "${API_BASE_URL}/api/v2$1"
+    contract_request -s -H "X-API-Key: $API_KEY" -H "Accept: application/json" "${API_BASE_URL}/api/v2$1"
 }
 
 lug_lookup_perm_templ() {
@@ -3439,16 +3450,16 @@ lug_lookup_user() {
 lug_cleanup() {
     local id
     for id in $(lug_admin_get "/zones" | jq -r '.data.zones[]? | select(.name | startswith("lug-")) | .id'); do
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/zones/${id}" >/dev/null 2>&1 || true
     done
     for id in $(lug_admin_get "/zone-templates" | jq -r '.data.templates[]? | select(.name | startswith("lug_")) | .id'); do
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/zone-templates/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/zone-templates/${id}" >/dev/null 2>&1 || true
     done
     for id in $(lug_admin_get "/users" | jq -r '.data.users[]? | select(.username | startswith("lug_")) | .user_id'); do
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/users/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/users/${id}" >/dev/null 2>&1 || true
     done
     for id in $(lug_admin_get "/permission-templates" | jq -r '.data.templates[]? | select(.name | startswith("lug_")) | .id'); do
-        curl -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/permission-templates/${id}" >/dev/null 2>&1 || true
+        contract_request -s -X DELETE -H "X-API-Key: $API_KEY" "${API_BASE_URL}/api/v2/permission-templates/${id}" >/dev/null 2>&1 || true
     done
 }
 
@@ -3678,7 +3689,11 @@ lug_test_content() {
 
     # Positive control for the record-type gate: content_edit_own may write NS.
     lug_as lug_content "POST" "/zones/${z}/records" '{"name":"sub2","type":"NS","content":"ns1.example.com"}' 201 "content: NS create allowed at own level"
-    lug_as lug_content "PUT" "/zones/${z}" '{"description":"content editors may describe"}' 200 "content: description update allowed"
+    if [[ ${ZONE_COMMENTS_DISABLED:-false} == true ]]; then
+        skip "content: description update (zone comments disabled)"
+    else
+        lug_as lug_content "PUT" "/zones/${z}" '{"description":"content editors may describe"}' 200 "content: description update allowed"
+    fi
     lug_as lug_content "PUT" "/zones/${z}" '{"type":"NATIVE"}' 403 "content: zone type change needs meta rights"
     lug_as lug_content "POST" "/zones/${z}/owners" "{\"user_id\":${LUG_UID_nobody}}" 403 "content: add owner needs meta rights"
     lug_as lug_content "DELETE" "/zones/${z}/owners/${LUG_UID_client}" "" 403 "content: remove owner needs meta rights"
@@ -3854,7 +3869,7 @@ api_request_v2_with_key() {
     fi
 
     local response http_code body
-    response=$(curl "${curl_opts[@]}" "${API_BASE_URL}/api/v2${endpoint}")
+    response=$(contract_request "${curl_opts[@]}" "${API_BASE_URL}/api/v2${endpoint}")
     http_code=$(echo "$response" | tail -1)
     body=$(echo "$response" | sed '$d')
     LAST_RESPONSE_BODY="$body"
@@ -3980,7 +3995,7 @@ test_api_key_scopes() {
 
     # DNSSEC key endpoints (gh #1314) follow the same scopes. Reads answer 501 without the PowerDNS API.
     local keys_read_code
-    keys_read_code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-API-Key: $API_KEY" --max-time 30 \
+    keys_read_code=$(contract_request -s -o /dev/null -w "%{http_code}" -H "X-API-Key: $API_KEY" --max-time 30 \
         "${API_BASE_URL}/api/v2/zones/${zone_a}/dnssec/keys")
     [[ "$keys_read_code" == "501" ]] || keys_read_code=200
     api_request_v2_with_key "$ro_secret" "GET" "/zones/${zone_a}/dnssec/keys" "" "$keys_read_code" "Read-only key may list DNSSEC keys"
@@ -4159,7 +4174,7 @@ test_change_requests() {
 
     # The feature is opt-in: every endpoint answers 404 while approval.enabled is off
     local probe_code
-    probe_code=$(curl -s -o /dev/null -w "%{http_code}" -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
+    probe_code=$(contract_request -s -o /dev/null -w "%{http_code}" -H "X-API-Key: $API_KEY" -H "Accept: application/json" \
         "${API_BASE_URL}/api/v2/change-requests" 2>/dev/null || echo "000")
     if [[ "$probe_code" == "404" ]]; then
         skip "Change request tests: approval.enabled is off (GET /change-requests answered 404)"
@@ -4213,7 +4228,8 @@ test_change_requests() {
 }
 
 main() {
-    trap delete_created_zones EXIT
+    source "$SCRIPT_DIR/contract.sh"
+    start_contract_checks
     print_header "PowerAdmin API v2 Test Suite"
 
     load_config
@@ -4264,6 +4280,15 @@ main() {
 
     # Cleanup
     cleanup
+
+    delete_created_zones
+    trap - EXIT
+    increment_test
+    if finish_contract_checks; then
+        print_pass "OpenAPI response contract"
+    else
+        print_fail "OpenAPI response contract"
+    fi
 
     # Print summary
     print_header "Test Summary"

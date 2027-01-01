@@ -116,12 +116,14 @@ class ZoneTemplatesController extends PublicApiController
                 description: 'List of zone templates',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'pagination',
                             description: 'Only present when per_page is given',
                             type: 'object',
+                            required: ['current_page', 'per_page', 'total', 'last_page'],
                             properties: [
                                 new OA\Property(property: 'current_page', type: 'integer', example: 1),
                                 new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -132,12 +134,14 @@ class ZoneTemplatesController extends PublicApiController
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['templates'],
                             properties: [
                                 new OA\Property(
                                     property: 'templates',
                                     type: 'array',
                                     items: new OA\Items(
                                         type: 'object',
+                                        required: ['id', 'name', 'description', 'owner', 'is_global', 'zones_linked', 'groups'],
                                         properties: [
                                             new OA\Property(property: 'id', type: 'integer', example: 1),
                                             new OA\Property(property: 'name', type: 'string', example: 'Default Template'),
@@ -151,6 +155,7 @@ class ZoneTemplatesController extends PublicApiController
                                                 description: 'User groups the template is shared with. A non-owner sees only groups they belong to.',
                                                 items: new OA\Items(
                                                     type: 'object',
+                                                    required: ['id', 'name'],
                                                     properties: [
                                                         new OA\Property(property: 'id', type: 'integer', example: 2),
                                                         new OA\Property(property: 'name', type: 'string', example: 'Operators')
@@ -234,15 +239,18 @@ class ZoneTemplatesController extends PublicApiController
                 description: 'Zone template details with records',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['template'],
                             properties: [
                                 new OA\Property(
                                     property: 'template',
                                     type: 'object',
+                                    required: ['id', 'name', 'description', 'owner', 'is_global', 'groups', 'records'],
                                     properties: [
                                         new OA\Property(property: 'id', type: 'integer', example: 1),
                                         new OA\Property(property: 'name', type: 'string', example: 'Default Template'),
@@ -255,6 +263,7 @@ class ZoneTemplatesController extends PublicApiController
                                             description: 'User groups the template is shared with. A non-owner sees only groups they belong to.',
                                             items: new OA\Items(
                                                 type: 'object',
+                                                required: ['id', 'name'],
                                                 properties: [
                                                     new OA\Property(property: 'id', type: 'integer', example: 2),
                                                     new OA\Property(property: 'name', type: 'string', example: 'Operators')
@@ -266,6 +275,7 @@ class ZoneTemplatesController extends PublicApiController
                                             type: 'array',
                                             items: new OA\Items(
                                                 type: 'object',
+                                                required: ['id', 'name', 'type', 'content', 'ttl', 'priority'],
                                                 properties: [
                                                     new OA\Property(property: 'id', type: 'integer', example: 1),
                                                     new OA\Property(property: 'name', type: 'string', example: '[ZONE]'),
@@ -395,11 +405,13 @@ class ZoneTemplatesController extends PublicApiController
                 description: 'Zone template created successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['id'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1)
                             ]
@@ -516,6 +528,7 @@ class ZoneTemplatesController extends PublicApiController
                 description: 'Zone template updated successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Zone template updated successfully'),
@@ -644,6 +657,7 @@ class ZoneTemplatesController extends PublicApiController
                 description: 'Zone template deleted successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Zone template deleted successfully'),

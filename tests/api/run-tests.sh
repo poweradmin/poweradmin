@@ -148,6 +148,15 @@ check_dependencies() {
     command -v curl >/dev/null 2>&1 || missing_deps+=("curl")
     command -v jq >/dev/null 2>&1 || missing_deps+=("jq")
     command -v bc >/dev/null 2>&1 || missing_deps+=("bc")
+    if [[ "${1:-test}" != load ]]; then
+        command -v php >/dev/null 2>&1 || missing_deps+=("php")
+        if [[ -z "${OPENAPI_SPEC:-}" ]]; then
+            command -v composer >/dev/null 2>&1 || missing_deps+=("composer")
+        elif [[ ! -r "$OPENAPI_SPEC" ]]; then
+            echo "Cannot read OPENAPI_SPEC: $OPENAPI_SPEC" >&2
+            return 1
+        fi
+    fi
 
     if [[ ${#missing_deps[@]} -gt 0 ]]; then
         echo -e "${RED}Missing dependencies: ${missing_deps[*]}${NC}"
@@ -353,7 +362,7 @@ check_prerequisites() {
     local all_good=true
 
     # Check dependencies
-    if check_dependencies; then
+    if check_dependencies "${1:-test}"; then
         echo -e "${GREEN}✓ All dependencies installed${NC}"
     else
         all_good=false
@@ -452,7 +461,7 @@ main() {
             run_tests_all_databases "$suite"
             ;;
         "load")
-            if ! check_prerequisites; then
+            if ! check_prerequisites load; then
                 exit 1
             fi
             run_load_tests "$suite"

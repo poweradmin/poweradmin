@@ -99,16 +99,19 @@ class ZoneMetadataController extends PublicApiController
         response: 200,
         description: 'Metadata retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Metadata retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['metadata'],
                     properties: [
                         new OA\Property(
                             property: 'metadata',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['kind', 'values'],
                                 properties: [
                                     new OA\Property(property: 'kind', type: 'string', example: 'ALLOW-AXFR-FROM'),
                                     new OA\Property(
@@ -185,11 +188,13 @@ class ZoneMetadataController extends PublicApiController
         response: 200,
         description: 'Metadata retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Metadata retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['kind', 'values'],
                     properties: [
                         new OA\Property(property: 'kind', type: 'string', example: 'ALLOW-AXFR-FROM'),
                         new OA\Property(
@@ -289,6 +294,7 @@ class ZoneMetadataController extends PublicApiController
         response: 200,
         description: 'Metadata updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Metadata updated successfully'),
@@ -370,6 +376,7 @@ class ZoneMetadataController extends PublicApiController
         response: 200,
         description: 'Metadata deleted successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Metadata deleted successfully'),

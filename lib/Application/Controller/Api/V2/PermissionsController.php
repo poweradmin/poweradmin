@@ -113,12 +113,14 @@ class PermissionsController extends PublicApiController
                 description: 'List of available permissions',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'pagination' => new OA\Property(
                             property: 'pagination',
                             description: 'Only present when per_page is given',
                             type: 'object',
+                            required: ['current_page', 'per_page', 'total', 'last_page'],
                             properties: [
                                 new OA\Property(property: 'current_page', type: 'integer', example: 1),
                                 new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -129,12 +131,14 @@ class PermissionsController extends PublicApiController
                         'data' => new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['permissions'],
                             properties: [
                                 new OA\Property(
                                     property: 'permissions',
                                     type: 'array',
                                     items: new OA\Items(
                                         type: 'object',
+                                        required: ['id', 'name', 'descr'],
                                         properties: [
                                             'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                             'name' => new OA\Property(property: 'name', type: 'string', example: Permission::PERM_ZONE_CONTENT_VIEW_OWN),
@@ -206,13 +210,16 @@ class PermissionsController extends PublicApiController
                 description: 'Permission retrieved successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'data' => new OA\Property(
                             property: 'data',
+                            required: ['permission'],
                             properties: [
                                 'permission' => new OA\Property(
                                     property: 'permission',
+                                    required: ['id', 'name', 'descr'],
                                     properties: [
                                         'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                         'name' => new OA\Property(property: 'name', type: 'string', example: Permission::PERM_ZONE_CONTENT_VIEW_OWN),

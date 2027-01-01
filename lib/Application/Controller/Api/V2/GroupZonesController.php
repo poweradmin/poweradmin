@@ -143,12 +143,14 @@ class GroupZonesController extends PublicApiController
         response: 200,
         description: 'Zones retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zones retrieved successfully'),
                 new OA\Property(
                     property: 'pagination',
                     description: 'Only present when per_page is given',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -160,11 +162,13 @@ class GroupZonesController extends PublicApiController
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['zones'],
                     properties: [
                         new OA\Property(
                             property: 'zones',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['zone_id', 'zone_name', 'zone_type', 'created_at'],
                                 properties: [
                                     new OA\Property(property: 'zone_id', type: 'integer', example: 1),
                                     new OA\Property(property: 'zone_name', type: 'string', example: 'example.com'),
@@ -261,6 +265,7 @@ class GroupZonesController extends PublicApiController
         response: 201,
         description: 'Zone assigned successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone assigned successfully'),
@@ -360,6 +365,7 @@ class GroupZonesController extends PublicApiController
         response: 200,
         description: 'Zone unassigned successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone unassigned successfully'),
