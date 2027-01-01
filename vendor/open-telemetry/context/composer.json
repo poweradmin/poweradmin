@@ -1,0 +1,38 @@
+{
+    "name": "open-telemetry/context",
+    "description": "Context implementation for OpenTelemetry PHP.",
+    "keywords": ["opentelemetry", "otel", "context"],
+    "type": "library",
+    "support": {
+        "issues": "https://github.com/open-telemetry/opentelemetry-php/issues",
+        "source": "https://github.com/open-telemetry/opentelemetry-php",
+        "docs": "https://opentelemetry.io/docs/languages/php",
+        "chat": "https://app.slack.com/client/T08PSQ7BQ/C01NFPCV44V"
+    },
+    "license": "Apache-2.0",
+    "authors": [
+        {
+            "name": "opentelemetry-php contributors",
+            "homepage": "https://github.com/open-telemetry/opentelemetry-php/graphs/contributors"
+        }
+    ],
+    "require": {
+        "php": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "OpenTelemetry\\Context\\": "."
+        },
+        "files": [
+            "fiber/initialize_fiber_handler.php"
+        ]
+    },
+    "suggest": {
+        "ext-ffi": "To allow context switching in Fibers"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.7.x-dev"
+        }
+    }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "open-telemetry/exporter-otlp",
+  "description": "OTLP exporter for OpenTelemetry.",
+  "keywords": ["opentelemetry", "otel", "tracing", "metrics", "exporter", "otlp", "grpc", "http"],
+  "type": "library",
+  "support": {
+    "issues": "https://github.com/open-telemetry/opentelemetry-php/issues",
+    "source": "https://github.com/open-telemetry/opentelemetry-php",
+    "docs": "https://opentelemetry.io/docs/languages/php",
+    "chat": "https://app.slack.com/client/T08PSQ7BQ/C01NFPCV44V"
+  },
+  "license": "Apache-2.0",
+  "authors": [
+    {
+      "name": "opentelemetry-php contributors",
+      "homepage": "https://github.com/open-telemetry/opentelemetry-php/graphs/contributors"
+    }
+  ],
+  "require": {
+    "php": "^8.2",
+    "php-http/discovery": "^1.14",
+    "open-telemetry/gen-otlp-protobuf": "^1.11.1",
+    "open-telemetry/api": "^1.11",
+    "open-telemetry/sdk": "^1.20",
+    "tbachert/spi": "^1.0.5"
+  },
+  "conflict": {
+    "open-telemetry/sdk-configuration": "<0.13"
+  },
+  "suggest": {
+    "open-telemetry/sdk-configuration": "To configure the OTLP exporters from a declarative configuration file"
+  },
+  "autoload": {
+    "psr-4": {
+      "OpenTelemetry\\Contrib\\Otlp\\": "."
+    },
+    "files": [
+      "_register.php"
+    ]
+  },
+  "extra": {
+    "spi-config": {
+      "autoload-files": ["_register.php"]
+    },
+    "branch-alias": {
+      "dev-main": "1.8.x-dev"
+    },
+    "spi": {
+      "OpenTelemetry\\API\\Configuration\\Config\\ComponentProvider": [
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\LogRecordExporterOtlpFile",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\LogRecordExporterOtlpGrpc",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\LogRecordExporterOtlpHttp",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\MetricExporterOtlpFile",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\MetricExporterOtlpGrpc",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\MetricExporterOtlpHttp",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\SpanExporterOtlpFile",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\SpanExporterOtlpGrpc",
+        "OpenTelemetry\\Contrib\\Otlp\\Config\\SpanExporterOtlpHttp"
+      ]
+    }
+  }
+}
