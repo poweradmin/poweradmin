@@ -1,4 +1,12 @@
 {% import '_macros.html' as macros %}
+{% macro origin(row, labels) %}
+    {{ labels[row.source ?? 'unknown'] ?? labels.unknown }}
+    {% if row.api_key_id is not null %}
+        <small class="d-block text-muted">{% trans %}API key{% endtrans %} #{{ row.api_key_id }}</small>
+    {% elseif row.login_method %}
+        <small class="d-block text-muted">{{ row.login_method == 'local' ? 'Local'|trans : row.login_method|upper }}</small>
+    {% endif %}
+{% endmacro %}
 {{ macros.breadcrumb([
     {label: 'Forward Zones'|trans, url: base_url_prefix ~ '/zones/forward'},
     {label: 'Record Change Log'|trans},
@@ -18,10 +26,10 @@
             {% trans %}Every record add/edit/delete and zone create/delete/metadata-edit captures a before/after snapshot here, alongside the user and timestamp. Logs never expire automatically - prune old rows manually if the table grows large. Use the time-window shortcuts to focus on recent activity, or export to CSV/JSON to feed external audit systems.{% endtrans %}
         </div>
         <div class="mb-3 small d-print-none">
-            <a href="{{ base_url_prefix }}/zones/changes" class="me-2 {% if not window_filter and not date_from %}fw-bold{% endif %}">{% trans %}All{% endtrans %}</a>
+            <a href="{{ base_url_prefix }}/zones/changes{% if source_filter %}?source={{ source_filter }}{% endif %}" class="me-2 {% if not window_filter and not date_from %}fw-bold{% endif %}">{% trans %}All{% endtrans %}</a>
             {% for w in time_windows %}
                 <span class="text-muted">|</span>
-                <a href="{{ base_url_prefix }}/zones/changes?window={{ w.key }}" class="mx-2 {% if window_filter == w.key %}fw-bold{% endif %}">{{ w.label }}</a>
+                <a href="{{ base_url_prefix }}/zones/changes?window={{ w.key }}{% if source_filter %}&amp;source={{ source_filter }}{% endif %}" class="mx-2 {% if window_filter == w.key %}fw-bold{% endif %}">{{ w.label }}</a>
             {% endfor %}
         </div>
 
@@ -32,6 +40,14 @@
                         <option value="">{% trans %}All actions{% endtrans %}</option>
                         {% for a in actions %}
                         <option value="{{ a }}" {% if action_filter == a %}selected{% endif %}>{{ a }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md">
+                    <select name="source" class="form-select form-select-sm" aria-label="{{ 'Source'|trans }}">
+                        <option value="">{% trans %}All sources{% endtrans %}</option>
+                        {% for key, label in source_labels %}
+                            <option value="{{ key }}" {% if source_filter == key %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -76,6 +92,7 @@
                     <th class="text-nowrap">{% trans %}When{% endtrans %}</th>
                     <th>{% trans %}Action{% endtrans %}</th>
                     <th>{% trans %}User{% endtrans %}</th>
+                    <th>{% trans %}Source{% endtrans %}</th>
                     <th>{% trans %}Zone{% endtrans %}</th>
                     <th>{% trans %}Name{% endtrans %}</th>
                     <th class="text-nowrap">{% trans %}Type{% endtrans %}</th>
@@ -103,6 +120,7 @@
                             <td rowspan="2" class="small text-nowrap">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td rowspan="2"><span class="badge bg-primary">{{ row.action }}</span></td>
                             <td rowspan="2" class="small">{{ row.username }}{{ macros.change_reason(row.changeset_comment) }}</td>
+                            <td rowspan="2" class="small text-nowrap">{{ _self.origin(row, source_labels) }}</td>
                             <td rowspan="2" class="small text-nowrap">{% if before.zone_name %}{{ before.zone_name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
                             <td class="small text-nowrap {% if 'name' in changed %}fw-bold{% endif %}">{{ before.name }}</td>
                             <td class="small text-nowrap {% if 'type' in changed %}fw-bold{% endif %}">{{ before.type }}</td>
@@ -122,6 +140,7 @@
                             <td class="small text-nowrap">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td><span class="badge bg-warning text-dark">{{ row.action }}</span></td>
                             <td class="small"><span class="text-nowrap">{{ row.username }}</span>{{ macros.change_reason(row.changeset_comment) }}</td>
+                            <td class="small text-nowrap">{{ _self.origin(row, source_labels) }}</td>
                             <td class="small text-nowrap">{% if before.name %}{{ before.name }}{% elseif after.name %}{{ after.name }}{% else %}{{ row.zone_id }}{% endif %}</td>
                             <td colspan="5" class="small font-monospace">
                                 <span class="text-danger">{% trans %}before{% endtrans %}:</span> {{ row.before_state }}<br>
@@ -135,6 +154,7 @@
                             <td class="small text-nowrap">{{ macros.log_timestamp(row.created_at) }}</td>
                             <td><span class="badge {% if 'create' in row.action %}bg-success{% elseif 'delete' in row.action %}bg-danger{% else %}bg-secondary{% endif %}">{{ row.action }}</span></td>
                             <td class="small"><span class="text-nowrap">{{ row.username }}</span>{{ macros.change_reason(row.changeset_comment) }}</td>
+                            <td class="small text-nowrap">{{ _self.origin(row, source_labels) }}</td>
                             <td class="small text-nowrap">{% if snap.zone_name ?? null %}{{ snap.zone_name }}{% elseif snap.name ?? null %}{{ snap.name }}{% else %}<span class="text-muted">{{ row.zone_id }}</span>{% endif %}</td>
                             {% if row.action starts with 'zone_' %}
                                 <td colspan="5" class="small">

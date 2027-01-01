@@ -978,6 +978,32 @@ class DatabaseStructureHelper
                         'table' => 'log_changesets',
                         'flags' => ''
                     ),
+                    'source' => array(
+                        'notnull' => 0,
+                        'length' => 12,
+                        'default' => null,
+                        'type' => 'text',
+                        'name' => 'source',
+                        'table' => 'log_changesets',
+                        'flags' => ''
+                    ),
+                    'api_key_id' => array(
+                        'notnull' => 0,
+                        'default' => null,
+                        'type' => 'integer',
+                        'name' => 'api_key_id',
+                        'table' => 'log_changesets',
+                        'flags' => ''
+                    ),
+                    'login_method' => array(
+                        'notnull' => 0,
+                        'length' => 24,
+                        'default' => null,
+                        'type' => 'text',
+                        'name' => 'login_method',
+                        'table' => 'log_changesets',
+                        'flags' => ''
+                    ),
                     'created_at' => array(
                         'notnull' => 0,
                         'default' => 'current_timestamp',
@@ -1073,6 +1099,32 @@ class DatabaseStructureHelper
                         'length' => 64,
                         'type' => 'text',
                         'name' => 'client_ip',
+                        'table' => 'log_record_changes',
+                        'flags' => ''
+                    ),
+                    'source' => array(
+                        'notnull' => 0,
+                        'length' => 12,
+                        'default' => null,
+                        'type' => 'text',
+                        'name' => 'source',
+                        'table' => 'log_record_changes',
+                        'flags' => ''
+                    ),
+                    'api_key_id' => array(
+                        'notnull' => 0,
+                        'default' => null,
+                        'type' => 'integer',
+                        'name' => 'api_key_id',
+                        'table' => 'log_record_changes',
+                        'flags' => ''
+                    ),
+                    'login_method' => array(
+                        'notnull' => 0,
+                        'length' => 24,
+                        'default' => null,
+                        'type' => 'text',
+                        'name' => 'login_method',
                         'table' => 'log_record_changes',
                         'flags' => ''
                     ),

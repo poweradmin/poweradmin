@@ -350,30 +350,24 @@ class ApiKeyService
      */
     public function authenticate(string $secretKey): bool
     {
-        if (!$this->config->get('api', 'enabled', false)) {
-            return false;
-        }
-
-        // The `pwa_` prefix is informational only; the repository looks the key
-        // up by hash regardless of prefix, so legacy unprefixed keys still work.
-        return $this->authenticateWithKey($secretKey);
+        return $this->authenticateAndGetId($secretKey) !== null;
     }
 
-    /**
-     * Internal method to authenticate with a specific key. The repository hashes
-     * the candidate before lookup; legacy plaintext rows are migrated to a hash
-     * on first match (see {@see DbApiKeyRepository::findBySecretKey}).
-     */
-    private function authenticateWithKey(string $secretKey): bool
+    /** Return the authenticated key's row id so audit writers need no second lookup. */
+    public function authenticateAndGetId(string $secretKey): ?int
     {
+        if (!$this->config->get('api', 'enabled', false)) {
+            return null;
+        }
+
         $apiKey = $this->resolveUsableKey($secretKey);
         if ($apiKey === null) {
-            return false;
+            return null;
         }
 
         $this->touchLastUsed($apiKey);
 
-        return true;
+        return $apiKey->getId();
     }
 
     /**

@@ -53,4 +53,9 @@ final class CommandLineActor implements ActorInterface
     {
         return $this->username;
     }
+
+    public function changeOrigin(): array
+    {
+        return ['source' => 'cli'];
+    }
 }

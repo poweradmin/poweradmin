@@ -53,4 +53,9 @@ final class RequestActor implements ActorInterface
     {
         return $this->actor->username();
     }
+
+    public function changeOrigin(): array
+    {
+        return $this->actor->changeOrigin();
+    }
 }

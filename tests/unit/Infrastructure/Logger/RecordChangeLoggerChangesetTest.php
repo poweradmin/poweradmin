@@ -25,6 +25,10 @@ namespace Poweradmin\Tests\Unit\Infrastructure\Logger;
 use PDO;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Poweradmin\Application\Console\CommandLineActor;
+use Poweradmin\Application\Service\Auth\ApiKeyActor;
+use Poweradmin\Application\Service\Auth\DynamicDnsActor;
+use Poweradmin\Application\Service\Auth\RequestActor;
 use Poweradmin\Infrastructure\Logger\RecordChangeLogger;
 use TestHelpers\FakeConfiguration;
 use TestHelpers\StubActor;
@@ -47,11 +51,11 @@ class RecordChangeLoggerChangesetTest extends TestCase
         $this->db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         $this->db->exec("CREATE TABLE log_changesets (
             id integer PRIMARY KEY, zone_id integer, user_id integer, username VARCHAR(64) NOT NULL,
-            comment TEXT, client_ip VARCHAR(64), created_at timestamp DEFAULT current_timestamp NOT NULL)");
+            comment TEXT, client_ip VARCHAR(64), source VARCHAR(12), api_key_id INTEGER, login_method VARCHAR(24), created_at timestamp DEFAULT current_timestamp NOT NULL)");
         $this->db->exec("CREATE TABLE log_record_changes (
             id integer PRIMARY KEY, zone_id integer, changeset_id integer, record_id TEXT,
             action VARCHAR(32) NOT NULL, user_id integer, username VARCHAR(64) NOT NULL,
-            before_state TEXT, after_state TEXT, client_ip VARCHAR(64),
+            before_state TEXT, after_state TEXT, client_ip VARCHAR(64), source VARCHAR(12), api_key_id INTEGER, login_method VARCHAR(24),
             created_at timestamp DEFAULT current_timestamp NOT NULL)");
 
         $config = new FakeConfiguration(['logging' => ['database_enabled' => true]]);
@@ -363,5 +367,54 @@ class RecordChangeLoggerChangesetTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $strict->withChangeset(10, '  ', fn() => null);
+    }
+
+    public function testSourceFollowsTheBoundActorForGroupedAndStandaloneChanges(): void
+    {
+        $actor = new RequestActor(new StubActor(7, 'alice'));
+        $config = new FakeConfiguration(['logging' => ['database_enabled' => true]]);
+        $logger = new RecordChangeLogger($this->db, $config, $actor);
+        $record = $this->record(1, 'www.example.com', '192.0.2.1');
+        $actor->bind(new ApiKeyActor(7, 'alice', 42));
+        $logger->withChangeset(10, 'deploy', function () use ($logger, $record): void {
+            $logger->logRecordCreate($record, 10);
+            $logger->logRecordDelete($record, 10);
+        });
+        $actor->bind(CommandLineActor::system());
+        $logger->logRecordCreate($record, 10);
+        $actor->bind(new DynamicDnsActor(7, 'alice'));
+        $logger->logRecordDelete($record, 10);
+
+        $this->assertSame(2, $logger->countFiltered(['api_key_id' => 42]));
+        $this->assertSame(0, $logger->countFiltered(['api_key_id' => 43]));
+        $filter = ['source' => 'api', 'comment' => 'deploy'];
+        $this->assertSame(2, $logger->countFiltered($filter));
+        $this->assertSame(42, $logger->getFiltered($filter, 1, 1)[0]['api_key_id']);
+        $this->assertSame(1, $logger->countFiltered(['source' => 'cli']));
+        $this->assertSame(1, $logger->countFiltered(['source' => 'dyndns']));
+        $this->assertSame(0, $logger->countFiltered(['source' => 'unknown']));
+        $this->assertNull($logger->getFiltered(['source' => 'cli'], 1, 0)[0]['api_key_id']);
+    }
+
+    public function testUnknownIncludesHistoricalRowsWithAndWithoutAChangeset(): void
+    {
+        $this->db->exec("INSERT INTO log_changesets (id, username) VALUES (1, 'alice')");
+        $this->db->exec("INSERT INTO log_record_changes (changeset_id, username, action) VALUES (1, 'alice', 'record_create'), (NULL, 'bob', 'record_delete')");
+        $this->logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
+
+        $filter = ['source' => 'unknown'];
+        $this->assertSame(2, $this->logger->countFiltered($filter));
+        $this->assertSame([null, null], array_column($this->logger->getFiltered($filter, 10, 0), 'source'));
+    }
+
+    public function testStandaloneApiChangesKeepTheKeyIdWithoutAKeyTable(): void
+    {
+        $config = new FakeConfiguration(['logging' => ['database_enabled' => true]]);
+        $logger = new RecordChangeLogger($this->db, $config, new ApiKeyActor(7, 'alice', 42));
+        $logger->logRecordCreate($this->record(1, 'www.example.com', '192.0.2.1'), 10);
+        $filter = ['api_key_id' => 42, 'zone_id' => 10, 'user' => 'alice', 'action' => 'record_create'];
+        $this->assertSame(1, $logger->countFiltered($filter));
+        $this->assertSame(42, $logger->getFiltered($filter, 1, 0)[0]['api_key_id']);
+        $this->assertSame([], $logger->getFiltered(['api_key_id' => 43], 1, 0));
     }
 }

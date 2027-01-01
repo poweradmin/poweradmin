@@ -59,7 +59,8 @@ class DynamicDnsController extends PublicApiController
             $this->apiPermissionService->permissions(),
             $this->services()->auditService(),
             $this->services()->zoneCacheFlusher(),
-            $this->services()->postWriteZoneRectifier()
+            $this->services()->postWriteZoneRectifier(),
+            $this->services()->recordChangeLog()
         );
     }
 

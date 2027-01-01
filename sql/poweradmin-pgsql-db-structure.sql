@@ -67,6 +67,9 @@ CREATE TABLE "public"."log_changesets" (
                                        "username" character varying(64) NOT NULL,
                                        "comment" text,
                                        "client_ip" character varying(64),
+                                       "source" varchar(12) DEFAULT NULL,
+                                       "api_key_id" integer DEFAULT NULL,
+                                       "login_method" varchar(24) DEFAULT NULL,
                                        "created_at" timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
                                        CONSTRAINT "log_changesets_pkey" PRIMARY KEY ("id")
 ) WITH (oids = false);
@@ -82,6 +85,9 @@ CREATE TABLE "public"."log_record_changes" (
                                        "before_state" text,
                                        "after_state" text,
                                        "client_ip" character varying(64),
+                                       "source" varchar(12) DEFAULT NULL,
+                                       "api_key_id" integer DEFAULT NULL,
+                                       "login_method" varchar(24) DEFAULT NULL,
                                        "created_at" timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
                                        CONSTRAINT "log_record_changes_pkey" PRIMARY KEY ("id")
 ) WITH (oids = false);

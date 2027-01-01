@@ -36,6 +36,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class ApiKeyAuthenticationMiddleware
 {
+    private const KEY_ID = '_poweradmin_authenticated_key_id';
+
     private ApiKeyService $apiKeyService;
     private ConfigurationInterface $config;
     private LoggerInterface $logger;
@@ -56,6 +58,7 @@ class ApiKeyAuthenticationMiddleware
      */
     public function process(Request $request): bool
     {
+        $request->attributes->remove(self::KEY_ID);
         // Check if API functionality is enabled (which includes API keys)
         if (!$this->config->get('api', 'enabled', false)) {
             return false;
@@ -68,9 +71,13 @@ class ApiKeyAuthenticationMiddleware
         }
 
         // Authenticate with the API key
-        $authenticated = $this->apiKeyService->authenticate($apiKey);
+        $id = $this->apiKeyService->authenticateAndGetId($apiKey);
+        if ($id === null) {
+            return false;
+        }
 
-        return $authenticated;
+        $request->attributes->set(self::KEY_ID, $id);
+        return true;
     }
 
     /**
@@ -97,12 +104,12 @@ class ApiKeyAuthenticationMiddleware
      */
     public function getAuthenticatedApiKeyId(Request $request): ?int
     {
-        $apiKey = $this->extractApiKey($request);
-        if (empty($apiKey)) {
-            return null;
+        if ($request->attributes->has(self::KEY_ID)) {
+            return $request->attributes->get(self::KEY_ID);
         }
 
-        return $this->apiKeyService->getIdFromApiKey($apiKey);
+        $apiKey = $this->extractApiKey($request);
+        return empty($apiKey) ? null : $this->apiKeyService->getIdFromApiKey($apiKey);
     }
 
     /**

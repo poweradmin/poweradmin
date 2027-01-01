@@ -35,6 +35,8 @@ use Poweradmin\Domain\Database\DbCompat;
  */
 class RecordChangeLogger implements RecordChangeWriterInterface
 {
+    public const SOURCES = ['web', 'api', 'cli', 'dyndns'];
+
     public const ACTION_RECORD_CREATE = 'record_create';
     public const ACTION_RECORD_EDIT = 'record_edit';
     public const ACTION_RECORD_DELETE = 'record_delete';
@@ -260,9 +262,9 @@ class RecordChangeLogger implements RecordChangeWriterInterface
 
         $stmt = $this->db->prepare(
             'INSERT INTO log_record_changes
-                (zone_id, changeset_id, record_id, action, user_id, username, before_state, after_state, client_ip)
+                (zone_id, changeset_id, record_id, action, user_id, username, before_state, after_state, client_ip, source, api_key_id, login_method)
              VALUES
-                (:zone_id, :changeset_id, :record_id, :action, :user_id, :username, :before_state, :after_state, :client_ip)'
+                (:zone_id, :changeset_id, :record_id, :action, :user_id, :username, :before_state, :after_state, :client_ip, :source, :api_key_id, :login_method)'
         );
 
         $stmt->bindValue(':zone_id', $zoneId, $zoneId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
@@ -280,6 +282,8 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         $stmt->bindValue(':before_state', $beforeState, $beforeState === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':after_state', $afterState, $afterState === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue(':client_ip', $this->getClientIp(), PDO::PARAM_STR);
+        // A grouped change inherits its origin from the first write in the scope.
+        $this->bindOrigin($stmt, $changesetId === null ? $this->actor->changeOrigin() : []);
         $stmt->execute();
     }
 
@@ -300,8 +304,8 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         $changesetZoneId = self::$changesetZoneId;
 
         $stmt = $this->db->prepare(
-            'INSERT INTO log_changesets (zone_id, user_id, username, comment, client_ip)
-             VALUES (:zone_id, :user_id, :username, :comment, :client_ip)'
+            'INSERT INTO log_changesets (zone_id, user_id, username, comment, client_ip, source, api_key_id, login_method)
+             VALUES (:zone_id, :user_id, :username, :comment, :client_ip, :source, :api_key_id, :login_method)'
         );
         $stmt->bindValue(':zone_id', $changesetZoneId, $changesetZoneId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':user_id', $userId, $userId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
@@ -312,11 +316,19 @@ class RecordChangeLogger implements RecordChangeWriterInterface
             self::$changesetComment === null ? PDO::PARAM_NULL : PDO::PARAM_STR
         );
         $stmt->bindValue(':client_ip', $this->getClientIp(), PDO::PARAM_STR);
+        $this->bindOrigin($stmt, $this->actor->changeOrigin());
         $stmt->execute();
 
         self::$changesetId = (int) $this->db->lastInsertId('log_changesets_id_seq');
 
         return self::$changesetId;
+    }
+
+    private function bindOrigin(\PDOStatement $stmt, array $origin): void
+    {
+        $stmt->bindValue(':source', $origin['source'] ?? null, PDO::PARAM_STR);
+        $stmt->bindValue(':api_key_id', $origin['api_key_id'] ?? null, isset($origin['api_key_id']) ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':login_method', $origin['login_method'] ?? null, PDO::PARAM_STR);
     }
 
     private function getClientIp(): ?string
@@ -501,10 +513,9 @@ class RecordChangeLogger implements RecordChangeWriterInterface
     public function countFiltered(array $filters): int
     {
         [$where, $params] = $this->buildWhere($filters);
-        // Only the comment filter reads the changeset table. MySQL has no join
-        // elimination, so joining unconditionally would probe it once per counted row
-        // for a column the count never selects.
-        $join = isset($params[':comment']) ? ' JOIN log_changesets cs ON cs.id = c.changeset_id' : '';
+        // Counts only need the join when filtering on changeset fields.
+        $join = isset($params[':comment']) || isset($filters['source']) || isset($params[':api_key_id'])
+            ? ' LEFT JOIN log_changesets cs ON cs.id = c.changeset_id' : '';
         $sql = 'SELECT COUNT(*) AS total FROM log_record_changes c' . $join . $where;
         $stmt = $this->db->prepare($sql);
         foreach ($params as $key => $value) {
@@ -519,7 +530,8 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         [$where, $params] = $this->buildWhere($filters);
         $sql = 'SELECT c.id, c.zone_id, c.changeset_id, c.record_id, c.action, c.user_id, c.username,
                        c.before_state, c.after_state, c.client_ip, c.created_at,
-                       cs.comment AS changeset_comment
+                       cs.comment AS changeset_comment, COALESCE(cs.source, c.source) AS source,
+                       COALESCE(cs.api_key_id, c.api_key_id) AS api_key_id, COALESCE(cs.login_method, c.login_method) AS login_method
                 FROM log_record_changes c
                 LEFT JOIN log_changesets cs ON cs.id = c.changeset_id'
             . $where
@@ -536,6 +548,7 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return array_map(function (array $row): array {
+            $row['api_key_id'] = isset($row['api_key_id']) ? (int)$row['api_key_id'] : null;
             $row['before_state_decoded'] = $this->safeJsonDecode($row['before_state'] ?? null);
             $row['after_state_decoded'] = $this->safeJsonDecode($row['after_state'] ?? null);
             $row['changed_fields'] = $this->detectChangedFields(
@@ -580,12 +593,25 @@ class RecordChangeLogger implements RecordChangeWriterInterface
             $params[':zone_id'] = [(int) $filters['zone_id'], PDO::PARAM_INT];
         }
 
+        if (isset($filters['api_key_id'])) {
+            $conditions[] = 'COALESCE(cs.api_key_id, c.api_key_id) = :api_key_id';
+            $params[':api_key_id'] = [(int) $filters['api_key_id'], PDO::PARAM_INT];
+        }
+
+        $source = $filters['source'] ?? null;
+        if ($source === 'unknown') {
+            $conditions[] = 'COALESCE(cs.source, c.source) IS NULL';
+        } elseif (in_array($source, self::SOURCES, true)) {
+            $conditions[] = 'COALESCE(cs.source, c.source) = :source';
+            $params[':source'] = [$source, PDO::PARAM_STR];
+        }
+
         if (!empty($filters['action']) && in_array($filters['action'], $this->getDistinctActions(), true)) {
             $conditions[] = 'c.action = :action';
             $params[':action'] = [$filters['action'], PDO::PARAM_STR];
         }
 
-        if (!empty($filters['user'])) {
+        if (isset($filters['user']) && $filters['user'] !== '') {
             $conditions[] = 'c.username = :username';
             $params[':username'] = [$filters['user'], PDO::PARAM_STR];
         }

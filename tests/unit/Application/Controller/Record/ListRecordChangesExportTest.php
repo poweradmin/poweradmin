@@ -50,10 +50,15 @@ class ListRecordChangesExportTest extends TestCase
             'action' => 'record_create',
             'username' => 'alice',
             'zone_id' => 10,
+            'source' => 'api',
+            'api_key_id' => 42,
             'changeset_id' => 3,
             'changeset_comment' => 'move web tier',
         ]);
 
+        $this->assertSame('api', $row['source']);
+        $this->assertSame(42, $row['api_key_id']);
+        $this->assertNull($row['login_method']);
         $this->assertSame(3, $row['changeset_id']);
         $this->assertSame('move web tier', $row['change_reason']);
     }

@@ -28,6 +28,9 @@ CREATE TABLE log_changesets (
     username VARCHAR(64) NOT NULL,
     comment TEXT,
     client_ip VARCHAR(64),
+    source varchar(12) DEFAULT NULL,
+    api_key_id integer DEFAULT NULL,
+    login_method varchar(24) DEFAULT NULL,
     created_at timestamp DEFAULT current_timestamp NOT NULL
 );
 
@@ -42,6 +45,9 @@ CREATE TABLE log_record_changes (
     before_state TEXT,
     after_state TEXT,
     client_ip VARCHAR(64),
+    source varchar(12) DEFAULT NULL,
+    api_key_id integer DEFAULT NULL,
+    login_method varchar(24) DEFAULT NULL,
     created_at timestamp DEFAULT current_timestamp NOT NULL
 );
 

@@ -2,6 +2,7 @@
 # Web server: apache on port 8081
 
 # API Configuration
+AUDIT_DATABASE_ENABLED=true
 API_BASE_URL=http://localhost:8081
 API_KEY=test-api-key-for-automated-testing-12345
 

@@ -24,7 +24,7 @@ class RecordChangeLoggerTest extends TestCase
                 user_id INTEGER,
                 username VARCHAR(64) NOT NULL,
                 comment TEXT,
-                client_ip VARCHAR(64),
+                client_ip VARCHAR(64), source VARCHAR(12), api_key_id INTEGER, login_method VARCHAR(24),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )'
         );
@@ -40,7 +40,7 @@ class RecordChangeLoggerTest extends TestCase
                 username VARCHAR(64) NOT NULL,
                 before_state TEXT,
                 after_state TEXT,
-                client_ip VARCHAR(64),
+                client_ip VARCHAR(64), source VARCHAR(12), api_key_id INTEGER, login_method VARCHAR(24),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )'
         );

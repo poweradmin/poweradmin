@@ -26,6 +26,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Service\Auth\ApiKeyActor;
 use Poweradmin\Application\Service\Auth\RequestActor;
+use Poweradmin\Domain\Service\Auth\SessionKeys;
+use Poweradmin\Domain\Service\Auth\SessionPromotionService;
+use Poweradmin\Domain\Service\Auth\UserContextService;
 use Poweradmin\Infrastructure\Session\SessionActor;
 use Poweradmin\Infrastructure\Session\ArraySession;
 
@@ -73,6 +76,7 @@ class ApiKeyActorTest extends TestCase
 
         $actor = new ApiKeyActor(99, 'api-bob');
 
+        $this->assertSame(['source' => 'api', 'api_key_id' => null], $actor->changeOrigin());
         $this->assertSame(99, $actor->userId());
         $this->assertSame('api-bob', $actor->username());
     }
@@ -89,5 +93,24 @@ class ApiKeyActorTest extends TestCase
 
         $this->assertSame(99, $actor->userId());
         $this->assertSame('api-bob', $actor->username());
+    }
+
+    public function testSessionOriginOnlyExposesKnownLoginMethods(): void
+    {
+        foreach (['internal' => 'local', 'ldap' => 'ldap', 'oidc' => 'oidc', 'saml' => 'saml', 'other' => null] as $method => $expected) {
+            $actor = new SessionActor(new ArraySession(['auth_used' => $method]));
+            $this->assertSame(['source' => 'web', 'login_method' => $expected], $actor->changeOrigin());
+        }
+    }
+
+    public function testSecondFactorPreservesTheLoginMethodForAudit(): void
+    {
+        foreach (['oidc', 'saml', 'ldap'] as $method) {
+            $session = new ArraySession([SessionKeys::PENDING_AUTH_USED => $method]);
+            $actor = new SessionActor($session);
+            $this->assertNull($actor->changeOrigin()['login_method']);
+            (new SessionPromotionService(new UserContextService($session)))->promotePendingSession();
+            $this->assertSame($method, $actor->changeOrigin()['login_method']);
+        }
     }
 }

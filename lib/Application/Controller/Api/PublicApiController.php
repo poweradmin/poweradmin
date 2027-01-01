@@ -164,7 +164,8 @@ abstract class PublicApiController extends AbstractApiController
         // The request's services act as the key owner from here on, so the change
         // log and audit lines name the API principal instead of "system".
         if ($this->authenticatedUserId > 0) {
-            $this->services()->bindActor(new ApiKeyActor($this->authenticatedUserId, $this->getAuthenticatedUsername()));
+            $keyId = $this->authenticatedByApiKey() ? $apiKeyMiddleware->getAuthenticatedApiKeyId($this->request) : null;
+            $this->services()->bindActor(new ApiKeyActor($this->authenticatedUserId, $this->getAuthenticatedUsername(), $keyId));
         }
     }
 
@@ -559,10 +560,8 @@ abstract class PublicApiController extends AbstractApiController
             }
 
             $operation = $isViolation ? 'api_violation' : 'api_request';
-            // Resolve the API key id lazily - only now that a log row is actually
-            // being written - so the default (logging off) path pays nothing.
             $keyId = '-';
-            if ($this->authenticatedUserId > 0) {
+            if ($this->authenticatedByApiKey()) {
                 $id = $this->services()->apiKeyAuthenticationMiddleware()->getAuthenticatedApiKeyId($this->request);
                 if ($id !== null) {
                     $keyId = (string)$id;

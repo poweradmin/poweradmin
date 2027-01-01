@@ -52,7 +52,8 @@ class ApiKeyAuthenticationMiddlewareDeprecationTest extends TestCase
     private function middleware(): ApiKeyAuthenticationMiddleware
     {
         $service = $this->createMock(ApiKeyService::class);
-        $service->method('authenticate')->willReturn(true);
+        $service->method('authenticateAndGetId')->willReturn(42);
+        $service->expects($this->never())->method('getIdFromApiKey');
         $service->method('getUserIdFromApiKey')->willReturn(7);
 
         return new ApiKeyAuthenticationMiddleware($service, new FakeConfiguration(['api' => ['enabled' => true]]), $this->logger);
@@ -64,6 +65,7 @@ class ApiKeyAuthenticationMiddlewareDeprecationTest extends TestCase
         $request = new Request(['api_key' => self::KEY]);
 
         $this->assertTrue($middleware->process($request));
+        $this->assertSame(42, $middleware->getAuthenticatedApiKeyId($request));
         $this->assertSame(7, $middleware->getAuthenticatedUserId($request));
 
         $this->assertCount(1, $this->logger->lines);
