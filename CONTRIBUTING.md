@@ -7,6 +7,7 @@ Thank you for your interest in contributing to Poweradmin! We welcome contributi
 - **Bug reports and small UI fixes** are always welcome.
 - **Translations**: edit the `.po` file for your language and open a pull request - see [Translations](#translations). No PHP knowledge required.
 - **Larger features**: open an issue first to discuss the approach before writing code.
+- **Bulk or automated refactoring** (code style, type hints, docblocks): open an issue first. Such changes need a concrete benefit, such as a bug found or a check that can be enforced.
 
 ## Project Architecture
 
@@ -117,7 +118,7 @@ See the [translations guide](https://docs.poweradmin.org/contributing/translatio
 
 ## Contribution Guidelines
 
-1. **Code Quality**: PSR-12 with a 250-character line limit. Add type hints and return types for all methods.
+1. **Code Quality**: PSR-12 with a 250-character line limit. Add type hints and return types for all methods. Return types on arrow functions are optional. In new code, skip docblock tags that only repeat the native type; do not strip them from existing code in bulk.
 2. **Testing**: Add tests for new functionality and ensure existing tests pass.
 3. **Documentation**: If a change is user-visible, open a documentation PR against the [poweradmin-docs](https://github.com/poweradmin/poweradmin-docs) repository.
 
@@ -149,6 +150,18 @@ docs(readme): link php.net supported-versions for PHP support policy
 3. Run code quality checks: `composer analyse:all && composer compat:8.2`
 4. Ensure all tests pass: `composer tests`
 5. Submit pull request with a clear description and reference related issues
+
+### Use of AI and Automated Tools
+
+AI assistants and automated tools are welcome, but you are responsible for what you submit:
+
+- Read the whole diff, and be able to explain why each change is needed.
+- Run the tests yourself, and only tick checks you actually ran.
+- Say in the pull request what the tool was used for. Autocomplete and spelling fixes do not need a mention. A `Co-Authored-By` trailer is welcome.
+- Answer review comments in your own words.
+- Reproduce a bug or security issue before reporting it. Report security issues privately, see [SECURITY.md](SECURITY.md).
+
+Pull requests that do not follow this may be closed without a detailed review.
 
 ## Attribution Policy
 
