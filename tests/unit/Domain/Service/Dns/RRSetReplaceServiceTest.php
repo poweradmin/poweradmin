@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@
 namespace Poweradmin\Tests\Unit\Domain\Service\Dns;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Config\ConfigurationInterface;
@@ -582,6 +583,34 @@ class RRSetReplaceServiceTest extends TestCase
         $this->assertSame([], $result['changes']['added']);
         $this->assertSame([], $result['changes']['removed']);
         $this->assertSame(['10 a.example.com.'], array_column($result['changes']['unchanged'], 'content'));
+    }
+
+    #[TestWith([true, '10 b.example.com.'])]
+    #[TestWith([false, '10 b.example.com'])]
+    public function testPreviewShowsAnAddedRecordAsTheBackendWillStoreIt(bool $apiBackend, string $expected): void
+    {
+        if ($apiBackend) {
+            $this->useApiBackend();
+            $this->backend->method('readRecordsByName')->willReturn([]);
+        }
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'www.example.com', 'LP', 300, self::input(['10 b.example.com']), true);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame([$expected], array_column($result['changes']['added'], 'content'));
+    }
+
+    public function testPreviewTreatsAnSoaThatOnlyLacksItsNameDotsAsUnchangedOnTheApiBackend(): void
+    {
+        $this->useApiBackend();
+        $this->backend->method('readRecordsByName')->willReturn([
+            ['id' => 5, 'content' => 'ns1.example.com. hostmaster.example.com. 1 2 3 4 5', 'ttl' => 300, 'prio' => 0, 'disabled' => 0],
+        ]);
+        $result = $this->service()->replace(self::ZONE_ID, self::ZONE_NAME, 'example.com', 'SOA', 300, self::input(['ns1.example.com hostmaster.example.com 1 2 3 4 5']), true);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame([], $result['changes']['added']);
+        $this->assertSame([], $result['changes']['removed']);
+        $this->assertCount(1, $result['changes']['unchanged']);
     }
 
     public function testPreviewDoesNotReportAFailedBackendReadAsAnEmptySet(): void

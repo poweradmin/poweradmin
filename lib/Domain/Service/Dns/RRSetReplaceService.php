@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -283,7 +283,7 @@ class RRSetReplaceService
             $row['disabled'] = (bool)$row['disabled'];
             $id = $key($row);
             if (empty($stored[$id])) {
-                $added[] = $row;
+                $added[] = ['content' => $apiBackend ? DnsFormatter::apiStoredForm($type, $row['content']) : $row['content']] + $row;
             } else {
                 $unchanged[] = array_pop($stored[$id]);
             }

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -79,9 +79,14 @@ class DnsFormatter
         );
     }
 
-    /** The form the API backend writes content in and reads it back: SVCB, HTTPS, LP and MINFO names dotted, hostname dots off. */
+    /** The form the API backend writes content in and reads it back: SOA, SVCB, HTTPS, LP and MINFO names dotted, hostname dots off. */
     public static function apiStoredForm(string $type, string $content): string
     {
+        if ($type === 'SOA') {
+            // Content with fields missing, or a name ending in two dots, is not valid and stays as typed
+            return (string)preg_replace('/^(\S*[^\s.])\.? (\S*[^\s.])\.? (?=(?:\S+ ){4}\S+$)/', '$1. $2. ', $content);
+        }
+
         return self::stripTrailingDotFromContent($type, self::withServiceTargetDot($type, $content));
     }
 
