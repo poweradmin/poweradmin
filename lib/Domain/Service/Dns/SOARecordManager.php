@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -87,8 +87,7 @@ class SOARecordManager implements SOARecordManagerInterface
      */
     public static function getSOASerial(string $soa_rec): ?string
     {
-        $soa = explode(" ", $soa_rec);
-        return array_key_exists(2, $soa) ? $soa[2] : null;
+        return self::soaFields($soa_rec)[2] ?? null;
     }
 
     /**
@@ -244,13 +243,20 @@ class SOARecordManager implements SOARecordManagerInterface
      */
     public static function setSOASerial(string $soa_rec, string $serial): string
     {
-        // Split content of current SOA record into an array.
-        $soa = explode(" ", $soa_rec);
+        $soa = self::soaFields($soa_rec);
         $soa[2] = $serial;
 
-        // Build new SOA record content
-        $soa_rec = join(" ", $soa);
-        return chop($soa_rec);
+        return implode(' ', $soa);
+    }
+
+    /**
+     * A row written outside Poweradmin may separate the fields with tabs or several spaces.
+     *
+     * @return list<string>
+     */
+    private static function soaFields(string $soa_rec): array
+    {
+        return preg_split('/\s+/', trim($soa_rec)) ?: [];
     }
 
     /**

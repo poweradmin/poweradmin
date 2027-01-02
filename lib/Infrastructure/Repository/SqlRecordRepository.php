@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -25,6 +25,7 @@ namespace Poweradmin\Infrastructure\Repository;
 use PDO;
 use Poweradmin\Domain\Model\Constants;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
+use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Infrastructure\Configuration\ConfigurationInterface;
 use Poweradmin\Infrastructure\Database\DbCompat;
 use Poweradmin\Infrastructure\Database\PdnsTable;
@@ -296,9 +297,7 @@ class SqlRecordRepository implements RecordRepositoryInterface
             ':type' => 'SOA',
             ':domain_id' => $zid
         ]);
-        $rr_soa = $stmt->fetchColumn();
-        $rr_soa_fields = explode(" ", $rr_soa);
-        return $rr_soa_fields[2] ?? '';
+        return SOARecordManager::getSOASerial((string)$stmt->fetchColumn()) ?? '';
     }
 
     public function getSerialsByZoneIds(array $zoneIds): array
@@ -321,8 +320,7 @@ class SqlRecordRepository implements RecordRepositoryInterface
 
         $serials = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $rr_soa_fields = explode(" ", $row['content']);
-            $serials[$row['domain_id']] = $rr_soa_fields[2] ?? '';
+            $serials[$row['domain_id']] = SOARecordManager::getSOASerial((string)$row['content']) ?? '';
         }
 
         return $serials;
