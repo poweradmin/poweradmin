@@ -51,6 +51,9 @@ poweradmin_setup() {
     # Set CONFIG_FILE after secrets are processed (supports PA_CONFIG_PATH__FILE)
     CONFIG_FILE="${PA_CONFIG_PATH:-/app/config/settings.php}"
 
+    local session_config
+    session_config=$(prepare_session_config) || return 1
+
     # Initialize SQLite database if needed (must run before admin user creation)
     init_sqlite_db
 

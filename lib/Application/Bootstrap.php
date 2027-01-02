@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -29,6 +29,7 @@ use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Infrastructure\Service\MessageService;
 use Poweradmin\Domain\Service\Auth\UserContextService;
 use Poweradmin\Infrastructure\Session\PhpSession;
+use Poweradmin\Infrastructure\Session\RedisSessionStorage;
 
 /**
  * Process-level setup Kernel::boot() runs before routing: timezone and session cookie.
@@ -77,24 +78,27 @@ class Bootstrap
     /**
      * Starts the session with secure cookie flags and a gc lifetime behind the app's own timeout.
      */
-    public static function initializeSession(ConfigurationInterface $config): void
+    public static function initializeSession(ConfigurationInterface $config): PhpSession
     {
         if (!function_exists('session_start')) {
             (new MessageService(new UserContextService(new PhpSession())))->displayDirectSystemError("You have to install the PHP session extension!");
         }
+
+        $redis = RedisSessionStorage::configure($config->getAll());
+        $session = new PhpSession($redis);
 
         // PHP collects sessions after gc_maxlifetime, 1440s by default, which is shorter
         // than the 1800s timeout shipped in interface.session_timeout. The session then
         // vanished before the expiry check could report it and the user was returned to a
         // login page with no explanation. Keep collection strictly behind our own timeout.
         $sessionTimeout = (int)$config->get('interface', 'session_timeout', 1800);
-        if ($sessionTimeout > 0) {
+        if ($redis === null && $sessionTimeout > 0) {
             ini_set('session.gc_maxlifetime', (string)($sessionTimeout + 300));
         }
 
         // session.auto_start or an embedding script may have opened the session already
         if (session_status() !== PHP_SESSION_NONE) {
-            return;
+            return $session;
         }
 
         session_set_cookie_params([
@@ -103,8 +107,7 @@ class Bootstrap
             'samesite' => 'Lax',
         ]);
         // Refuse session ids this server never issued, on top of the regeneration at every login
-        ini_set('session.use_strict_mode', '1');
-
-        session_start();
+        $session->start();
+        return $session;
     }
 }

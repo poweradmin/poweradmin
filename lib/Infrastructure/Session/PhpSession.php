@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -30,6 +30,20 @@ use Poweradmin\Domain\Port\SessionInterface;
  */
 final class PhpSession implements SessionInterface
 {
+    public function __construct(private readonly ?RedisSessionStorage $storage = null)
+    {
+    }
+
+    /** @param callable(): bool $operation */
+    private function run(callable $operation): void
+    {
+        if ($this->storage === null) {
+            $operation();
+            return;
+        }
+        $this->storage->run($operation);
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
         return $_SESSION[$key] ?? $default;
@@ -69,23 +83,23 @@ final class PhpSession implements SessionInterface
     {
         if (session_status() === PHP_SESSION_NONE) {
             ini_set('session.use_strict_mode', '1');
-            session_start();
+            $this->run(static fn(): bool => session_start());
         }
     }
 
     public function writeClose(): void
     {
-        session_write_close();
+        $this->run(static fn(): bool => session_write_close());
     }
 
     public function regenerateId(bool $deleteOldSession = true): void
     {
-        session_regenerate_id($deleteOldSession);
+        $this->run(static fn(): bool => session_regenerate_id($deleteOldSession));
     }
 
     public function destroy(): void
     {
-        session_destroy();
+        $this->run(static fn(): bool => session_destroy());
     }
 
     public function isActive(): bool

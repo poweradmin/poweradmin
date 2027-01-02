@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -72,8 +72,9 @@ final class Kernel
         Bootstrap::initializeTimezone($config);
 
         $sessionStarted = $options->startsSession() && !self::sessionIsPointless($options, $config);
+        $session = null;
         if ($sessionStarted) {
-            Bootstrap::initializeSession($config);
+            $session = Bootstrap::initializeSession($config);
         } elseif ($options->startsSession() && RequestContext::isPublicApiRequest() && session_status() === PHP_SESSION_ACTIVE) {
             // session.auto_start opened the caller's cookie session; drop it unsaved
             session_unset();
@@ -105,7 +106,7 @@ final class Kernel
         $registry->loadModules();
 
         // Without a session (the public API, probes), a cookie session someone opened anyway is never touched
-        $context = new BootContext($config, $logger, $registry, $sessionStarted || !$options->startsSession() ? new PhpSession() : new ArraySession());
+        $context = new BootContext($config, $logger, $registry, $session ?? ($options->startsSession() ? new ArraySession() : new PhpSession()));
         if ($options->connectsDatabase()) {
             $context->database();
         }

@@ -48,6 +48,18 @@ return [
         'ssl_cert' => '',            // Path to client certificate file (for client certificate auth)
     ],
 
+    // Shared sessions require PhpRedis and the same security.session_key on every replica.
+    'session' => [
+        'storage' => 'native',          // native leaves the php.ini handler alone, redis also supports Valkey
+        'redis_host' => '',
+        'redis_port' => 6379,
+        'redis_username' => '',
+        'redis_password' => '',
+        'redis_prefix' => 'poweradmin:',
+        'redis_tls' => false,
+        'redis_ca' => '',               // Optional CA file for a private trust chain
+    ],
+
     /**
      * Security Settings
      */
