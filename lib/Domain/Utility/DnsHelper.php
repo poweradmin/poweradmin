@@ -150,8 +150,9 @@ class DnsHelper
      */
     public static function powerdnsZoneId(string $zoneName): string
     {
-        if ($zoneName === '.') {
-            return '=2E';
+        // The root zone's id is "=2E"; a longer run of dots must not reach the URL as a ".." segment
+        if ($zoneName !== '' && trim($zoneName, '.') === '') {
+            return str_repeat('=2E', strlen($zoneName));
         }
 
         // A view variant's id has no trailing dot: PowerDNS rejects "example.com..internal."
