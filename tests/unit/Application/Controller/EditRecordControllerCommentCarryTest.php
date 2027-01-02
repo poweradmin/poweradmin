@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -29,6 +29,8 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\EditRecordController;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Error\ApiErrorException;
+use Poweradmin\Domain\Model\RecordComment;
+use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Domain\Service\DnsRecord;
 use Poweradmin\Domain\Service\UserContextService;
@@ -39,6 +41,7 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\LegacyLogger;
 use Poweradmin\Infrastructure\Repository\ApiRecordCommentRepository;
 use Poweradmin\Infrastructure\Repository\DbRecordCommentRepository;
+use Poweradmin\Infrastructure\Repository\SqlRecordRepository;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Service\SqlDnsBackendProvider;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
@@ -57,6 +60,8 @@ class EditRecordControllerCommentCarryTest extends TestCase
     /** @var array<string, array{records: list<array<string, mixed>>, comments: list<array<string, mixed>>}> */
     private array $rrsets = [];
     private bool $recordReadsFail = false;
+    private ?string $shownComment = null;
+    private bool $commentSaveFails = false;
 
     protected function setUp(): void
     {
@@ -135,6 +140,50 @@ class EditRecordControllerCommentCarryTest extends TestCase
         $this->assertSame([], $this->rrsetComments('www.example.com'));
     }
 
+    public function testShownCommentsLeaveNoneAtAnEmptiedName(): void
+    {
+        $this->shownComment = 'web';
+        $this->sqlRecord(1, 'www.example.com', '192.0.2.1');
+        $this->sqlComment('www.example.com', 'web');
+
+        $this->renameSql(1, 'www.example.com', 'new.example.com', '192.0.2.1');
+
+        $this->assertSame('web', $this->linkedComment(1));
+        $this->assertSame([], $this->rrsetComments('www.example.com'));
+    }
+
+    public function testShownCommentsKeepTheOneOfARemainingRecord(): void
+    {
+        $this->shownComment = 'web';
+        $this->sqlRecord(1, 'www.example.com', '192.0.2.1');
+        $this->sqlRecord(2, 'www.example.com', '192.0.2.2');
+        $this->sqlComment('www.example.com', 'web');
+
+        $this->renameSql(1, 'www.example.com', 'new.example.com', '192.0.2.1');
+
+        $this->assertSame(['web'], $this->rrsetComments('www.example.com'));
+    }
+
+    public function testTheOldCommentStaysWhenTheTypedOneIsNotSaved(): void
+    {
+        $this->shownComment = 'web';
+        $this->commentSaveFails = true;
+        $this->sqlRecord(1, 'www.example.com', '192.0.2.1');
+        $this->sqlComment('www.example.com', 'web');
+
+        $this->renameSql(1, 'www.example.com', 'new.example.com', '192.0.2.1');
+
+        $this->assertSame(['web'], $this->rrsetComments('www.example.com'));
+    }
+
+    public function testShownCommentsLookForNoSiblingsInApiMode(): void
+    {
+        $this->shownComment = 'web';
+        $this->apiRRset('www.example.com', ['192.0.2.1'], 'web');
+
+        $this->renameApi('www.example.com', 'new.example.com', '192.0.2.1');
+    }
+
     public function testApiKeepsTheCommentOfALoneRecord(): void
     {
         $this->apiRRset('www.example.com', ['192.0.2.1'], 'web');
@@ -199,8 +248,14 @@ class EditRecordControllerCommentCarryTest extends TestCase
         $config = $this->config('sql');
         $provider = new SqlDnsBackendProvider($this->db, $config);
         $comments = new DbRecordCommentRepository($this->db, $config, $provider);
+        $service = $this->commentSaveFails ? new class ($comments) extends RecordCommentService {
+            public function updateCommentForRecord(int $domainId, string $name, string $type, string $comment, int|string $recordId, ?string $account = null): ?RecordComment
+            {
+                return null;
+            }
+        } : new RecordCommentService($comments);
 
-        $this->save($config, $provider, new RecordCommentService($comments), $dnsRecord, $id, $to, $content);
+        $this->save($config, $provider, $service, $dnsRecord, $id, $to, $content);
     }
 
     private function renameApi(string $from, string $to, string $content): void
@@ -233,7 +288,7 @@ class EditRecordControllerCommentCarryTest extends TestCase
         string $content
     ): void {
         $dnsRecord->method('getDomainNameById')->willReturn('example.com');
-        $_POST = ['rid' => (string)$id, 'zid' => (string)self::ZONE_ID, 'name' => $to, 'type' => 'A', 'content' => $content, 'ttl' => '300', 'prio' => '0'];
+        $_POST = ['rid' => (string)$id, 'zid' => (string)self::ZONE_ID, 'name' => $to, 'type' => 'A', 'content' => $content, 'ttl' => '300', 'prio' => '0', 'comment' => $this->shownComment ?? ''];
 
         $controller = new class ([], $this->db, $config) extends EditRecordController {
             use ControllerTestStubs;
@@ -264,8 +319,14 @@ class EditRecordControllerCommentCarryTest extends TestCase
 
         $user = $this->createMock(UserContextService::class);
         $user->method('getLoggedInUsername')->willReturn('admin');
+        $records = new SqlRecordRepository($this->db, $config);
+        if ($provider->isApiBackend()) {
+            $records = $this->createMock(RecordRepositoryInterface::class);
+            $records->expects($this->never())->method('hasSimilarRecords');
+        }
         $properties = [
             'recordCommentService' => $comments,
+            'recordRepository' => $records,
             'userContextService' => $user,
             'auditLogger' => $this->createMock(LegacyLogger::class),
             'ipAddressRetriever' => new IpAddressRetriever([]),
@@ -285,7 +346,7 @@ class EditRecordControllerCommentCarryTest extends TestCase
         $reflection->getProperty('settings')->setValue($config, [
             'database' => ['type' => 'sqlite', 'pdns_db_name' => ''],
             'dns' => ['backend' => $backend],
-            'interface' => ['show_record_comments' => false],
+            'interface' => ['show_record_comments' => $this->shownComment !== null],
         ]);
         $reflection->getProperty('initialized')->setValue($config, true);
 

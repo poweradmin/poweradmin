@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -183,7 +183,7 @@ class ReverseRecordCreator
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
         // Look for a PTR record pointing to this name
-        $query = "SELECT id, domain_id FROM $records_table
+        $query = "SELECT id, domain_id, name FROM $records_table
                   WHERE type = 'PTR' AND name = ?
                   AND LOWER(content) IN (?, ?)";
 
@@ -199,6 +199,7 @@ class ReverseRecordCreator
             $dnsRecord = new DnsRecord($this->db, $this->config);
             if ($dnsRecord->deleteRecord($recordId)) {
                 $this->recordCommentService?->deleteCommentByRecordId($recordId);
+                $this->recordCommentService?->deleteLeftoverComment($this->createRecordRepository(), (int)$domainId, (string)$result['name'], RecordType::PTR);
 
                 $dnsRecord->updateSOASerial($domainId);
 
@@ -262,7 +263,7 @@ class ReverseRecordCreator
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
         // PowerDNS only searches for lower case names; LOWER(name) would bypass the index on that column
-        $query = "SELECT id, domain_id, content FROM $records_table
+        $query = "SELECT id, domain_id, name, content FROM $records_table
                   WHERE type = ? AND name IN (?, ?, ?, ?)";
 
         $stmt = $this->db->prepare($query);
@@ -279,6 +280,7 @@ class ReverseRecordCreator
             $dnsRecord = new DnsRecord($this->db, $this->config);
             if ($dnsRecord->deleteRecord($recordId)) {
                 $this->recordCommentService?->deleteCommentByRecordId($recordId);
+                $this->recordCommentService?->deleteLeftoverComment($this->createRecordRepository(), (int)$domainId, (string)$result['name'], $recordType);
 
                 $dnsRecord->updateSOASerial($domainId);
 

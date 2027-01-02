@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -35,6 +35,7 @@
 namespace Poweradmin\Application\Controller\Api\V2;
 
 use Poweradmin\Application\Controller\Api\PublicApiController;
+use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Model\RecordType;
 use Poweradmin\Domain\Service\Dns\RecordManager;
@@ -57,6 +58,7 @@ class ZonesRRSetsController extends PublicApiController
 {
     private ZoneRepositoryInterface $zoneRepository;
     private RecordRepositoryInterface $recordRepository;
+    private RecordCommentService $recordCommentService;
     private RecordManagerInterface $recordManager;
     private SOARecordManager $soaRecordManager;
     private ApiPermissionService $permissionService;
@@ -70,6 +72,7 @@ class ZonesRRSetsController extends PublicApiController
         $repositoryFactory = $this->getRepositoryFactory($this->backendProvider);
         $this->zoneRepository = $this->createZoneRepository();
         $this->recordRepository = $repositoryFactory->createRecordRepository();
+        $this->recordCommentService = new RecordCommentService($repositoryFactory->createRecordCommentRepository());
         $this->permissionService = new ApiPermissionService($this->db);
 
         // Initialize services using factory
@@ -775,6 +778,10 @@ class ZonesRRSetsController extends PublicApiController
                         'RRSet deletion incomplete: deleted ' . $recordsDeleted . ' of ' . $totalRecords . ' records',
                         500
                     );
+                }
+
+                if (!$this->backendProvider->isApiBackend()) {
+                    $this->recordCommentService->deleteLeftoverComment($this->recordRepository, $zoneId, (string)$records[0]['name'], (string)$records[0]['type']);
                 }
 
                 // Update SOA serial

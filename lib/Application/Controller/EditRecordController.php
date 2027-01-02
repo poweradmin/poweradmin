@@ -350,7 +350,7 @@ class EditRecordController extends BaseController
             // Comments visible - use per-record comment (linked by record ID via record_comment_links table)
             $commentValue = $_POST['comment'] ?? '';
 
-            $this->recordCommentService->updateCommentForRecord(
+            $saved = $this->recordCommentService->updateCommentForRecord(
                 $zid,
                 $new_record_info['name'],
                 $new_record_info['type'],
@@ -358,6 +358,9 @@ class EditRecordController extends BaseController
                 RecordIdHelper::normalizeId($_POST['rid']),
                 $this->userContextService->getLoggedInUsername()
             );
+            if ($nameOrTypeChanged && !$this->createDnsBackendProvider()->isApiBackend() && ($saved !== null || $commentValue === '')) {
+                $this->recordCommentService->deleteLeftoverComment($this->recordRepository, (int)$zid, (string)$old_record_info['name'], (string)$old_record_info['type']);
+            }
 
             if ($this->config->get('misc', 'record_comments_sync')) {
                 $this->commentSyncService->updateRelatedRecordComments(
