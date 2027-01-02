@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Repository;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Poweradmin\Infrastructure\Database\DeadlockRetry;
 use Poweradmin\Infrastructure\Database\PdoTransaction;
 use Poweradmin\Domain\Port\TransactionInterface;
@@ -61,7 +62,7 @@ class DbZoneRepository implements ZoneRepositoryInterface
     private ?DnsBackendProviderInterface $backendProvider;
     private ?ZoneTemplateRepositoryInterface $zoneTemplateRepository = null;
 
-    public function __construct($db, $config, ?DnsBackendProviderInterface $backendProvider = null)
+    public function __construct($db, $config, ?DnsBackendProviderInterface $backendProvider = null, private readonly ?WebhookOutbox $outbox = null)
     {
         $this->db = $db;
         $this->config = $config;
@@ -782,6 +783,19 @@ class DbZoneRepository implements ZoneRepositoryInterface
 
     public function saveZoneComment(int $zoneId, string $comment): void
     {
+        if ($this->outbox?->subscribes('zone_comment_')) {
+            $this->outbox->transaction(function () use ($zoneId, $comment): void {
+                $this->saveZoneCommentRow($zoneId, $comment);
+            });
+            return;
+        }
+        $this->saveZoneCommentRow($zoneId, $comment);
+    }
+
+    private function saveZoneCommentRow(int $zoneId, string $comment): void
+    {
+        $subscribed = $this->outbox?->subscribes('zone_comment_edit');
+        $before = $subscribed ? $this->getZoneComment($zoneId) : null;
         $query = "SELECT COUNT(*) FROM zones WHERE domain_id = :zone_id";
         $stmt = $this->db->prepare($query);
         $stmt->bindValue(':zone_id', $zoneId, PDO::PARAM_INT);
@@ -801,6 +815,9 @@ class DbZoneRepository implements ZoneRepositoryInterface
         if ($count == 0) {
             $this->ensureNamed($zoneId);
         }
+        if ($subscribed && $before !== $comment && $stmt->rowCount() > 0) {
+            $this->outbox->enqueue('zone_comment_edit', ['comment' => $before], ['comment' => $comment], $zoneId);
+        }
     }
 
     /**
@@ -812,13 +829,27 @@ class DbZoneRepository implements ZoneRepositoryInterface
      */
     public function updateZoneComment(int $zoneId, string $comment): bool
     {
+        if ($this->outbox?->subscribes('zone_comment_')) {
+            return $this->outbox->transaction(fn() => $this->updateZoneCommentRow($zoneId, $comment));
+        }
+        return $this->updateZoneCommentRow($zoneId, $comment);
+    }
+
+    private function updateZoneCommentRow(int $zoneId, string $comment): bool
+    {
+        $subscribed = $this->outbox?->subscribes('zone_comment_edit');
+        $before = $subscribed ? $this->getZoneComment($zoneId) : null;
 
         $query = "UPDATE zones SET comment = :comment WHERE domain_id = :id";
         $stmt = $this->db->prepare($query);
         $stmt->bindValue(':comment', $comment, PDO::PARAM_STR);
         $stmt->bindValue(':id', $zoneId, PDO::PARAM_INT);
 
-        return $stmt->execute();
+        $written = $stmt->execute();
+        if ($subscribed && $before !== $comment && $stmt->rowCount() > 0) {
+            $this->outbox->enqueue('zone_comment_edit', ['comment' => $before], ['comment' => $comment], $zoneId);
+        }
+        return $written;
     }
 
     /**
@@ -984,6 +1015,7 @@ class DbZoneRepository implements ZoneRepositoryInterface
             return true;
         }
         $this->ensureNamed($zoneId);
+        $this->outbox?->enqueue('zone_owner_add', null, ['owner_id' => $userId], $zoneId);
         $this->syncZoneAccount($zoneId);
         return true;
     }
@@ -1008,6 +1040,7 @@ class DbZoneRepository implements ZoneRepositoryInterface
         if ($removed) {
             // The removed row may have been the one carrying the zone name, or the last row
             SqlZoneNames::ensureNamedAfterOwnerRemoval($this->db, $this->tableNameService->getTable(PdnsTable::DOMAINS), $zoneId);
+            $this->outbox?->enqueue('zone_owner_remove', ['owner_id' => $userId], null, $zoneId);
             $this->syncZoneAccount($zoneId);
         }
         return $removed;
@@ -1060,7 +1093,10 @@ class DbZoneRepository implements ZoneRepositoryInterface
 
         // Wrap the dependent deletes in one transaction so a mid-sequence failure
         // rolls back instead of leaving a half-deleted zone.
-        $this->transaction()->begin();
+        $ownsTransaction = !$this->transaction()->inTransaction();
+        if ($ownsTransaction) {
+            $this->transaction()->begin();
+        }
 
         try {
             // First, so the lock order matches the owner writers' and they cannot deadlock with this delete
@@ -1091,10 +1127,17 @@ class DbZoneRepository implements ZoneRepositoryInterface
                 $stmt->execute();
             }
 
-            $this->transaction()->commit();
+            if ($ownsTransaction) {
+                $this->transaction()->commit();
+            }
             return true;
         } catch (\Throwable $e) {
-            $this->transaction()->rollBack();
+            if (!$ownsTransaction) {
+                throw $e;
+            }
+            if ($this->transaction()->inTransaction()) {
+                $this->transaction()->rollBack();
+            }
             return false;
         }
     }

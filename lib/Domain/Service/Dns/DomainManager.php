@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -299,17 +299,24 @@ final class DomainManager implements DomainManagerInterface
             if ($replicates) {
                 // Records arrive by transfer, so skip the apex SOA and any template
                 // records. Master IP is already set by backendProvider->createZone().
-                $this->transaction->commit();
                 $zoneLog['master'] = $slave_master;
             } else {
                 $zoneLog += $this->seedZoneRecords($domain_id, $domain, $zone_template);
             }
             $zoneLog['owner'] = $owner;
 
+            // Local queue writes belong to the zone transaction. Remote seeding already released the lock.
+            $transactional = $this->transaction->inTransaction() && $this->config->get('webhooks', 'enabled', false) === true;
+            if ($transactional) {
+                $this->captureChange(fn() => $this->changeLogger->logZoneCreate($zoneLog));
+            }
+            if ($this->transaction->inTransaction()) {
+                $this->transaction->commit();
+            }
             $this->pushOwnerAccount($domain_id, $owner);
-            $this->captureChange(function () use ($zoneLog): void {
-                $this->changeLogger->logZoneCreate($zoneLog);
-            });
+            if (!$transactional) {
+                $this->captureChange(fn() => $this->changeLogger->logZoneCreate($zoneLog));
+            }
             // Committed by now; without this PowerDNS refuses the zone until its zone cache refreshes
             $this->zoneCacheFlusher?->flushZone($domain);
             return ZoneWriteResult::ok((int)$domain_id);
@@ -397,10 +404,6 @@ final class DomainManager implements DomainManagerInterface
         } else {
             $this->materialiseTemplate($domain_id, $domain, (int)$zone_template);
             $logFields = ['template_id' => (int)$zone_template];
-        }
-
-        if ($localTransaction) {
-            $this->transaction->commit();
         }
 
         return $logFields;

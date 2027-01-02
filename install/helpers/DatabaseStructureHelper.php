@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,7 +24,7 @@ namespace PoweradminInstall;
 
 class DatabaseStructureHelper
 {
-    public static function getDefaultTables(): array
+    public static function getDefaultTables(string $dbType = ''): array
     {
         return array(
             array(
@@ -988,6 +988,37 @@ class DatabaseStructureHelper
                     )
                 ),
             ),
+            [
+                'table_name' => 'webhook_totals',
+                'options' => ['type' => 'innodb'],
+                'fields' => [
+                    'id' => ['type' => 'integer', 'notnull' => 1, 'flags' => 'primary_keynot_null'],
+                    'delivered' => ['type' => 'bigint', 'notnull' => 1],
+                    'retried' => ['type' => 'bigint', 'notnull' => 1],
+                    'failed' => ['type' => 'bigint', 'notnull' => 1],
+                ],
+            ],
+            [
+                'table_name' => 'webhook_deliveries',
+                'options' => ['type' => 'innodb'],
+                'fields' => [
+                    'event_id' => ['type' => 'char', 'length' => 32, 'notnull' => 1],
+                    'endpoint' => ['type' => 'text', 'length' => 63, 'notnull' => 1],
+                    'destination' => ['type' => 'char', 'length' => 64, 'notnull' => 1],
+                    'event_type' => ['type' => 'text', 'length' => 32, 'notnull' => 1],
+                    'payload' => ['type' => $dbType === 'mysql' ? 'mediumtext' : 'text', 'notnull' => 1],
+                    'created_at' => ['type' => 'bigint', 'notnull' => 1],
+                    'last_error' => ['type' => 'text', 'length' => 32],
+                    'available_at' => ['type' => 'bigint', 'notnull' => 1],
+                    'attempts' => ['type' => 'integer', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'failed_at' => ['type' => 'bigint'],
+                ],
+                'indexes' => [
+                    'webhook_deliveries_target' => ['event_id', 'endpoint', 'unique' => true],
+                    'webhook_deliveries_endpoint' => ['endpoint', 'failed_at'],
+                    'webhook_deliveries_due' => ['failed_at', 'available_at'],
+                ],
+            ],
             array(
                 'table_name' => 'log_record_changes',
                 'options' => array('type' => 'innodb'),

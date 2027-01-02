@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -103,6 +103,7 @@ final class ConfigValidator
         $this->validatePdnsDbName();
         $this->validatePermissions();
         $this->validateApproval();
+        $this->validateWebhooks();
         $this->validateRecaptcha();
         $this->validateRecordTypeLists();
         $this->validateZoneLimitDefaults();
@@ -533,6 +534,19 @@ final class ConfigValidator
         }
         if (!$this->getSetting('approval', 'allow_self_approval', true) && !$enabled) {
             $this->warnings['approval.allow_self_approval'] = 'approval.allow_self_approval has no effect while approval.enabled is false';
+        }
+    }
+
+    private function validateWebhooks(): void
+    {
+        try {
+            \Poweradmin\Infrastructure\Webhook\WebhookEndpoint::parse(
+                $this->getSetting('webhooks', 'enabled', false),
+                $this->getSetting('webhooks', 'endpoints', []),
+                $this->getSetting('webhooks', 'max_pending', 10000)
+            );
+        } catch (\InvalidArgumentException $exception) {
+            $this->warnings['webhooks'] = $exception->getMessage() . ' Webhook delivery is disabled.';
         }
     }
 

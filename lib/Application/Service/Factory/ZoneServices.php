@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Application\Service\Factory;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Closure;
 use PDO;
 use Poweradmin\Application\Service\ControllerServiceFactory;
@@ -121,7 +122,10 @@ final class ZoneServices
             domainRepository: $this->services->domainRepository(),
             zoneCacheFlusher: $this->services->zoneCacheFlusher(),
             ownershipLimit: $this->zoneOwnershipLimit(),
-            changeRequests: $this->services->zoneChangeRequestRepository()
+            changeRequests: $this->services->zoneChangeRequestRepository(),
+            localChangeTransaction: $this->config->get('webhooks', 'enabled', false) === true && !DnsBackendProviderFactory::isApiBackend($this->config)
+                ? $this->services->transaction()
+                : null
         );
     }
 
@@ -208,7 +212,8 @@ final class ZoneServices
 
     public function zoneGroupRepository(): ZoneGroupRepositoryInterface
     {
-        return new DbZoneGroupRepository($this->db, $this->config, DnsBackendProviderFactory::isApiBackend($this->config));
+        $outbox = WebhookOutbox::forConfig($this->db, $this->config, $this->services->actor());
+        return new DbZoneGroupRepository($this->db, $this->config, DnsBackendProviderFactory::isApiBackend($this->config), $outbox);
     }
 
     /**

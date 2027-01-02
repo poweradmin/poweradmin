@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -73,6 +73,7 @@ class DomainManagerAddDomainTest extends PermissionServiceTestCase
 
     /** @var list<array<string, mixed>> */
     private array $loggedZones = [];
+    private bool $loggedInsideTransaction = false;
 
     protected function setUp(): void
     {
@@ -107,7 +108,22 @@ class DomainManagerAddDomainTest extends PermissionServiceTestCase
         $this->changeLogger = $this->createMock(RecordChangeWriterInterface::class);
         $this->changeLogger->method('logZoneCreate')->willReturnCallback(function (array $zone): void {
             $this->loggedZones[] = $zone;
+            $this->loggedInsideTransaction = (new PdoTransaction($this->db))->inTransaction();
         });
+    }
+
+    public function testLocalCreateCapturesWebhookBeforeCommit(): void
+    {
+        $this->config = new FakeConfiguration($this->config->getAll() + ['webhooks' => ['enabled' => true]]);
+        $this->backend = $this->sqlBackend();
+        $this->backend->method('createZone')->willReturn(self::DOMAIN_ID);
+        $this->backend->method('addRecord')->willReturn(true);
+
+        $result = $this->manager()->addDomain('new.example', self::CALLER_ID, 'MASTER', '', 'none');
+
+        self::assertTrue($result->success);
+        self::assertTrue($this->loggedInsideTransaction);
+        self::assertFalse((new PdoTransaction($this->db))->inTransaction());
     }
 
     public function testUnknownZoneTypeIsRefusedBeforeAnythingIsWritten(): void

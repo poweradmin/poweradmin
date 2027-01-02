@@ -1032,4 +1032,9 @@ return [
             'enabled' => false,                         // Import a zone from a live primary over AXFR (API backend only)
         ],
     ],
+    'webhooks' => [
+        'max_pending' => 10000, // Per endpoint. Stop accepting events when a receiver falls behind.
+        'enabled' => false,
+        'endpoints' => [], // Named HTTPS destinations, signing secrets and explicit event lists. See DOCKER.md.
+    ],
 ];

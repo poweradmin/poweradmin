@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -73,7 +73,7 @@ class DatabaseHelper
         }
 
         $current_tables = $this->schemaService->listTables();
-        $def_tables = DatabaseStructureHelper::getDefaultTables();
+        $def_tables = DatabaseStructureHelper::getDefaultTables($this->databaseCredentials['db_type']);
 
         // Disable foreign key checks for the duration of this operation
         $dbType = $this->databaseCredentials['db_type'];
@@ -107,6 +107,10 @@ class DatabaseHelper
                     $options['collation'] = $this->databaseCredentials['db_collation'];
                 }
                 $this->schemaService->createTable($table['table_name'], $table['fields'], $options);
+
+                if ($table['table_name'] === 'webhook_totals') {
+                    $this->db->exec('INSERT INTO webhook_totals (id, delivered, retried, failed) VALUES (1, 0, 0, 0)');
+                }
 
                 if (!empty($table['indexes'])) {
                     $this->schemaService->createIndexes($table['table_name'], $table['indexes']);
@@ -277,7 +281,7 @@ class DatabaseHelper
         $grantSequences = array('domains_id_seq', 'domainmetadata_id_seq', 'cryptokeys_id_seq', 'records_id_seq', 'comments_id_seq');
         foreach ($def_tables as $table) {
             // ignore tables without autoincrement id
-            if ($table['table_name'] == 'migrations') {
+            if (!isset($table['fields']['id']['autoincrement'])) {
                 continue;
             }
             $grantSequences[] = $table['table_name'] . '_id_seq';

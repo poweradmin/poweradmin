@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Repository;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Poweradmin\Infrastructure\Database\BackendModeMarker;
 use Poweradmin\Infrastructure\Database\SharedZoneIds;
 use Poweradmin\Infrastructure\Database\SqlZoneNames;
@@ -63,7 +64,7 @@ class DbUserRepository implements UserRepositoryInterface
      * @param bool $isApiBackend Whether zone ids are allocated from the zones table, so a
      *                           row without a domain_id is keyed by zones.id instead
      */
-    public function __construct($db, ConfigurationInterface $config, bool $isApiBackend, ?LoggerInterface $logger = null)
+    public function __construct($db, ConfigurationInterface $config, bool $isApiBackend, ?LoggerInterface $logger = null, private readonly ?WebhookOutbox $outbox = null)
     {
         $this->db = $db;
         $this->config = $config;
@@ -213,9 +214,19 @@ class DbUserRepository implements UserRepositoryInterface
 
     public function updatePassword(int $userId, string $hashedPassword): bool
     {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->updatePasswordRow($userId, $hashedPassword));
+        }
+        return $this->updatePasswordRow($userId, $hashedPassword);
+    }
+
+    private function updatePasswordRow(int $userId, string $hashedPassword): bool
+    {
+        $before = $this->outbox?->snapshot('user', $userId);
         $written = $this->rehashPassword($userId, $hashedPassword);
         if ($written) {
             $this->expireResetTokensForUser($userId);
+            $this->outbox?->account('user', $userId, $before, true);
         }
 
         return $written;
@@ -469,11 +480,24 @@ class DbUserRepository implements UserRepositoryInterface
 
     public function setZoneLimit(int $userId, ?int $limit): bool
     {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->setZoneLimitRow($userId, $limit));
+        }
+        return $this->setZoneLimitRow($userId, $limit);
+    }
+
+    private function setZoneLimitRow(int $userId, ?int $limit): bool
+    {
+        $before = $this->outbox?->snapshot('user', $userId);
         $stmt = $this->db->prepare('UPDATE users SET max_zones = :max_zones WHERE id = :id');
         $stmt->bindValue(':max_zones', $limit, $limit === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':id', $userId, PDO::PARAM_INT);
 
-        return $stmt->execute();
+        $written = $stmt->execute();
+        if ($written) {
+            $this->outbox?->account('user', $userId, $before);
+        }
+        return $written;
     }
 
     /**
@@ -953,6 +977,7 @@ class DbUserRepository implements UserRepositoryInterface
                 $transaction->begin();
             }
 
+            $before = $this->outbox?->snapshot('user', $userId);
             $stmt = $this->db->prepare("SELECT email FROM users WHERE id = :userId");
             $stmt->execute([':userId' => $userId]);
             $email = $stmt->fetchColumn();
@@ -1010,6 +1035,7 @@ class DbUserRepository implements UserRepositoryInterface
                 }
             }
 
+            $this->outbox?->account('user', $userId, $before);
             if ($owns) {
                 $transaction->commit();
             }
@@ -1468,6 +1494,14 @@ class DbUserRepository implements UserRepositoryInterface
 
     public function createUser(CreateUserCommand $user): ?int
     {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->createUserRow($user));
+        }
+        return $this->createUserRow($user);
+    }
+
+    private function createUserRow(CreateUserCommand $user): ?int
+    {
         $useLdap = (int)$user->useLdap;
 
         // No implicit template: defaulting to id 1 handed the bundled
@@ -1494,13 +1528,23 @@ class DbUserRepository implements UserRepositoryInterface
         ]);
 
         if ($result) {
-            return (int)$this->db->lastInsertId('users_id_seq');
+            $id = (int)$this->db->lastInsertId('users_id_seq');
+            $this->outbox?->account('user', $id, null);
+            return $id;
         }
 
         return null;
     }
 
     public function createProvisionedUser(array $userData): int
+    {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->createProvisionedUserRow($userData));
+        }
+        return $this->createProvisionedUserRow($userData);
+    }
+
+    private function createProvisionedUserRow(array $userData): int
     {
         $stmt = $this->db->prepare("
             INSERT INTO users (username, password, fullname, email, description, active, perm_templ, perm_templ_source, use_ldap, auth_method)
@@ -1524,11 +1568,25 @@ class DbUserRepository implements UserRepositoryInterface
             throw new \RuntimeException('Failed to insert user. PDO Error: ' . implode(' - ', $stmt->errorInfo()));
         }
 
-        return (int)$this->db->lastInsertId('users_id_seq');
+        $id = (int)$this->db->lastInsertId('users_id_seq');
+        $this->outbox?->account('user', $id, null);
+        return $id;
     }
 
     public function updateProvisionedUser(int $userId, array $fields): void
     {
+        if ($this->outbox?->subscribes('user_')) {
+            $this->outbox->transaction(function () use ($userId, $fields): void {
+                $this->updateProvisionedUserRow($userId, $fields);
+            });
+            return;
+        }
+        $this->updateProvisionedUserRow($userId, $fields);
+    }
+
+    private function updateProvisionedUserRow(int $userId, array $fields): void
+    {
+        $before = $this->outbox?->snapshot('user', $userId);
         $allowed = ['fullname', 'email', 'auth_method', 'perm_templ', 'perm_templ_source'];
         $setFields = [];
         $values = [];
@@ -1553,6 +1611,7 @@ class DbUserRepository implements UserRepositoryInterface
         $values[] = $userId;
         $stmt = $this->db->prepare("UPDATE users SET " . implode(', ', $setFields) . " WHERE id = ?");
         $stmt->execute($values);
+        $this->outbox?->account('user', $userId, $before);
 
         // A provider-driven address change must retire reset links sent to the old address, as an edit does
         if ($oldEmail !== null && $oldEmail !== '' && strcasecmp($oldEmail, (string)$fields['email']) !== 0) {
@@ -1672,6 +1731,15 @@ class DbUserRepository implements UserRepositoryInterface
 
     public function updateUser(int $userId, UpdateUserCommand $changes): bool
     {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->updateUserRow($userId, $changes));
+        }
+        return $this->updateUserRow($userId, $changes);
+    }
+
+    private function updateUserRow(int $userId, UpdateUserCommand $changes): bool
+    {
+        $before = $this->outbox?->snapshot('user', $userId);
         // Build dynamic update query from the fields the request carried
         $setFields = [];
         $params = [':id' => $userId];
@@ -1746,6 +1814,9 @@ class DbUserRepository implements UserRepositoryInterface
             $this->cleanupExternalAuthLinks($userId);
         }
 
+        if ($written) {
+            $this->outbox?->account('user', $userId, $before, $changes->passwordGiven());
+        }
         return $written;
     }
 
@@ -1758,8 +1829,21 @@ class DbUserRepository implements UserRepositoryInterface
      */
     public function assignPermissionTemplate(int $userId, int $permTemplId): bool
     {
+        if ($this->outbox?->subscribes('user_')) {
+            return $this->outbox->transaction(fn() => $this->assignPermissionTemplateRow($userId, $permTemplId));
+        }
+        return $this->assignPermissionTemplateRow($userId, $permTemplId);
+    }
+
+    private function assignPermissionTemplateRow(int $userId, int $permTemplId): bool
+    {
+        $before = $this->outbox?->snapshot('user', $userId);
         $stmt = $this->db->prepare("UPDATE users SET perm_templ = :permTemplId WHERE id = :userId");
-        return $stmt->execute([':permTemplId' => $permTemplId, ':userId' => $userId]);
+        $written = $stmt->execute([':permTemplId' => $permTemplId, ':userId' => $userId]);
+        if ($written) {
+            $this->outbox?->account('user', $userId, $before);
+        }
+        return $written;
     }
 
     /**

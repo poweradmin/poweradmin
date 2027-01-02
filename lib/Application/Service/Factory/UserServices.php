@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,9 @@
 
 namespace Poweradmin\Application\Service\Factory;
 
+use Poweradmin\Infrastructure\Webhook\WebhookWorker;
+use Poweradmin\Infrastructure\Webhook\WebhookQueue;
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use PDO;
 use Poweradmin\Application\Service\ControllerServiceFactory;
 use Poweradmin\Application\Service\Backend\DnsBackendProviderFactory;
@@ -83,9 +86,24 @@ final class UserServices
         $this->services = $services;
     }
 
+    public function webhookQueue(): WebhookQueue
+    {
+        return new WebhookQueue($this->db, $this->config);
+    }
+
+    public function webhookWorker(): WebhookWorker
+    {
+        return new WebhookWorker($this->db, $this->config);
+    }
+
+    private function outbox(): ?WebhookOutbox
+    {
+        return WebhookOutbox::forConfig($this->db, $this->config, $this->services->actor());
+    }
+
     public function userRepository(): UserRepositoryInterface
     {
-        return new DbUserRepository($this->db, $this->config, $this->isApiBackend(), $this->logger);
+        return new DbUserRepository($this->db, $this->config, $this->isApiBackend(), $this->logger, $this->outbox());
     }
 
     /**
@@ -152,12 +170,12 @@ final class UserServices
 
     public function userGroupRepository(): UserGroupRepositoryInterface
     {
-        return new DbUserGroupRepository($this->db);
+        return new DbUserGroupRepository($this->db, $this->outbox());
     }
 
     public function userGroupMemberRepository(): UserGroupMemberRepositoryInterface
     {
-        return new DbUserGroupMemberRepository($this->db);
+        return new DbUserGroupMemberRepository($this->db, $this->outbox());
     }
 
     public function permissionTemplateRepository(): PermissionTemplateRepositoryInterface

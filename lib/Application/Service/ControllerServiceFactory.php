@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,8 @@
 
 namespace Poweradmin\Application\Service;
 
+use Poweradmin\Infrastructure\Webhook\WebhookWorker;
+use Poweradmin\Infrastructure\Webhook\WebhookQueue;
 use Closure;
 use PDO;
 use Poweradmin\Application\Http\ClientContext;
@@ -493,6 +495,16 @@ class ControllerServiceFactory implements ModuleServices
     public function apiLogger(): DbApiLogger
     {
         return $this->auth->apiLogger();
+    }
+
+    public function webhookQueue(): WebhookQueue
+    {
+        return $this->users->webhookQueue();
+    }
+
+    public function webhookWorker(): WebhookWorker
+    {
+        return $this->users->webhookWorker();
     }
 
     public function mailService(): MailService
