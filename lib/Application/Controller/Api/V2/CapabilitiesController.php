@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,22 +24,14 @@ namespace Poweradmin\Application\Controller\Api\V2;
 
 use OpenApi\Attributes as OA;
 use Poweradmin\Application\Controller\Api\PublicApiController;
-use Poweradmin\Application\Service\Backend\PowerdnsStatusService;
-use Poweradmin\Domain\Model\ApiKeyScope;
-use Poweradmin\Domain\Model\Permission;
-use Poweradmin\Domain\Service\Auth\ApiPermissionService;
+use Poweradmin\Version;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 class CapabilitiesController extends PublicApiController
 {
-    protected ApiPermissionService $apiPermissionService;
-    protected PowerdnsStatusService $statusService;
-
-    public function __construct(array $request, array $pathParameters = [])
+    protected function acceptsZoneRestrictedKey(): bool
     {
-        parent::__construct($request, $pathParameters);
-        $this->apiPermissionService = $this->services()->apiPermissionService();
-        $this->statusService = $this->services()->powerdnsStatusService();
+        return false;
     }
 
     public function run(): void
@@ -55,10 +47,10 @@ class CapabilitiesController extends PublicApiController
     #[OA\Get(
         path: '/v2/capabilities',
         operationId: 'v2GetCapabilities',
-        summary: 'Discover supported API features',
-        description: 'Returns stable feature identifiers and availability where it can be determined without targeting a zone. '
-            . 'Clients should treat missing or false features as unsupported and ignore unknown identifiers. '
-            . 'Availability is not a guarantee of zone-specific authorization, backend health or successful writes.',
+        summary: 'Discover the Poweradmin version and API features',
+        description: 'Returns the Poweradmin version and names of API features introduced after discovery was added. '
+            . 'An empty list is normal for the initial release. Clients should ignore unknown names. '
+            . 'The list is independent of the current credential and backend configuration.',
         security: [['bearerAuth' => []], ['apiKeyHeader' => []]],
         tags: ['server']
     )]
@@ -72,22 +64,15 @@ class CapabilitiesController extends PublicApiController
                 new OA\Property(property: 'message', type: 'string'),
                 new OA\Property(
                     property: 'data',
-                    required: ['schema_version', 'features', 'availability'],
+                    required: ['version', 'features'],
                     properties: [
-                        new OA\Property(property: 'schema_version', type: 'integer', example: 1),
+                        new OA\Property(property: 'version', type: 'string', example: Version::VERSION),
                         new OA\Property(
                             property: 'features',
-                            description: 'Implemented API features, independent of the current credential.',
-                            type: 'object',
-                            additionalProperties: new OA\AdditionalProperties(type: 'boolean'),
-                            example: ['rrsets' => true, 'records.bulk.dry_run' => true]
-                        ),
-                        new OA\Property(
-                            property: 'availability',
-                            description: 'Feature eligibility based on configuration and current key scope (and global permission where applicable). Omitted means not determined globally.',
-                            type: 'object',
-                            additionalProperties: new OA\AdditionalProperties(type: 'boolean'),
-                            example: ['server.status' => false, 'dnssec.keys' => true, 'dnssec.keys.import' => false]
+                            description: 'Names of additional API features supported by this version.',
+                            type: 'array',
+                            items: new OA\Items(type: 'string'),
+                            example: []
                         ),
                     ],
                     type: 'object'
@@ -97,33 +82,13 @@ class CapabilitiesController extends PublicApiController
         )
     )]
     #[OA\Response(response: 401, description: 'Unauthorized')]
-    #[OA\Response(response: 403, description: 'API disabled or credential does not permit the view operation')]
+    #[OA\Response(response: 403, description: 'API disabled, key restricted to specific zones or view operation not permitted')]
     protected function getCapabilities(): JsonResponse
     {
-        $scope = $this->getApiKeyScope();
-        // This probes configuration only; never contact PowerDNS or return its URL or credentials.
-        $apiConfigured = $this->statusService->isApiEnabled();
-
         return $this->returnApiResponse(
             [
-                'schema_version' => 1,
-                'features' => [
-                    'zones.filter.name' => true,
-                    'rrsets' => true,
-                    'records.bulk' => true,
-                    'records.bulk.dry_run' => true,
-                    'dnssec.keys' => true,
-                    'dnssec.keys.import' => true,
-                    'server.status' => true,
-                ],
-                'availability' => [
-                    'dnssec.keys' => $apiConfigured && $scope->isOperationTypeAllowed(ApiKeyScope::OP_VIEW),
-                    'dnssec.keys.import' => $apiConfigured && $scope->isOperationTypeAllowed(ApiKeyScope::OP_UPDATE),
-                    'server.status' => $apiConfigured
-                        && !$scope->hasZoneRestriction()
-                        && $scope->isOperationTypeAllowed(ApiKeyScope::OP_VIEW)
-                        && $this->apiPermissionService->userHasPermission($this->authenticatedUserId, Permission::PERM_SERVER_STATUS_VIEW),
-                ],
+                'version' => Version::VERSION,
+                'features' => [],
             ],
             true,
             'API capabilities retrieved successfully',
