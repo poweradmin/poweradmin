@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -52,6 +52,7 @@ use Poweradmin\Domain\Service\Zone\ZoneManagementService;
 use Poweradmin\Infrastructure\Repository\DbZoneChangeRequestRepository;
 use TestHelpers\FakeConfiguration;
 use Poweradmin\Domain\Service\Validation\Refusal;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Infrastructure\Database\PdoTransaction;
 
 /**
@@ -1093,6 +1094,105 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->assertTrue($result->success, (string)$result->message);
     }
 
+    #[TestWith([false, '2027010101', '2027010101', '2027010101', '2027010109'])]
+    #[TestWith([false, null, '2027010101', '2027010101', '2027010109'])]
+    #[TestWith([false, '2027010101', '2027010103', '2027010101', '2027010109'])]
+    #[TestWith([false, '2027010101', '2027010101', '2027020200', '2027020200'])]
+    #[TestWith([true, '2027010101', '2027010101', '2027010101', '2027010109'])]
+    #[TestWith([true, '2027010101', '2027010101', '2027020200', '2027020200'])]
+    public function testAnApprovedSoaEditFollowsTheLiveSoa(bool $apiBackend, ?string $baseSerial, string $storedSerial, string $filedSerial, string $writtenSerial): void
+    {
+        $writes = $this->liveSoaZone($apiBackend);
+        $filedId = $this->putSoa($apiBackend, $this->soaContent('ns1', $storedSerial));
+        $id = $this->fileSoaEdit($filedId, $this->soaContent('ns1', $storedSerial), $this->soaContent('ns2', $filedSerial), $baseSerial);
+        $liveId = $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010109'));
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertTrue($result->success, (string)$result->message);
+        $this->assertSame([[$liveId, $this->soaContent('ns2', $writtenSerial)]], array_map(fn(array $r): array => [(string)$r['rid'], $r['content']], $writes->getArrayCopy()));
+    }
+
+    public function testTheSerialIsBumpedFromTheLiveOneOnATransactionalBackend(): void
+    {
+        $this->backend = $this->createMock(BackendCapabilitiesInterface::class);
+        $this->backend->method('supportsLocalWriteTransaction')->willReturn(true);
+        $this->liveSoaZone(false, fn(array $record): string => $this->putSoa(false, $record['content']));
+        $filedId = $this->putSoa(false, $this->soaContent('ns1', '2027010101'));
+        $id = $this->fileSoaEdit($filedId, $this->soaContent('ns1', '2027010101'), $this->soaContent('ns2', '2027010101'), '2027010101');
+        $this->putSoa(false, $this->soaContent('ns1', '2027010109'));
+        $bumpedFrom = [];
+        $this->soa->method('updateSOASerial')->willReturnCallback(function () use (&$bumpedFrom): bool {
+            $bumpedFrom[] = $this->stored['1']['content'];
+            return true;
+        });
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertTrue($result->success, (string)$result->message);
+        $this->assertSame([$this->soaContent('ns2', '2027010109')], $bumpedFrom);
+    }
+
+    public function testAnSoaEditAfterAnotherEditOfTheSameRequestIsApplied(): void
+    {
+        $this->stored = ['5' => $this->stored('5', 'www', '192.0.2.1')];
+        $writes = $this->liveSoaZone(true, function (array $record): void {
+            // PowerDNS raises the serial for the first write, which changes the id of the SOA
+            if ($record['type'] === 'A') {
+                $this->putSoa(true, $this->soaContent('ns1', '2027010102'));
+            }
+        });
+        $soaId = $this->putSoa(true, $this->soaContent('ns1', '2027010101'));
+        $www = ['name' => 'www.example.com', 'type' => 'A', 'ttl' => 3600, 'prio' => 0, 'disabled' => 0];
+        $id = $this->fileSoaEdit($soaId, $this->soaContent('ns1', '2027010101'), $this->soaContent('ns2', '2027010101'), '2027010101', [
+            ['op' => 'edit', 'record_id' => '5', 'before' => $www + ['content' => '192.0.2.1'], 'after' => $www + ['content' => '192.0.2.9']],
+        ]);
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertTrue($result->success, (string)$result->message);
+        $this->assertSame(['192.0.2.9', $this->soaContent('ns2', '2027010102')], array_column($writes->getArrayCopy(), 'content'));
+    }
+
+    public function testARetryAcceptsAnSoaEditThatLandedBeforeTheSerialMovedOn(): void
+    {
+        $this->liveSoaZone(true);
+        $filedId = $this->putSoa(true, $this->soaContent('ns1', '2027010101'));
+        $id = $this->fileSoaEdit($filedId, $this->soaContent('ns1', '2027010101'), 'ns2.example.com hostmaster.example.com 2027010101 10800 3600 604800 3600', '2027010101');
+        $this->putSoa(true, $this->soaContent('ns2', '2027010102'));
+        $this->repository->markReviewed($id, ZoneChangeRequest::STATUS_APPROVED, self::REVIEWER, 'bob', null);
+        $this->repository->markFailed($id, 'Action 2 (edit) failed: boom. Applied before the failure: 1.');
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertTrue($result->success, (string)$result->message);
+    }
+
+    public function testAVanishedRecordRetypedToSoaDoesNotLandOnTheLiveSoa(): void
+    {
+        $writes = $this->liveSoaZone(true);
+        $this->putSoa(true, $this->soaContent('ns1', '2027010101'));
+        $goneId = RecordIdentifier::encode(self::ZONE, self::ZONE, 'A', '192.0.2.1', 0);
+        $id = $this->fileSoaEdit($goneId, '192.0.2.1', $this->soaContent('ns2', '2027010101'), '2027010101', [], 'A');
+
+        $result = $this->makeService()->approve($id, self::REVIEWER, 'bob');
+
+        $this->assertSame(Refusal::NOT_FOUND, $result->refusal);
+        $this->assertCount(0, $writes);
+    }
+
+    public function testADeleteOfAnSoaThatChangedDoesNotDeleteTheLiveOne(): void
+    {
+        $this->liveSoaZone(true);
+        $filedId = $this->putSoa(true, $this->soaContent('ns1', '2027010101'));
+        $before = ['id' => $filedId, 'name' => self::ZONE, 'type' => 'SOA', 'content' => $this->soaContent('ns1', '2027010101'), 'ttl' => 3600, 'prio' => 0, 'disabled' => false];
+        $id = $this->repository->create(self::ZONE_ID, self::ZONE, ZoneChangeRequest::KIND_RECORDS, self::REQUESTER, 'alice', null, null, [['op' => 'delete', 'record_id' => $filedId, 'before' => $before]], null);
+        $this->putSoa(true, $this->soaContent('ns1', '2027010109'));
+        $this->recordManager->expects($this->never())->method('deleteRecord');
+
+        $this->assertTrue($this->makeService()->approve($id, self::REVIEWER, 'bob')->success);
+    }
+
     public function testAnAddIsAppliedWhenTheStoredRowDiffersInTtl(): void
     {
         $this->records = $this->createMock(RecordRepositoryInterface::class);
@@ -1303,6 +1403,65 @@ class ZoneChangeRequestServiceTest extends TestCase
             ],
             ['op' => 'delete', 'record_id' => '6', 'before' => ['name' => 'mail.example.com', 'type' => 'A', 'content' => '192.0.2.2']],
         ], $zoneComment);
+    }
+
+    private function soaContent(string $primary, string $serial): string
+    {
+        return "$primary.example.com. hostmaster.example.com. $serial 10800 3600 604800 3600";
+    }
+
+    /** Stores the zone's only SOA and returns its id, which encodes the content on the API backend. */
+    private function putSoa(bool $apiBackend, string $content): string
+    {
+        $id = $apiBackend ? RecordIdentifier::encode(self::ZONE, self::ZONE, 'SOA', $content, 0) : '1';
+        $this->stored = array_filter($this->stored, fn(array $row): bool => $row['type'] !== 'SOA');
+        $this->stored[$id] = ['id' => $id, 'domain_id' => self::ZONE_ID, 'name' => self::ZONE, 'type' => 'SOA', 'content' => $content, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0];
+
+        return $id;
+    }
+
+    /**
+     * Makes every read come from the stored rows, so a changed SOA is seen everywhere.
+     *
+     * @return \ArrayObject<int, array<string, mixed>> The records written
+     */
+    private function liveSoaZone(bool $apiBackend, ?\Closure $afterWrite = null): \ArrayObject
+    {
+        $this->backend->method('isApiBackend')->willReturn($apiBackend);
+        $find = fn(int|string $id): ?array => $this->stored[(string)$id] ?? null;
+        $named = fn(int $zoneId, string $name, ?string $type = null): array => array_values(array_filter(
+            $this->stored,
+            fn(array $row): bool => $row['name'] === $name && ($type === null || $row['type'] === $type)
+        ));
+        $this->records = $this->createMock(RecordRepositoryInterface::class);
+        $this->records->method('getRecordFromId')->willReturnCallback($find);
+        $this->records->method('getRecordById')->willReturnCallback($find);
+        $this->records->method('getRecordsByName')->willReturnCallback($named);
+        $this->soa = $this->createMock(SOARecordManagerInterface::class);
+        $this->soa->method('getSOARecord')->willReturnCallback(fn(): string => (string)($named(self::ZONE_ID, self::ZONE, 'SOA')[0]['content'] ?? ''));
+        $writes = new \ArrayObject();
+        $this->recordManager->method('editRecord')->willReturnCallback(function (array $record) use ($writes, $afterWrite): RecordWriteResult {
+            $writes->append($record);
+            $afterWrite === null || $afterWrite($record);
+
+            return RecordWriteResult::ok($record['rid']);
+        });
+
+        return $writes;
+    }
+
+    /** @param list<array<string, mixed>> $earlier Actions applied before the SOA edit */
+    private function fileSoaEdit(string $recordId, string $before, string $after, ?string $baseSerial, array $earlier = [], string $beforeType = 'SOA'): int
+    {
+        $row = ['name' => self::ZONE, 'ttl' => 3600, 'prio' => 0, 'disabled' => 0];
+        $edit = [
+            'op' => 'edit',
+            'record_id' => $recordId,
+            'before' => $row + ['type' => $beforeType, 'content' => $before],
+            'after' => $row + ['type' => 'SOA', 'content' => $after],
+        ];
+
+        return $this->repository->create(self::ZONE_ID, self::ZONE, ZoneChangeRequest::KIND_RECORDS, self::REQUESTER, 'alice', null, $baseSerial, [...$earlier, $edit], null);
     }
 
     private function makeService(

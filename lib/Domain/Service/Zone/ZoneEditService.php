@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -189,7 +189,7 @@ class ZoneEditService
             // those would revert the other writer, so only a filtered post is kept.
             if ($submission->changedRowsOnly) {
                 // The restored SOA row is shown beside the form's current serial, so it must carry it
-                $rejectedRecords = array_map(fn(ZoneEditRow $row): ZoneEditRow => $this->keepCurrentSoaSerial($submission, $this->repointVanishedSoa($submission, $row)), $submission->rows);
+                $rejectedRecords = array_map(fn(ZoneEditRow $row): ZoneEditRow => $this->followLiveSoa($submission, $row), $submission->rows);
                 $rejectedZoneComment = $submission->zoneComment;
             }
         } else {
@@ -418,6 +418,12 @@ class ZoneEditService
             _('Someone else changed this zone after you opened it. Review the records and save again.'),
             Refusal::CONFLICT
         );
+    }
+
+    /** Points an SOA row at the zone's live SOA and moves an unedited serial to the current one. */
+    public function followLiveSoa(ZoneEditSubmission $submission, ZoneEditRow $row): ZoneEditRow
+    {
+        return $this->keepCurrentSoaSerial($submission, $this->repointVanishedSoa($submission, $row));
     }
 
     /**

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -606,12 +606,11 @@ class ZoneChangeRequestService
         $submission = new ZoneEditSubmission($request->zoneId, $request->zoneName, $reviewerId, $reviewerName, [], false, null, false, null);
         $changes = [];
         foreach ($request->actions as $action) {
-            $recordId = ($action['op'] ?? null) === ZoneChangeRequest::OP_EDIT ? $this->resolveRecordId($request->zoneId, $action) : null;
-            if ($recordId === null) {
+            $row = ($action['op'] ?? null) === ZoneChangeRequest::OP_EDIT ? $this->editedRow($request, $action, $submission) : null;
+            if ($row === null) {
                 continue;
             }
-            $after = is_array($action['after'] ?? null) ? $action['after'] : [];
-            $change = $this->zoneEdit->diffRow($submission, ZoneChangeRequestRowCodec::rowFromAfter($recordId, $after));
+            $change = $this->zoneEdit->diffRow($submission, $row);
             if ($change !== null) {
                 $changes[] = $change;
             }
@@ -644,15 +643,15 @@ class ZoneChangeRequestService
                 return $added;
 
             case ZoneChangeRequest::OP_EDIT:
-                $recordId = $this->resolveRecordId($zoneId, $action);
-                if ($recordId === null) {
+                $submission = new ZoneEditSubmission($zoneId, $request->zoneName, $reviewerId, $reviewerName, [], false, null, false, null);
+                $row = $this->editedRow($request, $action, $submission);
+                if ($row === null) {
                     // The previous attempt may have written it before failing later; API ids change with the content
                     return $this->rowMatching($zoneId, $after) !== null
                         ? RecordWriteResult::ok()
                         : RecordWriteResult::notFound('Record not found.');
                 }
-                $submission = new ZoneEditSubmission($zoneId, $request->zoneName, $reviewerId, $reviewerName, [], false, null, false, null);
-                $change = $this->zoneEdit->diffRow($submission, ZoneChangeRequestRowCodec::rowFromAfter($recordId, $after));
+                $change = $this->zoneEdit->diffRow($submission, $row);
 
                 // The zone already holds this state, so there is nothing left to write
                 return $change === null ? RecordWriteResult::ok() : $this->zoneEdit->writeRow($submission, $change, $vacated);
@@ -760,6 +759,34 @@ class ZoneChangeRequestService
         }
 
         return null;
+    }
+
+    /**
+     * The filed edit as a row to write now. An SOA edit follows the live SOA, since any
+     * write in between moved its serial and, on the API backend, its id.
+     *
+     * @param array<string, mixed> $action
+     * @return ZoneEditRow|null Null when the record is gone
+     */
+    private function editedRow(ZoneChangeRequest $request, array $action, ZoneEditSubmission $submission): ?ZoneEditRow
+    {
+        $before = is_array($action['before'] ?? null) ? $action['before'] : [];
+        $after = is_array($action['after'] ?? null) ? $action['after'] : [];
+        $recordId = $this->resolveRecordId($request->zoneId, $action);
+        if (strtoupper((string)($before['type'] ?? '')) !== 'SOA' || strtoupper((string)($after['type'] ?? '')) !== 'SOA') {
+            return $recordId === null ? null : ZoneChangeRequestRowCodec::rowFromAfter($recordId, $after);
+        }
+
+        $filedId = $recordId ?? RecordIdHelper::normalizeId($action['record_id'] ?? '');
+        $filedSerial = SOARecordManager::getSOASerial((string)($after['content'] ?? ''));
+        // A form that was already stale when filed carries the base serial, not the stored one
+        $unedited = in_array($filedSerial, [SOARecordManager::getSOASerial((string)($before['content'] ?? '')), $request->baseSerial], true);
+        $row = $this->zoneEdit->followLiveSoa(
+            new ZoneEditSubmission($request->zoneId, $request->zoneName, $submission->userId, $submission->username, [], false, $unedited ? $filedSerial : null, false, null),
+            ZoneChangeRequestRowCodec::rowFromAfter($filedId, $after)
+        );
+
+        return $recordId === null && $row->rid === $filedId ? null : $row;
     }
 
     /** @param array<string, mixed> $action */
