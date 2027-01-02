@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -29,6 +29,8 @@ use Poweradmin\Application\Service\Backend\DnsBackendProviderFactory;
 use Poweradmin\Infrastructure\Database\BackendModeMarker;
 use Poweradmin\Infrastructure\Database\DatabaseCredentialMapper;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Infrastructure\Session\RedisSessionConfig;
+use Poweradmin\Infrastructure\Session\RedisSessionStorage;
 use Poweradmin\Domain\Database\PdnsTable;
 use Poweradmin\Domain\Database\TableNameService;
 use Poweradmin\Infrastructure\Logger\Logger;
@@ -122,6 +124,18 @@ class HealthController
             }
         }
 
+        if ($this->config()->get('interface', 'web_enabled', true) && !RedisSessionConfig::isNative($this->config()->getAll())) {
+            // Keep the write probe independent of longer database cache times.
+            $cached = $cacheSeconds > 0 ? $this->readCachedChecks(min(5, $cacheSeconds), true) : null;
+            if ($cached === null) {
+                $cached = ['session' => $this->checkSession()];
+                if ($cacheSeconds > 0) {
+                    $this->writeCachedChecks($cached, true);
+                }
+            }
+            $checks['session'] = $cached['session'];
+        }
+
         $healthy = !in_array(self::STATUS_DOWN, $checks, true);
 
         return new JsonResponse([
@@ -153,6 +167,16 @@ class HealthController
         return is_string($token) ? $token : null;
     }
 
+    protected function checkSession(): string
+    {
+        try {
+            $storage = RedisSessionStorage::configure($this->config()->getAll(), true);
+            return $storage?->probe() ? self::STATUS_OK : self::STATUS_DOWN;
+        } catch (\RuntimeException) {
+            return self::STATUS_DOWN;
+        }
+    }
+
     /**
      * Per-installation file in the system temp directory, so concurrent probes share one result.
      * The settings file is part of the key: installs sharing this code differ in database and PowerDNS.
@@ -168,9 +192,9 @@ class HealthController
     /**
      * @return array<string, string>|null
      */
-    private function readCachedChecks(int $cacheSeconds): ?array
+    private function readCachedChecks(int $cacheSeconds, bool $sessionOnly = false): ?array
     {
-        $file = $this->cacheFile();
+        $file = $this->cacheFile() . ($sessionOnly ? '.session' : '');
         // Ignore a file or symlink another account planted in a shared temp directory. getmyuid() is the
         // script owner, not the process, so it is only the fallback without the posix extension.
         $processUid = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
@@ -182,14 +206,17 @@ class HealthController
         if (!is_array($cached) || !is_int($cached['at'] ?? null) || !is_array($cached['checks'] ?? null)) {
             return null;
         }
+        if ($sessionOnly && ($cached['checks']['session'] ?? null) !== self::STATUS_OK) {
+            $cacheSeconds = 1;
+        }
         if ($cached['at'] > time() || time() - $cached['at'] >= $cacheSeconds) {
             return null;
         }
 
         $checks = [];
-        foreach (['database', 'pdns_api'] as $name) {
+        foreach (($sessionOnly ? ['session'] : ['database', 'pdns_api']) as $name) {
             $status = $cached['checks'][$name] ?? null;
-            if (!in_array($status, [self::STATUS_OK, self::STATUS_DOWN, self::STATUS_SKIPPED], true)) {
+            if (!in_array($status, [self::STATUS_OK, self::STATUS_DOWN, self::STATUS_SKIPPED], true) || ($sessionOnly && $status === self::STATUS_SKIPPED)) {
                 return null;
             }
             $checks[$name] = $status;
@@ -203,9 +230,9 @@ class HealthController
      *
      * @param array<string, string> $checks
      */
-    private function writeCachedChecks(array $checks): void
+    private function writeCachedChecks(array $checks, bool $sessionOnly = false): void
     {
-        $file = $this->cacheFile();
+        $file = $this->cacheFile() . ($sessionOnly ? '.session' : '');
         $temporary = @tempnam(dirname($file), 'poweradmin-health-');
         if ($temporary === false) {
             return;

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -23,6 +23,8 @@
 namespace Poweradmin\Infrastructure\Configuration;
 
 use Poweradmin\Infrastructure\Database\DbDriver;
+use Poweradmin\Infrastructure\Session\RedisSessionConfig;
+use Poweradmin\Infrastructure\Session\SessionStorageException;
 
 /**
  * Checks the loaded settings array for invalid values (syslog, session timeout, theme, PowerDNS API, pdns_db_name).
@@ -88,6 +90,11 @@ final class ConfigValidator
 
         $this->validateIfaceRowAmount();
         $this->validateSessionTimeout();
+        try {
+            RedisSessionConfig::fromSettings($this->config);
+        } catch (SessionStorageException $error) {
+            $this->errors['session'] = $error->getMessage();
+        }
         $this->validatePasswordEncryption();
         $this->validateIfaceLang();
         $this->validateTheme();

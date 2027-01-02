@@ -386,6 +386,81 @@ docker run -d --name poweradmin -p 80:80 \
 | `PA_SMTP_AUTH` | Whether SMTP requires authentication | `false` | No |
 | `PA_SENDMAIL_PATH` | Path to sendmail binary | `/usr/sbin/sendmail -t -i` | No |
 
+### Shared sessions on Redis or Valkey
+
+The default `session.storage = native` preserves the PHP handler and path set in
+`php.ini`. No Redis server or PHP extension is required in this mode. To run web
+replicas without sticky sessions, use `redis` for either Redis or Valkey. The image
+includes PhpRedis 6.4.0 with session support. Outside Docker, install that version
+or newer and disable `session.auto_start`.
+
+Use one writable endpoint, either a standalone server or a managed primary with
+a stable address. The application does not discover Sentinel primaries or route
+Redis Cluster keys. Asynchronous failover can lose recent writes, including a
+logout. Changing the store or prefix does not migrate sessions. Plan for users
+to sign in again and avoid switching back to a store with stale sessions.
+
+| Docker variable | Key under `session` in settings.php | Default | Purpose |
+|---|---|---|---|
+| `PA_SESSION_STORAGE` | `storage` | `native` | `native` or `redis` |
+| `PA_SESSION_REDIS_HOST` | `redis_host` | Empty | Required for Redis. Supply one hostname or IP address without a scheme. |
+| `PA_SESSION_REDIS_PORT` | `redis_port` | `6379` | Port from 1 to 65535 |
+| `PA_SESSION_REDIS_USERNAME` | `redis_username` | Empty | ACL username. Omit for password-only authentication. |
+| `PA_SESSION_REDIS_PASSWORD` | `redis_password` | Empty | Required with a username. Prefer the `__FILE` form. |
+| `PA_SESSION_REDIS_PREFIX` | `redis_prefix` | `poweradmin:` | 1 to 128 ASCII letters, digits or `:_-.` |
+| `PA_SESSION_REDIS_TLS` | `redis_tls` | `false` | Enable TLS with certificate and hostname verification |
+| `PA_SESSION_REDIS_CA` | `redis_ca` | Empty | Path to a readable private CA bundle inside the container. Otherwise use system trust. |
+
+Set the **same** `PA_SESSION_KEY` (`security.session_key`), database, prefix and
+timeouts on every replica. For SSO, match the configured database host, port,
+name, type, file path and `interface.base_url_prefix` exactly. Together with
+the session key these identify the installation. Independently generated
+configuration files get different random keys. If you mount an existing settings.php, configure the
+values there. Environment changes do not rewrite an existing configuration.
+
+This Compose service fragment mounts the same secrets and CA on every replica.
+
+```yaml
+environment:
+  PA_SESSION_STORAGE: redis
+  PA_SESSION_KEY__FILE: /run/secrets/session_key
+  PA_SESSION_REDIS_HOST: sessions.example.org
+  PA_SESSION_REDIS_USERNAME: poweradmin
+  PA_SESSION_REDIS_PASSWORD__FILE: /run/secrets/session_password
+  PA_SESSION_REDIS_PREFIX: "production:"
+  PA_SESSION_REDIS_TLS: "true"
+  PA_SESSION_REDIS_CA: /run/secrets/session_ca
+  PA_HEALTH_ENABLED: "true"
+  PA_HEALTH_PING_ENABLED: "true"
+secrets:
+  - session_key
+  - session_password
+  - session_ca
+```
+
+Restrict access to the store, generated configuration, PHP diagnostics and backups.
+A prefix avoids collisions. Enforce isolation with per-installation ACL users and
+key patterns. For the example above, start with a dedicated user with no other
+grants and `~production:* +get +set +setex +expire +exists +del +eval +evalsha`.
+PhpRedis uses Lua for ownership-checked lock release. Keep its default release
+command and early refresh disabled when using this ACL.
+
+Poweradmin still enforces the idle and absolute timeouts. Store TTL is
+`PA_SESSION_TIMEOUT` plus 300 seconds, allowing the app to explain expiry.
+Connect and read timeouts are two seconds each. Locks retry 50 times at 20 ms
+intervals. Lock lifetime is at least 60 seconds and at least 30 seconds beyond
+PHP's execution limit. Set a longer `redis.session.lock_expire` in php.ini for
+unlimited execution or requests that can block on I/O longer than this.
+
+Invalid shared session settings stop startup before database initialization. An unreachable store is reported at
+startup and fails web sessions without falling back to files. Use `/ping` for
+liveness and `/api/health` for readiness. Readiness writes, reads and deletes a
+temporary session without using the caller's cookie. A failure reports
+`checks.session = down` and HTTP 503. API-key requests remain independent.
+After recovery, a valid cookie works again if the store retained its session.
+Poweradmin closes the session before sending response headers. If persistence
+fails, it logs the failure and returns HTTP 503 without issuing a new session cookie. Check the outcome of an operation before retrying it.
+
 ### Interface Settings
 
 | Variable | Description | Default | Required |
@@ -468,21 +543,21 @@ docker run -d --name poweradmin -p 80:80 \
 
 ### Health Endpoints
 
-Both endpoints answer without a session and without an API key, so they are disabled by
+Both endpoints answer without a login and without an API key, so they are disabled by
 default. Restrict them at your reverse proxy when enabling them.
 
 | Variable | Description | Default | Required |
 |----------|-------------|---------|----------|
-| `PA_HEALTH_ENABLED` | Enable readiness endpoint at /api/health (database and PowerDNS API reachability) | `false` | No |
+| `PA_HEALTH_ENABLED` | Enable readiness endpoint at /api/health (database, PowerDNS API and shared session storage) | `false` | No |
 | `PA_HEALTH_PING_ENABLED` | Enable liveness endpoint at /ping (returns `ok`, checks nothing else) | `false` | No |
 | `PA_HEALTH_DB_TIMEOUT` | Database connect timeout in seconds used by the health check | `2` | No |
 | `PA_HEALTH_PDNS_TIMEOUT` | PowerDNS API timeout in seconds used by the health check | `2` | No |
 | `PA_HEALTH_TOKEN` | When set, /api/health answers only requests sending it in the `X-Health-Token` header (4.5.0+) | - | No |
-| `PA_HEALTH_CACHE_SECONDS` | Reuse the last /api/health result for this many seconds; `0` runs the checks on every request (4.5.0+) | `0` | No |
+| `PA_HEALTH_CACHE_SECONDS` | Cache database and PowerDNS checks for this many seconds. Session checks use the same setting capped at 5 seconds on success and 1 second on failure. | `0` | No |
 
 The image's built-in `HEALTHCHECK` requests `/ping` when `PA_HEALTH_PING_ENABLED=true`
 (so a headless container with `PA_WEB_ENABLED=false` still reports healthy) and `/` otherwise.
-Both succeed even when the database is down. To have the container reflect real readiness,
+The root path requires the configured session store. To have the container reflect real readiness,
 enable the readiness endpoint and override the healthcheck:
 
 ```yaml

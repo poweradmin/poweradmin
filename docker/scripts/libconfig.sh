@@ -545,6 +545,7 @@ return [
     'dnssec' => [
         'enabled' => ${dnssec_enabled},
     ],
+${session_config:-}
     'security' => [
         'session_key' => $(php_sq "${session_key}"),
         'password_encryption' => $(php_sq "${PA_PASSWORD_ENCRYPTION:-bcrypt}"),

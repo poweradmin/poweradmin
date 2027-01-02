@@ -73,6 +73,20 @@ class HealthControllerTest extends TestCase
         $this->assertSame('skipped', $payload['checks']['pdns_api']);
     }
 
+    public function testInvalidSessionStoreFailsReadinessWithoutExposingCredentials(): void
+    {
+        $config = $this->config([
+            'health' => ['enabled' => true],
+            'session' => ['storage' => 'redis', 'redis_host' => 'invalid/host', 'redis_password' => 'private'],
+        ]);
+        $response = (new TestableHealthController($config))->buildResponse();
+        self::assertSame(503, $response->getStatusCode());
+        $content = (string) $response->getContent();
+        self::assertSame('down', json_decode($content, true)['checks']['session']);
+        self::assertStringNotContainsString('private', $content);
+        self::assertStringNotContainsString('invalid/host', $content);
+    }
+
     public function testSkippedPdnsApiNeverFailsOverallStatus(): void
     {
         $settings = [
@@ -267,6 +281,38 @@ class HealthControllerTest extends TestCase
         $controller->submitted = 'anything';
 
         $this->assertSame(200, $controller->buildResponse()->getStatusCode());
+    }
+
+    public function testNullStorageIsUnhealthyOnlyWhenWebSessionsAreNeeded(): void
+    {
+        foreach ([true, false] as $enabled) {
+            $controller = new TestableHealthController($this->config([
+                'health' => ['enabled' => true],
+                'interface' => ['web_enabled' => $enabled],
+                'session' => ['storage' => null],
+            ]));
+            self::assertSame($enabled ? 503 : 200, $controller->buildResponse()->getStatusCode());
+        }
+    }
+
+    public function testSessionCacheExpiresIndependentlyOfDatabaseChecks(): void
+    {
+        $file = sys_get_temp_dir() . '/pa-session-cache-' . getmypid() . '.json';
+        $controller = new TestableHealthController($this->config([
+            'health' => ['enabled' => true, 'cache_seconds' => 60],
+            'session' => ['storage' => 'redis', 'redis_host' => 'invalid/host'],
+        ]));
+        $controller->cachePath = $file;
+        try {
+            foreach ([[2, 'ok', 200], [5, 'ok', 503], [0, 'skipped', 503]] as [$age, $state, $status]) {
+                file_put_contents($file . '.session', json_encode(['at' => time() - $age, 'checks' => ['session' => $state]]));
+                self::assertSame($status, $controller->buildResponse()->getStatusCode());
+            }
+            self::assertSame(1, $controller->databaseChecks);
+        } finally {
+            @unlink($file);
+            @unlink($file . '.session');
+        }
     }
 
     private function cachingController(string $file, int $seconds): TestableHealthController

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ namespace Poweradmin\Application\Http;
 
 use Closure;
 use Poweradmin\Domain\Config\ConfigurationInterface;
+use Poweradmin\Infrastructure\Session\SessionStorageException;
 use Throwable;
 
 /**
@@ -51,6 +52,23 @@ final readonly class BootstrapErrorResponder
         $this->log($e);
         // Boot may have failed before Kernel sent them; after a successful boot this is a no-op
         ResponseHeaders::sendDefaults();
+
+        if ($e instanceof SessionStorageException) {
+            $this->sendStatus(503);
+            if (!headers_sent()) {
+                header_remove('Location');
+                header('Cache-Control: no-store');
+            }
+            if (RequestContext::expectsJsonOnError()) {
+                if (!headers_sent()) {
+                    header('Content-Type: application/json');
+                }
+                echo json_encode(['error' => true, 'message' => 'Session storage unavailable']);
+            } else {
+                echo 'Session storage unavailable';
+            }
+            return;
+        }
 
         if (RequestContext::expectsJsonOnError()) {
             $this->respondJson($e);

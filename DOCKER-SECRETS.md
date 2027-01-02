@@ -9,6 +9,10 @@ file:
 -e DB_PASS__FILE=/run/secrets/db_password
 ```
 
+Use `PA_SESSION_KEY__FILE` on all web replicas and `PA_SESSION_REDIS_PASSWORD__FILE`
+for a shared Redis or Valkey store. `PA_SESSION_REDIS_CA` takes the mounted CA file
+path directly. See [shared sessions](DOCKER.md#shared-sessions-on-redis-or-valkey).
+
 Secrets are resolved before the container decides how to configure itself, so
 `VAR__FILE` behaves exactly like `VAR` everywhere, including `PA_CONFIG_PATH__FILE`.
 Setting both `VAR` and `VAR__FILE` for the same variable is rejected at startup.

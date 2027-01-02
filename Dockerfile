@@ -78,6 +78,7 @@ RUN apk upgrade --no-cache \
     mysqli \
     pdo_mysql \
     pdo_pgsql \
+    redis-6.4.0 \
     && apk del .build-deps \
     && rm -rf /var/cache/apk/*
 

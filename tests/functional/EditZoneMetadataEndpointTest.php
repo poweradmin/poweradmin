@@ -296,6 +296,7 @@ class EditZoneMetadataEndpointTest extends TestCase
             $this->fail('Failed to create temporary endpoint script.');
         }
 
+        $configOverrides['oidc']['enabled'] = true;
         $configPath = $this->createTemporaryConfig($configOverrides);
 
         $encodedPayload = var_export($payload, true);
@@ -306,19 +307,11 @@ class EditZoneMetadataEndpointTest extends TestCase
 
         $script = <<<PHP
 <?php
+use Poweradmin\Application\Service\Auth\ExternalSessionGuard;
+use Poweradmin\Domain\Service\Auth\SessionKeys;
+
 putenv('PA_CONFIG_PATH=' . {$encodedConfigPath});
 require {$this->exportPhpString($this->getProjectRoot() . '/vendor/autoload.php')};
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-\$_SESSION = [];
-\$_SESSION['userid'] = 1;
-\$_SESSION['userlogin'] = 'admin';
-\$_SESSION['name'] = 'Administrator';
-\$_SESSION['auth_method_used'] = 'oidc';
-\$_SESSION['authenticated'] = true;
-\$_SESSION['lastmod'] = time();
-\$_SESSION['csrf_token'] = {$encodedToken};
 \$_GET = [];
 \$_POST = [];
 \$_REQUEST = [];
@@ -336,7 +329,17 @@ if ({$encodedMethod} === 'POST') {
     \$_GET = \$payload;
     \$_REQUEST = \$payload;
 }
-\$router = new \Poweradmin\Application\Routing\SymfonyRouter(\Poweradmin\Application\Boot\Kernel::boot(true));
+\$context = \Poweradmin\Application\Boot\Kernel::boot(true);
+\$session = \$context->session;
+\$session->set(SessionKeys::USERID, 1);
+\$session->set(SessionKeys::USERLOGIN, 'admin');
+\$session->set(SessionKeys::NAME, 'Administrator');
+\$session->set(SessionKeys::AUTH_METHOD_USED, 'oidc');
+\$session->set(SessionKeys::SSO_INSTANCE, ExternalSessionGuard::instanceFingerprint(\$context->config));
+\$session->set(SessionKeys::AUTHENTICATED, true);
+\$session->set(SessionKeys::LASTMOD, time());
+\$session->set(SessionKeys::CSRF_TOKEN, {$encodedToken});
+\$router = new \Poweradmin\Application\Routing\SymfonyRouter(\$context);
 ob_start();
 \$router->process();
 echo ob_get_clean();

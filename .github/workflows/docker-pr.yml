@@ -12,6 +12,14 @@ on:
       - .dockerignore
       - .hadolint.yaml
       - .github/scripts/docker-smoke.sh
+      - .github/scripts/docker-session-smoke.sh
+      - .github/scripts/session-request.php
+      - lib/Infrastructure/Session/**
+      - config/settings.defaults.php
+      - lib/Infrastructure/Configuration/ConfigValidator.php
+      - lib/Application/Controller/Api/HealthController.php
+      - lib/Application/Boot/Kernel.php
+      - lib/Application/Bootstrap.php
       - .github/workflows/docker-pr.yml
 
 concurrency:
@@ -59,3 +67,8 @@ jobs:
 
       - name: Smoke test
         run: ./.github/scripts/docker-smoke.sh poweradmin:pr full
+
+      - name: Shared sessions on Redis and Valkey
+        run: |
+          ./.github/scripts/docker-session-smoke.sh poweradmin:pr redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          ./.github/scripts/docker-session-smoke.sh poweradmin:pr valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
