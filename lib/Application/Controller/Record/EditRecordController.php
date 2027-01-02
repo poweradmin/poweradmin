@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -233,6 +233,12 @@ class EditRecordController extends BaseController
             }
         }
 
+        $renderedSerial = null;
+        if ($edit_mode === ChangeApprovalPolicy::MODE_REQUEST && strtoupper((string)$storedRecord['type']) === RecordType::SOA) {
+            // A refused request shows the typed content again, so its serial still is the one first shown
+            $renderedSerial = $validationFailed ? $this->postedSerial() : SOARecordManager::getSOASerial((string)$storedRecord['content']);
+        }
+
         $soaFields = SoaFieldsPresenter::forRecord($record);
 
         $this->setPageTitle(_('Edit record'));
@@ -255,6 +261,7 @@ class EditRecordController extends BaseController
             'zone_is_editable' => $user_can_edit_zone && !$zone_is_read_only,
             'edit_mode' => $edit_mode,
             'request_comment' => $postedRequestComment,
+            'rendered_serial' => $renderedSerial,
             'update_ptr' => $postedUpdatePtr,
             'require_change_comment' => (bool)$this->config->get('logging', 'require_change_comment', false),
             'iface_record_comments' => $iface_record_comments,
@@ -321,6 +328,14 @@ class EditRecordController extends BaseController
         return $this->searchReturn !== [] ? 'search' : 'edit';
     }
 
+    /** The SOA serial the form was opened with, or null when it sent none. */
+    private function postedSerial(): ?string
+    {
+        $serial = $this->httpRequest->getPostParam('serial');
+
+        return is_string($serial) && preg_match('/^\d{1,10}$/D', $serial) === 1 ? $serial : null;
+    }
+
     /**
      * Files the posted row as a change request instead of writing it. Returns
      * true when it was filed (the request then redirects to the zone or the search results).
@@ -359,7 +374,7 @@ class EditRecordController extends BaseController
             (string)$this->getUserContextService()->getLoggedInUsername(),
             [$row],
             false,
-            null,
+            $this->postedSerial(),
             false,
             null
         );

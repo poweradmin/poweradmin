@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -57,7 +57,7 @@ class SearchReturnTemplateRenderTest extends TestCase
     }
 
     /** @param array<string, string> $searchReturn */
-    private function renderEditForm(array $searchReturn, array $listReturn = []): string
+    private function renderEditForm(array $searchReturn, array $listReturn = [], ?string $renderedSerial = null): string
     {
         return $this->twig->render('edit_record.html', [
             'record_id' => 34,
@@ -86,6 +86,7 @@ class SearchReturnTemplateRenderTest extends TestCase
             'api_escape_rrsets' => [],
             'search_return' => $searchReturn,
             'list_return' => $listReturn,
+            'rendered_serial' => $renderedSerial,
         ]);
     }
 
@@ -107,6 +108,13 @@ class SearchReturnTemplateRenderTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="search_return[records]" value="true">', $html);
         $this->assertStringContainsString('<input type="hidden" name="search_return[records_page]" value="2">', $html);
         $this->assertStringContainsString('href="/pa/search?query=www%20%22x%22%20%3Cb%3E%26&amp;records=true&amp;records_page=2" class="btn btn-outline-secondary btn-sm"', $html);
+    }
+
+    public function testTheEditFormSendsTheSerialItWasOpenedWith(): void
+    {
+        $this->assertStringContainsString('<input type="hidden" name="serial" value="2027010101">', $this->renderEditForm([], [], '2027010101'));
+        $this->assertStringContainsString('<input type="hidden" name="serial" value="0">', $this->renderEditForm([], [], '0'));
+        $this->assertStringNotContainsString('name="serial"', $this->renderEditForm([]));
     }
 
     public function testWithoutASearchTheEditFormCancelsToTheZone(): void

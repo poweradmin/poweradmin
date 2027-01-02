@@ -70,6 +70,9 @@
                         <td data-label="{{ 'Name'|trans }}">
                             <input type="hidden" name="rid" value="{{ record_id }}">
                             <input type="hidden" name="zid" value="{{ zid }}">
+                            {% if (rendered_serial ?? null) is not null %}
+                            <input type="hidden" name="serial" value="{{ rendered_serial }}">
+                            {% endif %}
                             {% if display_hostname_only %}
                             <input class="form-control form-control-sm{% if (field_error ?? '') in ['name', 'name-content-duplicate'] %} is-invalid{% endif %}" type="text" name="name" dir="ltr" style="min-width: 12rem" value="{{ record['record_name'] }}" aria-label="{{ 'Name'|trans }}">
                             .{{ zone_display_name }}

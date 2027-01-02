@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,7 @@ namespace Poweradmin\Tests\Unit\Application\Controller\Record;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use Poweradmin\Application\Service\Zone\ChangeApprovalContext;
 use Poweradmin\Application\Controller\Record\EditRecordController;
@@ -1062,6 +1063,74 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertSame(0, $row->prio);
         $this->assertSame('note', $row->comment);
         $this->assertTrue($row->disabled);
+    }
+
+    private function storeSoa(string $serial): void
+    {
+        $this->storedRecord = ['id' => self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $this->soaContent('ns1', $serial), 'ttl' => 3600, 'prio' => 0];
+    }
+
+    private function soaContent(string $primary, string $serial): string
+    {
+        return "$primary.example.com. hostmaster.example.com. $serial 10800 3600 604800 3600";
+    }
+
+    public function testInRequestModeAnSoaFormCarriesItsSerial(): void
+    {
+        $this->editLevel = 'none';
+        $this->changeRequestLevel = 'all';
+        $this->storeSoa('2027010101');
+
+        $this->makeController(['approval' => ['enabled' => true]])->run();
+
+        $this->assertSame('2027010101', $this->renderedParams()['rendered_serial']);
+    }
+
+    public function testInRequestModeAnotherRecordsFormCarriesNoSerial(): void
+    {
+        $this->editLevel = 'none';
+        $this->changeRequestLevel = 'all';
+
+        $this->makeController(['approval' => ['enabled' => true]])->run();
+
+        $this->assertNull($this->renderedParams()['rendered_serial']);
+    }
+
+    #[TestWith(['2027010101', '2027010101'])]
+    #[TestWith(['', null])]
+    #[TestWith(['1 or 2', null])]
+    #[TestWith([['2027010101'], null])]
+    public function testInRequestModeTheSerialOfTheFormIsFiled(mixed $posted, ?string $filed): void
+    {
+        $this->editLevel = 'none';
+        $this->changeRequestLevel = 'all';
+        $this->storeSoa('2027010109');
+        $submission = null;
+        $this->changeRequests->expects($this->once())->method('fileRecordEdits')
+            ->willReturnCallback(function (ZoneEditSubmission $s) use (&$submission): ZoneChangeRequestResult {
+                $submission = $s;
+                return $this->fileResult;
+            });
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $this->soaContent('ns2', '2027010101'), 'ttl' => '3600', 'prio' => '0', 'serial' => $posted]);
+
+        $this->haltOf($this->makeController(['approval' => ['enabled' => true]]));
+
+        $this->assertSame($filed, $submission->serial);
+    }
+
+    public function testARefusedSoaRequestKeepsTheSerialTheFormWasOpenedWith(): void
+    {
+        $this->editLevel = 'none';
+        $this->changeRequestLevel = 'all';
+        $this->storeSoa('2027010109');
+        $this->fileResult = ZoneChangeRequestResult::failure(ZoneChangeRequestResult::CODE_VALIDATION, 'refused', Refusal::INVALID_INPUT, ['content is invalid']);
+        $content = $this->soaContent('ns2', '2027010101');
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $content, 'ttl' => '3600', 'prio' => '0', 'serial' => '2027010101']);
+
+        $this->makeController(['approval' => ['enabled' => true]])->run();
+
+        $this->assertSame($content, $this->renderedParams()['record']['content']);
+        $this->assertSame('2027010101', $this->renderedParams()['rendered_serial']);
     }
 
     public function testInRequestModeAnAddressNameIsFiledAsItsNibbleName(): void
