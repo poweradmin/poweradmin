@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -26,6 +26,10 @@ use Closure;
 use InvalidArgumentException;
 use Poweradmin\Application\Console\Command\ApiKeyCreateCommand;
 use Poweradmin\Application\Console\Command\MailTestCommand;
+use Poweradmin\Application\Console\Command\WebhookWorkCommand;
+use Poweradmin\Application\Console\Command\WebhookStatusCommand;
+use Poweradmin\Application\Console\Command\WebhookRetryCommand;
+use Poweradmin\Application\Console\Command\WebhookPruneCommand;
 use Poweradmin\Application\Console\Command\ZoneListCommand;
 use Poweradmin\Application\Console\Command\ZoneShowCommand;
 use Poweradmin\Application\Service\ControllerServiceFactory;
@@ -73,6 +77,10 @@ final class CommandRegistry
             MailTestCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new MailTestCommand(
                 $services->mailService()
             ),
+            WebhookWorkCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new WebhookWorkCommand($services->webhookWorker()),
+            WebhookStatusCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new WebhookStatusCommand($services->webhookQueue()),
+            WebhookRetryCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new WebhookRetryCommand($services->webhookQueue()),
+            WebhookPruneCommand::class => static fn(ControllerServiceFactory $services): CommandInterface => new WebhookPruneCommand($services->webhookQueue()),
         ]);
     }
 

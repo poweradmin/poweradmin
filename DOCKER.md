@@ -1458,6 +1458,109 @@ docker run -d --name poweradmin -p 80:80 \
   poweradmin/poweradmin
 ```
 
+### Optional change webhooks
+
+Apply the 4.7.0 schema update for the Poweradmin database before enabling delivery.
+In a custom settings file, add the following array entry. Mount a different random
+secret for each receiver in the worker container. Use at least 32
+random bytes, for example the output of `openssl rand -hex 32`.
+
+```php
+'webhooks' => [
+    'enabled' => true,
+    'max_pending' => 10000,
+    'endpoints' => [
+        'inventory' => [
+            'url' => 'https://inventory.example.org/events',
+            'secret_file' => '/run/secrets/inventory_webhook',
+            'include_content' => false,
+            'allow_private' => false,
+            'events' => ['zone_create', 'zone_delete', 'record_edit'],
+        ],
+    ],
+],
+```
+
+Only administrators should configure these HTTPS URLs. Limit worker egress to
+trusted destinations. Redirects and HTTP proxies are disabled. The worker resolves
+and pins public addresses before posting. Set `allow_private` to true only for
+trusted internal receivers, as it disables the public-address restriction for
+that endpoint. Prefer an absolute `secret_file` path to an inline `secret`.
+The worker reads the file at delivery time. Use exactly one secret source with
+32 to 4096 bytes. Invalid endpoint definitions disable the entire subscription
+list and emit a configuration warning. Run the worker to check the settings.
+Event names are explicit per endpoint.
+
+| Source | Events |
+|--------|--------|
+| Zone change log | `zone_create`, `zone_delete`, `zone_metadata_edit`, `zone_comment_edit` |
+| Zone ownership | `zone_owner_add`, `zone_owner_remove`, `zone_group_add`, `zone_group_remove` |
+| Record change log | `record_create`, `record_edit`, `record_delete` |
+| User account | `user_create`, `user_edit`, `user_delete` |
+| Group | `group_create`, `group_edit`, `group_delete`, `group_member_add`, `group_member_remove` |
+
+Schedule `php /app/bin/poweradmin webhooks:work --limit=50` every minute with
+the same database and settings as the application. The worker needs PHP cURL.
+Each run claims up to 500 deliveries if requested. Size the schedule for the write
+rate and monitor the backlog in `webhook_deliveries`. The per-endpoint soft limit
+`max_pending` ranges from 1 to 1000000 pending rows. Concurrent requests may
+briefly exceed it. When full, new deliveries to that endpoint are dropped and a
+warning is logged. Failed deliveries awaiting cleanup are counted separately.
+Disabling webhooks stops processing and retains queued rows.
+
+The JSON body contains `id`, `type`, `created_at` (UTC), `actor` (id and username),
+`zone_id`, `changed_fields`, `before` and `after`. The absent side of a creation or
+deletion is null. Treat the queue and receivers as sensitive even if local database
+audit logging is disabled. Set `include_content` to true to include record
+contents, comments, group descriptions and zone metadata for a destination.
+Changing that option or the URL invalidates outstanding deliveries.
+
+User snapshots cover ID, username, active status, permission template,
+authentication method and zone limit. Profile, email and password edits can
+appear in `changed_fields` by field name only. Membership and ownership events
+cover explicit additions and removals, excluding cascade deletes.
+
+Verify `X-Poweradmin-Signature` with a constant-time comparison against
+`sha256=` followed by the lowercase hex HMAC-SHA256 of the ASCII Unix seconds in
+`X-Poweradmin-Timestamp`, a literal dot and the exact request bytes. Reject stale
+timestamps, deduplicate by event ID and acknowledge with a 2xx status.
+Delivery order is not guaranteed. A crash after acknowledgement may cause a replay.
+
+Network errors, HTTP 408, 429 and 5xx schedule retries after 30 seconds, 2 minutes,
+10 minutes, 1 hour and 4 hours. Other failures, changed destinations and exhausted
+retries mark the delivery failed. The worker exits nonzero on permanent failure
+and removes failed rows after seven days. Successful rows are deleted immediately.
+Local transactions cover the mutation and queue insert. Rolled back events are
+discarded. A queue storage failure is logged separately and does not veto an
+audit entry. Remote PowerDNS API calls and autocommit writes can succeed before
+a later queue insert fails. Monitor logs as well as delivery counts.
+
+#### Inspect and maintain the queue
+
+Run these commands in the same container as the worker or in a scheduled job
+with the same database and subscriptions.
+
+```bash
+php /app/bin/poweradmin webhooks:status --format=json
+php /app/bin/poweradmin webhooks:status --failed
+php /app/bin/poweradmin webhooks:retry --event="$EVENT_ID" --endpoint=inventory
+php /app/bin/poweradmin webhooks:prune
+```
+
+Status shows pending and failed counts and the age of the oldest pending event.
+Use `--failed` to see the last 50 failures with event IDs, endpoint names and
+error codes. Set `EVENT_ID` to one of those IDs. A manual retry keeps
+the event ID, resets the attempt count and schedules delivery for the next run.
+The subscription must still match and have capacity. Pruning deletes only
+permanent failures older than seven days, including while delivery is disabled.
+
+With both webhooks and metrics enabled, `/api/metrics` exposes
+`poweradmin_webhook_queue_pending`, `poweradmin_webhook_queue_failed` and
+`poweradmin_webhook_queue_oldest_pending_seconds`. The worker records
+`poweradmin_webhook_deliveries_total` by result (`delivered`, `retried` or
+`failed`) once per completed batch. A worker crash can leave these totals
+incomplete. No metric labels contain event IDs, endpoint names or URLs.
+
 ### Custom Configuration File
 
 Mount your own `settings.php` file for complete configuration control. Custom config files override all environment variables.

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@
 namespace Poweradmin\Infrastructure\Repository;
 
 use PDO;
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Poweradmin\Domain\Model\UserGroupMember;
 use Poweradmin\Domain\Repository\UserGroupMemberRepositoryInterface;
 
@@ -33,7 +34,7 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
 {
     private PDO $db;
 
-    public function __construct(PDO $db)
+    public function __construct(PDO $db, private readonly ?WebhookOutbox $outbox = null)
     {
         $this->db = $db;
     }
@@ -64,6 +65,14 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
 
     public function add(int $groupId, int $userId): UserGroupMember
     {
+        if ($this->outbox?->subscribes('group_member_')) {
+            return $this->outbox->transaction(fn() => $this->addRow($groupId, $userId));
+        }
+        return $this->addRow($groupId, $userId);
+    }
+
+    private function addRow(int $groupId, int $userId): UserGroupMember
+    {
         // Check if membership already exists
         if ($this->exists($groupId, $userId)) {
             // Return existing membership
@@ -85,10 +94,19 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
 
         $id = (int)$this->db->lastInsertId('user_group_members_id_seq');
 
+        $this->outbox?->enqueue('group_member_add', null, ['group_id' => $groupId, 'user_id' => $userId]);
         return new UserGroupMember($id, $groupId, $userId, null);
     }
 
     public function remove(int $groupId, int $userId): bool
+    {
+        if ($this->outbox?->subscribes('group_member_')) {
+            return $this->outbox->transaction(fn() => $this->removeRow($groupId, $userId));
+        }
+        return $this->removeRow($groupId, $userId);
+    }
+
+    private function removeRow(int $groupId, int $userId): bool
     {
         $query = "DELETE FROM user_group_members WHERE group_id = :group_id AND user_id = :user_id";
         $stmt = $this->db->prepare($query);
@@ -97,7 +115,11 @@ final class DbUserGroupMemberRepository implements UserGroupMemberRepositoryInte
             ':user_id' => $userId
         ]);
 
-        return $stmt->rowCount() > 0;
+        if ($stmt->rowCount() === 0) {
+            return false;
+        }
+        $this->outbox?->enqueue('group_member_remove', ['group_id' => $groupId, 'user_id' => $userId], null);
+        return true;
     }
 
     public function exists(int $groupId, int $userId): bool

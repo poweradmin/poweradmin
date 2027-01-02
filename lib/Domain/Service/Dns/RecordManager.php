@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -736,37 +736,44 @@ class RecordManager implements RecordManagerInterface
             return RecordWriteResult::ok()->withWarnings($validationResult->getWarnings());
         }
 
-        if (
-            !$this->backendProvider->editRecord(
-                $record['rid'],
-                $name,
-                $record['type'],
-                $content,
-                $validatedTtl,
-                $validatedPrio,
-                $record['disabled'],
-                $comment
-            )
-        ) {
-            return $this->writeBackendFailure(_('Failed to update record in DNS backend.'));
-        }
+        $result = LocalChangeTransaction::run($this->localChangeTransaction(), function () use ($record, $name, $content, $validatedTtl, $validatedPrio, $comment, $zone, $recordDetails): RecordWriteResult {
+            if (
+                !$this->backendProvider->editRecord(
+                    $record['rid'],
+                    $name,
+                    $record['type'],
+                    $content,
+                    $validatedTtl,
+                    $validatedPrio,
+                    $record['disabled'],
+                    $comment
+                )
+            ) {
+                return $this->writeBackendFailure(_('Failed to update record in DNS backend.'));
+            }
 
-        $afterRecord = [
-            'id' => $record['rid'],
-            'name' => $name,
-            'type' => $record['type'],
-            'content' => $this->loggedContent($record['type'], $content),
-            'ttl' => $validatedTtl,
-            'prio' => $validatedPrio,
-            'disabled' => $record['disabled'] ?? false,
-            'zone_name' => is_string($zone) ? $zone : null,
-        ];
-        $beforeForLog = $recordDetails;
-        $beforeForLog['id'] = $record['rid'];
-        $beforeForLog['zone_name'] = is_string($zone) ? $zone : null;
-        $this->captureChange(function () use ($beforeForLog, $afterRecord, $record): void {
-            $this->changeLogger->logRecordEdit($beforeForLog, $afterRecord, $record['zid']);
+            $afterRecord = [
+                'id' => $record['rid'],
+                'name' => $name,
+                'type' => $record['type'],
+                'content' => $this->loggedContent($record['type'], $content),
+                'ttl' => $validatedTtl,
+                'prio' => $validatedPrio,
+                'disabled' => $record['disabled'] ?? false,
+                'zone_name' => is_string($zone) ? $zone : null,
+            ];
+            $beforeForLog = $recordDetails;
+            $beforeForLog['id'] = $record['rid'];
+            $beforeForLog['zone_name'] = is_string($zone) ? $zone : null;
+            $this->captureChange(function () use ($beforeForLog, $afterRecord, $record): void {
+                $this->changeLogger->logRecordEdit($beforeForLog, $afterRecord, $record['zid']);
+            });
+
+            return RecordWriteResult::ok();
         });
+        if (!$result->success) {
+            return $result;
+        }
 
         if ($finalizeZone) {
             $this->finalizeZone((int)$record['zid'], $record['type'] !== 'SOA');
@@ -792,20 +799,27 @@ class RecordManager implements RecordManagerInterface
             return RecordWriteResult::ok();
         }
 
-        if (!$this->backendProvider->deleteRecord($rid)) {
-            $text = self::backendFailureMessage(_('Failed to delete record from DNS backend.'), $this->writeRejection());
-            $reason = self::cleanBackendReason((string)$this->writeRejection());
-
-            return $reason !== null && $this->writeRejectionIsValidation()
-                ? RecordWriteResult::backendRejected($text, $reason)
-                : RecordWriteResult::backendFailure($text);
-        }
-
-        $this->afterDelete($rid, $record, $zone);
         $zoneId = (int)$record['zid'];
-        // The RRset comment goes once no sibling is left; a linked one belongs to a record renamed away
-        if (!$this->repositoryFactory->createRecordRepository()->hasSimilarRecords($zoneId, (string)$record['name'], (string)$record['type'], $rid)) {
-            $this->repositoryFactory->createRecordCommentRepository()->deleteLegacyComment($zoneId, (string)$record['name'], (string)$record['type']);
+        $result = LocalChangeTransaction::run($this->localChangeTransaction(), function () use ($rid, $record, $zone, $zoneId): RecordWriteResult {
+            if (!$this->backendProvider->deleteRecord($rid)) {
+                $text = self::backendFailureMessage(_('Failed to delete record from DNS backend.'), $this->writeRejection());
+                $reason = self::cleanBackendReason((string)$this->writeRejection());
+
+                return $reason !== null && $this->writeRejectionIsValidation()
+                    ? RecordWriteResult::backendRejected($text, $reason)
+                    : RecordWriteResult::backendFailure($text);
+            }
+
+            $this->afterDelete($rid, $record, $zone);
+            // The RRset comment goes once no sibling is left; a linked one belongs to a record renamed away
+            if (!$this->repositoryFactory->createRecordRepository()->hasSimilarRecords($zoneId, (string)$record['name'], (string)$record['type'], $rid)) {
+                $this->repositoryFactory->createRecordCommentRepository()->deleteLegacyComment($zoneId, (string)$record['name'], (string)$record['type']);
+            }
+
+            return RecordWriteResult::ok();
+        });
+        if (!$result->success) {
+            return $result;
         }
 
         if ($finalizeZone) {
@@ -977,5 +991,12 @@ class RecordManager implements RecordManagerInterface
         $this->repositoryFactory->createZoneRepository()->saveZoneComment($zone_id, $comment);
 
         return RecordWriteResult::ok();
+    }
+
+    private function localChangeTransaction(): ?TransactionInterface
+    {
+        return $this->config->get('webhooks', 'enabled', false) === true && $this->backendProvider->supportsLocalWriteTransaction()
+            ? $this->transaction
+            : null;
     }
 }

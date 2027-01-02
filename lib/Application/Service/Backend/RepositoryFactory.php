@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Application\Service\Backend;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use PDO;
 use Poweradmin\Domain\Repository\DomainRepositoryInterface;
 use Poweradmin\Domain\Repository\DynamicDnsRepositoryInterface;
@@ -73,7 +74,8 @@ class RepositoryFactory implements RepositoryFactoryInterface
         ConfigurationInterface $config,
         DnsBackendProviderInterface $backendProvider,
         SessionInterface $session,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        private readonly ?WebhookOutbox $outbox = null
     ) {
         $this->db = $db;
         $this->config = $config;
@@ -94,9 +96,9 @@ class RepositoryFactory implements RepositoryFactoryInterface
     {
         if ($this->backendProvider->isApiBackend()) {
             $dbType = $this->config->get('database', 'type');
-            return new ApiZoneRepository($this->db, $this->backendProvider, $dbType, $this->config, $this->session, $this->logger);
+            return new ApiZoneRepository($this->db, $this->backendProvider, $dbType, $this->config, $this->session, $this->logger, $this->outbox);
         }
-        return new DbZoneRepository($this->db, $this->config, $this->backendProvider);
+        return new DbZoneRepository($this->db, $this->config, $this->backendProvider, $this->outbox);
     }
 
     public function createRecordCommentRepository(): RecordCommentRepositoryInterface

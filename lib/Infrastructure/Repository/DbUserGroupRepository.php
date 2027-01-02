@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Repository;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use PDO;
 use Poweradmin\Domain\Database\DbCompat;
 use Poweradmin\Domain\Model\UserGroup;
@@ -34,7 +35,7 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
 {
     private PDO $db;
 
-    public function __construct(PDO $db)
+    public function __construct(PDO $db, private readonly ?WebhookOutbox $outbox = null)
     {
         $this->db = $db;
     }
@@ -154,15 +155,32 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
 
     public function save(UserGroup $group): UserGroup
     {
-        if ($group->getId() === null) {
-            return $this->insert($group);
+        if ($this->outbox?->subscribes('group_')) {
+            return $this->outbox->transaction(fn() => $this->saveRow($group));
         }
+        return $this->saveRow($group);
+    }
 
-        return $this->update($group);
+    private function saveRow(UserGroup $group): UserGroup
+    {
+        $id = $group->getId();
+        $before = $id === null ? null : $this->outbox?->snapshot('group', $id);
+        $saved = $id === null ? $this->insert($group) : $this->update($group);
+        $this->outbox?->account('group', (int)$saved->getId(), $before);
+        return $saved;
     }
 
     public function delete(int $id): bool
     {
+        if ($this->outbox?->subscribes('group_')) {
+            return $this->outbox->transaction(fn() => $this->deleteRow($id));
+        }
+        return $this->deleteRow($id);
+    }
+
+    private function deleteRow(int $id): bool
+    {
+        $before = $this->outbox?->snapshot('group', $id);
         // The installer adds no foreign keys on SQLite, so the cascade cannot be relied on
         foreach (['zone_templ_groups', 'user_group_members', 'zones_groups'] as $table) {
             $this->db->prepare("DELETE FROM $table WHERE group_id = :id")->execute([':id' => $id]);
@@ -172,7 +190,11 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
         $stmt = $this->db->prepare($query);
         $stmt->execute([':id' => $id]);
 
-        return $stmt->rowCount() > 0;
+        if ($stmt->rowCount() === 0) {
+            return false;
+        }
+        $this->outbox?->account('group', $id, $before);
+        return true;
     }
 
     public function countAll(): int
@@ -230,11 +252,24 @@ final class DbUserGroupRepository implements UserGroupRepositoryInterface
 
     public function setZoneLimit(int $groupId, ?int $limit): bool
     {
+        if ($this->outbox?->subscribes('group_')) {
+            return $this->outbox->transaction(fn() => $this->setZoneLimitRow($groupId, $limit));
+        }
+        return $this->setZoneLimitRow($groupId, $limit);
+    }
+
+    private function setZoneLimitRow(int $groupId, ?int $limit): bool
+    {
+        $before = $this->outbox?->snapshot('group', $groupId);
         $stmt = $this->db->prepare('UPDATE user_groups SET max_zones = :max_zones WHERE id = :id');
         $stmt->bindValue(':max_zones', $limit, $limit === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':id', $groupId, PDO::PARAM_INT);
 
-        return $stmt->execute();
+        $written = $stmt->execute();
+        if ($written) {
+            $this->outbox?->account('group', $groupId, $before);
+        }
+        return $written;
     }
 
     private function insert(UserGroup $group): UserGroup

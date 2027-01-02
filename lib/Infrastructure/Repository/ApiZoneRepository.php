@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Repository;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Poweradmin\Infrastructure\Database\BackendModeMarker;
 use Poweradmin\Infrastructure\Database\DeadlockRetry;
 use Poweradmin\Infrastructure\Database\PdoTransaction;
@@ -64,7 +65,8 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         private string $dbType,
         private ConfigurationInterface $config,
         private SessionInterface $session,
-        private ?LoggerInterface $logger = null
+        private ?LoggerInterface $logger = null,
+        private ?WebhookOutbox $outbox = null
     ) {
         $this->tableNameService = new TableNameService($config);
     }
@@ -635,6 +637,19 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
 
     public function saveZoneComment(int $zoneId, string $comment): void
     {
+        if ($this->outbox?->subscribes('zone_comment_')) {
+            $this->outbox->transaction(function () use ($zoneId, $comment): void {
+                $this->saveZoneCommentRow($zoneId, $comment);
+            });
+            return;
+        }
+        $this->saveZoneCommentRow($zoneId, $comment);
+    }
+
+    private function saveZoneCommentRow(int $zoneId, string $comment): void
+    {
+        $subscribed = $this->outbox?->subscribes('zone_comment_edit');
+        $before = $subscribed ? $this->getZoneComment($zoneId) : null;
         $query = "SELECT COUNT(*) FROM zones WHERE domain_id = :zone_id";
         $stmt = $this->db->prepare($query);
         $stmt->bindValue(':zone_id', $zoneId, PDO::PARAM_INT);
@@ -651,10 +666,23 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         $stmt->bindValue(':zone_id', $zoneId, PDO::PARAM_INT);
         $stmt->bindValue(':comment', $comment, PDO::PARAM_STR);
         $stmt->execute();
+        if ($subscribed && $before !== $comment && $stmt->rowCount() > 0) {
+            $this->outbox->enqueue('zone_comment_edit', ['comment' => $before], ['comment' => $comment], $zoneId);
+        }
     }
 
     public function updateZoneComment(int $zoneId, string $comment): bool
     {
+        if ($this->outbox?->subscribes('zone_comment_')) {
+            return $this->outbox->transaction(fn() => $this->updateZoneCommentRow($zoneId, $comment));
+        }
+        return $this->updateZoneCommentRow($zoneId, $comment);
+    }
+
+    private function updateZoneCommentRow(int $zoneId, string $comment): bool
+    {
+        $subscribed = $this->outbox?->subscribes('zone_comment_edit');
+        $before = $subscribed ? $this->getZoneComment($zoneId) : null;
         $canonical = $this->resolveCanonicalRow($zoneId);
         if ($canonical === null) {
             return false;
@@ -662,7 +690,11 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         $stmt = $this->db->prepare("UPDATE zones SET comment = :comment WHERE id = :id");
         $stmt->bindValue(':comment', $comment, PDO::PARAM_STR);
         $stmt->bindValue(':id', (int)$canonical['id'], PDO::PARAM_INT);
-        return $stmt->execute();
+        $written = $stmt->execute();
+        if ($subscribed && $before !== $comment && $stmt->rowCount() > 0) {
+            $this->outbox->enqueue('zone_comment_edit', ['comment' => $before], ['comment' => $comment], $zoneId);
+        }
+        return $written;
     }
 
     public function getOwnerIdsByZoneIds(array $zoneIds): array
@@ -892,6 +924,8 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         $stmt->bindValue(':owner', $toUserId, PDO::PARAM_INT);
         $stmt->execute();
 
+        $this->outbox?->enqueue('zone_owner_remove', ['owner_id' => $fromUserId], null, $zoneId);
+        $this->outbox?->enqueue('zone_owner_add', null, ['owner_id' => $toUserId], $zoneId);
         return true;
     }
 
@@ -936,6 +970,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         $stmt->execute();
 
         if ($stmt->rowCount() > 0) {
+            $this->outbox?->enqueue('zone_owner_add', null, ['owner_id' => $userId], $zoneId);
             $this->syncZoneAccountAfterCommit($cid);
         }
 
@@ -973,6 +1008,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
         $stmt->bindValue(':owner', $userId, PDO::PARAM_INT);
         $stmt->execute();
         if ($stmt->rowCount() > 0) {
+            $this->outbox?->enqueue('zone_owner_remove', ['owner_id' => $userId], null, $zoneId);
             $this->syncZoneAccountAfterCommit($cid);
             return true;
         }
@@ -987,6 +1023,7 @@ final readonly class ApiZoneRepository implements ZoneRepositoryInterface
 
         $removed = $stmt->rowCount() > 0;
         if ($removed) {
+            $this->outbox?->enqueue('zone_owner_remove', ['owner_id' => $userId], null, $zoneId);
             $this->syncZoneAccountAfterCommit($cid);
         }
         return $removed;

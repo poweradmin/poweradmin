@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Repository;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use Poweradmin\Infrastructure\Database\SharedZoneIds;
 use Poweradmin\Infrastructure\Database\SqlZoneNames;
 use PDO;
@@ -43,7 +44,7 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
     private bool $isApiBackend;
     private string $dbType;
 
-    public function __construct(PDO $db, ?ConfigurationInterface $config = null, bool $isApiBackend = false)
+    public function __construct(PDO $db, ?ConfigurationInterface $config = null, bool $isApiBackend = false, private readonly ?WebhookOutbox $outbox = null)
     {
         $this->db = $db;
         $this->tableNameService = $config !== null ? new TableNameService($config) : null;
@@ -141,6 +142,14 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
 
     public function add(int $domainId, int $groupId): ZoneGroup
     {
+        if ($this->outbox?->subscribes('zone_group_')) {
+            return $this->outbox->transaction(fn() => $this->addRow($domainId, $groupId));
+        }
+        return $this->addRow($domainId, $groupId);
+    }
+
+    private function addRow(int $domainId, int $groupId): ZoneGroup
+    {
         // Check if ownership already exists
         if ($this->exists($domainId, $groupId)) {
             // Return existing ownership
@@ -169,10 +178,19 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
 
         $id = (int)$this->db->lastInsertId('zones_groups_id_seq');
 
+        $this->outbox?->enqueue('zone_group_add', null, ['group_id' => $groupId], $domainId);
         return new ZoneGroup($id, $domainId, $groupId, null, null, null);
     }
 
     public function remove(int $domainId, int $groupId): bool
+    {
+        if ($this->outbox?->subscribes('zone_group_')) {
+            return $this->outbox->transaction(fn() => $this->removeRow($domainId, $groupId));
+        }
+        return $this->removeRow($domainId, $groupId);
+    }
+
+    private function removeRow(int $domainId, int $groupId): bool
     {
         $query = "DELETE FROM zones_groups WHERE domain_id = :domain_id AND group_id = :group_id";
         $stmt = $this->db->prepare($query);
@@ -181,7 +199,11 @@ final class DbZoneGroupRepository implements ZoneGroupRepositoryInterface
             ':group_id' => $groupId
         ]);
 
-        return $stmt->rowCount() > 0;
+        if ($stmt->rowCount() === 0) {
+            return false;
+        }
+        $this->outbox?->enqueue('zone_group_remove', ['group_id' => $groupId], null, $domainId);
+        return true;
     }
 
     public function removeAllForDomain(int $domainId): void

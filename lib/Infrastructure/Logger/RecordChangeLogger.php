@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Logger;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use InvalidArgumentException;
 use PDO;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
@@ -246,6 +247,11 @@ class RecordChangeLogger implements RecordChangeWriterInterface
         ?string $beforeState,
         ?string $afterState
     ): void {
+        $outbox = WebhookOutbox::forConfig($this->db, $this->config, $this->actor);
+        if ($outbox !== null) {
+            $outbox->enqueue($action, $this->safeJsonDecode($beforeState), $this->safeJsonDecode($afterState), $zoneId);
+        }
+
         // Honor the same opt-out admins use for the legacy log_users / log_zones
         // / log_groups tables. When database audit logging is disabled, skip the
         // change log too rather than retain audit data the operator opted out of.
@@ -253,6 +259,34 @@ class RecordChangeLogger implements RecordChangeWriterInterface
             return;
         }
 
+        // A failed PostgreSQL audit write must not invalidate an already queued event or the DNS change.
+        $savepoint = $outbox !== null && $this->db->inTransaction() && $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $previousId = self::$changesetId;
+        if ($savepoint) {
+            $this->db->exec('SAVEPOINT pa_record_audit');
+        }
+        try {
+            $this->insertAudit($action, $zoneId, $recordId, $beforeState, $afterState);
+        } catch (\Throwable $e) {
+            if ($savepoint) {
+                $this->db->exec('ROLLBACK TO SAVEPOINT pa_record_audit');
+                self::$changesetId = $previousId;
+            }
+            throw $e;
+        } finally {
+            if ($savepoint) {
+                $this->db->exec('RELEASE SAVEPOINT pa_record_audit');
+            }
+        }
+    }
+
+    private function insertAudit(
+        string $action,
+        ?int $zoneId,
+        int|string|null $recordId,
+        ?string $beforeState,
+        ?string $afterState
+    ): void {
         $userId = $this->actor->userId();
         $username = $this->actor->username() ?? 'system';
 

@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Application\Service\Factory;
 
+use Poweradmin\Infrastructure\Webhook\WebhookOutbox;
 use PDO;
 use Poweradmin\Infrastructure\Session\ApiStatusService;
 use Poweradmin\Application\Service\Backend\DnsBackendProviderFactory;
@@ -173,14 +174,15 @@ final class BackendServices
 
     public function repositoryFactory(?DnsBackendProviderInterface $backendProvider = null): RepositoryFactory
     {
+        $outbox = WebhookOutbox::forConfig($this->db, $this->config, $this->actor);
         // Only the default-provider factory is shared; an explicit provider
         // means the caller wants its own wiring
         // Handing back the shared provider must not build a second factory. Compare
         // the property, not the accessor, so an explicit provider never forces one
         if ($backendProvider !== null && $backendProvider !== $this->dnsBackendProvider) {
-            return new RepositoryFactory($this->db, $this->config, $backendProvider, $this->session, $this->logger);
+            return new RepositoryFactory($this->db, $this->config, $backendProvider, $this->session, $this->logger, $outbox);
         }
-        return $this->repositoryFactory ??= new RepositoryFactory($this->db, $this->config, $this->dnsBackendProvider(), $this->session, $this->logger);
+        return $this->repositoryFactory ??= new RepositoryFactory($this->db, $this->config, $this->dnsBackendProvider(), $this->session, $this->logger, $outbox);
     }
 
     public function zoneRepository(): ZoneRepositoryInterface

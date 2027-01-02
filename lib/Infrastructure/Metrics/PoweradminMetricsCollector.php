@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -26,6 +26,7 @@ use PDO;
 use Poweradmin\Domain\Database\PdnsTable;
 use Poweradmin\Domain\Database\TableNameService;
 use Poweradmin\Infrastructure\Api\PowerdnsApiClient;
+use Poweradmin\Infrastructure\Webhook\WebhookQueue;
 use Poweradmin\Version;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -47,7 +48,8 @@ class PoweradminMetricsCollector
         private readonly ?PowerdnsApiClient $apiClient,
         private readonly bool $apiBackend,
         private readonly bool $countRecords,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly bool $webhooksEnabled = false
     ) {
     }
 
@@ -58,6 +60,29 @@ class PoweradminMetricsCollector
     {
         $start = microtime(true);
         $families = $this->gauges();
+        if ($this->webhooksEnabled) {
+            try {
+                $summary = (new WebhookQueue($this->db))->summary();
+                $help = [
+                    'pending' => 'Webhook deliveries waiting for a worker or a retry.',
+                    'failed' => 'Permanently failed webhook deliveries retained for inspection.',
+                    'oldest_pending_seconds' => 'Age in seconds of the oldest pending webhook delivery, or zero when empty.',
+                ];
+                foreach ($summary as $key => $value) {
+                    $families[] = ['name' => 'poweradmin_webhook_queue_' . $key, 'type' => 'gauge', 'help' => $help[$key], 'samples' => [['value' => $value]]];
+                }
+                $totals = $this->db->query('SELECT delivered, retried, failed FROM webhook_totals WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+                if ($totals) {
+                    $samples = [];
+                    foreach ($totals as $result => $value) {
+                        $samples[] = ['labels' => ['result' => $result], 'value' => (int)$value];
+                    }
+                    $families[] = ['name' => 'poweradmin_webhook_deliveries_total', 'type' => 'counter', 'help' => 'Webhook delivery outcomes recorded by completed worker batches.', 'samples' => $samples];
+                }
+            } catch (Throwable) {
+                $this->logger->warning('Unable to collect webhook metrics.');
+            }
+        }
 
         $families[] = [
             'name' => 'poweradmin_metrics_collect_duration_seconds',

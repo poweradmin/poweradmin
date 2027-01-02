@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,8 @@ namespace Poweradmin\Domain\Service\Zone;
 
 use Closure;
 use Exception;
+use Poweradmin\Domain\Port\TransactionInterface;
+use Poweradmin\Domain\Service\Dns\LocalChangeTransaction;
 use Poweradmin\Domain\Model\MetadataDefinitions;
 use Poweradmin\Domain\Model\PdnsCapabilities;
 use Poweradmin\Domain\Model\ZoneType;
@@ -117,7 +119,8 @@ class ZoneManagementService
         ?DomainRepositoryInterface $domainRepository = null,
         ?ZoneCacheFlusherInterface $zoneCacheFlusher = null,
         ?ZoneOwnershipLimit $ownershipLimit = null,
-        ?ZoneChangeRequestRepositoryInterface $changeRequests = null
+        ?ZoneChangeRequestRepositoryInterface $changeRequests = null,
+        private readonly ?TransactionInterface $localChangeTransaction = null
     ) {
         $this->changeRequests = $changeRequests;
         $this->zoneCacheFlusher = $zoneCacheFlusher;
@@ -398,24 +401,30 @@ class ZoneManagementService
 
         // Update the zone
         try {
-            $success = $this->zoneRepository->updateZone($zoneId, $updates);
+            $success = LocalChangeTransaction::run($this->localChangeTransaction, function () use ($zoneId, $updates, $beforeZone): bool {
+                if (!$this->zoneRepository->updateZone($zoneId, $updates)) {
+                    return false;
+                }
+
+                if ($beforeZone !== null) {
+                    try {
+                        $afterZone = $this->zoneRepository->getZoneById($zoneId);
+                        if ($afterZone !== null) {
+                            $this->changeLogger->logZoneMetadataEdit($beforeZone, $afterZone);
+                        }
+                    } catch (Throwable $e) {
+                        $this->logger->warning('Failed to write zone metadata edit log: {error}', ['error' => $e->getMessage()]);
+                    }
+                }
+
+                return true;
+            });
         } catch (\InvalidArgumentException $e) {
             return ['success' => false, 'message' => $e->getMessage(), 'refusal' => Refusal::INVALID_INPUT];
         }
 
         if (!$success) {
             return ['success' => false, 'message' => 'Failed to update zone', 'refusal' => Refusal::BACKEND_FAILURE];
-        }
-
-        if ($beforeZone !== null) {
-            try {
-                $afterZone = $this->zoneRepository->getZoneById($zoneId);
-                if ($afterZone !== null) {
-                    $this->changeLogger->logZoneMetadataEdit($beforeZone, $afterZone);
-                }
-            } catch (Throwable $e) {
-                $this->logger->warning('Failed to write zone metadata edit log: {error}', ['error' => $e->getMessage()]);
-            }
         }
 
         return ['success' => true, 'message' => 'Zone updated successfully'];
@@ -454,7 +463,21 @@ class ZoneManagementService
         $zoneName = $zoneSnapshot['name'] ?? $this->domainRepository()->getDomainNameById($zoneId);
 
         // Delete the zone
-        $success = $this->zoneRepository->deleteZone($zoneId);
+        $success = LocalChangeTransaction::run($this->localChangeTransaction, function () use ($zoneId, $zoneSnapshot, $recordCountBefore): bool {
+            if (!$this->zoneRepository->deleteZone($zoneId)) {
+                return false;
+            }
+
+            if ($zoneSnapshot !== null) {
+                try {
+                    $this->changeLogger->logZoneDelete($zoneSnapshot, $recordCountBefore);
+                } catch (Throwable $e) {
+                    $this->logger->warning('Failed to write zone delete log: {error}', ['error' => $e->getMessage()]);
+                }
+            }
+
+            return true;
+        });
 
         if (!$success) {
             return ['success' => false, 'message' => 'Failed to delete zone', 'refusal' => Refusal::BACKEND_FAILURE, 'code' => self::ERR_ZONE_WRITE];
@@ -468,14 +491,6 @@ class ZoneManagementService
             $this->changeRequests?->cancelOpenForDeletedZone($zoneId, 'The zone was deleted.');
         } catch (Throwable $e) {
             $this->logger->warning('Failed to cancel the change requests of deleted zone {id}: {error}', ['id' => $zoneId, 'error' => $e->getMessage()]);
-        }
-
-        if ($zoneSnapshot !== null) {
-            try {
-                $this->changeLogger->logZoneDelete($zoneSnapshot, $recordCountBefore);
-            } catch (Throwable $e) {
-                $this->logger->warning('Failed to write zone delete log: {error}', ['error' => $e->getMessage()]);
-            }
         }
 
         return ['success' => true, 'message' => 'Zone deleted successfully'];
