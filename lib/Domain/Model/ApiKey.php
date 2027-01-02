@@ -43,6 +43,7 @@ class ApiKey implements JsonSerializable
     private string $creatorFullname = '';
     private bool $creatorActive = true;
     private bool $isReadonly = false;
+    private ?int $permissionTemplateId = null;
     /** @var string[]|null Operations the key may perform; null means all */
     private ?array $allowedOperations = null;
     /** @var int[]|null Zones the key is restricted to; null/empty means no restriction */
@@ -381,6 +382,16 @@ class ApiKey implements JsonSerializable
         $this->zoneIds = ($zoneIds === null || $zoneIds === []) ? null : array_values(array_map('intval', $zoneIds));
     }
 
+    public function getPermissionTemplateId(): ?int
+    {
+        return $this->permissionTemplateId;
+    }
+
+    public function setPermissionTemplateId(?int $id): void
+    {
+        $this->permissionTemplateId = $id;
+    }
+
     /**
      * Specifies data which should be serialized to JSON
      *
@@ -405,6 +416,7 @@ class ApiKey implements JsonSerializable
             'creatorUsername' => $this->creatorUsername,
             'creatorFullname' => $this->creatorFullname,
             'isReadonly' => $this->isReadonly,
+            'permissionTemplateId' => $this->permissionTemplateId,
             'allowedOperations' => $this->allowedOperations,
             'zoneIds' => $this->zoneIds,
         ];

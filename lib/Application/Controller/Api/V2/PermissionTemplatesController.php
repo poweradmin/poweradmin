@@ -119,7 +119,7 @@ class PermissionTemplatesController extends PublicApiController
                 in: 'query',
                 description: 'Only templates of this type',
                 required: false,
-                schema: new OA\Schema(type: 'string', enum: ['user', 'group'])
+                schema: new OA\Schema(type: 'string', enum: ['user', 'group', 'api_key'])
             ),
         ],
         responses: [
@@ -154,7 +154,7 @@ class PermissionTemplatesController extends PublicApiController
                                             'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                             'name' => new OA\Property(property: 'name', type: 'string', example: 'Zone Administrator'),
                                             'descr' => new OA\Property(property: 'descr', type: 'string', example: 'Administrator for zones'),
-                                            'template_type' => new OA\Property(property: 'template_type', type: 'string', enum: ['user', 'group'], example: 'user')
+                                            'template_type' => new OA\Property(property: 'template_type', type: 'string', enum: ['user', 'group', 'api_key'], example: 'user')
                                         ]
                                     )
                                 )
@@ -189,7 +189,7 @@ class PermissionTemplatesController extends PublicApiController
             }
             $type = trim((string)$this->request->query->get('type', ''));
             if ($type !== '' && !PermissionTemplateType::isValid($type)) {
-                return $this->returnApiError('Invalid type. Must be either "user" or "group"', 400);
+                return $this->returnApiError('Invalid type. Must be "user", "group" or "api_key"', 400);
             }
             $templates = $this->permissionTemplateRepository->listPermissionTemplates($type === '' ? null : $type);
             [$templates, $extra] = $this->filterSortAndPage($templates, $sort, [
@@ -239,7 +239,7 @@ class PermissionTemplatesController extends PublicApiController
                                         'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                         'name' => new OA\Property(property: 'name', type: 'string', example: 'Zone Administrator'),
                                         'descr' => new OA\Property(property: 'descr', type: 'string', example: 'Administrator for zones'),
-                                        'template_type' => new OA\Property(property: 'template_type', type: 'string', enum: ['user', 'group'], example: 'user'),
+                                        'template_type' => new OA\Property(property: 'template_type', type: 'string', enum: ['user', 'group', 'api_key'], example: 'user'),
                                         'permissions' => new OA\Property(
                                             property: 'permissions',
                                             type: 'array',
@@ -314,9 +314,9 @@ class PermissionTemplatesController extends PublicApiController
                     'template_type' => new OA\Property(
                         property: 'template_type',
                         type: 'string',
-                        enum: ['user', 'group'],
+                        enum: ['user', 'group', 'api_key'],
                         example: 'user',
-                        description: 'Template type: user (global) or group (zone-specific). Defaults to "user".'
+                        description: 'Template type: user, group or api_key (API key permission ceiling). Defaults to "user".'
                     ),
                     'permissions' => new OA\Property(
                         property: 'permissions',
@@ -379,7 +379,7 @@ class PermissionTemplatesController extends PublicApiController
 
             // Validate template_type if provided
             if (!is_string($templateType) || !PermissionTemplateType::isValid($templateType)) {
-                return $this->returnApiError('Invalid template_type. Must be either "user" or "group"', 400);
+                return $this->returnApiError('Invalid template_type. Must be "user", "group" or "api_key"', 400);
             }
 
             $details = [
@@ -435,9 +435,9 @@ class PermissionTemplatesController extends PublicApiController
                     'template_type' => new OA\Property(
                         property: 'template_type',
                         type: 'string',
-                        enum: ['user', 'group'],
+                        enum: ['user', 'group', 'api_key'],
                         example: 'user',
-                        description: 'Template type: user (global) or group (zone-specific). Defaults to "user".'
+                        description: 'Template type: user, group or api_key (API key permission ceiling). Defaults to "user".'
                     ),
                     'permissions' => new OA\Property(
                         property: 'permissions',
@@ -508,7 +508,7 @@ class PermissionTemplatesController extends PublicApiController
 
             // Validate template_type if provided
             if (!is_string($templateType) || !PermissionTemplateType::isValid($templateType)) {
-                return $this->returnApiError('Invalid template_type. Must be either "user" or "group"', 400);
+                return $this->returnApiError('Invalid template_type. Must be "user", "group" or "api_key"', 400);
             }
 
             $details = [
@@ -605,9 +605,15 @@ class PermissionTemplatesController extends PublicApiController
                 return $this->returnApiError('Permission template not found', 404);
             }
 
+            if (($existing['template_type'] ?? '') === 'api_key' && !$this->apiPermissionService->userHasPermission($currentUserId, Permission::PERM_USER_IS_UEBERUSER)) {
+                return $this->returnApiError('Only administrators may manage API key permission templates', 403);
+            }
             $result = $this->permissionTemplateRepository->deletePermissionTemplate($id);
 
             if (!$result->isDeleted()) {
+                if ($result === \Poweradmin\Domain\Service\User\PermissionTemplateDeleteResult::IN_USE_BY_API_KEYS) {
+                    return $this->returnApiError('Cannot delete permission template - it is assigned to one or more API keys', 409);
+                }
                 return $this->returnApiError('Cannot delete permission template - it is assigned to one or more users', 409);
             }
 

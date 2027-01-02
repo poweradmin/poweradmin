@@ -175,7 +175,7 @@ CREATE TABLE `perm_templ` (
                               `id` int(11) NOT NULL AUTO_INCREMENT,
                               `name` varchar(128) NOT NULL,
                               `descr` varchar(1024) NOT NULL,
-                              `template_type` enum('user','group') NOT NULL DEFAULT 'user',
+                              `template_type` enum('user','group','api_key') NOT NULL DEFAULT 'user',
                               PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -336,11 +336,13 @@ CREATE TABLE `api_keys` (
     `expires_at` timestamp NULL DEFAULT NULL,
     `is_readonly` tinyint(1) NOT NULL DEFAULT '0',
     `allowed_operations` varchar(255) DEFAULT NULL,
+    `permission_template_id` int(11) DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `idx_api_keys_secret_key` (`secret_key`),
     KEY `idx_api_keys_created_by` (`created_by`),
     KEY `idx_api_keys_disabled` (`disabled`),
-    CONSTRAINT `fk_api_keys_users` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_api_keys_users` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_api_keys_permission_template` FOREIGN KEY (`permission_template_id`) REFERENCES `perm_templ` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Zones an API key is restricted to. No rows for a key means no restriction

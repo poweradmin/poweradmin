@@ -46,6 +46,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 class ZoneDnssecRectifyController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     protected DomainRepositoryInterface $domainRepository;
     protected ApiPermissionService $apiPermissionService;
     protected DnssecProviderInterface $dnssecProvider;

@@ -74,6 +74,22 @@ class PermissionService
     /** @var array<string, bool> */
     private array $ownershipCache = [];
 
+    private ?int $keyOwnerId = null;
+    /** @var string[] */
+    private array $keyPermissionLimit = [];
+
+    /** @param string[] $permissions */
+    public function bindApiKeyPermissions(int $ownerId, array $permissions): void
+    {
+        $this->keyOwnerId = $ownerId;
+        $this->keyPermissionLimit = array_values(array_filter($permissions, self::isApiKeyPermission(...)));
+    }
+
+    public static function isApiKeyPermission(string $permission): bool
+    {
+        return str_starts_with($permission, 'zone_') || $permission === Permission::PERM_API_MANAGE_KEYS;
+    }
+
     public function __construct(UserLookupInterface&UserPermissionReadInterface $userRepository)
     {
         $this->userRepository = $userRepository;
@@ -106,7 +122,17 @@ class PermissionService
      */
     public function getUserPermissions(int $userId): array
     {
-        return $this->permissionsCache[$userId] ??= $this->userRepository->getUserPermissions($userId);
+        $grants = $this->permissionsCache[$userId] ??= $this->userRepository->getUserPermissions($userId);
+        if ($this->keyOwnerId !== $userId) {
+            return $grants;
+        }
+
+        // A superuser has every explicit grant, but the key never inherits the superuser shortcut.
+        if ($this->adminCache[$userId] ??= $this->userRepository->hasAdminPermission($userId)) {
+            return $this->keyPermissionLimit;
+        }
+
+        return array_values(array_intersect($this->keyPermissionLimit, $grants));
     }
 
     /**
@@ -134,7 +160,7 @@ class PermissionService
      */
     public function isAdmin(int $userId): bool
     {
-        return $this->adminCache[$userId] ??= $this->userRepository->hasAdminPermission($userId);
+        return $this->keyOwnerId !== $userId && ($this->adminCache[$userId] ??= $this->userRepository->hasAdminPermission($userId));
     }
 
     /**

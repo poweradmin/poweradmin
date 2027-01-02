@@ -39,6 +39,11 @@ use Exception;
  */
 class ZoneMetadataController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private DomainRepositoryInterface $domainRepository;
     private ApiPermissionService $apiPermissionService;
     private ZoneMetadataService $metadataService;

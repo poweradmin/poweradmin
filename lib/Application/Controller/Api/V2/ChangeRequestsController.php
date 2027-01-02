@@ -97,6 +97,11 @@ use Poweradmin\Application\Http\RefusalStatus;
 )]
 class ChangeRequestsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private const NOT_FOUND = 'Change request not found';
 
     private const STATUSES = [

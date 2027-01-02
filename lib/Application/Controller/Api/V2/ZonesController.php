@@ -46,6 +46,11 @@ use Poweradmin\Application\Http\RefusalStatus;
  */
 class ZonesController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     /** Fields accepted by the `sort` parameter of GET /zones */
     private const ZONE_SORT_FIELDS = ['name', 'type', 'id'];
 

@@ -58,7 +58,12 @@ class ListPermTemplController extends BaseController
             $templates = $permissionTemplateRepository->listPermissionTemplates();
         }
 
+        $apiKeyTemplatesAllowed = $this->hasPermission(Permission::PERM_USER_IS_UEBERUSER);
+        if ($apiKeyTemplatesAllowed && $showUser !== $showGroup) {
+            $templates = array_merge($templates, $permissionTemplateRepository->listPermissionTemplates('api_key'));
+        }
         $this->render('list_perm_templ.html', [
+            'api_key_templates_allowed' => $apiKeyTemplatesAllowed,
             Permission::PERM_TEMPL_PERM_ADD => $this->hasPermission(Permission::PERM_TEMPL_PERM_ADD),
             'permission_templates' => $templates,
             'show_user_access_templates' => $showUser,

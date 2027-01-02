@@ -66,6 +66,11 @@ use Exception;
 )]
 class ZoneDnssecController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     protected DomainRepositoryInterface $domainRepository;
     protected ApiPermissionService $apiPermissionService;
     protected ZoneSigningInterface $dnssecProvider;

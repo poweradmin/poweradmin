@@ -41,6 +41,7 @@ final class PermissionTemplateMessages
             PermissionTemplateDeleteResult::IN_USE_BY_BOTH => _('This template is assigned to at least one user and one group.'),
             PermissionTemplateDeleteResult::IN_USE_BY_USERS => _('This template is assigned to at least one user.'),
             PermissionTemplateDeleteResult::IN_USE_BY_GROUPS => _('This template is assigned to at least one group.'),
+            PermissionTemplateDeleteResult::IN_USE_BY_API_KEYS => _('This template is assigned to at least one API key.'),
         };
     }
 }

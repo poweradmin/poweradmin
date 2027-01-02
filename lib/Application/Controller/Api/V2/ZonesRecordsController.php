@@ -51,6 +51,11 @@ use Poweradmin\Domain\Service\Validation\Refusal;
  */
 class ZonesRecordsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     /** Fields accepted by the `sort` parameter of GET /zones/{id}/records */
     private const RECORD_SORT_FIELDS = ['name', 'type', 'content', 'ttl', 'priority'];
 

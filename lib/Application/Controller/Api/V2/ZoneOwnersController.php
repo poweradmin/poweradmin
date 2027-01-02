@@ -43,6 +43,11 @@ use Exception;
  */
 class ZoneOwnersController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private ZoneOwnershipRepositoryInterface $zoneRepository;
     private DomainRepositoryInterface $domainRepository;
     private UserLookupInterface $userRepository;

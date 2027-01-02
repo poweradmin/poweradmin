@@ -38,6 +38,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
  */
 class DynamicDnsController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private DynamicDnsUpdateService $updateService;
     private DynamicDnsValidationService $validationService;
     private ApiPermissionService $apiPermissionService;

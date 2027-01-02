@@ -38,6 +38,7 @@
                     <tr class="{% if key.isDisabled or key.hasExpired or not key.isCreatorActive %}table-secondary{% endif %}">
                         <td>
                             {{ key.name }}
+                            {% if key.permissionTemplateId %}<span class="badge bg-secondary">{% trans %}Template{% endtrans %} #{{ key.permissionTemplateId }}</span>{% endif %}
                         </td>
                         <td>
                             {% if key.getCreatorFullname() %}
