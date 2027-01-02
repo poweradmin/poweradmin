@@ -1766,6 +1766,7 @@ return array(
     'Poweradmin\\Infrastructure\\Logger\\SyslogLogger' => $baseDir . '/lib/Infrastructure/Logger/SyslogLogger.php',
     'Poweradmin\\Infrastructure\\Metrics\\PoweradminMetricsCollector' => $baseDir . '/lib/Infrastructure/Metrics/PoweradminMetricsCollector.php',
     'Poweradmin\\Infrastructure\\Metrics\\PrometheusTextFormat' => $baseDir . '/lib/Infrastructure/Metrics/PrometheusTextFormat.php',
+    'Poweradmin\\Infrastructure\\Metrics\\SharedCounters' => $baseDir . '/lib/Infrastructure/Metrics/SharedCounters.php',
     'Poweradmin\\Infrastructure\\Network\\EnvironmentProxyContext' => $baseDir . '/lib/Infrastructure/Network/EnvironmentProxyContext.php',
     'Poweradmin\\Infrastructure\\Network\\PdpPublicSuffixList' => $baseDir . '/lib/Infrastructure/Network/PdpPublicSuffixList.php',
     'Poweradmin\\Infrastructure\\Network\\ProxyContext' => $baseDir . '/lib/Infrastructure/Network/ProxyContext.php',

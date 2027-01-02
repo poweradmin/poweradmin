@@ -2190,6 +2190,7 @@ class ComposerStaticInit0ad1039ae44b47b344e495959a2ee847
         'Poweradmin\\Infrastructure\\Logger\\SyslogLogger' => __DIR__ . '/../..' . '/lib/Infrastructure/Logger/SyslogLogger.php',
         'Poweradmin\\Infrastructure\\Metrics\\PoweradminMetricsCollector' => __DIR__ . '/../..' . '/lib/Infrastructure/Metrics/PoweradminMetricsCollector.php',
         'Poweradmin\\Infrastructure\\Metrics\\PrometheusTextFormat' => __DIR__ . '/../..' . '/lib/Infrastructure/Metrics/PrometheusTextFormat.php',
+        'Poweradmin\\Infrastructure\\Metrics\\SharedCounters' => __DIR__ . '/../..' . '/lib/Infrastructure/Metrics/SharedCounters.php',
         'Poweradmin\\Infrastructure\\Network\\EnvironmentProxyContext' => __DIR__ . '/../..' . '/lib/Infrastructure/Network/EnvironmentProxyContext.php',
         'Poweradmin\\Infrastructure\\Network\\PdpPublicSuffixList' => __DIR__ . '/../..' . '/lib/Infrastructure/Network/PdpPublicSuffixList.php',
         'Poweradmin\\Infrastructure\\Network\\ProxyContext' => __DIR__ . '/../..' . '/lib/Infrastructure/Network/ProxyContext.php',

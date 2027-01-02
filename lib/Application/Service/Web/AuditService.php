@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -26,6 +26,7 @@ use Poweradmin\Application\Http\ClientContext;
 use Poweradmin\Domain\Enum\AuthMethod;
 use Poweradmin\Domain\Enum\LoginFailureReason;
 use Poweradmin\Infrastructure\Logger\AuditLogWriter;
+use Poweradmin\Infrastructure\Metrics\SharedCounters;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\AuditLoggerInterface;
 use Poweradmin\Infrastructure\Logger\AuditLineValue;
@@ -41,7 +42,7 @@ class AuditService implements AuditLoggerInterface
     private ClientContext $client;
     private ActorInterface $actor;
 
-    public function __construct(AuditLogWriter $logger, ClientContext $client, ActorInterface $actor)
+    public function __construct(AuditLogWriter $logger, ClientContext $client, ActorInterface $actor, private readonly ?SharedCounters $counters = null)
     {
         $this->logger = $logger;
         $this->client = $client;
@@ -220,6 +221,9 @@ class AuditService implements AuditLoggerInterface
 
     private function writeLoginFailed(string $line, ?LoginFailureReason $reason): void
     {
+        if ($reason === LoginFailureReason::WRONG_PASSWORD || $reason === LoginFailureReason::NO_SUCH_USER) {
+            $this->counters?->loginFailure('password');
+        }
         // Two directory entries for one login is a data defect, not a bad credential
         if ($reason === LoginFailureReason::DUPLICATE_USERS) {
             $this->logger->logError($line);

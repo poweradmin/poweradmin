@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -26,6 +26,7 @@ use Poweradmin\Domain\Config\ConfigurationInterface;
 use Poweradmin\Domain\Enum\LoginAttemptStage;
 use Poweradmin\Domain\Port\LoginThrottleInterface;
 use Poweradmin\Domain\Repository\LoginAttemptRepositoryInterface;
+use Poweradmin\Infrastructure\Metrics\SharedCounters;
 
 /**
  * Records attempts in login_attempts and enforces the password- and MFA-stage lockouts per user and IP.
@@ -41,10 +42,18 @@ class LoginAttemptService implements LoginThrottleInterface
     private ConfigurationInterface $configManager;
     private LoginAttemptRepositoryInterface $attempts;
 
-    public function __construct(LoginAttemptRepositoryInterface $attempts, ConfigurationInterface $configManager)
+    public function __construct(LoginAttemptRepositoryInterface $attempts, ConfigurationInterface $configManager, private readonly ?SharedCounters $counters = null)
     {
         $this->attempts = $attempts;
         $this->configManager = $configManager;
+    }
+
+    // Only the verifier knows the result. A throttle reservation also runs for correct credentials.
+    public function reportFailedProof(string $stage): void
+    {
+        if (self::isSignedInProofStage($stage)) {
+            $this->counters?->loginFailure($stage);
+        }
     }
 
     /**

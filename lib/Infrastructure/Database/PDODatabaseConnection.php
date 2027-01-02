@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -62,7 +62,7 @@ class PDODatabaseConnection
                 // Wait for competing writers instead of failing immediately
                 // with "database is locked" when requests run concurrently.
                 // Set before the journal switch below, which needs the wait.
-                $pdo->exec('PRAGMA busy_timeout = 5000');
+                $pdo->exec('PRAGMA busy_timeout = ' . (int)($credentials['db_sqlite_busy_timeout'] ?? 5000));
                 if ($credentials['db_sqlite_wal'] ?? true) {
                     $this->enableWalMode($pdo);
                 }

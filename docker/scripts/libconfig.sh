@@ -26,6 +26,8 @@ generate_config() {
     metrics_enabled=$(to_php_bool "${PA_METRICS_ENABLED:-false}")
     local metrics_require_auth
     metrics_require_auth=$(to_php_bool "${PA_METRICS_REQUIRE_AUTH:-true}")
+    local metrics_counters
+    metrics_counters=$(to_php_bool "${PA_METRICS_COUNTERS:-false}")
     local metrics_count_records
     metrics_count_records=$(to_php_bool "${PA_METRICS_COUNT_RECORDS:-false}")
     local ldap_enabled
@@ -700,6 +702,7 @@ return [
         'enabled' => ${metrics_enabled},
         'require_auth' => ${metrics_require_auth},
         'count_records' => ${metrics_count_records},
+        'counters' => ${metrics_counters},
     ],
     'user_agreement' => [
         'enabled' => ${user_agreement_enabled},
