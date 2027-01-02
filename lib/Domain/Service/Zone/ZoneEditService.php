@@ -461,13 +461,12 @@ class ZoneEditService
             return $row;
         }
 
-        $posted = SOARecordManager::getSOASerial($row->content);
-        $current = $this->currentSerial($submission->zoneId);
-        if ($posted !== $submission->serial || $current === null || $current === $posted) {
+        $content = SOARecordManager::followCurrentSerial($row->content, $submission->serial, $this->currentSerial($submission->zoneId));
+        if ($content === $row->content) {
             return $row;
         }
 
-        return new ZoneEditRow($row->rid, $row->name, $row->type, SOARecordManager::setSOASerial($row->content, $current), $row->ttl, $row->prio, $row->disabled, $row->comment);
+        return new ZoneEditRow($row->rid, $row->name, $row->type, $content, $row->ttl, $row->prio, $row->disabled, $row->comment);
     }
 
     /**

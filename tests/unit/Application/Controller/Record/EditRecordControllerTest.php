@@ -1065,6 +1065,76 @@ class EditRecordControllerTest extends SeamControllerTestCase
         $this->assertTrue($row->disabled);
     }
 
+    /** @param array<string, mixed> $config */
+    private function saveSoaDirectly(string $content, mixed $serial, array $config = []): void
+    {
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $content, 'ttl' => '3600', 'prio' => '0', 'serial' => $serial]);
+        $this->haltOf($this->makeController($config));
+    }
+
+    #[TestWith(['2027010101', '2027010101', '2027010109'], 'an unedited serial follows the zone')]
+    #[TestWith(['2027010150', '2027010101', '2027010150'], 'a typed serial is kept')]
+    #[TestWith(['[SERIAL]', '2027010101', '2027010109'], 'a placeholder still expands')]
+    #[TestWith(['2027010101', '', '2027010101'], 'a form without a serial is saved as posted')]
+    #[TestWith(['2027010101', ['2027010101'], '2027010101'], 'a malformed serial is ignored')]
+    public function testADirectSoaSaveFromAnOutdatedForm(string $typed, mixed $rendered, string $written): void
+    {
+        $this->storeSoa('2027010109');
+        $this->soa->expects($this->once())->method('updateSOASerial')->with(self::ZONE_ID);
+
+        $this->saveSoaDirectly($this->soaContent('ns2', $typed), $rendered);
+
+        $this->assertSame($this->soaContent('ns2', $written), $this->editedRecord['content']);
+    }
+
+    public function testAnUntouchedOutdatedSoaIsNotBumpedWhenTheInstallOptedOut(): void
+    {
+        $this->storeSoa('2027010109');
+        $this->soa->expects($this->never())->method('updateSOASerial');
+
+        $this->saveSoaDirectly($this->soaContent('ns1', '2027010101'), '2027010101', ['dns' => ['bump_serial_on_unchanged_save' => false]]);
+
+        $this->assertSame($this->storedRecord['content'], $this->editedRecord['content']);
+    }
+
+    public function testASerialIsNotTakenFromAStoredRowOfAnotherType(): void
+    {
+        $this->storedRecord = ['id' => self::RECORD_ID, 'name' => 'example.com', 'type' => 'TXT', 'content' => '"one two three"', 'ttl' => 3600, 'prio' => 0];
+
+        $this->saveSoaDirectly($this->soaContent('ns1', '2027010101'), '2027010101');
+
+        $this->assertSame($this->soaContent('ns1', '2027010101'), $this->editedRecord['content']);
+    }
+
+    public function testADirectSoaFormCarriesItsSerial(): void
+    {
+        $this->storeSoa('2027010101');
+
+        $this->makeController()->run();
+
+        $this->assertSame('2027010101', $this->renderedParams()['rendered_serial']);
+    }
+
+    public function testARefusedDirectSoaSaveKeepsTheSerialTheFormWasOpenedWith(): void
+    {
+        $this->storeSoa('2027010109');
+        $this->editResult = RecordWriteResult::failure('refused');
+        $content = $this->soaContent('ns2', '2027010101');
+        $this->post(['rid' => (string)self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $content, 'ttl' => '3600', 'prio' => '0', 'serial' => '2027010101']);
+
+        $this->makeController()->run();
+
+        $this->assertSame($content, $this->renderedParams()['record']['content']);
+        $this->assertSame('2027010101', $this->renderedParams()['rendered_serial']);
+    }
+
+    public function testADirectFormOfAnotherRecordCarriesNoSerial(): void
+    {
+        $this->makeController()->run();
+
+        $this->assertNull($this->renderedParams()['rendered_serial']);
+    }
+
     private function storeSoa(string $serial): void
     {
         $this->storedRecord = ['id' => self::RECORD_ID, 'name' => 'example.com', 'type' => 'SOA', 'content' => $this->soaContent('ns1', $serial), 'ttl' => 3600, 'prio' => 0];

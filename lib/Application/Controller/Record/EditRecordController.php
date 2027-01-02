@@ -234,8 +234,8 @@ class EditRecordController extends BaseController
         }
 
         $renderedSerial = null;
-        if ($edit_mode === ChangeApprovalPolicy::MODE_REQUEST && strtoupper((string)$storedRecord['type']) === RecordType::SOA) {
-            // A refused request shows the typed content again, so its serial still is the one first shown
+        if (strtoupper((string)$storedRecord['type']) === RecordType::SOA) {
+            // A refused save shows the typed content again, so its serial still is the one first shown
             $renderedSerial = $validationFailed ? $this->postedSerial() : SOARecordManager::getSOASerial((string)$storedRecord['content']);
         }
 
@@ -417,6 +417,9 @@ class EditRecordController extends BaseController
         // non-placeholder content passes through unchanged and the service
         // bumps the resolved value after the write (#1360).
         if ($type === RecordType::SOA) {
+            if (strtoupper((string)$old_record_info['type']) === RecordType::SOA) {
+                $content = SOARecordManager::followCurrentSerial($content, $this->postedSerial(), SOARecordManager::getSOASerial((string)$old_record_info['content']));
+            }
             $content = SOARecordManager::expandSerialPlaceholder(
                 DnsIdnService::convertContentToPunycode($type, $content),
                 $old_record_info['content'] ?? ''

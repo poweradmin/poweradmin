@@ -254,6 +254,19 @@ class SOARecordManager implements SOARecordManagerInterface
     }
 
     /**
+     * Moves a serial nobody edited to the current one: a form opened before another save still carries
+     * the old serial, and writing that back would lower it. A typed serial differs from the rendered one and stays.
+     */
+    public static function followCurrentSerial(string $content, ?string $renderedSerial, ?string $currentSerial): string
+    {
+        if ($renderedSerial === null || $currentSerial === null || $currentSerial === $renderedSerial || self::getSOASerial($content) !== $renderedSerial) {
+            return $content;
+        }
+
+        return self::setSOASerial($content, $currentSerial);
+    }
+
+    /**
      * A row written outside Poweradmin may separate the fields with tabs or several spaces.
      *
      * @return list<string>
