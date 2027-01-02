@@ -103,11 +103,13 @@ class DynamicDnsController extends PublicApiController
         response: 200,
         description: 'Dynamic DNS record updated or already current',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Dynamic DNS record updated'),
                 new OA\Property(
                     property: 'data',
+                    required: ['hostname', 'zone_id', 'applied_ipv4', 'applied_ipv6', 'changed'],
                     properties: [
                         new OA\Property(property: 'hostname', type: 'string', example: 'host.example.com'),
                         new OA\Property(property: 'zone_id', type: 'integer', example: 3),

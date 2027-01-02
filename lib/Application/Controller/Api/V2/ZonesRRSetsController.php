@@ -198,16 +198,19 @@ class ZonesRRSetsController extends PublicApiController
         schema: new OA\Schema(type: 'integer', default: 0, minimum: 0)
     )]
     #[OA\Response(response: 400, description: 'Invalid sort parameter')]
+    #[OA\Response(response: 404, description: 'Zone not found or not visible to the caller')]
     #[OA\Response(
         response: 200,
         description: 'RRSets retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'RRSets retrieved successfully'),
                 new OA\Property(
                     property: 'pagination',
                     description: 'Only present when per_page is given',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 100),
@@ -219,11 +222,13 @@ class ZonesRRSetsController extends PublicApiController
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['rrsets'],
                     properties: [
                         new OA\Property(
                             property: 'rrsets',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['name', 'type', 'ttl', 'records'],
                                 properties: [
                                     new OA\Property(property: 'name', type: 'string', example: 'www', description: 'Name relative to the zone'),
                                     new OA\Property(property: 'type', type: 'string', example: 'A', description: 'Record type'),
@@ -232,6 +237,7 @@ class ZonesRRSetsController extends PublicApiController
                                         property: 'records',
                                         type: 'array',
                                         items: new OA\Items(
+                                            required: ['content', 'priority', 'disabled'],
                                             properties: [
                                                 new OA\Property(property: 'content', type: 'string', example: '192.168.1.1', description: 'Record content/value'),
                                                 new OA\Property(property: 'priority', type: 'integer', example: 10, description: 'Priority (for MX, SRV records, etc.)'),
@@ -350,14 +356,17 @@ class ZonesRRSetsController extends PublicApiController
         response: 200,
         description: 'RRSet retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'RRSet retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['rrset'],
                     properties: [
                         new OA\Property(
                             property: 'rrset',
+                            required: ['name', 'type', 'ttl', 'records'],
                             properties: [
                                 new OA\Property(property: 'name', type: 'string', example: 'www', description: 'Record name without zone suffix'),
                                 new OA\Property(property: 'type', type: 'string', example: 'A', description: 'Record type'),
@@ -366,6 +375,7 @@ class ZonesRRSetsController extends PublicApiController
                                     property: 'records',
                                     type: 'array',
                                     items: new OA\Items(
+                                        required: ['content', 'priority', 'disabled'],
                                         properties: [
                                             new OA\Property(property: 'content', type: 'string', example: '192.168.1.1', description: 'Record content/value'),
                                             new OA\Property(property: 'priority', type: 'integer', example: 10, description: 'Priority (for MX, SRV records, etc.)'),
@@ -496,19 +506,23 @@ class ZonesRRSetsController extends PublicApiController
     )]
     #[OA\Response(response: 400, description: 'Invalid request, or more records than api.bulk_max_operations')]
     #[OA\Response(response: 422, description: 'PowerDNS refused the write in API backend mode; the message carries its reason')]
+    #[OA\Response(response: 404, description: 'Zone not found or not visible to the caller')]
     #[OA\Response(
         response: 200,
         description: 'RRSet replaced successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'RRSet replaced successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['rrset'],
                     properties: [
                         new OA\Property(
                             property: 'rrset',
+                            required: ['name', 'type', 'ttl', 'records'],
                             properties: [
                                 new OA\Property(property: 'name', type: 'string', example: 'www'),
                                 new OA\Property(property: 'type', type: 'string', example: 'A'),
@@ -517,6 +531,7 @@ class ZonesRRSetsController extends PublicApiController
                                     property: 'records',
                                     type: 'array',
                                     items: new OA\Items(
+                                        required: ['content', 'priority', 'disabled'],
                                         properties: [
                                             new OA\Property(property: 'content', type: 'string', example: '192.168.1.1'),
                                             new OA\Property(property: 'priority', type: 'integer', example: 0),
@@ -733,6 +748,7 @@ class ZonesRRSetsController extends PublicApiController
         required: true,
         schema: new OA\Schema(type: 'string', example: 'A')
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 204,
         description: 'RRSet deleted successfully'

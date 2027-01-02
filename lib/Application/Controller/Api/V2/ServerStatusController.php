@@ -96,11 +96,13 @@ class ServerStatusController extends PublicApiController
         response: 200,
         description: 'PowerDNS server status retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Server status retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['running', 'server_id', 'daemon_type', 'version', 'uptime_seconds', 'metrics'],
                     properties: [
                         new OA\Property(property: 'running', type: 'boolean', example: true),
                         new OA\Property(property: 'server_id', type: 'string', example: 'localhost'),
@@ -118,6 +120,7 @@ class ServerStatusController extends PublicApiController
                             description: 'Only present with include=slaves',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['ip', 'status', 'last_checked', 'error'],
                                 properties: [
                                     new OA\Property(property: 'ip', type: 'string', example: '192.0.2.10'),
                                     new OA\Property(property: 'status', type: 'string', enum: ['ok', 'unreachable', 'skipped']),
@@ -137,7 +140,24 @@ class ServerStatusController extends PublicApiController
     #[OA\Response(response: 401, description: 'Unauthorized')]
     #[OA\Response(response: 403, description: 'Forbidden - missing server_status_view permission, include=slaves without supermaster_view, or the API key is restricted to specific zones')]
     #[OA\Response(response: 501, description: 'The PowerDNS API is not configured')]
-    #[OA\Response(response: 503, description: 'The PowerDNS server is not reachable')]
+    #[OA\Response(
+        response: 503,
+        description: 'The PowerDNS server is not reachable',
+        content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
+            properties: [
+                new OA\Property(property: 'success', type: 'boolean', enum: [false]),
+                new OA\Property(property: 'message', type: 'string'),
+                new OA\Property(
+                    property: 'data',
+                    required: ['running'],
+                    properties: [new OA\Property(property: 'running', type: 'boolean', enum: [false])],
+                    type: 'object'
+                ),
+            ],
+            type: 'object'
+        )
+    )]
     protected function getStatus(): JsonResponse
     {
         // Server status is not tied to any zone, so a zone-restricted key must not see it.

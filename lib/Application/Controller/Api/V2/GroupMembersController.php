@@ -143,12 +143,14 @@ class GroupMembersController extends PublicApiController
         response: 200,
         description: 'Members retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Members retrieved successfully'),
                 new OA\Property(
                     property: 'pagination',
                     description: 'Only present when per_page is given',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -160,11 +162,13 @@ class GroupMembersController extends PublicApiController
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['members'],
                     properties: [
                         new OA\Property(
                             property: 'members',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['user_id', 'username', 'fullname', 'email', 'joined_at'],
                                 properties: [
                                     new OA\Property(property: 'user_id', type: 'integer', example: 1),
                                     new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -253,6 +257,7 @@ class GroupMembersController extends PublicApiController
         response: 201,
         description: 'Member added successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Member added successfully'),
@@ -330,6 +335,7 @@ class GroupMembersController extends PublicApiController
         response: 200,
         description: 'Member removed successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Member removed successfully'),

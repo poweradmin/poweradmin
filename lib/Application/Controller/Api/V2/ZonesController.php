@@ -135,22 +135,26 @@ class ZonesController extends PublicApiController
         response: 200,
         description: 'Zones retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Zones retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['zones'],
                     properties: [
                         new OA\Property(
                             property: 'zones',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['id', 'canonical_id', 'name', 'type', 'created_at'],
                                 properties: [
                                     new OA\Property(property: 'id', type: 'integer', example: 1),
                                     new OA\Property(property: 'canonical_id', type: 'integer', example: 1, description: 'Same as id since 4.6.0, kept for clients that read it'),
                                     new OA\Property(property: 'name', type: 'string', example: 'example.com'),
                                     new OA\Property(property: 'type', type: 'string', example: 'MASTER'),
-                                    new OA\Property(property: 'created_at', type: 'string', example: '2025-01-01 12:00:00')
+                                    new OA\Property(property: 'created_at', type: 'string', nullable: true, example: '2025-01-01 12:00:00')
                                 ],
                                 type: 'object'
                             )
@@ -160,6 +164,7 @@ class ZonesController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'pagination',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -255,18 +260,22 @@ class ZonesController extends PublicApiController
         required: true,
         schema: new OA\Schema(type: 'integer')
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Zone retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone retrieved successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['zone'],
                     properties: [
                         new OA\Property(
                             property: 'zone',
+                            required: ['id', 'canonical_id', 'name', 'type', 'masters', 'account', 'description', 'created_at'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'canonical_id', type: 'integer', example: 1, description: 'Same as id, kept for clients that read it'),
@@ -275,7 +284,7 @@ class ZonesController extends PublicApiController
                                 new OA\Property(property: 'masters', type: 'string', nullable: true, example: null),
                                 new OA\Property(property: 'account', type: 'string', nullable: true, example: null),
                                 new OA\Property(property: 'description', type: 'string', nullable: true, example: 'Production DNS zone'),
-                                new OA\Property(property: 'created_at', type: 'string', example: '2025-01-01 12:00:00')
+                                new OA\Property(property: 'created_at', type: 'string', nullable: true, example: '2025-01-01 12:00:00')
                             ],
                             type: 'object'
                         )
@@ -430,11 +439,13 @@ class ZonesController extends PublicApiController
         response: 201,
         description: 'Zone created successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone created successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['zone_id'],
                     properties: [
                         new OA\Property(property: 'zone_id', type: 'integer', example: 123),
                         new OA\Property(property: 'dnssec', type: 'string', example: 'signed', description: 'Only when enable_dnssec was requested: the signing outcome, e.g. signed, server_disabled or secure_failed'),
@@ -442,12 +453,14 @@ class ZonesController extends PublicApiController
                             property: 'shadowed_records',
                             description: 'Only when the new zone hides records of an existing parent zone and the caller may view that zone: '
                                 . 'the parent zone and the records it no longer serves. Make sure the new zone serves them, then delete them from the parent.',
+                            required: ['parent_zone', 'records'],
                             properties: [
                                 new OA\Property(property: 'parent_zone', type: 'string', example: 'example.com'),
                                 new OA\Property(
                                     property: 'records',
                                     type: 'array',
                                     items: new OA\Items(
+                                        required: ['name', 'type'],
                                         properties: [
                                             new OA\Property(property: 'name', type: 'string', example: 'www.shop.example.com'),
                                             new OA\Property(property: 'type', type: 'string', example: 'A'),
@@ -463,6 +476,7 @@ class ZonesController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'meta',
+                    required: ['timestamp'],
                     properties: [
                         new OA\Property(property: 'timestamp', type: 'string', example: '2025-05-09 08:30:00')
                     ],
@@ -475,8 +489,10 @@ class ZonesController extends PublicApiController
         response: 400,
         description: 'Bad request - validation failed',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone name is required'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -486,8 +502,10 @@ class ZonesController extends PublicApiController
         response: 403,
         description: 'Forbidden - owner or groups the caller may not assign',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'You do not have permission to create zones for other users'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -497,8 +515,10 @@ class ZonesController extends PublicApiController
         response: 404,
         description: 'Not found - owner_user_id or group_ids name an unknown user or group',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Unknown user ID: 42'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -508,8 +528,10 @@ class ZonesController extends PublicApiController
         response: 409,
         description: 'Conflict - zone already exists',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
+                new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone already exists'),
                 new OA\Property(property: 'data', type: 'null')
             ]
@@ -727,18 +749,22 @@ class ZonesController extends PublicApiController
             ]
         )
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Zone updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone updated successfully'),
                 new OA\Property(
                     property: 'data',
+                    required: ['zone'],
                     properties: [
                         new OA\Property(
                             property: 'zone',
+                            required: ['id', 'canonical_id', 'name', 'type', 'masters', 'account', 'description', 'created_at'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 123),
                                 new OA\Property(property: 'canonical_id', type: 'integer', example: 123, description: 'Same as id, kept for clients that read it'),
@@ -761,6 +787,7 @@ class ZonesController extends PublicApiController
         response: 400,
         description: 'Bad request - validation failed',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Invalid zone type'),
@@ -772,6 +799,7 @@ class ZonesController extends PublicApiController
         response: 404,
         description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone not found'),
@@ -967,6 +995,7 @@ class ZonesController extends PublicApiController
         required: true,
         schema: new OA\Schema(type: 'integer', example: 123)
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 204,
         description: 'Zone deleted successfully'
@@ -975,6 +1004,7 @@ class ZonesController extends PublicApiController
         response: 404,
         description: 'Zone not found, or not visible to the caller',
         content: new OA\JsonContent(
+            required: ['success', 'data', 'message'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: false),
                 new OA\Property(property: 'message', type: 'string', example: 'Zone not found'),

@@ -1,6 +1,36 @@
 # Poweradmin API Test Suite (Shell/curl)
 
-This directory contains comprehensive API testing scripts using shell and curl, providing an alternative to PHPUnit-based tests that requires no additional PHP dependencies.
+The shell suite uses curl for HTTP requests and checks API v2 responses against the generated OpenAPI document.
+
+## OpenAPI response checks
+
+Run the functional suite with curl 7.72 or newer, PHP CLI 8.2 or newer and
+Composer. The checked-in vendor tree includes the OpenAPI generator.
+The suite generates the spec once per run. To generate it separately, for example
+when Composer runs inside Docker, use the same revision as the server under test.
+
+```bash
+# From the repository root
+composer docs:api -- --output /tmp/poweradmin-openapi.json
+OPENAPI_SPEC=/tmp/poweradmin-openapi.json tests/api/run-tests.sh test v2
+# With Composer dev dependencies installed, run the checker regression tests
+vendor/bin/phpunit tests/unit/OpenApiResponseValidatorTest.php
+```
+
+Use `contract_request` for every v2 call in `api-v2-test.sh`, including setup,
+probes and cleanup. It accepts the suite's curl options, including the HTTP
+status write-out and `-o /dev/null`. It keeps bodies in a private temporary
+directory until cleanup so a failed check in a subshell still fails the suite.
+
+The checker matches the method and path, ignoring query parameters. It checks
+the documented status, JSON content type, required properties, types and
+unexpected fields, including nested array items. Explicit maps use
+`additionalProperties`. Errors without an operation-specific schema use
+`ApiError`. HEAD follows GET without a body check. A 204 must be empty.
+Set `ROUTER_ERROR=404` or `ROUTER_ERROR=405` only on a deliberate probe of
+an unknown route or method. These probes still check the standard error body.
+The v1 removal checks, metrics, documentation pages, legacy Dynamic DNS and
+load benchmarks are outside the v2 functional contract suite.
 
 ## Quick Start
 
@@ -160,7 +190,9 @@ LOAD_TEST_RAMP_UP=10
 ### Required Dependencies
 
 The scripts require these command-line tools:
-- `curl` - HTTP client for API requests
+- `php` - PHP CLI 8.2+ for functional response checks
+- `composer` - generate the spec unless `OPENAPI_SPEC` points to a generated file
+- `curl` - HTTP client (7.72+ for functional response checks)
 - `jq` - JSON processor for response parsing
 - `bc` - Calculator for performance metrics
 
@@ -332,12 +364,16 @@ pipeline {
 Run tests in a Docker container:
 
 ```dockerfile
-FROM ubuntu:22.04
+FROM php:8.2-cli
 
 RUN apt-get update && apt-get install -y curl jq bc
 
-COPY tests/api /tests
-WORKDIR /tests
+# Generate openapi.json with composer docs:api -- --output openapi.json before building
+COPY openapi.json /openapi.json
+ENV OPENAPI_SPEC=/openapi.json
+COPY tests/api /tests/api
+COPY tests/helpers/OpenApiResponseValidator.php /tests/helpers/
+WORKDIR /tests/api
 
 CMD ["./run-tests.sh", "test", "all"]
 ```

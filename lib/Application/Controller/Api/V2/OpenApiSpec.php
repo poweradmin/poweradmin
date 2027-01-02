@@ -60,6 +60,24 @@ use OpenApi\Attributes as OA;
     in: 'query',
     x: ['deprecated' => true]
 )]
+#[OA\Schema(
+    schema: 'ApiMetadata',
+    required: ['timestamp'],
+    properties: [new OA\Property(property: 'timestamp', type: 'string')],
+    type: 'object'
+)]
+#[OA\Schema(
+    schema: 'ApiError',
+    description: 'Standard error body unless the operation specifies a different schema.',
+    required: ['success', 'message', 'data'],
+    properties: [
+        new OA\Property(property: 'success', type: 'boolean', enum: [false]),
+        new OA\Property(property: 'message', type: 'string'),
+        new OA\Property(property: 'data', type: 'object', nullable: true, enum: [null]),
+        new OA\Property(property: 'meta', ref: '#/components/schemas/ApiMetadata'),
+    ],
+    type: 'object'
+)]
 class OpenApiSpec
 {
 }

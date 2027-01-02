@@ -138,12 +138,14 @@ class GroupsController extends PublicApiController
         response: 200,
         description: 'Groups retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Groups retrieved successfully'),
                 new OA\Property(
                     property: 'pagination',
                     description: 'Only present when per_page is given',
+                    required: ['current_page', 'per_page', 'total', 'last_page'],
                     properties: [
                         new OA\Property(property: 'current_page', type: 'integer', example: 1),
                         new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -154,11 +156,13 @@ class GroupsController extends PublicApiController
                 ),
                 new OA\Property(
                     property: 'data',
+                    required: ['groups'],
                     properties: [
                         new OA\Property(
                             property: 'groups',
                             type: 'array',
                             items: new OA\Items(
+                                required: ['id', 'name', 'description', 'perm_templ_id', 'max_zones', 'member_count', 'zone_count', 'created_at'],
                                 properties: [
                                     new OA\Property(property: 'id', type: 'integer', example: 1),
                                     new OA\Property(property: 'name', type: 'string', example: 'DNS Admins'),
@@ -286,19 +290,23 @@ class GroupsController extends PublicApiController
             )
         ]
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Group retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Group retrieved successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['group'],
                     properties: [
                         new OA\Property(
                             property: 'group',
+                            required: ['id', 'name', 'description', 'perm_templ_id', 'max_zones', 'member_count', 'zone_count', 'members', 'zones', 'created_at'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'name', type: 'string', example: 'DNS Admins'),
@@ -311,6 +319,7 @@ class GroupsController extends PublicApiController
                                     property: 'members',
                                     type: 'array',
                                     items: new OA\Items(
+                                        required: ['user_id', 'username'],
                                         properties: [
                                             new OA\Property(property: 'user_id', type: 'integer', example: 1),
                                             new OA\Property(property: 'username', type: 'string', example: 'admin'),
@@ -322,6 +331,7 @@ class GroupsController extends PublicApiController
                                     property: 'zones',
                                     type: 'array',
                                     items: new OA\Items(
+                                        required: ['zone_id', 'zone_name'],
                                         properties: [
                                             new OA\Property(property: 'zone_id', type: 'integer', example: 1),
                                             new OA\Property(property: 'zone_name', type: 'string', example: 'example.com'),
@@ -415,19 +425,23 @@ class GroupsController extends PublicApiController
         ),
         tags: ['groups']
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 201,
         description: 'Group created successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Group created successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['group'],
                     properties: [
                         new OA\Property(
                             property: 'group',
+                            required: ['id', 'name', 'max_zones'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'name', type: 'string', example: 'DNS Admins'),
@@ -534,19 +548,23 @@ class GroupsController extends PublicApiController
             )
         ]
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Group updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Group updated successfully'),
                 new OA\Property(
                     property: 'data',
                     type: 'object',
+                    required: ['group'],
                     properties: [
                         new OA\Property(
                             property: 'group',
+                            required: ['id', 'name', 'description', 'perm_templ_id', 'max_zones', 'created_at', 'updated_at'],
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'name', type: 'string', example: 'DNS Admins'),
@@ -658,10 +676,12 @@ class GroupsController extends PublicApiController
             )
         ]
     )]
+    #[OA\Response(response: 403, description: 'Forbidden')]
     #[OA\Response(
         response: 200,
         description: 'Group deleted successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'Group deleted successfully'),

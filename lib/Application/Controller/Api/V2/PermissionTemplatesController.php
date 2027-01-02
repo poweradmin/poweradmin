@@ -128,12 +128,14 @@ class PermissionTemplatesController extends PublicApiController
                 description: 'List of permission templates',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'pagination' => new OA\Property(
                             property: 'pagination',
                             description: 'Only present when per_page is given',
                             type: 'object',
+                            required: ['current_page', 'per_page', 'total', 'last_page'],
                             properties: [
                                 new OA\Property(property: 'current_page', type: 'integer', example: 1),
                                 new OA\Property(property: 'per_page', type: 'integer', example: 25),
@@ -144,12 +146,14 @@ class PermissionTemplatesController extends PublicApiController
                         'data' => new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['templates'],
                             properties: [
                                 'templates' => new OA\Property(
                                     property: 'templates',
                                     type: 'array',
                                     items: new OA\Items(
                                         type: 'object',
+                                        required: ['id', 'name', 'descr', 'template_type'],
                                         properties: [
                                             'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                             'name' => new OA\Property(property: 'name', type: 'string', example: 'Zone Administrator'),
@@ -226,15 +230,18 @@ class PermissionTemplatesController extends PublicApiController
                 description: 'Permission template details',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'data' => new OA\Property(
                             property: 'data',
                             type: 'object',
+                            required: ['template'],
                             properties: [
                                 'template' => new OA\Property(
                                     property: 'template',
                                     type: 'object',
+                                    required: ['id', 'name', 'descr', 'template_type', 'permissions'],
                                     properties: [
                                         'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                         'name' => new OA\Property(property: 'name', type: 'string', example: 'Zone Administrator'),
@@ -245,6 +252,7 @@ class PermissionTemplatesController extends PublicApiController
                                             type: 'array',
                                             items: new OA\Items(
                                                 type: 'object',
+                                                required: ['id', 'name', 'descr'],
                                                 properties: [
                                                     'id' => new OA\Property(property: 'id', type: 'integer', example: 1),
                                                     'name' => new OA\Property(property: 'name', type: 'string', example: Permission::PERM_ZONE_CONTENT_VIEW_OWN),
@@ -333,11 +341,13 @@ class PermissionTemplatesController extends PublicApiController
                 description: 'Permission template created successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'message' => new OA\Property(property: 'message', type: 'string', example: 'Permission template created successfully'),
                         'data' => new OA\Property(
                             property: 'data',
+                            required: ['id'],
                             properties: [new OA\Property(property: 'id', type: 'integer', example: 7)],
                             type: 'object'
                         )
@@ -454,6 +464,7 @@ class PermissionTemplatesController extends PublicApiController
                 description: 'Permission template updated successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'message' => new OA\Property(property: 'message', type: 'string', example: 'Permission template updated successfully'),
@@ -566,6 +577,7 @@ class PermissionTemplatesController extends PublicApiController
                 description: 'Permission template deleted successfully',
                 content: new OA\JsonContent(
                     type: 'object',
+                    required: ['success', 'data'],
                     properties: [
                         'success' => new OA\Property(property: 'success', type: 'boolean', example: true),
                         'message' => new OA\Property(property: 'message', type: 'string', example: 'Permission template deleted successfully'),

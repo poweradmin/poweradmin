@@ -44,6 +44,7 @@ use Exception;
 #[OA\Schema(
     schema: 'ZoneDnssecStatus',
     description: 'DNSSEC signing status of a zone',
+    required: ['enabled', 'presigned', 'ds_records', 'dnskey'],
     properties: [
         new OA\Property(property: 'enabled', type: 'boolean', description: 'Whether the zone is DNSSEC signed', example: true),
         new OA\Property(property: 'presigned', type: 'boolean', description: 'Whether the zone is presigned (DNSSEC managed at the primary server)', example: false),
@@ -51,6 +52,7 @@ use Exception;
             property: 'ds_records',
             type: 'array',
             items: new OA\Items(
+                required: ['key_tag', 'algorithm', 'digest_type', 'digest'],
                 properties: [
                     new OA\Property(property: 'key_tag', type: 'integer', example: 12345),
                     new OA\Property(property: 'algorithm', type: 'integer', example: 13),
@@ -127,6 +129,7 @@ class ZoneDnssecController extends PublicApiController
         response: 200,
         description: 'DNSSEC status retrieved successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC status retrieved successfully'),
@@ -202,6 +205,7 @@ class ZoneDnssecController extends PublicApiController
         response: 200,
         description: 'DNSSEC status updated successfully',
         content: new OA\JsonContent(
+            required: ['success', 'data'],
             properties: [
                 new OA\Property(property: 'success', type: 'boolean', example: true),
                 new OA\Property(property: 'message', type: 'string', example: 'DNSSEC enabled successfully'),
