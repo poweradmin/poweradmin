@@ -3,6 +3,7 @@
 namespace Poweradmin\Tests\Unit\Dns;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Domain\Port\DnsBackendProviderInterface;
@@ -43,6 +44,25 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
         $serial = SOARecordManager::getSOASerial($this->backendProvider->getSOARecord(1));
         $this->assertNotSame('2023060100', $serial);
         $this->assertGreaterThan(2023060100, (int)$serial);
+    }
+
+    #[TestWith(['  '])]
+    #[TestWith(["\t"])]
+    public function testUpdateSOASerialRaisesOnlyTheSerialWhateverTheSpacing(string $separator): void
+    {
+        $fields = ['ns1.example.com.', 'hostmaster.example.com.', '2023060100', '28800', '7200', '604800', '86400'];
+        $this->db->prepare("UPDATE records SET content = ? WHERE domain_id = 1 AND type = 'SOA'")->execute([implode($separator, $fields)]);
+
+        $previous = 2023060100;
+        for ($bump = 0; $bump < 2; $bump++) {
+            $this->assertTrue($this->soaRecordManager->updateSOASerial(1));
+
+            $stored = explode(' ', $this->backendProvider->getSOARecord(1));
+            $this->assertCount(7, $stored);
+            $this->assertGreaterThan($previous, (int)$stored[2]);
+            $previous = (int)$stored[2];
+            $this->assertSame(array_replace($fields, [2 => $stored[2]]), $stored);
+        }
     }
 
     public function testUpdateSOASerialFailsWithoutSoaRecord(): void
@@ -88,6 +108,9 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
             'Valid SOA record' => ['ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400', '2023060100'],
             'SOA record with missing parts' => ['ns1.example.com. hostmaster.example.com.', null],
             'Empty SOA record' => ['', null],
+            'Double spaces' => ['ns1.example.com.  hostmaster.example.com.  2023060100 28800 7200 604800 86400', '2023060100'],
+            'Tabs' => ["ns1.example.com.\thostmaster.example.com.\t2023060100\t28800 7200 604800 86400", '2023060100'],
+            'Leading and trailing spaces' => [' ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400 ', '2023060100'],
         ];
     }
 
@@ -109,7 +132,18 @@ class SOARecordManagerTest extends SqliteDnsBackendTestCase
                 'ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400',
                 '2023060100',
                 'ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400'
-            ]
+            ],
+            'Double spaces' => [
+                'ns1.example.com.  hostmaster.example.com.  2023060100 28800 7200 604800 86400',
+                '2023060101',
+                'ns1.example.com. hostmaster.example.com. 2023060101 28800 7200 604800 86400'
+            ],
+            'Tabs' => [
+                "ns1.example.com.\thostmaster.example.com.\t2023060100\t28800 7200 604800 86400",
+                '2023060101',
+                'ns1.example.com. hostmaster.example.com. 2023060101 28800 7200 604800 86400'
+            ],
+            'Missing serial' => ['ns1.example.com. hostmaster.example.com.', '2023060101', 'ns1.example.com. hostmaster.example.com. 2023060101'],
         ];
     }
 
