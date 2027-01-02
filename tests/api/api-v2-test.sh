@@ -1204,11 +1204,13 @@ test_master_port_syntax() {
         assert_json_exists "Zone PUT returns zone type" "$LAST_RESPONSE_BODY" '.data.zone.type'
     fi
 
-    # Test: Update zone description
+    # Secondary zones replicate their records from a primary.
     if [[ -n "$TEST_SLAVE_ZONE_ID" ]]; then
         local update_desc='{"description":"Updated description via API"}'
-        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 200 "Update zone description"
-        assert_json "Zone description updated" "$LAST_RESPONSE_BODY" '.data.zone.description' "Updated description via API"
+        api_request_v2 "PUT" "/zones/$TEST_SLAVE_ZONE_ID" "$update_desc" 403 "Reject secondary zone description update"
+        if [[ $(jq -r '.message' <<< "$LAST_RESPONSE_BODY") == "Zone comments feature is disabled in configuration" ]]; then
+            ZONE_COMMENTS_DISABLED=true
+        fi
     fi
 
     # Test 12: Verify master servers format in GET response
@@ -1233,6 +1235,15 @@ test_master_port_syntax() {
     # Test 13: MASTER zone should not require masters
     local master_no_masters='{"name":"master-nomasters.example.com","type":"MASTER"}'
     api_request_v2 "POST" "/zones" "$master_no_masters" 201 "MASTER zone without masters field"
+
+    if [[ ${ZONE_COMMENTS_DISABLED:-false} == true ]]; then
+        skip "Update zone description (zone comments disabled)"
+    else
+        local master_id
+        master_id=$(extract_json_field "$LAST_RESPONSE_BODY" "zone_id")
+        api_request_v2 "PUT" "/zones/$master_id" '{"description":"Updated description via API"}' 200 "Update zone description"
+        assert_json "Zone description updated" "$LAST_RESPONSE_BODY" '.data.zone.description' "Updated description via API"
+    fi
 
     # Test 14: SLAVE zone without masters (should fail)
     local slave_no_masters='{"name":"slave-nomasters.example.com","type":"SLAVE"}'
@@ -2779,14 +2790,15 @@ test_metrics() {
     rm -f "$headers"
 
     increment_test
-    if echo "$body" | grep -q '^# TYPE poweradmin_info gauge' && echo "$body" | grep -q '^poweradmin_info{version="'; then
+    # A large histogram response can trigger SIGPIPE with echo | grep -q and pipefail.
+    if grep -q '^# TYPE poweradmin_info gauge' <<< "$body" && grep -q '^poweradmin_info{version="' <<< "$body"; then
         print_pass "Metrics contain poweradmin_info"
     else
         print_fail "poweradmin_info missing"
     fi
 
     increment_test
-    if echo "$body" | grep -qE '^poweradmin_users\{active="true"\} [0-9]+$'; then
+    if grep -qE '^poweradmin_users\{active="true"\} [0-9]+$' <<< "$body"; then
         print_pass "Metrics contain the user gauge"
     else
         print_fail "poweradmin_users missing"
@@ -3678,7 +3690,11 @@ lug_test_content() {
 
     # Positive control for the record-type gate: content_edit_own may write NS.
     lug_as lug_content "POST" "/zones/${z}/records" '{"name":"sub2","type":"NS","content":"ns1.example.com"}' 201 "content: NS create allowed at own level"
-    lug_as lug_content "PUT" "/zones/${z}" '{"description":"content editors may describe"}' 200 "content: description update allowed"
+    if [[ ${ZONE_COMMENTS_DISABLED:-false} == true ]]; then
+        skip "content: description update (zone comments disabled)"
+    else
+        lug_as lug_content "PUT" "/zones/${z}" '{"description":"content editors may describe"}' 200 "content: description update allowed"
+    fi
     lug_as lug_content "PUT" "/zones/${z}" '{"type":"NATIVE"}' 403 "content: zone type change needs meta rights"
     lug_as lug_content "POST" "/zones/${z}/owners" "{\"user_id\":${LUG_UID_nobody}}" 403 "content: add owner needs meta rights"
     lug_as lug_content "DELETE" "/zones/${z}/owners/${LUG_UID_client}" "" 403 "content: remove owner needs meta rights"

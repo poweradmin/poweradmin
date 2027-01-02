@@ -293,11 +293,11 @@ clean_pgsql() {
 }
 
 # Run a .sql file against one SQLite database file.
-# The fixtures ATTACH '/data/pdns.db' by name, so rewrite that path for any other file.
+# SQLite cannot lock the same file for writes via two aliases. Both schemas are in main.
 sqlite_exec_file() {
     local db_path=$1
     local sql_file=$2
-    sed "s#/data/pdns.db#${db_path}#g" "$sql_file" \
+    sed -E '/^ATTACH DATABASE .* AS pdns;/d; /^DETACH DATABASE pdns;/d; s/(FROM|JOIN|INTO|UPDATE) pdns\./\1 main./g' "$sql_file" \
         | docker exec -i "$SQLITE_CONTAINER" sqlite3 "$db_path"
 }
 
@@ -626,7 +626,6 @@ import_sqlite_db() {
         fi
     fi
 
-    # The fixtures ATTACH the same file as 'pdns' to reach the domains/records tables
     if sqlite_exec_file "$db_path" "$SQL_DIR/test-users-permissions-sqlite.sql" > /dev/null 2>&1; then
         echo -e "${GREEN}✅ SQLite users and zones imported${NC}"
 
