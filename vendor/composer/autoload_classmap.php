@@ -1148,6 +1148,7 @@ return array(
     'Poweradmin\\Application\\Controller\\Api\\MetricsController' => $baseDir . '/lib/Application/Controller/Api/MetricsController.php',
     'Poweradmin\\Application\\Controller\\Api\\PublicApiController' => $baseDir . '/lib/Application/Controller/Api/PublicApiController.php',
     'Poweradmin\\Application\\Controller\\Api\\V1GoneController' => $baseDir . '/lib/Application/Controller/Api/V1GoneController.php',
+    'Poweradmin\\Application\\Controller\\Api\\V2\\CapabilitiesController' => $baseDir . '/lib/Application/Controller/Api/V2/CapabilitiesController.php',
     'Poweradmin\\Application\\Controller\\Api\\V2\\ChangeRequestsController' => $baseDir . '/lib/Application/Controller/Api/V2/ChangeRequestsController.php',
     'Poweradmin\\Application\\Controller\\Api\\V2\\DynamicDnsController' => $baseDir . '/lib/Application/Controller/Api/V2/DynamicDnsController.php',
     'Poweradmin\\Application\\Controller\\Api\\V2\\GroupMembersController' => $baseDir . '/lib/Application/Controller/Api/V2/GroupMembersController.php',

@@ -1572,6 +1572,7 @@ class ComposerStaticInit0ad1039ae44b47b344e495959a2ee847
         'Poweradmin\\Application\\Controller\\Api\\MetricsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/MetricsController.php',
         'Poweradmin\\Application\\Controller\\Api\\PublicApiController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/PublicApiController.php',
         'Poweradmin\\Application\\Controller\\Api\\V1GoneController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V1GoneController.php',
+        'Poweradmin\\Application\\Controller\\Api\\V2\\CapabilitiesController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/CapabilitiesController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ChangeRequestsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ChangeRequestsController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\DynamicDnsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/DynamicDnsController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\GroupMembersController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/GroupMembersController.php',
