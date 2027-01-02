@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -199,6 +199,21 @@ class ReverseRecordCreator
      */
     public function deleteReverseRecord($type, $content, $name, ?Closure $zoneAllowed = null): bool
     {
+        $emptied = null;
+        $deleted = $this->removeReverseRecord($type, $content, $name, $zoneAllowed, $emptied);
+        $this->dropLeftoverComment($emptied);
+
+        return $deleted;
+    }
+
+    /**
+     * Delete the PTR record but leave its unlinked comment: the sync writes the PTR back and keeps it.
+     *
+     * @param (Closure(int): bool)|null $zoneAllowed
+     * @param array{int, string, string}|null $emptied Zone id, name and type the SQL backend deleted from
+     */
+    private function removeReverseRecord($type, $content, $name, ?Closure $zoneAllowed, ?array &$emptied): bool
+    {
         if ($type !== RecordType::A && $type !== RecordType::AAAA) {
             return false;
         }
@@ -236,7 +251,7 @@ class ReverseRecordCreator
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
         // Look for a PTR record pointing to this name
-        $query = "SELECT id, domain_id FROM $records_table
+        $query = "SELECT id, domain_id, name FROM $records_table
                   WHERE type = 'PTR' AND name = ?
                   AND LOWER(content) IN (?, ?)";
 
@@ -255,6 +270,7 @@ class ReverseRecordCreator
 
             if ($this->recordManager->deleteRecord($recordId)) {
                 $this->recordCommentService?->deleteCommentByRecordId($recordId);
+                $emptied = [(int)$domainId, (string)$result['name'], RecordType::PTR];
 
                 $this->soaRecordManager->updateSOASerial($domainId);
 
@@ -308,17 +324,29 @@ class ReverseRecordCreator
             }
         }
 
+        $emptied = null;
         // Always delete-then-recreate when sync is requested; this also propagates TTL/priority
         // changes to the PTR even when the address and hostname are unchanged.
         if ($oldIsAddress) {
-            $this->deleteReverseRecord($oldType, $oldContent, $oldName, $zoneAllowed);
+            $this->removeReverseRecord($oldType, $oldContent, $oldName, $zoneAllowed, $emptied);
         }
 
-        if ($newIsAddress) {
-            return $this->createReverseRecord($newName, $newType, $newContent, $zone_id, $ttl, $prio, $comment, $account, $zoneAllowed);
-        }
+        $result = $newIsAddress
+            ? $this->createReverseRecord($newName, $newType, $newContent, $zone_id, $ttl, $prio, $comment, $account, $zoneAllowed)
+            : $this->createSuccessResponse(_('Stale PTR record removed.'));
+        $this->dropLeftoverComment($emptied);
 
-        return $this->createSuccessResponse(_('Stale PTR record removed.'));
+        return $result;
+    }
+
+    /**
+     * @param array{int, string, string}|null $emptied
+     */
+    private function dropLeftoverComment(?array $emptied): void
+    {
+        if ($emptied !== null) {
+            $this->recordCommentService?->deleteLeftoverComment($this->createRecordRepository(), ...$emptied);
+        }
     }
 
     /**
@@ -368,7 +396,7 @@ class ReverseRecordCreator
         $records_table = $tableNameService->getTable(PdnsTable::RECORDS);
 
         // PowerDNS only searches for lower case names; LOWER(name) would bypass the index on that column
-        $query = "SELECT id, domain_id, content FROM $records_table
+        $query = "SELECT id, domain_id, name, content FROM $records_table
                   WHERE type = ? AND name IN (?, ?, ?, ?)";
 
         $stmt = $this->db->prepare($query);
@@ -384,6 +412,7 @@ class ReverseRecordCreator
 
             if ($this->recordManager->deleteRecord($recordId)) {
                 $this->recordCommentService?->deleteCommentByRecordId($recordId);
+                $this->recordCommentService?->deleteLeftoverComment($this->createRecordRepository(), (int)$domainId, (string)$result['name'], $recordType);
 
                 $this->soaRecordManager->updateSOASerial($domainId);
 

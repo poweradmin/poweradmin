@@ -856,9 +856,10 @@ class EditController extends BaseController
                     $record['type'] = strtoupper(trim((string)$record['type']));
                     $carriedComment = null;
                     $newName = '';
+                    $apiBackend = DnsBackendProviderFactory::isApiBackend($this->getConfig());
                     // Read before the write: in API mode the id no longer resolves after a rename
-                    $stored = $showRecordComments ? null : $this->recordRepository->getRecordFromId($record['rid']);
-                    if ($stored !== null && (int)$stored['domain_id'] === $zone_id) {
+                    $stored = $showRecordComments && $apiBackend ? null : $this->recordRepository->getRecordFromId($record['rid']);
+                    if (!$showRecordComments && $stored !== null && (int)$stored['domain_id'] === $zone_id) {
                         $newName = $hostnameValidator->normalizeRecordName((string)$record['name'], $zone_name);
                         $carriedComment = $this->recordCommentService->commentToCarry($zone_id, RecordIdHelper::normalizeId($record['rid']), (string)$stored['name'], (string)$stored['type'], $newName, $record['type']);
                     }
@@ -888,7 +889,7 @@ class EditController extends BaseController
 
                         if ($showRecordComments) {
                             // Use per-record comment (linked by record ID via record_comment_links table)
-                            $this->recordCommentService->updateCommentForRecord(
+                            $saved = $this->recordCommentService->updateCommentForRecord(
                                 $zone_id,
                                 $record['name'],
                                 $record['type'],
@@ -896,6 +897,9 @@ class EditController extends BaseController
                                 RecordIdHelper::normalizeId($record['rid']),
                                 $this->userContextService->getLoggedInUsername()
                             );
+                            if (!$apiBackend && $stored !== null && (int)$stored['domain_id'] === $zone_id && ($saved !== null || ($record['comment'] ?? '') === '')) {
+                                $this->recordCommentService->deleteLeftoverComment($this->recordRepository, $zone_id, (string)$stored['name'], (string)$stored['type']);
+                            }
 
                             if ($this->config->get('misc', 'record_comments_sync')) {
                                 $this->commentSyncService->updateRelatedRecordComments(

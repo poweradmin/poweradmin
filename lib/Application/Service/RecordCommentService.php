@@ -24,6 +24,7 @@ namespace Poweradmin\Application\Service;
 
 use Poweradmin\Domain\Model\RecordComment;
 use Poweradmin\Domain\Repository\RecordCommentRepositoryInterface;
+use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Service\DnsBackendProvider;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 
@@ -317,6 +318,17 @@ class RecordCommentService
         // Only the unlinked comment goes: a record renamed earlier still has its own under the old name
         if ($siblings === [] && $copy !== null) {
             $this->deleteLegacyComment($domainId, $oldName, $oldType);
+        }
+    }
+
+    /**
+     * Drop the unlinked comment of a name and type once no record is left there, so a later record does not show it.
+     * For the SQL backend: PowerDNS drops the comment of an emptied RRset itself.
+     */
+    public function deleteLeftoverComment(RecordRepositoryInterface $records, int $domainId, string $name, string $type): void
+    {
+        if (!$records->hasSimilarRecords($domainId, $name, $type, 0)) {
+            $this->deleteLegacyComment($domainId, $name, $type);
         }
     }
 

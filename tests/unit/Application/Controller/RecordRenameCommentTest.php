@@ -32,6 +32,7 @@ use Poweradmin\Application\Controller\EditController;
 use Poweradmin\Application\Http\Request as HttpRequest;
 use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Model\ApiKeyScope;
+use Poweradmin\Domain\Model\RecordComment;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\ApiPermissionService;
@@ -49,6 +50,7 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Logger\LegacyLogger;
 use Poweradmin\Infrastructure\Repository\ApiRecordCommentRepository;
 use Poweradmin\Infrastructure\Repository\DbRecordCommentRepository;
+use Poweradmin\Infrastructure\Repository\SqlRecordRepository;
 use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Service\MessageService;
 use Poweradmin\Infrastructure\Service\SqlDnsBackendProvider;
@@ -72,6 +74,11 @@ class RecordRenameCommentTest extends TestCase
     private PDO $db;
     /** @var array<string, array{records: list<array<string, mixed>>, comments: list<array<string, mixed>>}> */
     private array $rrsets = [];
+    /** @var array<string, string> Comment typed per record content; comments are hidden when empty */
+    private array $shownComments = [];
+    private bool $commentSaveFails = false;
+    private int $recordReads = 0;
+    private int $siblingReads = 0;
 
     /** @return array<string, array{string}> */
     public static function paths(): array
@@ -149,6 +156,66 @@ class RecordRenameCommentTest extends TestCase
         $this->assertSame([], $this->unlinkedComments(self::OLD));
     }
 
+    public function testTheEditorShowingCommentsLeavesNoneAtAnEmptiedName(): void
+    {
+        $this->shownComments = ['192.0.2.1' => 'web'];
+        $this->sqlRecord(1, self::OLD, '192.0.2.1');
+        $this->sqlComment(self::OLD, 'web');
+
+        $this->rename('editor', 'sql', [['192.0.2.1', self::NEW]]);
+
+        $this->assertSame('web', $this->linkedComment(1));
+        $this->assertSame([], $this->unlinkedComments(self::OLD));
+    }
+
+    public function testTheEditorShowingCommentsKeepsTheOneOfARemainingRecord(): void
+    {
+        $this->shownComments = ['192.0.2.1' => 'web'];
+        $this->sqlRecord(1, self::OLD, '192.0.2.1');
+        $this->sqlRecord(2, self::OLD, '192.0.2.2');
+        $this->sqlComment(self::OLD, 'web');
+
+        $this->rename('editor', 'sql', [['192.0.2.1', self::NEW]]);
+
+        $this->assertSame(['web'], $this->unlinkedComments(self::OLD));
+    }
+
+    public function testTheEditorKeepsTheOldCommentWhenTheTypedOneIsNotSaved(): void
+    {
+        $this->shownComments = ['192.0.2.1' => 'web'];
+        $this->commentSaveFails = true;
+        $this->sqlRecord(1, self::OLD, '192.0.2.1');
+        $this->sqlComment(self::OLD, 'web');
+
+        $this->rename('editor', 'sql', [['192.0.2.1', self::NEW]]);
+
+        $this->assertSame(['web'], $this->unlinkedComments(self::OLD));
+    }
+
+    public function testARowOfAnotherZoneDoesNotRemoveACommentOfThisZone(): void
+    {
+        $this->shownComments = ['192.0.2.1' => 'web'];
+        $this->sqlRecord(1, self::OLD, '192.0.2.1');
+        $this->db->exec('UPDATE records SET domain_id = 8');
+        $this->sqlComment(self::OLD, 'this zone');
+
+        $this->rename('editor', 'sql', [['192.0.2.1', self::NEW]]);
+
+        $this->assertSame(['this zone'], $this->unlinkedComments(self::OLD));
+    }
+
+    public function testTheEditorShowingCommentsAddsNoReadsInApiMode(): void
+    {
+        $this->shownComments = ['192.0.2.1' => 'web'];
+        $this->apiRRset(self::OLD, ['192.0.2.1'], 'web');
+
+        $this->rename('editor', 'api', [['192.0.2.1', self::NEW]]);
+
+        // Only the change log reads the record, before and after the write
+        $this->assertSame(2, $this->recordReads);
+        $this->assertSame(0, $this->siblingReads);
+    }
+
     #[DataProvider('paths')]
     public function testApiMovesTheCommentOfALoneRecord(string $path): void
     {
@@ -222,7 +289,7 @@ class RecordRenameCommentTest extends TestCase
             $provider = new SqlDnsBackendProvider($this->db, $config);
             $comments = new DbRecordCommentRepository($this->db, $config, $provider);
             foreach ($renames as [$content]) {
-                $stmt = $this->db->prepare('SELECT id, content FROM records WHERE content = ?');
+                $stmt = $this->db->prepare('SELECT id, content, domain_id FROM records WHERE content = ?');
                 $stmt->execute([$content]);
                 $stored[] = $stmt->fetch(PDO::FETCH_ASSOC);
             }
@@ -238,7 +305,14 @@ class RecordRenameCommentTest extends TestCase
         };
         $records = $this->createMock(RecordRepositoryInterface::class);
         $records->method('getRecordById')->willReturnCallback($read);
-        $records->method('getRecordFromId')->willReturnCallback($read);
+        $records->method('getRecordFromId')->willReturnCallback(function (int|string $id) use ($read): ?array {
+            $this->recordReads++;
+            return $read($id);
+        });
+        $records->method('hasSimilarRecords')->willReturnCallback(function (int $domainId, string $name, string $type, int|string $recordId) use ($config): bool {
+            $this->siblingReads++;
+            return (new SqlRecordRepository($this->db, $config))->hasSimilarRecords($domainId, $name, $type, $recordId);
+        });
         // RecordManager stores the normalized name lowercased
         $validator = new HostnameValidator($config);
         $edit = static fn(array $record, ?array $comment = null): bool => $provider->editRecord(
@@ -253,7 +327,12 @@ class RecordRenameCommentTest extends TestCase
         );
         $manager = $this->createMock(RecordManagerInterface::class);
         $manager->method('editRecord')->willReturnCallback($edit);
-        $service = new RecordCommentService($comments);
+        $service = $this->commentSaveFails ? new class ($comments) extends RecordCommentService {
+            public function updateCommentForRecord(int $domainId, string $name, string $type, string $comment, int|string $recordId, ?string $account = null): ?RecordComment
+            {
+                return null;
+            }
+        } : new RecordCommentService($comments);
 
         if ($path === 'editor') {
             $rows = [];
@@ -273,7 +352,7 @@ class RecordRenameCommentTest extends TestCase
     {
         $rows = [];
         foreach ($renames as [$id, $content, $to]) {
-            $rows[] = ['rid' => (string)$id, 'zid' => '7', 'name' => $to, 'type' => 'A', 'content' => $content, 'ttl' => '300', 'prio' => '0', '_complete' => '1'];
+            $rows[] = ['rid' => (string)$id, 'zid' => '7', 'name' => $to, 'type' => 'A', 'content' => $content, 'ttl' => '300', 'prio' => '0', '_complete' => '1', 'comment' => $this->shownComments[$content] ?? ''];
         }
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_POST = ['record' => $rows, 'form_complete' => '1'];
@@ -374,7 +453,7 @@ class RecordRenameCommentTest extends TestCase
             'database' => ['type' => 'sqlite', 'pdns_db_name' => ''],
             'pdns_api' => ['url' => 'http://127.0.0.1:1', 'key' => 'x'],
             'dns' => ['backend' => $backend, 'hostmaster' => 'hostmaster.example.com', 'ttl' => 300],
-            'interface' => ['show_record_comments' => false, 'show_zone_comments' => false],
+            'interface' => ['show_record_comments' => $this->shownComments !== [], 'show_zone_comments' => false],
         ]);
         $r->getProperty('initialized')->setValue($config, true);
         return $config;
