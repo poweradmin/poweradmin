@@ -641,6 +641,18 @@ class ApiKeyServiceTest extends PermissionServiceTestCase
     }
 
     #[Test]
+    public function testEditingWithoutZoneSettingsRestrictionInputPreservesIt(): void
+    {
+        $key = $this->editableKey([]);
+        $key->setRestrictZoneSettings(true);
+
+        $this->assertTrue($this->service->updateApiKey(5, 'renamed')->success);
+        $this->assertTrue($key->isZoneSettingsRestricted());
+        $this->assertTrue($this->service->updateApiKey(5, 'renamed', restrictZoneSettings: false)->success);
+        $this->assertFalse($key->isZoneSettingsRestricted());
+    }
+
+    #[Test]
     public function testAnEditWithNoZonesKeepsARestrictionTheUpgradeCouldNotMap(): void
     {
         // Zone id 0 is shown as nothing selected, so [] would otherwise make the key unrestricted

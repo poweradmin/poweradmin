@@ -61,7 +61,7 @@ class CommandRegistryTest extends TestCase
         $this->assertTrue($registry->has('zone:show'));
         $this->assertFalse($registry->has('zone:delete'));
         $this->assertSame(['user', 'format'], $registry->options('zone:show'));
-        $this->assertSame(['user', 'name', 'expires', 'readonly'], $registry->options('api-keys:create'));
+        $this->assertSame(['user', 'name', 'expires', 'readonly', 'restrict-zone-settings'], $registry->options('api-keys:create'));
         $this->assertSame('List the zones the acting user may view (id, name, type, record count)', $registry->description('zone:list'));
     }
 

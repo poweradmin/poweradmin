@@ -79,6 +79,9 @@ CREATE INDEX IF NOT EXISTS idx_records_zone_templ_domain_id ON records_zone_temp
 CREATE INDEX IF NOT EXISTS idx_records_zone_templ_zone_templ_id ON records_zone_templ(zone_templ_id);
 COMMIT;
 
+-- Independent zone-level write restriction; existing keys retain their rights (#1795).
+ALTER TABLE api_keys ADD COLUMN restrict_zone_settings BOOLEAN NOT NULL DEFAULT 0;
+
 -- Zone count limit per user and group (#72): NULL uses the dns.default_max_zones_* setting
 ALTER TABLE users ADD COLUMN max_zones integer DEFAULT NULL;
 ALTER TABLE user_groups ADD COLUMN max_zones INTEGER DEFAULT NULL;

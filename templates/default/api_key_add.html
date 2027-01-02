@@ -35,6 +35,12 @@
                         <label class="form-check-label" for="is_readonly">{% trans %}Read-only (allow GET requests only){% endtrans %}</label>
                     </div>
 
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="restrict_zone_settings" name="restrict_zone_settings">
+                        <label class="form-check-label" for="restrict_zone_settings">{% trans %}Restrict zone-level changes{% endtrans %}</label>
+                        <div class="form-text">{% trans %}Prevent creating, changing or deleting zones, managing zone owners, metadata and DNSSEC. Record operations remain subject to their own permissions.{% endtrans %}</div>
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label">{% trans %}Allowed operations{% endtrans %}</label>
                         {% for op in available_operations %}

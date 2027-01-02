@@ -61,6 +61,11 @@ class ZoneDnssecRectifyController extends PublicApiController
         $this->apiClient = DnsBackendProviderFactory::createApiClient($this->config, $this->session(), $this->logger);
     }
 
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         $response = match ($this->request->getMethod()) {

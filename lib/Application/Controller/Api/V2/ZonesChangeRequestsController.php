@@ -219,6 +219,9 @@ class ZonesChangeRequestsController extends PublicApiController
 
             $username = $this->getAuthenticatedUsername();
             if (in_array(ZoneChangeRequest::OP_ZONE_DELETE, $ops, true)) {
+                if (!$this->getApiKeyScope()->isZoneSettingsAllowed()) {
+                    return $this->zoneSettingsForbidden();
+                }
                 if (count($ops) > 1) {
                     return $this->returnApiError(self::ONE_ACTION_ONLY, 400);
                 }

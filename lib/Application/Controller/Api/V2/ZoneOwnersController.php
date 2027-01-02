@@ -99,6 +99,11 @@ class ZoneOwnersController extends PublicApiController
     /**
      * Handle zone owner-related requests
      */
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         $method = $this->request->getMethod();

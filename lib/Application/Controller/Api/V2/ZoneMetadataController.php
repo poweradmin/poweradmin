@@ -52,6 +52,11 @@ class ZoneMetadataController extends PublicApiController
         $this->metadataService = $this->services()->zoneMetadataService();
     }
 
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         $method = $this->request->getMethod();

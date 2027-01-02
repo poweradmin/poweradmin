@@ -212,10 +212,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 INSERT INTO api_keys (
                     name, secret_key, created_by, created_at, last_used_at, disabled, expires_at,
-                    is_readonly, allowed_operations
+                    is_readonly, allowed_operations, restrict_zone_settings
                 ) VALUES (
                     :name, :secretKey, :createdBy, :createdAt, :lastUsedAt, :disabled, :expiresAt,
-                    :isReadonly, :allowedOperations
+                    :isReadonly, :allowedOperations, :restrictZoneSettings
                 )
             ");
             $stmt->bindValue(':secretKey', self::hashSecretKey($apiKey->getSecretKey()));
@@ -225,7 +225,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     name = :name, secret_key = :secretKey, created_by = :createdBy,
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations,
+                    restrict_zone_settings = :restrictZoneSettings
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -236,7 +237,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
                     name = :name, created_by = :createdBy,
                     created_at = :createdAt, last_used_at = :lastUsedAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations,
+                    restrict_zone_settings = :restrictZoneSettings
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -251,6 +253,7 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         $stmt->bindValue(':disabled', DbCompat::boolValue($apiKey->isDisabled()));
         $stmt->bindValue(':expiresAt', $apiKey->getExpiresAt() ? $apiKey->getExpiresAt()->format('Y-m-d H:i:s') : null);
         $stmt->bindValue(':isReadonly', DbCompat::boolValue($apiKey->isReadonly()));
+        $stmt->bindValue(':restrictZoneSettings', DbCompat::boolValue($apiKey->isZoneSettingsRestricted()));
         $stmt->bindValue(':allowedOperations', $allowedOperations === null ? null : implode(',', $allowedOperations));
 
         $stmt->execute();
@@ -384,6 +387,7 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         // boolean normalizer: PostgreSQL returns booleans as 't'/'f' strings, and a
         // bare (bool) cast of 'f' would be true.
         $apiKey->setIsReadonly(DbCompat::boolFromDb($data['is_readonly'] ?? false) === 1);
+        $apiKey->setRestrictZoneSettings(DbCompat::boolFromDb($data['restrict_zone_settings'] ?? false) === 1);
 
         $operations = $data['allowed_operations'] ?? null;
         if ($operations !== null && $operations !== '') {

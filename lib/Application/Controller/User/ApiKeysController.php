@@ -216,7 +216,8 @@ class ApiKeysController extends BaseController
                 $expiresAtDate,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                $scope['restrict_zone_settings']
             );
 
             if ($created->success) {
@@ -294,6 +295,7 @@ class ApiKeysController extends BaseController
 
             $scopeBefore = [
                 'read_only' => $apiKey->isReadonly(),
+                'restrict_zone_settings' => $apiKey->isZoneSettingsRestricted(),
                 'operations' => $apiKey->getAllowedOperations(),
                 'zones' => $apiKey->getZoneIds(),
             ];
@@ -306,7 +308,8 @@ class ApiKeysController extends BaseController
                 $disabled,
                 $scope['is_readonly'],
                 $scope['operations'],
-                $scope['zones']
+                $scope['zones'],
+                $scope['restrict_zone_settings']
             );
 
             if ($updated->success) {
@@ -315,6 +318,7 @@ class ApiKeysController extends BaseController
                     $updated->key->getName(),
                     self::scopeChanges($scopeBefore, [
                         'read_only' => $updated->key->isReadonly(),
+                        'restrict_zone_settings' => $updated->key->isZoneSettingsRestricted(),
                         'operations' => $updated->key->getAllowedOperations(),
                         'zones' => $updated->key->getZoneIds(),
                     ])
@@ -377,8 +381,8 @@ class ApiKeysController extends BaseController
     /**
      * The scope fields an edit changed, for the audit line; unchanged ones are left out.
      *
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $before
-     * @param array{read_only: bool, operations: ?array, zones: ?array} $after
+     * @param array{read_only: bool, restrict_zone_settings?: bool, operations: ?array, zones: ?array} $before
+     * @param array{read_only: bool, restrict_zone_settings?: bool, operations: ?array, zones: ?array} $after
      * @return array<string, string>
      */
     public static function scopeChanges(array $before, array $after): array
@@ -386,6 +390,9 @@ class ApiKeysController extends BaseController
         $changes = [];
         if ($before['read_only'] !== $after['read_only']) {
             $changes['read_only'] = ($after['read_only'] ? 'yes' : 'no');
+        }
+        if (($before['restrict_zone_settings'] ?? false) !== ($after['restrict_zone_settings'] ?? false)) {
+            $changes['restrict_zone_settings'] = ($after['restrict_zone_settings'] ?? false) ? 'yes' : 'no';
         }
         foreach (['operations', 'zones'] as $field) {
             $old = self::scopeList($before[$field]);
@@ -587,7 +594,7 @@ class ApiKeysController extends BaseController
     /**
      * Read the optional scope fields (read-only, operations, zones) from the form.
      *
-     * @return array{is_readonly: bool, operations: array<mixed>|null, zones: int[]}
+     * @return array{is_readonly: bool, restrict_zone_settings: bool, operations: array<mixed>|null, zones: int[]}
      */
     private function getScopeInputFromRequest(): array
     {
@@ -598,6 +605,7 @@ class ApiKeysController extends BaseController
 
         return [
             'is_readonly' => $this->getSafeRequestValue('is_readonly') === 'on',
+            'restrict_zone_settings' => $this->getSafeRequestValue('restrict_zone_settings') === 'on',
             // A single value is wrapped so the service can refuse it instead of reading "all"
             'operations' => is_array($operations) || $operations === null ? $operations : [$operations],
             'zones' => is_array($zones) ? $zones : [],

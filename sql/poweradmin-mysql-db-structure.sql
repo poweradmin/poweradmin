@@ -335,6 +335,7 @@ CREATE TABLE `api_keys` (
     `disabled` tinyint(1) NOT NULL DEFAULT '0',
     `expires_at` timestamp NULL DEFAULT NULL,
     `is_readonly` tinyint(1) NOT NULL DEFAULT '0',
+    `restrict_zone_settings` tinyint(1) NOT NULL DEFAULT '0',
     `allowed_operations` varchar(255) DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `idx_api_keys_secret_key` (`secret_key`),

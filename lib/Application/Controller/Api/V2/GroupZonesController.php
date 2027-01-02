@@ -75,6 +75,11 @@ class GroupZonesController extends PublicApiController
     /**
      * Handle group zone-related requests
      */
+    protected function mutatesZoneSettings(): bool
+    {
+        return true;
+    }
+
     public function run(): void
     {
         $method = $this->request->getMethod();

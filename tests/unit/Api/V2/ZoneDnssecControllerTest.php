@@ -189,6 +189,19 @@ class ZoneDnssecControllerTest extends TestCase
         $this->assertSame([1], $controller->soaBumps);
     }
 
+    public function testDisableDnssecRequiresDeletePermissionOnKey(): void
+    {
+        $this->permissionService->method('canManageDnssec')->willReturn(true);
+        $this->domainRepository->method('getDomainNameById')->willReturn('example.com');
+        $this->dnssecProvider->expects($this->never())->method('unsecureZone');
+
+        $controller = $this->createController();
+        $controller->setApiKeyScope(new \Poweradmin\Domain\Model\ApiKeyScope(null, ['update'], false));
+        $controller->setRequestBody(json_encode(['enabled' => false]));
+
+        $this->assertSame(403, $controller->callSetStatus()->getStatusCode());
+    }
+
     public function testDisableDnssecUnsecuresZone(): void
     {
         $this->permissionService->method('canManageDnssec')->willReturn(true);

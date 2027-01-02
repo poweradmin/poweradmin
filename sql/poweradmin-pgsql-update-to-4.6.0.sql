@@ -171,6 +171,9 @@ BEGIN
     END IF;
 END $$;
 
+-- Independent zone-level write restriction; existing keys retain their rights (#1795).
+ALTER TABLE "public"."api_keys" ADD COLUMN IF NOT EXISTS "restrict_zone_settings" boolean DEFAULT false NOT NULL;
+
 -- Zone count limit per user and group (#72): NULL uses the dns.default_max_zones_* setting
 ALTER TABLE "public"."users" ADD COLUMN IF NOT EXISTS "max_zones" integer DEFAULT NULL;
 ALTER TABLE "public"."user_groups" ADD COLUMN IF NOT EXISTS "max_zones" integer DEFAULT NULL;
