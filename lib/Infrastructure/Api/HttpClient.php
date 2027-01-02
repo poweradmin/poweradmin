@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Api;
 
+use Poweradmin\Infrastructure\Telemetry\RequestTelemetry;
 use Poweradmin\Domain\Error\ApiErrorException;
 use Poweradmin\Infrastructure\Network\ProxyContext;
 use Psr\Log\LoggerInterface;
@@ -78,6 +79,24 @@ class HttpClient
 
     public function makeRequest(string $method, string $endpoint, array $data = []): array
     {
+        $telemetry = RequestTelemetry::current();
+        $span = $telemetry?->beginPowerDns($method);
+        if ($telemetry === null || $span === null) {
+            return $this->sendRequest($method, $endpoint, $data, '');
+        }
+
+        $failed = true;
+        try {
+            $result = $this->sendRequest($method, $endpoint, $data, $telemetry->traceparent($span));
+            $failed = false;
+            return $result;
+        } finally {
+            $telemetry->endPowerDns($span, $failed);
+        }
+    }
+
+    private function sendRequest(string $method, string $endpoint, array $data, string $traceparent): array
+    {
         $url = $this->apiUrl . $endpoint;
         $options = [
             'http' => [
@@ -90,6 +109,9 @@ class HttpClient
             ]
         ];
 
+        if ($traceparent !== '') {
+            $options['http']['header'] .= "traceparent: $traceparent\r\n";
+        }
         if (!empty($data)) {
             $options['http']['content'] = json_encode($data);
         }

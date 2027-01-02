@@ -696,6 +696,15 @@ return [
         'token' => $(php_sq "${PA_HEALTH_TOKEN:-}"),
         'cache_seconds' => $(php_num PA_HEALTH_CACHE_SECONDS "${PA_HEALTH_CACHE_SECONDS:-0}" 0),
     ],
+    'otel' => [
+        'enabled' => $(to_php_bool "${PA_OTEL_ENABLED:-false}"),
+        'endpoint' => $(php_sq "${PA_OTEL_ENDPOINT:-http://localhost:4318}"),
+        'service_name' => $(php_sq "${PA_OTEL_SERVICE_NAME:-poweradmin}"),
+        'sample_rate' => $(php_sq "${PA_OTEL_SAMPLE_RATE:-1.0}"),
+        'trust_incoming_context' => $(to_php_bool "${PA_OTEL_TRUST_INCOMING_CONTEXT:-false}"),
+        'audit_logs' => $(to_php_bool "${PA_OTEL_AUDIT_LOGS:-true}"),
+    ],
+
     'metrics' => [
         'enabled' => ${metrics_enabled},
         'require_auth' => ${metrics_require_auth},
