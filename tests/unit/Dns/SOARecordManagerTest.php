@@ -3,6 +3,7 @@
 namespace Poweradmin\Tests\Unit\Dns;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Domain\Service\Dns\SOARecordManager;
 use Poweradmin\Domain\Service\DnsBackendProvider;
@@ -22,6 +23,29 @@ class SOARecordManagerTest extends TestCase
         $this->soaRecordManager = new SOARecordManager($this->dbMock, $this->configMock);
     }
 
+    #[TestWith(['  '])]
+    #[TestWith(["\t"])]
+    public function testUpdateSOASerialRaisesOnlyTheSerialWhateverTheSpacing(string $separator): void
+    {
+        $fields = ['ns1.example.com.', 'hostmaster.example.com.', '2023060100', '28800', '7200', '604800', '86400'];
+        $db = new PDO('sqlite::memory:');
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('CREATE TABLE records (id INTEGER PRIMARY KEY, domain_id INTEGER, name TEXT, type TEXT, content TEXT)');
+        $db->prepare("INSERT INTO records (domain_id, name, type, content) VALUES (1, 'example.com', 'SOA', ?)")->execute([implode($separator, $fields)]);
+        $manager = new SOARecordManager($db, $this->configMock);
+
+        $previous = 2023060100;
+        for ($bump = 0; $bump < 2; $bump++) {
+            $this->assertTrue($manager->updateSOASerial(1));
+
+            $stored = explode(' ', $manager->getSOARecord(1));
+            $this->assertCount(7, $stored);
+            $this->assertGreaterThan($previous, (int)$stored[2]);
+            $previous = (int)$stored[2];
+            $this->assertSame(array_replace($fields, [2 => $stored[2]]), $stored);
+        }
+    }
+
     #[DataProvider('soaSerialProvider')]
     public function testGetSOASerial(string $soaRec, ?string $expected): void
     {
@@ -34,6 +58,9 @@ class SOARecordManagerTest extends TestCase
             'Valid SOA record' => ['ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400', '2023060100'],
             'SOA record with missing parts' => ['ns1.example.com. hostmaster.example.com.', null],
             'Empty SOA record' => ['', null],
+            'Double spaces' => ['ns1.example.com.  hostmaster.example.com.  2023060100 28800 7200 604800 86400', '2023060100'],
+            'Tabs' => ["ns1.example.com.\thostmaster.example.com.\t2023060100\t28800 7200 604800 86400", '2023060100'],
+            'Leading and trailing spaces' => [' ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400 ', '2023060100'],
         ];
     }
 
@@ -55,7 +82,18 @@ class SOARecordManagerTest extends TestCase
                 'ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400',
                 '2023060100',
                 'ns1.example.com. hostmaster.example.com. 2023060100 28800 7200 604800 86400'
-            ]
+            ],
+            'Double spaces' => [
+                'ns1.example.com.  hostmaster.example.com.  2023060100 28800 7200 604800 86400',
+                '2023060101',
+                'ns1.example.com. hostmaster.example.com. 2023060101 28800 7200 604800 86400'
+            ],
+            'Tabs' => [
+                "ns1.example.com.\thostmaster.example.com.\t2023060100\t28800 7200 604800 86400",
+                '2023060101',
+                'ns1.example.com. hostmaster.example.com. 2023060101 28800 7200 604800 86400'
+            ],
+            'Missing serial' => ['ns1.example.com. hostmaster.example.com.', '2023060101', 'ns1.example.com. hostmaster.example.com. 2023060101'],
         ];
     }
 
