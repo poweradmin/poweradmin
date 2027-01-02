@@ -1591,6 +1591,7 @@ class ComposerStaticInit0ad1039ae44b47b344e495959a2ee847
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZoneOwnersController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZoneOwnersController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZoneTemplateRecordsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZoneTemplateRecordsController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZoneTemplatesController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZoneTemplatesController.php',
+        'Poweradmin\\Application\\Controller\\Api\\V2\\ZoneTransferController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZoneTransferController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZonesChangeRequestsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZonesChangeRequestsController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZonesController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZonesController.php',
         'Poweradmin\\Application\\Controller\\Api\\V2\\ZonesRRSetsController' => __DIR__ . '/../..' . '/lib/Application/Controller/Api/V2/ZonesRRSetsController.php',

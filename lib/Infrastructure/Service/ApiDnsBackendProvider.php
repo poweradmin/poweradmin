@@ -389,8 +389,8 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
     public function retrieveZone(int $domainId): bool
     {
         $zone = $this->resolveCanonicalZoneRow($domainId);
-
-        if ($zone === null || strtoupper($zone['zone_type'] ?? '') !== 'SLAVE') {
+        $kind = $this->resolveKindAndMaster($zone);
+        if ($zone === null || $kind === null || strtoupper($kind['type']) !== ZoneType::SLAVE) {
             return false;
         }
 
@@ -400,8 +400,7 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
     public function notifyZone(int $domainId): bool
     {
         $zone = $this->resolveCanonicalZoneRow($domainId);
-        // A row the zone sync has not filled in yet has no cached type; ask PowerDNS then
-        $kind = $zone === null ? null : $this->resolveKindAndMaster($domainId);
+        $kind = $this->resolveKindAndMaster($zone);
 
         if ($zone === null || $kind === null || !ZoneType::notifies($kind['type'])) {
             return false;
@@ -1002,23 +1001,23 @@ final class ApiDnsBackendProvider implements DnsBackendProviderInterface, Report
 
     public function getZoneTypeById(int $domainId): string
     {
-        return ($this->resolveKindAndMaster($domainId)['type'] ?? '') ?: 'NATIVE';
+        return ($this->resolveKindAndMaster($this->resolveCanonicalZoneRow($domainId))['type'] ?? '') ?: 'NATIVE';
     }
 
     public function getZoneMasterById(int $domainId): ?string
     {
-        return ($this->resolveKindAndMaster($domainId)['master'] ?? '') ?: null;
+        return ($this->resolveKindAndMaster($this->resolveCanonicalZoneRow($domainId))['master'] ?? '') ?: null;
     }
 
     /**
      * Reads the kind and master from the local zones row; only a row with no kind cached
      * (written before the sync stored types) costs a round trip to PowerDNS.
      *
+     * @param array{zone_name: string, zone_type: ?string, zone_master: ?string}|null $row Already resolved zone
      * @return array{type: string, master: string}|null Null when neither side knows the zone
      */
-    private function resolveKindAndMaster(int $domainId): ?array
+    private function resolveKindAndMaster(?array $row): ?array
     {
-        $row = $this->resolveCanonicalZoneRow($domainId);
         if ($row === null) {
             return null;
         }
