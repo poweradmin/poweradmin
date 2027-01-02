@@ -1168,6 +1168,65 @@ class ZoneChangeRequestServiceTest extends TestCase
         $this->assertTrue($result->success, (string)$result->message);
     }
 
+    #[TestWith([false, '2027010101', '2027010101', '2027010109', '2027010120'])]
+    #[TestWith([true, '2027010101', '2027010101', '2027010109', '2027010120'])]
+    #[TestWith([true, null, '2027010101', '2027010109', '2027010120'])]
+    #[TestWith([false, '2027010101', '2027020200', '2027020200', '2027020200'])]
+    #[TestWith([true, '2027010101', '2027020200', '2027020200', '2027020200'])]
+    #[TestWith([true, null, '2027020200', '2027020200', '2027020200'])]
+    public function testAnSoaEditFromAnOutdatedFormIsFiledAgainstTheLiveSoa(bool $apiBackend, ?string $formSerial, string $typedSerial, string $filedSerial, string $writtenSerial): void
+    {
+        $writes = $this->liveSoaZone($apiBackend);
+        $formId = $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010101'));
+        $liveId = $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010109'));
+
+        $filed = $this->makeService()->fileRecordEdits($this->submission([$this->soaRow($formId, $this->soaContent('ns2', $typedSerial))], $formSerial));
+
+        $this->assertTrue($filed->success, implode(' ', $filed->errors));
+        $request = $this->repository->find($filed->requestId);
+        $this->assertSame($formSerial, $request->baseSerial);
+        $this->assertCount(1, $request->actions);
+        $this->assertSame($liveId, $request->actions[0]['record_id']);
+        $this->assertSame($this->soaContent('ns1', '2027010109'), $request->actions[0]['before']['content']);
+        $this->assertSame($this->soaContent('ns2', $filedSerial), $request->actions[0]['after']['content']);
+
+        $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010120'));
+        $this->assertTrue($this->makeService()->approve($filed->requestId, self::REVIEWER, 'bob')->success);
+        $this->assertSame([$this->soaContent('ns2', $writtenSerial)], array_column($writes->getArrayCopy(), 'content'));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testAnUntouchedSoaOfAnOutdatedFormIsNotFiled(bool $apiBackend): void
+    {
+        $this->liveSoaZone($apiBackend);
+        $formId = $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010101'));
+        $this->putSoa($apiBackend, $this->soaContent('ns1', '2027010109'));
+        $untouched = $this->soaRow($formId, $this->soaContent('ns1', '2027010101'));
+
+        $alone = $this->makeService()->fileRecordEdits($this->submission([$untouched], '2027010101'));
+        $withAnother = $this->makeService()->fileRecordEdits($this->submission([$untouched, $this->row('5', 'www', '192.0.2.9')], '2027010101'));
+
+        $this->assertSame(ZoneChangeRequestResult::CODE_NO_CHANGES, $alone->code);
+        $this->assertTrue($withAnother->success, implode(' ', $withAnother->errors));
+        $this->assertSame(['5'], array_column($this->repository->find($withAnother->requestId)->actions, 'record_id'));
+    }
+
+    #[TestWith(['A'])]
+    #[TestWith(['SOA'])]
+    public function testAnEditOfAnotherVanishedRecordIsNotFiledAgainstTheLiveSoa(string $postedType): void
+    {
+        $this->liveSoaZone(true);
+        $this->putSoa(true, $this->soaContent('ns1', '2027010109'));
+        $goneId = RecordIdentifier::encode(self::ZONE, self::ZONE, 'A', '192.0.2.1', 0);
+        $content = $postedType === 'SOA' ? $this->soaContent('ns2', '2027010101') : '192.0.2.9';
+
+        $result = $this->makeService()->fileRecordEdits($this->submission([new ZoneEditRow($goneId, self::ZONE, $postedType, $content, 3600, 0, false, null)], '2027010101'));
+
+        $this->assertSame(ZoneChangeRequestResult::CODE_VALIDATION, $result->code);
+        $this->assertSame(["Record $goneId was not found in this zone."], $result->errors);
+    }
+
     public function testAVanishedRecordRetypedToSoaDoesNotLandOnTheLiveSoa(): void
     {
         $writes = $this->liveSoaZone(true);
@@ -1530,6 +1589,11 @@ class ZoneChangeRequestServiceTest extends TestCase
     private function row(string $rid, string $name, string $content): ZoneEditRow
     {
         return new ZoneEditRow($rid, $name, 'A', $content, 3600, 0, false, null);
+    }
+
+    private function soaRow(string $rid, string $content): ZoneEditRow
+    {
+        return new ZoneEditRow($rid, self::ZONE, 'SOA', $content, 3600, 0, false, null);
     }
 
     /** @return array<string, mixed> The stored row RecordLog compares against */

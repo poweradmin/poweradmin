@@ -49,6 +49,7 @@ use Poweradmin\Domain\Service\Dns\DnsRecordValidationService;
 use Poweradmin\Domain\Service\Dns\DnsRecordValidationServiceInterface;
 use Poweradmin\Domain\Utility\DnsHelper;
 use Poweradmin\Domain\Utility\RecordIdHelper;
+use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Domain\Config\ConfigurationInterface;
 use Throwable;
 use Poweradmin\Domain\Service\Validation\Refusal;
@@ -126,7 +127,7 @@ class ZoneChangeRequestService
         $actions = [];
         $errors = [];
         foreach ($submission->rows as $editRow) {
-            $change = $this->zoneEdit->diffRow($submission, $editRow);
+            $change = $this->zoneEdit->diffRow($submission, $this->onLiveSoa($submission, $editRow));
             if ($change === null) {
                 continue;
             }
@@ -171,6 +172,26 @@ class ZoneChangeRequestService
         }
 
         return $this->store($submission->zoneId, $submission->zoneName, ZoneChangeRequest::KIND_RECORDS, $submission->userId, $submission->username, $comment, $submission->serial, $actions, $zoneComment);
+    }
+
+    /** An SOA row from a form opened before another write, as an edit of the current SOA. */
+    private function onLiveSoa(ZoneEditSubmission $submission, ZoneEditRow $row): ZoneEditRow
+    {
+        $serial = $submission->serial;
+        if (RecordIdentifier::isEncoded($row->rid)) {
+            $rendered = RecordIdentifier::decode((string)$row->rid);
+            // Another record retyped to SOA must not land on the zone's SOA
+            if (strtoupper($rendered['type']) !== 'SOA') {
+                return $row;
+            }
+            // The single record form sends no serial, but the id holds the SOA it was opened with
+            $serial ??= SOARecordManager::getSOASerial($rendered['content']);
+        }
+
+        return $this->zoneEdit->followLiveSoa(
+            new ZoneEditSubmission($submission->zoneId, $submission->zoneName, $submission->userId, $submission->username, [], false, $serial, false, null),
+            $row
+        );
     }
 
     /**
