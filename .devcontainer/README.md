@@ -36,6 +36,45 @@ Every published port, the web instances (8080-8089) included, is bound to 127.0.
 of them is reachable from other machines on your network. To open a web instance to another
 device (a phone, for example), change its mapping to `"8080:80"` in a local, uncommitted edit.
 
+## Local backend matrix
+
+Run from the repository root on the Docker host with Bash, Docker Compose v2,
+Composer, curl and jq. Run `composer install` first for the PHPUnit dependencies.
+
+```bash
+composer tests:backends
+composer tests:backends -- 4.9 5.0
+composer tests:backends -- --all
+composer tests:backends -- --api-only --keep-logs 5.1
+```
+
+The default is PowerDNS 5.1. The full run covers 4.9, 5.0 and 5.1 in sequence,
+using the patch versions listed in `.devcontainer/.env` (including commented pins).
+The runner builds the PHP images once per invocation and reuses them across
+versions. It leaves the existing development stack and its volumes alone.
+
+Each version gets a disposable Compose project with fresh fixtures and random
+loopback ports. The `integration` row represents one cross-engine PHPUnit run,
+excluding the external network group. Use `--api-only` to omit that run.
+Six API v2 suites then run in parallel on separate databases. The `mysql`,
+`pgsql` and `sqlite` rows cover MariaDB, PostgreSQL and SQLite with the SQL
+backend. The corresponding `-api` rows use the PowerDNS API backend. The runner
+enables zone comments in a temporary settings file for the description tests.
+
+The table reports total tests, failures, skips, elapsed seconds and status.
+A failed command, missing summary or unexpected skip makes the run fail.
+The only accepted skips are the SQLite backfill test for a missing domains
+table and the atomic rollback test on the API backend. A setup failure gets
+its own row. CI keeps its existing PHP matrix.
+
+The runner removes its containers and volumes after each version. It deletes
+the private log directory after success unless `--keep-logs` is set. Failed
+runs retain their logs. The directory includes fixture credentials and the
+resolved Compose configuration. Remove it after reviewing the run.
+
+Run `bash tests/docker/backend-matrix.sh` to check orchestration and failure
+handling without starting Docker.
+
 ## Architecture
 
 Each database has two Poweradmin instances - one using direct SQL and one using the PowerDNS REST API backend (experimental). Every instance has its own database and its own PowerDNS server (DNSSEC enabled), so the two instances of a family can run at the same time without writing to the same zones, domains or records rows.
