@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -1278,6 +1278,24 @@ class DatabaseStructureHelper
                     )
                 )
             ),
+            [
+                'table_name' => 'metrics_counters',
+                'options' => ['type' => 'innodb'],
+                'fields' => [
+                    'metric_key' => ['type' => 'text', 'length' => 40, 'notnull' => 1, 'flags' => 'primary_keynot_null'],
+                    'total' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'duration_us' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_10' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_25' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_50' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_100' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_250' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_500' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_1000' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_2500' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                    'bucket_5000' => ['type' => 'bigint', 'notnull' => 1, 'default' => 0, 'emit_default' => true],
+                ],
+            ],
             array(
                 'table_name' => 'login_attempts',
                 'options' => array('type' => 'innodb'),

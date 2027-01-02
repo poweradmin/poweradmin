@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -89,6 +89,7 @@ class PasswordChangeServiceTest extends TestCase
         $attempts->expects($this->once())->method('reserveAttempt')
             ->with('victim', '203.0.113.5', LoginAttemptService::STAGE_REAUTH, self::USER_ID)
             ->willReturn(true);
+        $attempts->expects($this->once())->method('reportFailedProof')->with(LoginAttemptService::STAGE_REAUTH);
         // The reserved failure is the count; a clearing record would let guesses go free
         $attempts->expects($this->never())->method('recordAttempt');
         $this->users->expects($this->never())->method('updatePassword');
@@ -102,6 +103,7 @@ class PasswordChangeServiceTest extends TestCase
     {
         $attempts = $this->createMock(LoginAttemptService::class);
         $attempts->method('reserveAttempt')->willReturn(true);
+        $attempts->expects($this->never())->method('reportFailedProof');
         $attempts->expects($this->once())->method('recordAttempt')
             ->with('victim', '203.0.113.5', true, LoginAttemptService::STAGE_REAUTH, self::USER_ID);
         $this->users->method('updatePassword')->willReturn(true);

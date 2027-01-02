@@ -462,6 +462,7 @@ return [
      * zones are refused.
      */
     'metrics' => [
+        'counters' => false,                           // Store HTTP and failed login counters in the shared application database
         'enabled' => false,                            // Enable the metrics endpoint at /api/metrics (added in 4.6.0)
         'require_auth' => true,                        // Require an API key/basic auth with server_status_view (added in 4.6.0)
         'count_records' => false,                      // Also count records; database backend only, can be slow on large installs (added in 4.6.0)

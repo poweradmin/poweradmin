@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -137,6 +137,7 @@ readonly class PasswordChangeService
         }
 
         if (!$this->authService->verifyPassword($password, $user->getPassword())) {
+            $this->loginAttempts?->reportFailedProof($stage);
             return [false, _(self::ERROR_MESSAGES['invalid_password'])];
         }
         $this->loginAttempts?->recordAttempt($username, $this->clientIp, true, $stage, $userId);

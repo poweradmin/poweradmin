@@ -669,3 +669,40 @@ CREATE INDEX "idx_zone_change_requests_zone_id" ON "public"."zone_change_request
 CREATE INDEX "idx_zone_change_requests_status" ON "public"."zone_change_requests" USING btree ("status");
 CREATE INDEX "idx_zone_change_requests_requester_id" ON "public"."zone_change_requests" USING btree ("requester_id");
 CREATE INDEX "idx_zone_change_requests_created_at" ON "public"."zone_change_requests" USING btree ("created_at");
+
+CREATE TABLE IF NOT EXISTS metrics_counters (
+    metric_key VARCHAR(40) PRIMARY KEY,
+    total BIGINT NOT NULL DEFAULT 0,
+    duration_us BIGINT NOT NULL DEFAULT 0,
+    bucket_10 BIGINT NOT NULL DEFAULT 0,
+    bucket_25 BIGINT NOT NULL DEFAULT 0,
+    bucket_50 BIGINT NOT NULL DEFAULT 0,
+    bucket_100 BIGINT NOT NULL DEFAULT 0,
+    bucket_250 BIGINT NOT NULL DEFAULT 0,
+    bucket_500 BIGINT NOT NULL DEFAULT 0,
+    bucket_1000 BIGINT NOT NULL DEFAULT 0,
+    bucket_2500 BIGINT NOT NULL DEFAULT 0,
+    bucket_5000 BIGINT NOT NULL DEFAULT 0
+);
+INSERT INTO metrics_counters (metric_key) VALUES
+    ('web:1xx'),
+    ('web:2xx'),
+    ('web:3xx'),
+    ('web:4xx'),
+    ('web:5xx'),
+    ('api:1xx'),
+    ('api:2xx'),
+    ('api:3xx'),
+    ('api:4xx'),
+    ('api:5xx'),
+    ('internal:1xx'),
+    ('internal:2xx'),
+    ('internal:3xx'),
+    ('internal:4xx'),
+    ('internal:5xx'),
+    ('login:password'),
+    ('login:mfa'),
+    ('login:mfa_step_up'),
+    ('login:reauth'),
+    ('store:errors')
+ON CONFLICT (metric_key) DO NOTHING;

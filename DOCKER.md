@@ -512,6 +512,29 @@ must authenticate with an API key, or HTTP Basic Auth, of a user with the
 | `PA_METRICS_ENABLED` | Enable the metrics endpoint at /api/metrics (4.6.0+) | `false` | No |
 | `PA_METRICS_REQUIRE_AUTH` | Require an API key or Basic Auth with `server_status_view`; `false` makes the endpoint public (4.6.0+) | `true` | No |
 | `PA_METRICS_COUNT_RECORDS` | Also count records; SQL backend only, can be slow on large installations (4.6.0+) | `false` | No |
+| `PA_METRICS_COUNTERS` | Store request and failed login counters in the Poweradmin database | `false` | No |
+
+For existing installations apply the 4.7.0 schema update for your database first.
+Enable both `PA_METRICS_ENABLED` and `PA_METRICS_COUNTERS` (or `metrics.enabled`
+and `metrics.counters` in custom settings). The Poweradmin database account needs
+SELECT and UPDATE on `metrics_counters`. Counters survive restarts. Replicas using
+the same database report the same totals, so scrape one target per database.
+
+| Metric | What it measures |
+|---|---|
+| `poweradmin_http_requests_total` | Front-controller requests by surface (web, API, internal API) and HTTP status class, excluding monitoring probes |
+| `poweradmin_http_request_duration_seconds` | Histogram of elapsed processing time with the same labels. Finite upper bounds range from 10 ms to 5 s |
+| `poweradmin_http_request_duration_seconds_total` | Cumulative processing time in seconds, also available as the histogram sum |
+| `poweradmin_login_failures_total` | Incorrect passwords, including unknown logins, and failed MFA, step-up or reauthentication checks. Reservations and lockout refusals are excluded |
+| `poweradmin_metrics_store_up` | 1 when the fixed set of counter rows is readable and the write probe succeeds. Existing gauges still work if the counter table is unavailable |
+| `poweradmin_metrics_store_errors_total` | Dropped updates when the separate error row remains writable. A complete outage is reported in the PHP error log |
+
+Each request updates its count, elapsed time and duration bucket in one statement.
+A failed credential check adds one independent update. These measurements are best
+effort. SQLite and PostgreSQL use a 25 ms lock timeout for updates. MySQL and
+MariaDB retry busy rows briefly with NOWAIT. These limits apply to database locks,
+not to network delays. A separate connection isolates measurements taken during
+an application transaction. A scrape performs a write probe without changing totals.
 
 A matching Prometheus scrape job:
 

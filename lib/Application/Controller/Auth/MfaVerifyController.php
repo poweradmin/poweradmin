@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -241,6 +241,7 @@ class MfaVerifyController extends BaseController
             $this->logger->info('[MfaVerifyController] Verification successful for user ID: {user_id}', ['user_id' => $userId]);
         } else {
             $this->logger->warning('[MfaVerifyController] Verification failed for user ID: {user_id}', ['user_id' => $userId]);
+            $this->loginAttemptService()->reportFailedProof(LoginAttemptService::STAGE_MFA);
             // Structured audit entry so fail2ban can react to wrong-code brute force.
             $this->services()->auditService()->logMfaFailed($userMfa->getType());
         }

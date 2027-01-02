@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -38,6 +38,7 @@ use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use Poweradmin\Infrastructure\Configuration\ConfigValidator;
 use Poweradmin\Infrastructure\Database\PDODatabaseConnection;
 use Poweradmin\Infrastructure\Logger\Logger;
+use Poweradmin\Infrastructure\Metrics\SharedCounters;
 use Poweradmin\Domain\Port\SessionInterface;
 use Poweradmin\Infrastructure\Service\MessageService;
 use Poweradmin\Infrastructure\Session\ArraySession;
@@ -65,6 +66,7 @@ final class Kernel
      */
     public static function boot(BootOptions|bool $web): BootContext
     {
+        $started = hrtime(true);
         $options = is_bool($web) ? ($web ? BootOptions::Web : BootOptions::Script) : $web;
 
         $config = ConfigurationManager::getInstance();
@@ -108,6 +110,20 @@ final class Kernel
         $context = new BootContext($config, $logger, $registry, $sessionStarted || !$options->startsSession() ? new PhpSession() : new ArraySession());
         if ($options->connectsDatabase()) {
             $context->database();
+        }
+
+        if ($options === BootOptions::Web && !$isProbe && SharedCounters::enabled($config)) {
+            $surface = RequestContext::isInternalApiRoute() ? 'internal' : (RequestContext::isPublicApiRequest() ? 'api' : 'web');
+            register_shutdown_function(static function () use ($context, $surface, $started): void {
+                try {
+                    $duration = (int)((hrtime(true) - $started) / 1000);
+                    $counters = new SharedCounters($context->database(), $context->config);
+                    $counters->request($surface, http_response_code() ?: 200, $duration);
+                } catch (\Throwable) {
+                    // The response must survive an unavailable database.
+                    error_log('Poweradmin could not record request metrics.');
+                }
+            });
         }
 
         return $context;
