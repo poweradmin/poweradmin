@@ -63,6 +63,11 @@ class UnicodeString extends AbstractUnicodeString
         return $str;
     }
 
+    public function camel(): static
+    {
+        return parent::camel()->renormalize();
+    }
+
     public function chunk(int $length = 1): array
     {
         if (1 > $length) {
@@ -110,7 +115,10 @@ class UnicodeString extends AbstractUnicodeString
             return false;
         }
 
-        if (false === $grapheme = grapheme_extract($this->string, \strlen($suffix), \GRAPHEME_EXTR_MAXBYTES, \strlen($this->string) - \strlen($suffix))) {
+        // Case variants can differ in byte length, e.g. "ß" and "ẞ"
+        $length = \strlen($this->ignoreCase ? mb_substr(ltrim(substr($this->string, -4 * \strlen($suffix)), "\x80..\xBF"), -mb_strlen($suffix, 'UTF-8'), null, 'UTF-8') : $suffix);
+
+        if (false === $grapheme = grapheme_extract($this->string, $length, \GRAPHEME_EXTR_MAXBYTES, \strlen($this->string) - $length)) {
             $grapheme = '';
         }
 
@@ -133,10 +141,17 @@ class UnicodeString extends AbstractUnicodeString
         normalizer_is_normalized($string, $form) ?: $string = normalizer_normalize($string, $form);
 
         if ('' !== $string && false !== $string && $this->ignoreCase) {
-            return \strlen($string) === \strlen($this->string) && 0 === mb_stripos($this->string, $string, 0, 'UTF-8');
+            return mb_strlen($string, 'UTF-8') === mb_strlen($this->string, 'UTF-8')
+                && 0 === mb_stripos($this->string, $string, 0, 'UTF-8')
+                && 0 === mb_stripos($string, $this->string, 0, 'UTF-8');
         }
 
         return $string === $this->string;
+    }
+
+    public function folded(bool $compat = true): static
+    {
+        return parent::folded($compat)->renormalize();
     }
 
     public function indexOf(string|iterable|AbstractString $needle, int $offset = 0): ?int
@@ -210,6 +225,26 @@ class UnicodeString extends AbstractUnicodeString
         return grapheme_strlen($this->string);
     }
 
+    public function localeLower(string $locale): static
+    {
+        return parent::localeLower($locale)->renormalize();
+    }
+
+    public function localeTitle(string $locale): static
+    {
+        return parent::localeTitle($locale)->renormalize();
+    }
+
+    public function localeUpper(string $locale): static
+    {
+        return parent::localeUpper($locale)->renormalize();
+    }
+
+    public function lower(): static
+    {
+        return parent::lower()->renormalize();
+    }
+
     public function normalize(int $form = self::NFC): static
     {
         $str = clone $this;
@@ -242,6 +277,11 @@ class UnicodeString extends AbstractUnicodeString
         $str->string = $string;
 
         return $str;
+    }
+
+    public function repeat(int $multiplier): static
+    {
+        return parent::repeat($multiplier)->renormalize();
     }
 
     public function replace(string $from, string $to): static
@@ -283,6 +323,11 @@ class UnicodeString extends AbstractUnicodeString
         return $str;
     }
 
+    public function reverse(): static
+    {
+        return parent::reverse()->renormalize();
+    }
+
     public function slice(int $start = 0, ?int $length = null): static
     {
         $str = clone $this;
@@ -293,6 +338,11 @@ class UnicodeString extends AbstractUnicodeString
         $str->string = (string) grapheme_substr($this->string, $start, $length);
 
         return $str;
+    }
+
+    public function snake(): static
+    {
+        return parent::snake()->renormalize();
     }
 
     public function splice(string $replacement, int $start = 0, ?int $length = null): static
@@ -368,7 +418,7 @@ class UnicodeString extends AbstractUnicodeString
             return false;
         }
 
-        if (false === $grapheme = grapheme_extract($this->string, \strlen($prefix), \GRAPHEME_EXTR_MAXBYTES)) {
+        if (false === $grapheme = grapheme_extract($this->string, mb_strlen($prefix, 'UTF-8'), \GRAPHEME_EXTR_MAXCHARS)) {
             $grapheme = '';
         }
 
@@ -377,6 +427,11 @@ class UnicodeString extends AbstractUnicodeString
         }
 
         return $prefix === $grapheme;
+    }
+
+    public function title(bool $allWords = false): static
+    {
+        return parent::title($allWords)->renormalize();
     }
 
     public function trimPrefix($prefix): static
@@ -415,6 +470,16 @@ class UnicodeString extends AbstractUnicodeString
         }
 
         return parent::trimSuffix($suffix);
+    }
+
+    public function upper(): static
+    {
+        return parent::upper()->renormalize();
+    }
+
+    public function wordwrap(int $width = 75, string $break = "\n", bool $cut = false): static
+    {
+        return parent::wordwrap($width, $break, $cut)->renormalize();
     }
 
     public function __unserialize(array $data): void
@@ -545,5 +610,15 @@ class UnicodeString extends AbstractUnicodeString
         }
 
         return false === ($i = $this->search(substr($haystack, $offset), $needle, $length)) ? false : $offset + $i;
+    }
+
+    private function renormalize(): static
+    {
+        // Without chars from U+0300 (combining accents, Hangul jamo...), a string is always in NFC
+        if (preg_match('/[\xCC-\xFF]/', $this->string) && !normalizer_is_normalized($this->string)) {
+            $this->string = normalizer_normalize($this->string);
+        }
+
+        return $this;
     }
 }
