@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -24,6 +24,8 @@ namespace Poweradmin\Application\Service;
 
 use Poweradmin\Domain\Model\RecordComment;
 use Poweradmin\Domain\Repository\RecordCommentRepositoryInterface;
+use Poweradmin\Domain\Service\DnsBackendProvider;
+use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 
 /**
  * Service for managing DNS record comments.
@@ -240,6 +242,82 @@ class RecordCommentService
 
         $recordComment = RecordComment::create($domainId, $newName, $newType, $comment, $account);
         return $this->recordCommentRepository->update($domainId, $oldName, $oldType, $recordComment);
+    }
+
+    /**
+     * The unlinked comment to take along when a record is renamed or retyped, null when there is none.
+     * Call before the write: API mode drops an emptied RRset together with its comment.
+     *
+     * @param string $newName Name as it will be stored (fully qualified, any case)
+     */
+    public function commentToCarry(
+        int $domainId,
+        int|string $recordId,
+        string $oldName,
+        string $oldType,
+        string $newName,
+        string $newType
+    ): ?string {
+        if ($oldName === strtolower($newName) && $oldType === $newType) {
+            return null;
+        }
+        // A record with its own linked comment keeps it, the empty one that marks "none" included
+        if ($this->findCommentByRecordId($recordId) !== null) {
+            return null;
+        }
+
+        return $this->findComment($domainId, $oldName, $oldType)?->getComment();
+    }
+
+    /**
+     * Store the comment from commentToCarry() for the renamed record. Call after a successful write.
+     */
+    public function carryCommentOnRename(
+        DnsBackendProvider $provider,
+        int $domainId,
+        int|string $recordId,
+        string $oldName,
+        string $oldType,
+        string $newName,
+        string $newType,
+        ?string $comment,
+        ?string $account = null
+    ): void {
+        if ($comment === null || $comment === '') {
+            return;
+        }
+        // Records are saved lowercased, and the API comment write matches the name exactly
+        $newName = strtolower($newName);
+        // comments.account holds 40 characters, a username up to 64
+        $account = $account === null ? null : mb_substr($account, 0, 40);
+
+        if ($provider instanceof ApiDnsBackendProvider) {
+            // The repository's find() cannot tell a failed read from no comment, so read the records
+            $target = $provider->readRecordsByName($domainId, $newName, $newType);
+            if ($target === null) {
+                return;
+            }
+            // The comment belongs to the whole RRset here, so a commented target is left alone
+            if (array_filter(array_column($target, 'api_comment'), static fn(?string $text): bool => $text !== null && $text !== '') !== []) {
+                return;
+            }
+            $siblings = $provider->readRecordsByName($domainId, $oldName, $oldType);
+            if ($siblings === []) {
+                $this->updateComment($domainId, $oldName, $oldType, $newName, $newType, $comment, $account);
+                return;
+            }
+        } else {
+            $siblings = array_filter(
+                $provider->getRecordsByName($domainId, $oldName, $oldType),
+                static fn(array $record): bool => (string)$record['id'] !== (string)$recordId
+            );
+        }
+
+        $copy = $this->updateCommentForRecord($domainId, $newName, $newType, $comment, $recordId, $account);
+        // Only the unlinked comment goes: a record renamed earlier still has its own under the old name
+        if ($siblings === [] && $copy !== null) {
+            $this->deleteLegacyComment($domainId, $oldName, $oldType);
+        }
     }
 
     /**

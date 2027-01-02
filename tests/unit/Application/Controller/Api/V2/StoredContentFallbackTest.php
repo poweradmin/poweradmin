@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\V2\ZonesRecordsBulkController;
 use Poweradmin\Application\Controller\Api\V2\ZonesRecordsController;
+use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Error\ApiErrorException;
 use Poweradmin\Domain\Model\ApiKeyScope;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
@@ -196,6 +197,7 @@ class StoredContentFallbackTest extends TestCase
             'apiKeyScope' => ApiKeyScope::unrestricted(), 'db' => $this->db, 'config' => $config,
             'zoneRepository' => $zones, 'recordRepository' => $records, 'permissionService' => $permissions,
             'recordManager' => $manager, 'backendProvider' => $backend, 'logger' => new NullLogger(),
+            'recordCommentService' => $this->createMock(RecordCommentService::class),
         ];
         foreach ($values as $name => $value) {
             for ($c = new ReflectionClass($controller); $c !== false; $c = $c->getParentClass()) {

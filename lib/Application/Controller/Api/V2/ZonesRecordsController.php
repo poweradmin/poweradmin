@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -857,11 +857,28 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError($editValidation->getFirstError(), 400);
             }
 
+            $previousName = (string)$existingRecord['name'];
+            $previousType = (string)$existingRecord['type'];
+            $carriedComment = $this->recordCommentService->commentToCarry($zoneId, $recordId, $previousName, $previousType, $normalizedEditName, $recordData['type']);
+
             // Use RecordManager to edit the record
             $success = $this->recordManager->editRecord($recordData);
 
             if (!$success) {
                 return $this->returnApiError('Failed to update record', 500);
+            }
+            if ($carriedComment !== null) {
+                $this->recordCommentService->carryCommentOnRename(
+                    $this->backendProvider,
+                    $zoneId,
+                    $recordId,
+                    $previousName,
+                    $previousType,
+                    $normalizedEditName,
+                    $recordData['type'],
+                    $carriedComment,
+                    $this->getAuthenticatedUsername()
+                );
             }
 
             // Update SOA serial after editing the record (except for SOA records themselves)
