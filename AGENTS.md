@@ -82,6 +82,8 @@ Dependencies" in CONTRIBUTING.md.
 ## Code standards
 
 - PSR-12, line length up to 250 characters. Add parameter and return types.
+- Return types on arrow functions are optional. In new code, skip docblock tags that only repeat
+  the native type; do not strip them from existing code in bulk.
 - Keep changes focused; no unrelated formatting churn.
 - Use `UserContextService`, not `$_SESSION`.
 - Do not read `$_GET`, `$_POST` or `$_REQUEST`. Use `Poweradmin\Application\Http\Request`
