@@ -93,3 +93,15 @@ fix(docker): reject leading-zero numbers and unknown log facilities, stop globbi
 fix(docker): warn on an unrecognised boolean value and accept whole numbers for the zone limit defaults
 fix(auth): default the Docker image to 20-character recovery codes and accept codes of any earlier length
 fix(auth): store MFA recovery codes with bcrypt and keep 10-character codes
+
+# 4.4.x took this as c9a8f4f3f under a different title.
+release/4.4.x::fix(docker): stop exporting the admin credentials into the server environment
+
+# The 4.3.x and 4.2.x Docker workflows already grant contents: write.
+release/4.3.x::fix(ci): let the tag build attach the SBOM to the release
+release/4.2.x::fix(ci): let the tag build attach the SBOM to the release
+
+# Base image bumps the other branches have since passed with a newer FrankenPHP.
+fix(docker): re-pin FrankenPHP 1.14.2 to the current tag digest
+release/4.3.x::fix(docker): move to PHP 8.4.28 (FrankenPHP 1.13.6)
+release/4.2.x::fix(docker): move to PHP 8.4.28 (FrankenPHP 1.13.6)
