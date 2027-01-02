@@ -22,9 +22,10 @@ cleanup() {
         log "Failed with exit code $rc"
         # Full logs, request headers and response bodies may contain credentials.
         docker inspect --format '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' \
-            "$net-a" "$net-b" "$net-c" "$net-store" >&2 2>/dev/null || true
+            "$net-a" "$net-b" "$net-c" "$net-store" "$net-endpoint" >&2 2>/dev/null || true
     fi
     docker rm -fv "$net-a" "$net-b" "$net-c" "$net-store" >/dev/null 2>&1 || true
+    docker rm -fv "$net-endpoint" >/dev/null 2>&1 || true
     docker volume rm "$net" "$net-config" >/dev/null 2>&1 || true
     docker network rm "$net" >/dev/null 2>&1 || true
     rm -rf "$tmp"
@@ -51,7 +52,11 @@ printf 'user default off\nuser web on >%s ~test:* +ttl +get +set +setex +expire 
 printf 'user monitor on >%s +acl|setuser\n' "$secret" >>"$tmp/users.acl"
 # These are short-lived test fixtures in a private directory.
 chmod 644 "$tmp"/{server.key,server.crt,password,users.acl}
-docker run -d --name "$net-store" --network "$net" --network-alias store --network-alias alias \
+# Keep the DNS aliases alive when the store stops. Otherwise Docker forwards
+# the missing name to the runner's DNS and a lookup can outlast the HTTP test.
+docker run -d --name "$net-endpoint" --network "$net" --network-alias store --network-alias alias \
+    --entrypoint sleep "$store" 1800 >/dev/null
+docker run -d --name "$net-store" --network "container:$net-endpoint" \
     -v "$tmp/server.key:/tls/server.key:ro" -v "$tmp/server.crt:/tls/server.crt:ro" -v "$tmp/users.acl:/tls/users.acl:ro" \
     "$store" --port 0 --tls-port 6379 --tls-auth-clients no \
     --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key --tls-ca-cert-file /tls/server.crt \
