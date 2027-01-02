@@ -56,6 +56,9 @@ CREATE TABLE `log_changesets` (
                               `username` varchar(64) NOT NULL,
                               `comment` text DEFAULT NULL,
                               `client_ip` varchar(64) DEFAULT NULL,
+                              `source` varchar(12) DEFAULT NULL,
+                              `api_key_id` integer DEFAULT NULL,
+                              `login_method` varchar(24) DEFAULT NULL,
                               `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
                               PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -71,6 +74,9 @@ CREATE TABLE `log_record_changes` (
                               `before_state` text DEFAULT NULL,
                               `after_state` text DEFAULT NULL,
                               `client_ip` varchar(64) DEFAULT NULL,
+                              `source` varchar(12) DEFAULT NULL,
+                              `api_key_id` integer DEFAULT NULL,
+                              `login_method` varchar(24) DEFAULT NULL,
                               `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
                               PRIMARY KEY (`id`),
                               KEY `idx_log_record_changes_created_at` (`created_at`),

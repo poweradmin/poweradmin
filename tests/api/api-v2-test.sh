@@ -3523,6 +3523,7 @@ lug_test_nobody() {
     print_section "Limited users - no permissions at all"
     local me="${LUG_UID_nobody}" other="${LUG_UID_content}" z="$LUG_ZONE_ID"
 
+    lug_as lug_nobody "GET" "/audit/changes" "" 403 "Only administrators can read the audit log"
     lug_as lug_nobody "GET" "/users" "" 403 "nobody: list users rejected"
     lug_as lug_nobody "GET" "/users/${me}" "" 200 "nobody: may read own account"
     lug_as lug_nobody "GET" "/users/${other}" "" 403 "nobody: other account hidden"
@@ -3632,6 +3633,11 @@ lug_test_client() {
     # Dynamic DNS: a client-level owner may update, and only within owned zones.
     lug_as lug_client "POST" "/dynamic-dns" '{"hostname":"www.lug-owned.example.com","ipv4":"192.0.2.12"}' 200 "client: dynamic DNS update on owned zone"
     assert_json "client: dynamic DNS reports the change" "$LAST_RESPONSE_BODY" '.data.changed' "true"
+    if [[ "${AUDIT_DATABASE_ENABLED:-false}" == "true" ]]; then
+        lug_admin "GET" "/audit/changes?source=api&zone_id=${z}&user=lug_client&action=record_create" "" 200 "Audit Basic-auth dynamic DNS change"
+        assert_json "Basic authentication records no key or web login" "$LAST_RESPONSE_BODY" \
+            'any(.data.changes[]; .after_state.content == "192.0.2.12" and .api_key_id == null and .login_method == null)' "true"
+    fi
     lug_as lug_client "POST" "/dynamic-dns" '{"hostname":"www.lug-other.example.com","ipv4":"192.0.2.12"}' 404 "client: dynamic DNS on unowned zone is nohost"
     lug_as lug_client "POST" "/dynamic-dns" '{"hostname":"www.lug-owned.example.com"}' 400 "client: dynamic DNS without an address rejected"
 
@@ -3930,7 +3936,8 @@ test_api_key_scopes() {
     if api_request_v2_with_key "$ops_secret" "POST" "/zones" '{"name":"ops-allowed.example.com","type":"MASTER"}' 201 "Ops key may POST (create in subset)"; then
         local ops_created
         ops_created=$(extract_json_field "$LAST_RESPONSE_BODY" "zone_id")
-        [[ -n "$ops_created" ]] && api_request_v2 "DELETE" "/zones/${ops_created}" "" 204 "Cleanup ops-created zone" || true
+        local ops_key_id
+        ops_key_id=$(db_exec "SELECT id FROM api_keys WHERE name='scopetest-ops';" | tr -d '[:space:]')
     fi
 
     # Operation scope is enforced per bulk action, not by the POST method: a
@@ -3961,6 +3968,7 @@ test_api_key_scopes() {
 
     # Zone-scoped key: in-scope zone allowed, out-of-scope zone rejected.
     api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_a}" "" 200 "Zone-scoped key may access allowed zone"
+    api_request_v2_with_key "$zone_secret" "GET" "/audit/changes" "" 403 "Zone-scoped key cannot read the audit log"
     api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_b}" "" 403 "Zone-scoped key may not access other zone"
     api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_b}/records" '{"name":"x.scope-denied.example.com","type":"A","content":"192.0.2.1","ttl":3600}' 403 "Zone-scoped key may not write to other zone"
 
@@ -3994,10 +4002,26 @@ test_api_key_scopes() {
     api_request_v2_with_key "$zone_secret" "GET" "/zones/${zone_b}/dnssec/keys" "" 403 "Zone-scoped key may not list another zone's DNSSEC keys"
     api_request_v2_with_key "$zone_secret" "POST" "/zones/${zone_b}/dnssec/rectify" "" 403 "Zone-scoped key may not rectify another zone"
 
+    api_request_v2_with_key "$ro_secret" "GET" "/audit/changes" "" 200 "Read-only admin key may read the audit log"
+    db_exec "UPDATE api_keys SET allowed_operations='create' WHERE name='scopetest-ops';" >/dev/null
+    api_request_v2_with_key "$ops_secret" "GET" "/audit/changes" "" 403 "Key without view cannot read the audit log"
+
     # Cleanup seeded keys (api_key_zones rows cascade / are removed with the key)
     # and the two test zones.
     db_exec "DELETE FROM api_key_zones WHERE api_key_id IN (SELECT id FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu'));" >/dev/null 2>&1 || true
     db_exec "DELETE FROM api_keys WHERE name IN ('scopetest-ro','scopetest-ops','scopetest-zone','scopetest-cu');" >/dev/null 2>&1 || true
+    if [[ -n "${ops_created:-}" && -n "${ops_key_id:-}" ]]; then
+        local filter="source=api&zone_id=${ops_created}&api_key_id=${ops_key_id}&action=zone_create&user=admin"
+        if api_request_v2 "GET" "/audit/changes?${filter}" "" 200 "Read audit log after deleting the writing key"; then
+            if [[ "${AUDIT_DATABASE_ENABLED:-false}" == "true" ]]; then
+                assert_json "Zone creation retains the writing key" "$LAST_RESPONSE_BODY" \
+                    "any(.data.changes[]; .zone_id == ${ops_created} and .api_key_id == ${ops_key_id} and .login_method == null)" "true"
+            else
+                skip "Writing key attribution requires database audit logging"
+            fi
+        fi
+    fi
+    [[ -n "${ops_created:-}" ]] && api_request_v2 "DELETE" "/zones/${ops_created}" "" 204 "Cleanup ops-created zone" || true
     [[ -n "$zone_a" ]] && api_request_v2 "DELETE" "/zones/${zone_a}" "" 204 "Cleanup in-scope zone" || true
     [[ -n "$zone_b" ]] && api_request_v2 "DELETE" "/zones/${zone_b}" "" 204 "Cleanup out-of-scope zone" || true
 }
@@ -4212,6 +4236,24 @@ test_change_requests() {
     api_request_v2 "DELETE" "/zones/${zone_id}" "" 204 "Cleanup change request test zone" || true
 }
 
+test_audit_changes() {
+    api_request_v2 "GET" "/audit/changes?source=other" "" 400 "Reject unknown audit source"
+    api_request_v2 "GET" "/audit/changes?per_page=101" "" 400 "Limit audit page size"
+    api_request_v2 "GET" "/audit/changes?page=0" "" 400 "Reject invalid audit page"
+    api_request_v2 "GET" "/audit/changes?zone_id=-1" "" 400 "Reject invalid audit zone"
+    api_request_v2 "GET" "/audit/changes?api_key_id=x" "" 400 "Reject invalid audit key"
+    api_request_v2 "GET" "/audit/changes?action=other" "" 400 "Reject invalid audit action"
+    if api_request_v2 "GET" "/audit/changes?source=web&api_key_id=1&page=2" "" 200 "Empty audit page"; then
+        assert_json "Empty audit results have one page" "$LAST_RESPONSE_BODY" '.pagination.last_page' "1"
+        assert_json "Empty audit page has no changes" "$LAST_RESPONSE_BODY" '.data.changes | length' "0"
+    fi
+    api_request_v2 "GET" "/audit/changes?source=unknown" "" 200 "Filter historical changes"
+    if api_request_v2 "GET" "/audit/changes?source=api&per_page=1" "" 200 "Read API changes as administrator"; then
+        assert_json "Audit page size" "$LAST_RESPONSE_BODY" '.pagination.per_page' "1"
+        assert_json "Audit source filter" "$LAST_RESPONSE_BODY" 'all(.data.changes[]; .source == "api")' "true"
+    fi
+}
+
 main() {
     trap delete_created_zones EXIT
     print_header "PowerAdmin API v2 Test Suite"
@@ -4259,6 +4301,7 @@ main() {
     test_users_self_edit_guard || true
     test_limited_user_gates || true
     test_api_key_scopes || true
+    test_audit_changes || true
     test_zone_overlap_guard || true
     test_change_requests || true
 

@@ -64,6 +64,11 @@ class ListRecordChangesController extends BaseController
     {
         $filters = [];
 
+        $source = $this->httpRequest->getQueryParam('source');
+        if (in_array($source, [...RecordChangeLogger::SOURCES, 'unknown'], true)) {
+            $filters['source'] = $source;
+        }
+
         $action = $this->httpRequest->getQueryParam('action');
         if (!empty($action)) {
             $filters['action'] = $action;
@@ -117,7 +122,7 @@ class ListRecordChangesController extends BaseController
     private function buildUrlFilters(): array
     {
         $url = [];
-        foreach (['action', 'user', 'zone_id', 'window', 'date_from', 'date_to', 'comment'] as $key) {
+        foreach (['action', 'source', 'user', 'zone_id', 'window', 'date_from', 'date_to', 'comment'] as $key) {
             $value = $this->httpRequest->getQueryParam($key);
             if (is_string($value) && $value !== '') {
                 $url[$key] = $value;
@@ -168,6 +173,14 @@ class ListRecordChangesController extends BaseController
             'number_of_logs' => $totalLogs,
             'data' => $logs,
             'actions' => $this->changeLogger()->getDistinctActions(),
+            'source_filter' => $filters['source'] ?? '',
+            'source_labels' => [
+                'web' => _('Web'),
+                'api' => _('API'),
+                'cli' => _('CLI'),
+                'dyndns' => _('Dynamic DNS'),
+                'unknown' => _('Unknown'),
+            ],
             'users' => $this->changeLogger()->getDistinctUsers(),
             'time_windows' => $timeWindows,
             'action_filter' => (string) $this->httpRequest->getQueryParam('action', ''),
@@ -266,6 +279,9 @@ class ListRecordChangesController extends BaseController
             'client_ip' => $log['client_ip'] ?? null,
             'before_state' => $log['before_state'] ?? '',
             'after_state' => $log['after_state'] ?? '',
+            'source' => $log['source'] ?? null,
+            'api_key_id' => $log['api_key_id'] ?? null,
+            'login_method' => $log['login_method'] ?? null,
         ];
     }
 }

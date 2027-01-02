@@ -52,4 +52,9 @@ final class StubActor implements ActorInterface
     {
         return $this->username;
     }
+
+    public function changeOrigin(): array
+    {
+        return ['source' => 'web'];
+    }
 }

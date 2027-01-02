@@ -33,8 +33,11 @@ final class ApiKeyActor implements ActorInterface
     private ?int $userId;
     private ?string $username;
 
-    public function __construct(int $userId, ?string $username)
-    {
+    public function __construct(
+        int $userId,
+        ?string $username,
+        private readonly ?int $apiKeyId = null
+    ) {
         $this->userId = $userId > 0 ? $userId : null;
         $this->username = ($username !== null && $username !== '') ? $username : null;
     }
@@ -47,5 +50,10 @@ final class ApiKeyActor implements ActorInterface
     public function username(): ?string
     {
         return $this->username;
+    }
+
+    public function changeOrigin(): array
+    {
+        return ['source' => 'api', 'api_key_id' => $this->apiKeyId];
     }
 }

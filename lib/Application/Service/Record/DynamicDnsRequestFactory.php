@@ -34,7 +34,7 @@ use Poweradmin\Domain\Service\Dns\DynamicDnsValidationService;
 use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\ValueObject\DynamicDnsRequest;
 use Poweradmin\Domain\Config\ConfigurationInterface;
-use Poweradmin\Application\Service\Auth\ApiKeyActor;
+use Poweradmin\Application\Service\Auth\DynamicDnsActor;
 use Poweradmin\Domain\Port\RecordChangeWriterInterface;
 use Poweradmin\Infrastructure\Logger\RecordChangeLogger;
 use Poweradmin\Infrastructure\Repository\DbLoginAttemptRepository;
@@ -62,7 +62,8 @@ class DynamicDnsRequestFactory
         PermissionService $permissions,
         AuditService $auditService,
         ?ZoneCacheFlusherInterface $zoneCacheFlusher = null,
-        ?PostWriteZoneRectifier $zoneRectifier = null
+        ?PostWriteZoneRectifier $zoneRectifier = null,
+        ?RecordChangeWriterInterface $apiWriter = null
     ): DynamicDnsUpdateService {
         $client = ClientContext::fromServer($_SERVER, $config);
 
@@ -80,8 +81,9 @@ class DynamicDnsRequestFactory
             self::requiresApproval($config, $permissions),
             $zoneCacheFlusher,
             $zoneRectifier,
-            // The client is not the session user, so its changes are logged under its own name
-            static fn(int $userId, string $username): RecordChangeWriterInterface => new RecordChangeLogger($db, $config, new ApiKeyActor($userId, $username))
+            // API v2 already has an authenticated actor. Legacy DynDNS authenticates the client later.
+            static fn(int $userId, string $username): RecordChangeWriterInterface =>
+                $apiWriter ?? new RecordChangeLogger($db, $config, new DynamicDnsActor($userId, $username))
         );
     }
 

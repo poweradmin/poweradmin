@@ -33,4 +33,7 @@ interface ActorInterface
 
     /** The acting user's login name, null when nobody is authenticated */
     public function username(): ?string;
+
+    /** @return array{source: string, api_key_id?: int|null, login_method?: string|null} */
+    public function changeOrigin(): array;
 }

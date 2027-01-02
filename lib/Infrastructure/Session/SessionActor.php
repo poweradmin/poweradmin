@@ -22,6 +22,7 @@
 
 namespace Poweradmin\Infrastructure\Session;
 
+use Poweradmin\Domain\Enum\AuthMethod;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\SessionInterface;
 use Poweradmin\Domain\Service\Auth\SessionKeys;
@@ -43,5 +44,17 @@ class SessionActor implements ActorInterface
     public function username(): ?string
     {
         return $this->session->get(SessionKeys::USERLOGIN);
+    }
+
+    public function changeOrigin(): array
+    {
+        $method = $this->session->get(SessionKeys::AUTH_USED) ?? $this->session->get(SessionKeys::AUTH_METHOD_USED);
+        $login = match ($method) {
+            'internal', AuthMethod::SQL->value => 'local',
+            AuthMethod::LDAP->value, AuthMethod::OIDC->value, AuthMethod::SAML->value, AuthMethod::REMOTE_USER->value => $method,
+            default => null,
+        };
+
+        return ['source' => 'web', 'login_method' => $login];
     }
 }

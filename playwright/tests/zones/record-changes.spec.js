@@ -46,10 +46,22 @@ test.describe('Record Change Log', () => {
     await page.getByRole('button', { name: 'Add record' }).click();
     await page.waitForLoadState('networkidle');
 
-    await page.goto('/zones/changes?action=record_create');
+    await page.goto('/zones/changes?action=record_create&source=web');
+    await expect(page.locator('select[name=source]')).toHaveValue('web');
+    await expect(page.locator('tr').filter({ hasText: recordName }).first()).toContainText(/Web\s*Local/);
     await page.waitForLoadState('networkidle');
     await expect(page.locator('table tbody td', { hasText: new RegExp(`${recordName}\\.`) }).first()).toBeVisible();
     await expect(page.locator('span.badge.bg-success', { hasText: 'record_create' }).first()).toBeVisible();
+
+    const exportUrl = `/zones/changes?source=web&zone_id=${zoneId}&export=`;
+    const changes = await (await page.request.get(exportUrl + 'json')).json();
+    expect(changes).toContainEqual(expect.objectContaining({
+      action: 'record_create', source: 'web', login_method: 'local', api_key_id: null,
+    }));
+    expect(changes.every(change => change.source === 'web')).toBe(true);
+    const csv = await (await page.request.get(exportUrl + 'csv')).text();
+    expect(csv.split('\n')[0]).toContain('source,api_key_id,login_method');
+    expect(csv).toContain(',web,,local');
 
     // --- edit (via API would skip the UI hooks; do it through the form) ---
     await page.goto(`/zones/${zoneId}/edit`);
