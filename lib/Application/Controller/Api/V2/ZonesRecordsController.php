@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -779,7 +779,7 @@ class ZonesRecordsController extends PublicApiController
                 'rid' => $recordId,
                 'zid' => $zoneId,
                 'name' => DnsHelper::restoreZoneSuffix($name, (string)($zone['name'] ?? '')),
-                'type' => strtoupper($type),
+                'type' => strtoupper(trim($type)),
                 'content' => $content,
                 'ttl' => $ttl,
                 'prio' => $prio,
@@ -796,11 +796,29 @@ class ZonesRecordsController extends PublicApiController
                 return $this->returnApiError('Disabled field must be 0 or 1', 400);
             }
 
+            $storedName = (new HostnameValidator($this->getConfig()))->normalizeRecordName($recordData['name'], (string)($zone['name'] ?? ''));
+            $previousName = (string)$existingRecord['name'];
+            $previousType = (string)$existingRecord['type'];
+            $carriedComment = $this->recordCommentService->commentToCarry($zoneId, $recordId, $previousName, $previousType, $storedName, $recordData['type']);
+
             // Use RecordManager to edit the record
             $success = $this->recordManager->editRecord($recordData);
 
             if (!$success) {
                 return $this->returnApiError('Failed to update record', 500);
+            }
+            if ($carriedComment !== null) {
+                $this->recordCommentService->carryCommentOnRename(
+                    $this->backendProvider,
+                    $zoneId,
+                    $recordId,
+                    $previousName,
+                    $previousType,
+                    $storedName,
+                    $recordData['type'],
+                    $carriedComment,
+                    $this->getAuthenticatedUsername()
+                );
             }
 
             // Update SOA serial after editing the record (except for SOA records themselves)

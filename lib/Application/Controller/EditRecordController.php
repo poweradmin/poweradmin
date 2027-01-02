@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -47,7 +47,6 @@ use Poweradmin\Domain\Service\Validator;
 use Poweradmin\Domain\ValueObject\RecordIdentifier;
 use Poweradmin\Infrastructure\Logger\LegacyLogger;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
-use Poweradmin\Infrastructure\Service\ApiDnsBackendProvider;
 use Poweradmin\Infrastructure\Utility\IpAddressRetriever;
 
 class EditRecordController extends BaseController
@@ -291,12 +290,14 @@ class EditRecordController extends BaseController
         }
 
         $showRecordComments = $this->config->get('interface', 'show_record_comments', false);
-        // Looked up before the write: API mode drops an emptied RRset together with its comment.
-        // A record with its own linked comment keeps it, so there is nothing to carry over.
-        $carriedComment = null;
-        if (!$showRecordComments && $this->recordCommentService->findCommentByRecordId(RecordIdHelper::normalizeId($_POST['rid'])) === null) {
-            $carriedComment = $this->recordCommentService->findComment($zid, $old_record_info['name'], $old_record_info['type'])?->getComment();
-        }
+        $carriedComment = $showRecordComments ? null : $this->recordCommentService->commentToCarry(
+            (int)$zid,
+            RecordIdHelper::normalizeId($_POST['rid']),
+            (string)$old_record_info['name'],
+            (string)$old_record_info['type'],
+            (string)($postData['name'] ?? $old_record_info['name']),
+            (string)($postData['type'] ?? $old_record_info['type'])
+        );
 
         $ret_val = $dnsRecord->editRecord($postData, $showRecordComments ? [
             'content' => (string)($_POST['comment'] ?? ''),
@@ -366,8 +367,18 @@ class EditRecordController extends BaseController
                     $this->userContextService->getLoggedInUsername()
                 );
             }
-        } elseif ($nameOrTypeChanged && $carriedComment !== null && $carriedComment !== '') {
-            $this->carryCommentOnRename((int)$zid, RecordIdHelper::normalizeId($_POST['rid']), $old_record_info, $new_record_info, $carriedComment);
+        } elseif ($nameOrTypeChanged) {
+            $this->recordCommentService->carryCommentOnRename(
+                $this->createDnsBackendProvider(),
+                (int)$zid,
+                RecordIdHelper::normalizeId($_POST['rid']),
+                (string)$old_record_info['name'],
+                (string)$old_record_info['type'],
+                (string)$new_record_info['name'],
+                (string)$new_record_info['type'],
+                $carriedComment,
+                $this->userContextService->getLoggedInUsername()
+            );
         }
 
         if ($this->config->get('dnssec', 'enabled', false)) {
@@ -382,45 +393,5 @@ class EditRecordController extends BaseController
         $this->redirect('/zones/' . $zid . '/edit');
 
         return true;
-    }
-
-    /**
-     * Give a renamed record the comment of its old name, never replacing one already at the new name.
-     * The old name keeps it while other records stay there, or when that cannot be told.
-     */
-    private function carryCommentOnRename(int $zoneId, int|string $recordId, array $old, array $new, string $comment): void
-    {
-        $provider = $this->createDnsBackendProvider();
-        $account = $this->userContextService->getLoggedInUsername();
-        // Records are saved lowercased, and the API comment write matches the name exactly
-        $new['name'] = strtolower((string)$new['name']);
-
-        if ($provider instanceof ApiDnsBackendProvider) {
-            // The repository's find() cannot tell a failed read from no comment, so read the records
-            $target = $provider->readRecordsByName($zoneId, $new['name'], $new['type']);
-            if ($target === null) {
-                return;
-            }
-            // The comment belongs to the whole RRset here, so a commented target is left alone
-            if (array_filter(array_column($target, 'api_comment'), static fn(?string $text): bool => $text !== null && $text !== '') !== []) {
-                return;
-            }
-            $siblings = $provider->readRecordsByName($zoneId, $old['name'], $old['type']);
-            if ($siblings === []) {
-                $this->recordCommentService->updateComment($zoneId, $old['name'], $old['type'], $new['name'], $new['type'], $comment, $account);
-                return;
-            }
-        } else {
-            $siblings = array_filter(
-                $provider->getRecordsByName($zoneId, $old['name'], $old['type']),
-                static fn(array $record): bool => (string)$record['id'] !== (string)$recordId
-            );
-        }
-
-        $this->recordCommentService->updateCommentForRecord($zoneId, $new['name'], $new['type'], $comment, $recordId, $account);
-        // Only the unlinked comment goes: a record renamed earlier still has its own under the old name
-        if ($siblings === []) {
-            $this->recordCommentService->deleteLegacyComment($zoneId, $old['name'], $old['type']);
-        }
     }
 }

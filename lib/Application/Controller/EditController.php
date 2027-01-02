@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -34,6 +34,7 @@ namespace Poweradmin\Application\Controller;
 
 use Poweradmin\Application\Service\ResultPaginator;
 use Exception;
+use Poweradmin\Domain\Service\DnsValidation\HostnameValidator;
 use Poweradmin\Domain\Utility\RecordIdHelper;
 use Poweradmin\Application\Presenter\PaginationPresenter;
 use Poweradmin\Application\Service\AuditService;
@@ -640,6 +641,7 @@ class EditController extends BaseController
                 $serial_mismatch = true;
             } else {
                 $showRecordComments = $this->config->get('interface', 'show_record_comments', false);
+                $hostnameValidator = new HostnameValidator($this->config);
                 foreach ($_POST['record'] as &$record) {
                     // Rows end with a hidden _complete marker; max_input_vars truncation
                     // drops it, so skip such rows and flag the partial save.
@@ -682,6 +684,14 @@ class EditController extends BaseController
 
                     // Uppercased after the change check, so an untouched lowercase row is not rewritten
                     $record['type'] = strtoupper(trim((string)$record['type']));
+                    $carriedComment = null;
+                    $newName = '';
+                    // Read before the write: in API mode the id no longer resolves after a rename
+                    $stored = $showRecordComments ? null : $this->recordRepository->getRecordFromId($record['rid']);
+                    if ($stored !== null && (int)$stored['domain_id'] === $zone_id) {
+                        $newName = $hostnameValidator->normalizeRecordName((string)$record['name'], $zone_name);
+                        $carriedComment = $this->recordCommentService->commentToCarry($zone_id, RecordIdHelper::normalizeId($record['rid']), (string)$stored['name'], (string)$stored['type'], $newName, $record['type']);
+                    }
                     $edit_record = $this->dnsRecord->editRecord($record, $showRecordComments ? [
                         'content' => (string)($record['comment'] ?? ''),
                         'account' => $this->userContextService->getLoggedInUsername() ?? '',
@@ -691,6 +701,20 @@ class EditController extends BaseController
                     } else {
                         $log->logAfter($record['rid'], $record);
                         $log->write();
+
+                        if ($carriedComment !== null) {
+                            $this->recordCommentService->carryCommentOnRename(
+                                $this->createDnsBackendProvider(),
+                                $zone_id,
+                                RecordIdHelper::normalizeId($record['rid']),
+                                (string)$stored['name'],
+                                (string)$stored['type'],
+                                $newName,
+                                $record['type'],
+                                $carriedComment,
+                                $this->userContextService->getLoggedInUsername()
+                            );
+                        }
 
                         if ($showRecordComments) {
                             // Use per-record comment (linked by record ID via record_comment_links table)

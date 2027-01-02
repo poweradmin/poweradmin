@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -483,16 +483,34 @@ class ZonesRecordsBulkController extends PublicApiController
             'rid' => $recordId,
             'zid' => $zoneId,
             'name' => DnsHelper::restoreZoneSuffix($name, (string)($zoneName ?? $this->zoneRepository->getZoneById($zoneId)['name'] ?? '')),
-            'type' => strtoupper($type),
+            'type' => strtoupper(trim($type)),
             'content' => $content,
             'ttl' => $ttl,
             'prio' => $prio,
             'disabled' => $disabled
         ];
 
+        $storedName = (new HostnameValidator($this->getConfig()))->normalizeRecordName($recordData['name'], (string)($zoneName ?? $this->zoneRepository->getZoneById($zoneId)['name'] ?? ''));
+        $previousName = (string)$existingRecord['name'];
+        $previousType = (string)$existingRecord['type'];
+        $carriedComment = $this->recordCommentService->commentToCarry($zoneId, $recordId, $previousName, $previousType, $storedName, $recordData['type']);
+
         // Use RecordManager to edit the record
         if (!$this->recordManager->editRecord($recordData)) {
             throw new ApiErrorException('Failed to update record', 500);
+        }
+        if ($carriedComment !== null) {
+            $this->recordCommentService->carryCommentOnRename(
+                $this->backendProvider,
+                $zoneId,
+                $recordId,
+                $previousName,
+                $previousType,
+                $storedName,
+                $recordData['type'],
+                $carriedComment,
+                $this->getAuthenticatedUsername()
+            );
         }
 
         return $recordData['type'];

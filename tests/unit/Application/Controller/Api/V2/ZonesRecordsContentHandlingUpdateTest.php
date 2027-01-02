@@ -4,7 +4,7 @@
  *  See <https://www.poweradmin.org> for more details.
  *
  *  Copyright 2007-2010 Rejo Zenger <rejo@zenger.nl>
- *  Copyright 2010-2026 Poweradmin Development Team
+ *  Copyright 2010-2027 Poweradmin Development Team
  *
  *  This program is free software: you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -28,11 +28,13 @@ use PHPUnit\Framework\TestCase;
 use Poweradmin\Application\Controller\Api\V1\ZonesRecordsController as V1ZonesRecordsController;
 use Poweradmin\Application\Controller\Api\V2\ZonesRecordsBulkController;
 use Poweradmin\Application\Controller\Api\V2\ZonesRecordsController;
+use Poweradmin\Application\Service\RecordCommentService;
 use Poweradmin\Domain\Repository\RecordRepositoryInterface;
 use Poweradmin\Domain\Repository\ZoneRepositoryInterface;
 use Poweradmin\Domain\Service\ApiPermissionService;
 use Poweradmin\Domain\Service\Dns\RecordManagerInterface;
 use Poweradmin\Domain\Service\DnsBackendProvider;
+use Poweradmin\Infrastructure\Configuration\ConfigurationManager;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
@@ -118,6 +120,8 @@ class ZonesRecordsContentHandlingUpdateTest extends TestCase
             'permissionService' => $permissions,
             'backendProvider' => $backend,
             'recordManager' => $manager,
+            'recordCommentService' => $this->createMock(RecordCommentService::class),
+            'config' => ConfigurationManager::getInstance(),
             'pathParameters' => ['id' => '7', 'record_id' => '5'],
             'authenticatedUserId' => 1,
             'request' => Request::create('/', 'PUT', [], [], [], [], (string)json_encode($body)),
