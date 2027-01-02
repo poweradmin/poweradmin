@@ -12,14 +12,27 @@ secret='Session-test&?=+%#'
 key=$(openssl rand -hex 32)
 api_key=$(openssl rand -hex 32)
 
+log() {
+    printf '[%s +%ss] %s\n' "${store%@*}" "$SECONDS" "$*" >&2
+}
+
 cleanup() {
+    local rc=$?
+    if (( rc != 0 )); then
+        log "Failed with exit code $rc"
+        # Full logs, request headers and response bodies may contain credentials.
+        docker inspect --format '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' \
+            "$net-a" "$net-b" "$net-c" "$net-store" >&2 2>/dev/null || true
+    fi
     docker rm -fv "$net-a" "$net-b" "$net-c" "$net-store" >/dev/null 2>&1 || true
     docker volume rm "$net" "$net-config" >/dev/null 2>&1 || true
     docker network rm "$net" >/dev/null 2>&1 || true
     rm -rf "$tmp"
 }
 trap cleanup EXIT
+trap 'log "Command failed at line $LINENO"' ERR
 
+log "Checking startup validation"
 docker network create "$net" >/dev/null
 docker volume create "$net" >/dev/null
 docker volume create "$net-config" >/dev/null
@@ -44,6 +57,30 @@ docker run -d --name "$net-store" --network "$net" --network-alias store --netwo
     --tls-cert-file /tls/server.crt --tls-key-file /tls/server.key --tls-ca-cert-file /tls/server.crt \
     --aclfile /tls/users.acl >/dev/null
 
+# Only retry idempotent probes during startup or recovery. A published port can
+# reset connections while the entrypoint is still checking the session store.
+wait_for_http() {
+    local replica=$1 base=$2 path=$3 status rc state
+    local deadline=$((SECONDS + 60))
+    log "Waiting for replica $replica $path"
+    while (( SECONDS < deadline )); do
+        rc=0
+        status=$(curl -s --connect-timeout 2 --max-time 5 -o "$tmp/probe" -w '%{http_code}' "$base$path") || rc=$?
+        if (( rc == 0 )) && [[ "$status" == 200 ]]; then
+            if [[ "$path" == /ping ]] || grep -q '"session":"ok"' "$tmp/probe"; then
+                log "Replica $replica $path ready"
+                return 0
+            fi
+        fi
+        state=$(docker inspect -f '{{.State.Status}}' "$net-$replica") || return 1
+        log "Replica $replica $path not ready (curl=$rc HTTP=$status container=$state)"
+        [[ "$state" == running ]] || return 1
+        sleep 1
+    done
+    log "Timed out waiting for replica $replica $path"
+    return 1
+}
+
 start() {
     local name="$net-$1" url
     local -a mounts=()
@@ -55,18 +92,23 @@ start() {
         -e PA_HEALTH_ENABLED=true -e PA_HEALTH_PING_ENABLED=true -e "PA_SESSION_KEY=${2:-$key}" \
         -e PA_SESSION_STORAGE=redis -e PA_SESSION_TIMEOUT=480 -e PA_SESSION_MAX_LIFETIME=900 -e PA_SESSION_REDIS_HOST=store -e PA_SESSION_REDIS_PREFIX=test: \
         -e PA_SESSION_REDIS_USERNAME=web -e PA_SESSION_REDIS_PASSWORD__FILE=/run/secrets/password \
-        -e PA_SESSION_REDIS_TLS=true -e PA_SESSION_REDIS_CA=/ca.crt "$image" >/dev/null
-    url="http://$(docker port "$name" 80/tcp)"
-    curl -fs --max-time 5 --retry 5 --retry-all-errors --retry-delay 1 "$url/api/health" | grep -q '"session":"ok"' || return 1
+        -e PA_SESSION_REDIS_TLS=true -e PA_SESSION_REDIS_CA=/ca.crt "$image" >/dev/null || return 1
+    url="http://$(docker port "$name" 80/tcp)" || return 1
+    wait_for_http "$1" "$url" /api/health || return 1
     echo "$url"
 }
 
 request() {
-    local expected=$1 status
+    local expected=$1 status rc
     shift
-    status=$(curl --max-time 10 -sS -b "$jar" -c "$jar" -o "$tmp/body" -w '%{http_code}' "$@")
+    rc=0
+    status=$(curl --max-time 10 -sS -b "$jar" -c "$jar" -o "$tmp/body" -w '%{http_code}' "$@") || rc=$?
+    if (( rc != 0 )); then
+        log "Request to $1 failed (curl=$rc, expected HTTP $expected)"
+        return "$rc"
+    fi
     if [[ "$status" != "$expected" ]]; then
-        echo "Expected $expected from $1, got $status" >&2
+        log "Expected $expected from $1, got $status"
         exit 1
     fi
 }
@@ -99,6 +141,7 @@ set_acl_permission() {
 
 a=$(start a)
 b=$(start b)
+log "Checking denied writes and deletes"
 set_acl_permission -setex
 request 503 "$a/login"
 if grep -q PHPSESSID "$jar"; then exit 1; fi
@@ -110,6 +153,7 @@ set_acl_permission +del
 request 200 "$b/api/health"
 
 # These CLI requests use the same credentials and INI as the HTTP workers.
+log "Checking TLS, credentials, key isolation and locking"
 for mode in untrusted wrong-name unauthorized; do
     if worker b "$mode" >"$tmp/error" 2>&1; then exit 1; fi
     grep -qx 'Redis session operation failed.' "$tmp/error"
@@ -157,6 +201,7 @@ fresh=$(worker b update "$sid")
 [[ "$fresh" != "$sid "* && "$fresh" == *" 1" ]]
 
 # Backdate only the application timestamps, leaving the store TTL intact.
+log "Checking expiration and mismatched application keys"
 c=$(start c "$(openssl rand -hex 32)")
 for mode in idle absolute wrong-key; do
     : >"$jar"
@@ -171,6 +216,7 @@ for mode in idle absolute wrong-key; do
     fi
 done
 : >"$jar"
+log "Checking cross-replica MFA and CSRF"
 totp=$(docker exec "$net-a" php -r 'require "vendor/autoload.php"; echo (new PragmaRX\Google2FA\Google2FA())->generateSecretKey(32);')
 docker exec "$net-a" sqlite3 /db/pdns.db "INSERT INTO user_mfa (user_id,enabled,secret) VALUES (1,1,'$totp');
     INSERT INTO api_keys (name,secret_key,created_by) VALUES ('smoke','$api_key',1);"
@@ -191,24 +237,27 @@ docker stop "$net-a" >/dev/null
 request 302 "$b/zones/add/master" --data-urlencode "_token=$csrf" -d 'domain=shared.example&dom_type=MASTER&owner=1&zone_template=none&submit=1'
 test "$(docker exec "$net-b" sqlite3 /db/pdns.db "SELECT count(*) FROM domains WHERE name='shared.example'")" = 1
 
+log "Restarting replica b with the session store offline"
 docker stop "$net-store" >/dev/null
 cp "$jar" "$tmp/active"
 # An unavailable store during boot still allows authenticated API requests.
 docker restart "$net-b" >/dev/null
 b="http://$(docker port "$net-b" 80/tcp)"
-curl -fs --retry 5 --retry-all-errors --retry-delay 1 "$b/ping" >/dev/null
+wait_for_http b "$b" /ping
 request 503 "$b/api/health"
 request 200 "$b/ping"
 request 200 "$b/api/v2/zones" -H "X-API-Key: $api_key"
 request 503 "$b/"
 cmp "$jar" "$tmp/active"
+log "Restoring the session store"
 docker start "$net-store" >/dev/null
-curl -fs --retry 5 --retry-all-errors --retry-delay 1 "$b/api/health" | grep -q '"session":"ok"'
+wait_for_http b "$b" /api/health
 request 200 "$b/zones/add/master"
 request 302 "$b/logout"
+log "Checking logout after restarting replica a"
 docker start "$net-a" >/dev/null
 a="http://$(docker port "$net-a" 80/tcp)"
-curl -fs --retry 5 --retry-all-errors --retry-delay 1 "$a/ping" >/dev/null
+wait_for_http a "$a" /ping
 cp "$tmp/active" "$jar"
 request 302 "$a/zones/add/master"
 docker logs "$net-a" >"$tmp/log" 2>&1
