@@ -27,12 +27,13 @@
                         <small class="text-muted">{% trans %}Optional: more detailed description of this permission set{% endtrans %}</small>
                     </div>
 
-                    {% if show_user_access_templates and show_group_access_templates %}
+                    {% if (show_user_access_templates and show_group_access_templates) or api_key_templates_allowed %}
                     <div class="mb-3">
                         <label for="template_type" class="form-label">{% trans %}Template Type{% endtrans %} <span class="text-danger">*</span></label>
                         <select class="form-select form-select-sm" id="template_type" name="template_type" required>
-                            <option value="user" selected>{% trans %}User Template{% endtrans %}</option>
-                            <option value="group">{% trans %}Group Template{% endtrans %}</option>
+                            {% if show_user_access_templates or not show_group_access_templates %}<option value="user">{% trans %}User Template{% endtrans %}</option>{% endif %}
+                            {% if show_group_access_templates %}<option value="group">{% trans %}Group Template{% endtrans %}</option>{% endif %}
+                            {% if api_key_templates_allowed %}<option value="api_key">{% trans %}API Key Template{% endtrans %}</option>{% endif %}
                         </select>
                         <small class="text-muted">{% trans %}User templates apply globally; Group templates apply only to group-owned zones{% endtrans %}</small>
                         <div class="invalid-feedback">{% trans %}Please select a template type{% endtrans %}</div>

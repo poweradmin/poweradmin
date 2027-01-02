@@ -27,6 +27,8 @@ use Exception;
 use Poweradmin\Domain\Model\ApiKey;
 use Poweradmin\Domain\Model\Permission;
 use Poweradmin\Domain\Model\ApiKeyScope;
+use Poweradmin\Domain\Enum\PermissionTemplateType;
+use Poweradmin\Domain\Repository\PermissionTemplateRepositoryInterface;
 use Poweradmin\Domain\Port\ActorInterface;
 use Poweradmin\Domain\Port\TransactionInterface;
 use Poweradmin\Domain\Repository\UserAdminInterface;
@@ -73,7 +75,8 @@ class ApiKeyService
         ActorInterface $actor,
         ?LoggerInterface $logger = null,
         ?TransactionInterface $transaction = null,
-        ?UserAdminInterface $userLocks = null
+        ?UserAdminInterface $userLocks = null,
+        private readonly ?PermissionTemplateRepositoryInterface $permissionTemplates = null
     ) {
         $this->apiKeyRepository = $apiKeyRepository;
         $this->users = $users;
@@ -102,7 +105,7 @@ class ApiKeyService
      *
      * @return array Array of API keys with creator usernames
      */
-    public function getAllApiKeys(): array
+    public function getAllApiKeys(bool $includeZones = false): array
     {
         $userId = $this->actor->userId() ?? 0;
 
@@ -115,6 +118,9 @@ class ApiKeyService
 
         foreach ($apiKeys as $key) {
             $this->attachCreator($key);
+            if ($includeZones) {
+                $key->setZoneIds($this->apiKeyRepository->getZoneIds((int)$key->getId()));
+            }
         }
 
         return $apiKeys;
@@ -155,9 +161,13 @@ class ApiKeyService
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[] $zoneIds Zones the key is restricted to; empty means no restriction
      */
-    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = []): ApiKeyWriteResult
+    public function createApiKey(string $name, ?DateTime $expiresAt = null, bool $isReadonly = false, ?array $allowedOperations = null, array $zoneIds = [], ?int $permissionTemplateId = null, ?int $ownerId = null): ApiKeyWriteResult
     {
-        $userId = $this->actor->userId() ?? 0;
+        $actorId = $this->actor->userId() ?? 0;
+        $userId = $ownerId ?? $actorId;
+        if ($userId !== $actorId && (!$this->currentUserHasPermission(Permission::PERM_USER_IS_UEBERUSER) || !$this->ownerIsActive($userId))) {
+            return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_FORBIDDEN, _('Cannot create API keys for this owner.'), Refusal::FORBIDDEN);
+        }
 
         if (!$this->config->get('api', 'enabled', false)) {
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_API_DISABLED, _('API functionality is disabled.'), Refusal::FORBIDDEN);
@@ -171,11 +181,15 @@ class ApiKeyService
             return $refused;
         }
 
+        if ($permissionTemplateId !== null && $this->templatePermissions($permissionTemplateId) === null) {
+            return $this->invalidTemplate();
+        }
+
         if ($zoneIds !== [] && !$this->apiKeyRepository->zoneScopesReady()) {
             return $this->zoneScopesNotReady();
         }
 
-        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds): ApiKeyWriteResult {
+        $create = function () use ($userId, $name, $expiresAt, $isReadonly, $allowedOperations, $zoneIds, $permissionTemplateId): ApiKeyWriteResult {
             $maxKeysPerUser = $this->config->get('api', 'max_keys_per_user', 5);
             if ($this->apiKeyRepository->countByUser($userId) >= $maxKeysPerUser && !$this->currentUserHasPermission(Permission::PERM_USER_IS_UEBERUSER)) {
                 return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_LIMIT, _('You have reached the maximum number of API keys allowed.'), Refusal::CONFLICT);
@@ -191,6 +205,7 @@ class ApiKeyService
                 $expiresAt
             );
             $apiKey->setIsReadonly($isReadonly);
+            $apiKey->setPermissionTemplateId($permissionTemplateId);
             $apiKey->setAllowedOperations($this->sanitizeOperations($allowedOperations));
 
             $saved = $this->apiKeyRepository->save($apiKey);
@@ -240,8 +255,21 @@ class ApiKeyService
      * @param string[]|null $allowedOperations Operations the key may perform; null/empty means all
      * @param int[]|null $zoneIds Zones the key is restricted to; null leaves them unchanged, [] clears
      */
-    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null): ApiKeyWriteResult
+    public function updateApiKey(int $id, string $name, ?DateTime $expiresAt = null, bool $disabled = false, bool $isReadonly = false, ?array $allowedOperations = null, ?array $zoneIds = null, ?int $permissionTemplateId = null): ApiKeyWriteResult
     {
+        return $this->withTargetOwnerLock($id, fn(): ApiKeyWriteResult => $this->updateApiKeyLocked($id, $name, $expiresAt, $disabled, $isReadonly, $allowedOperations, $zoneIds, $permissionTemplateId));
+    }
+
+    private function updateApiKeyLocked(
+        int $id,
+        string $name,
+        ?DateTime $expiresAt = null,
+        bool $disabled = false,
+        bool $isReadonly = false,
+        ?array $allowedOperations = null,
+        ?array $zoneIds = null,
+        ?int $permissionTemplateId = null
+    ): ApiKeyWriteResult {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_NOT_FOUND, _('API key not found or you do not have permission to edit it.'), Refusal::NOT_FOUND);
@@ -263,6 +291,13 @@ class ApiKeyService
         // Nor one the upgrade could not map (stored as 0): saved with no zone, the key would become unrestricted
         if ($zoneIds === [] && self::hasUnmappedZoneScope($apiKey)) {
             $zoneIds = null;
+        }
+
+        if ($permissionTemplateId !== null && $permissionTemplateId !== 0 && $this->templatePermissions($permissionTemplateId) === null) {
+            return $this->invalidTemplate();
+        }
+        if ($permissionTemplateId !== null) {
+            $apiKey->setPermissionTemplateId($permissionTemplateId === 0 ? null : $permissionTemplateId);
         }
 
         $apiKey->setName($name);
@@ -288,6 +323,11 @@ class ApiKeyService
      */
     public function deleteApiKey(int $id): ApiKeyWriteResult
     {
+        return $this->withTargetOwnerLock($id, fn(): ApiKeyWriteResult => $this->deleteApiKeyLocked($id));
+    }
+
+    private function deleteApiKeyLocked(int $id): ApiKeyWriteResult
+    {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_NOT_FOUND, _('API key not found or you do not have permission to delete it.'), Refusal::NOT_FOUND);
@@ -305,6 +345,11 @@ class ApiKeyService
      * Regenerate the secret key for an API key
      */
     public function regenerateSecretKey(int $id): ApiKeyWriteResult
+    {
+        return $this->withTargetOwnerLock($id, fn(): ApiKeyWriteResult => $this->regenerateSecretKeyLocked($id));
+    }
+
+    private function regenerateSecretKeyLocked(int $id): ApiKeyWriteResult
     {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
@@ -324,6 +369,11 @@ class ApiKeyService
      */
     public function toggleApiKey(int $id, bool $disabled): ApiKeyWriteResult
     {
+        return $this->withTargetOwnerLock($id, fn(): ApiKeyWriteResult => $this->toggleApiKeyLocked($id, $disabled));
+    }
+
+    private function toggleApiKeyLocked(int $id, bool $disabled): ApiKeyWriteResult
+    {
         $apiKey = $this->getApiKey($id);
         if ($apiKey === null) {
             return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_NOT_FOUND, _('API key not found or you do not have permission to edit it.'), Refusal::NOT_FOUND);
@@ -337,7 +387,55 @@ class ApiKeyService
         return ApiKeyWriteResult::ok($this->apiKeyRepository->save($apiKey));
     }
 
-    private function canManageKeys(): bool
+    /**
+     * @template T
+     * @param list<int|null> $ownerIds
+     * @param callable(): T $work
+     * @return T
+     */
+    public function withOwnersLocked(array $ownerIds, callable $work): mixed
+    {
+        if ($this->transaction === null || $this->userLocks === null) {
+            return $work();
+        }
+        $ownerIds = array_values(array_unique(array_filter($ownerIds, static fn(?int $id): bool => $id !== null && $id > 0)));
+        sort($ownerIds, SORT_NUMERIC);
+        $owned = !$this->transaction->inTransaction();
+        if ($owned) {
+            $this->transaction->begin();
+        }
+        try {
+            foreach ($ownerIds as $ownerId) {
+                $this->userLocks->lockForZoneLimit($ownerId);
+            }
+            $result = $work();
+            if ($owned) {
+                if ($result instanceof ApiKeyWriteResult && !$result->success) {
+                    $this->transaction->rollBack();
+                } else {
+                    $this->transaction->commit();
+                }
+            }
+            return $result;
+        } catch (Throwable $e) {
+            if ($owned && $this->transaction->inTransaction()) {
+                $this->transaction->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** @param callable(): ApiKeyWriteResult $work */
+    private function withTargetOwnerLock(int $id, callable $work): ApiKeyWriteResult
+    {
+        if ($this->transaction === null || $this->userLocks === null) {
+            return $work();
+        }
+        $ownerId = $this->apiKeyRepository->findById($id)?->getCreatedBy();
+        return $this->withOwnersLocked([$ownerId], $work);
+    }
+
+    public function canManageKeys(): bool
     {
         return $this->currentUserHasPermission(Permission::PERM_USER_IS_UEBERUSER) || $this->currentUserHasPermission(Permission::PERM_API_MANAGE_KEYS);
     }
@@ -468,10 +566,17 @@ class ApiKeyService
 
             $zoneIds = $this->apiKeyRepository->getZoneIds($apiKey->getId());
 
+            $templateId = $apiKey->getPermissionTemplateId();
+            $permissions = $templateId === null ? null : $this->templatePermissions($templateId);
+            if ($templateId !== null && $permissions === null) {
+                return null;
+            }
+
             return new ApiKeyScope(
                 $zoneIds === [] ? null : $zoneIds,
                 $apiKey->getAllowedOperations(),
-                $apiKey->isReadonly()
+                $apiKey->isReadonly(),
+                templatePermissions: $permissions
             );
         } catch (Exception $e) {
             $this->logger->error('Failed to resolve API key scope: {error}', ['error' => $e->getMessage()]);
@@ -505,7 +610,33 @@ class ApiKeyService
         return $apiKey;
     }
 
-    private function ownerIsActive(?int $userId): bool
+    /** @return list<array<string, mixed>> */
+    public function listPermissionTemplates(): array
+    {
+        return $this->permissionTemplates?->listPermissionTemplates(PermissionTemplateType::API_KEY->value) ?? [];
+    }
+
+    /** @return string[]|null Null for an invalid or unavailable template, not an empty template. */
+    public function templatePermissions(int $id): ?array
+    {
+        if ($id < 1 || $this->permissionTemplates === null || !$this->permissionTemplates->validateTemplateType($id, PermissionTemplateType::API_KEY->value)) {
+            return null;
+        }
+        $grants = $this->permissionTemplates->getPermissionsByTemplateId($id, true);
+        foreach ($grants as $grant) {
+            if (!is_string($grant) || !PermissionService::isApiKeyPermission($grant)) {
+                return null;
+            }
+        }
+        return array_values($grants);
+    }
+
+    private function invalidTemplate(): ApiKeyWriteResult
+    {
+        return ApiKeyWriteResult::refused(ApiKeyWriteResult::ERR_INVALID, _('Invalid API key permission template.'), Refusal::INVALID_INPUT);
+    }
+
+    public function ownerIsActive(?int $userId): bool
     {
         if ($userId === null) {
             return false;

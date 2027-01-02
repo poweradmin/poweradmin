@@ -133,10 +133,18 @@ abstract class PublicApiController extends AbstractApiController
             // The key authenticated, so its scope must resolve. A null here means a
             // lookup error (e.g. transient DB failure); fail closed rather than fall
             // back to an unrestricted scope and grant more than the key allows.
-            if ($this->apiKeyScope === null) {
+            if ($this->apiKeyScope === null || $this->authenticatedUserId <= 0) {
                 $response = $this->returnApiError('Unable to verify API key permissions', 403);
                 $this->sendAndHalt($response);
             }
+        }
+
+        $templatePermissions = $this->apiKeyScope?->getTemplatePermissions();
+        if ($templatePermissions !== null) {
+            if (!$this->acceptsPermissionTemplateKey()) {
+                $this->sendAndHalt($this->returnApiError('Forbidden: this endpoint does not accept permission-template API keys', 403));
+            }
+            $this->services()->permissionService()->bindApiKeyPermissions($this->authenticatedUserId, $templatePermissions);
         }
 
         // Try Basic auth if API key auth failed and it's enabled
@@ -163,14 +171,17 @@ abstract class PublicApiController extends AbstractApiController
 
         // The request's services act as the key owner from here on, so the change
         // log and audit lines name the API principal instead of "system".
-        if ($this->authenticatedUserId > 0) {
-            $this->services()->bindActor(new ApiKeyActor($this->authenticatedUserId, $this->getAuthenticatedUsername()));
-        }
+        $this->services()->bindActor(new ApiKeyActor($this->authenticatedUserId, $this->getAuthenticatedUsername()));
     }
 
     /**
      * True when the request authenticated with an API key rather than Basic credentials.
      */
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return false;
+    }
+
     protected function authenticatedByApiKey(): bool
     {
         return $this->apiKeyScope !== null;

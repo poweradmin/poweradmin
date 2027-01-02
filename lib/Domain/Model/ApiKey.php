@@ -43,6 +43,7 @@ class ApiKey implements JsonSerializable
     private string $creatorFullname = '';
     private bool $creatorActive = true;
     private bool $isReadonly = false;
+    private ?int $permissionTemplateId = null;
     /** @var string[]|null Operations the key may perform; null means all */
     private ?array $allowedOperations = null;
     /** @var int[]|null Zones the key is restricted to; null/empty means no restriction */
@@ -381,6 +382,43 @@ class ApiKey implements JsonSerializable
         $this->zoneIds = ($zoneIds === null || $zoneIds === []) ? null : array_values(array_map('intval', $zoneIds));
     }
 
+    /** Compare persisted scopes conservatively: a template id represents a live policy, not today's grant set. */
+    public function scopeIsWithin(self $ceiling): bool
+    {
+        if ($ceiling->isReadonly() && !$this->isReadonly()) {
+            return false;
+        }
+        if ($ceiling->getPermissionTemplateId() !== null && $this->getPermissionTemplateId() !== $ceiling->getPermissionTemplateId()) {
+            return false;
+        }
+        if ($ceiling->getExpiresAt() !== null && ($this->getExpiresAt() === null || $this->getExpiresAt() > $ceiling->getExpiresAt())) {
+            return false;
+        }
+        return self::listIsWithin($this->getAllowedOperations(), $ceiling->getAllowedOperations())
+            && self::listIsWithin($this->getZoneIds(), $ceiling->getZoneIds());
+    }
+
+    public function isUnrestrictedForDelegation(): bool
+    {
+        return !$this->isReadonly() && $this->getAllowedOperations() === null && $this->getZoneIds() === null
+            && $this->getPermissionTemplateId() === null && $this->getExpiresAt() === null;
+    }
+
+    private static function listIsWithin(?array $requested, ?array $ceiling): bool
+    {
+        return $ceiling === null || ($requested !== null && array_diff($requested, $ceiling) === []);
+    }
+
+    public function getPermissionTemplateId(): ?int
+    {
+        return $this->permissionTemplateId;
+    }
+
+    public function setPermissionTemplateId(?int $id): void
+    {
+        $this->permissionTemplateId = $id;
+    }
+
     /**
      * Specifies data which should be serialized to JSON
      *
@@ -405,6 +443,7 @@ class ApiKey implements JsonSerializable
             'creatorUsername' => $this->creatorUsername,
             'creatorFullname' => $this->creatorFullname,
             'isReadonly' => $this->isReadonly,
+            'permissionTemplateId' => $this->permissionTemplateId,
             'allowedOperations' => $this->allowedOperations,
             'zoneIds' => $this->zoneIds,
         ];

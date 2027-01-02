@@ -139,4 +139,39 @@ class PermissionTemplateWriteServicePermIdTest extends TestCase
 
         $this->assertTrue($result['success']);
     }
+
+    public function testNonAdministratorCannotCreateOrEditApiKeyTemplate(): void
+    {
+        $service = $this->service(false);
+        $this->templates->method('getPermissionTemplateDetails')->willReturn(['template_type' => 'api_key']);
+        $this->templates->expects(self::never())->method('addPermissionTemplate');
+        $this->templates->expects(self::never())->method('updatePermissionTemplateDetails');
+        self::assertSame(403, $service->create(self::CALLER_ID, ['template_type' => 'api_key'] + $this->details([]))['status']);
+        self::assertSame(403, $service->update(self::CALLER_ID, self::TEMPLATE_ID, ['templ_name' => 'renamed', 'templ_descr' => ''])['status']);
+    }
+
+    public function testApiKeyTemplateRejectsAdministrativePermissionAndTypeConversions(): void
+    {
+        $service = $this->service(true);
+        $this->templates->method('getPermissionTemplateDetails')->willReturn(['template_type' => 'api_key']);
+        $this->templates->method('getPermissionsByTemplateId')->willReturn([
+            ['id' => 4, 'name' => 'zone_content_view_own'],
+            ['id' => 53, 'name' => 'user_is_ueberuser'],
+        ]);
+        $this->templates->expects(self::never())->method('addPermissionTemplate');
+        $this->templates->expects(self::never())->method('updatePermissionTemplateDetails');
+        self::assertSame(400, $service->create(self::CALLER_ID, ['template_type' => 'api_key'] + $this->details([53]))['status']);
+        self::assertSame(400, $service->update(self::CALLER_ID, self::TEMPLATE_ID, $this->details([4]))['status']);
+    }
+
+    public function testAdministratorCanCreateApiKeyTemplateWithExplicitZonePermission(): void
+    {
+        $service = $this->service(true);
+        $this->templates->method('getPermissionsByTemplateId')->willReturn([
+            ['id' => 4, 'name' => 'zone_content_view_own'],
+        ]);
+        $this->templates->expects(self::once())->method('addPermissionTemplate')->willReturn(11);
+        $result = $service->create(self::CALLER_ID, ['template_type' => 'api_key'] + $this->details([4]));
+        self::assertTrue($result['success']);
+    }
 }

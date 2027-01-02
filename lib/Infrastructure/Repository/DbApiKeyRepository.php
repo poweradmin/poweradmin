@@ -212,10 +212,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 INSERT INTO api_keys (
                     name, secret_key, created_by, created_at, last_used_at, disabled, expires_at,
-                    is_readonly, allowed_operations
+                    is_readonly, allowed_operations, permission_template_id
                 ) VALUES (
                     :name, :secretKey, :createdBy, :createdAt, :lastUsedAt, :disabled, :expiresAt,
-                    :isReadonly, :allowedOperations
+                    :isReadonly, :allowedOperations, :permissionTemplateId
                 )
             ");
             $stmt->bindValue(':secretKey', self::hashSecretKey($apiKey->getSecretKey()));
@@ -223,9 +223,9 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 UPDATE api_keys SET
                     name = :name, secret_key = :secretKey, created_by = :createdBy,
-                    created_at = :createdAt, last_used_at = :lastUsedAt,
+                    created_at = :createdAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations, permission_template_id = :permissionTemplateId
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -234,9 +234,9 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt = $this->db->prepare("
                 UPDATE api_keys SET
                     name = :name, created_by = :createdBy,
-                    created_at = :createdAt, last_used_at = :lastUsedAt,
+                    created_at = :createdAt,
                     disabled = :disabled, expires_at = :expiresAt,
-                    is_readonly = :isReadonly, allowed_operations = :allowedOperations
+                    is_readonly = :isReadonly, allowed_operations = :allowedOperations, permission_template_id = :permissionTemplateId
                 WHERE id = :id
             ");
             $stmt->bindValue(':id', $apiKey->getId(), PDO::PARAM_INT);
@@ -247,10 +247,13 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         $stmt->bindValue(':name', $apiKey->getName());
         $stmt->bindValue(':createdBy', $apiKey->getCreatedBy(), $apiKey->getCreatedBy() !== null ? PDO::PARAM_INT : PDO::PARAM_NULL);
         $stmt->bindValue(':createdAt', $apiKey->getCreatedAt()->format('Y-m-d H:i:s'));
-        $stmt->bindValue(':lastUsedAt', $apiKey->getLastUsedAt() ? $apiKey->getLastUsedAt()->format('Y-m-d H:i:s') : null);
+        if ($apiKey->getId() === null) {
+            $stmt->bindValue(':lastUsedAt', $apiKey->getLastUsedAt() ? $apiKey->getLastUsedAt()->format('Y-m-d H:i:s') : null);
+        }
         $stmt->bindValue(':disabled', DbCompat::boolValue($apiKey->isDisabled()));
         $stmt->bindValue(':expiresAt', $apiKey->getExpiresAt() ? $apiKey->getExpiresAt()->format('Y-m-d H:i:s') : null);
         $stmt->bindValue(':isReadonly', DbCompat::boolValue($apiKey->isReadonly()));
+        $stmt->bindValue(':permissionTemplateId', $apiKey->getPermissionTemplateId(), $apiKey->getPermissionTemplateId() === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':allowedOperations', $allowedOperations === null ? null : implode(',', $allowedOperations));
 
         $stmt->execute();
@@ -275,7 +278,10 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         // Wrap both deletes in one transaction: deleting the scope rows first and
         // then failing to delete the key would leave a key with no scope, i.e. an
         // unrestricted key. On failure everything rolls back.
-        $this->transaction()->begin();
+        $owned = !$this->transaction()->inTransaction();
+        if ($owned) {
+            $this->transaction()->begin();
+        }
 
         try {
             $zones = $this->db->prepare("DELETE FROM api_key_zones WHERE api_key_id = :id");
@@ -287,9 +293,14 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
             $stmt->execute();
             $deleted = $stmt->rowCount() > 0;
 
-            $this->transaction()->commit();
+            if ($owned) {
+                $this->transaction()->commit();
+            }
             return $deleted;
         } catch (\Throwable $e) {
+            if (!$owned) {
+                throw $e;
+            }
             $this->transaction()->rollBack();
             return false;
         }
@@ -384,6 +395,8 @@ final class DbApiKeyRepository implements ApiKeyRepositoryInterface
         // boolean normalizer: PostgreSQL returns booleans as 't'/'f' strings, and a
         // bare (bool) cast of 'f' would be true.
         $apiKey->setIsReadonly(DbCompat::boolFromDb($data['is_readonly'] ?? false) === 1);
+
+        $apiKey->setPermissionTemplateId(isset($data['permission_template_id']) ? (int)$data['permission_template_id'] : null);
 
         $operations = $data['allowed_operations'] ?? null;
         if ($operations !== null && $operations !== '') {

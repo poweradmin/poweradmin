@@ -23,6 +23,8 @@
 namespace Poweradmin\Application\Service\User;
 
 use Poweradmin\Domain\Model\UberuserChange;
+use Poweradmin\Domain\Enum\PermissionTemplateType;
+use Poweradmin\Domain\Service\Auth\PermissionService;
 use Poweradmin\Domain\Repository\UserPermissionReadInterface;
 use Poweradmin\Domain\Service\Auth\PermissionTemplateContentGuard;
 use Poweradmin\Domain\Repository\PermissionTemplateRepositoryInterface;
@@ -59,6 +61,11 @@ readonly class PermissionTemplateWriteService
             $details['perm_id'] = $permIds;
         }
 
+        $type = $details['template_type'] ?? PermissionTemplateType::USER->value;
+        if ($type === PermissionTemplateType::API_KEY->value && ($refusal = $this->checkApiKeyTemplateWrite($callerId, $permIds)) !== null) {
+            return $refusal;
+        }
+
         $error = PermissionTemplateContentGuard::apply(
             $this->userRepository,
             $callerId,
@@ -89,6 +96,18 @@ readonly class PermissionTemplateWriteService
             }
             $details['perm_id'] = $permIds;
         }
+
+        $existing = $this->templateRepository->getPermissionTemplateDetails($templateId);
+        $oldType = $existing['template_type'] ?? PermissionTemplateType::USER->value;
+        $newType = $details['template_type'] ?? $oldType;
+        $apiKeyType = PermissionTemplateType::API_KEY->value;
+        if (($oldType === $apiKeyType || $newType === $apiKeyType) && $oldType !== $newType) {
+            return ['success' => false, 'message' => 'API key templates cannot be converted to or from user or group templates', 'status' => 400];
+        }
+        if ($oldType === $apiKeyType && ($refusal = $this->checkApiKeyTemplateWrite($callerId, $permIds)) !== null) {
+            return $refusal;
+        }
+        $details['template_type'] = $newType;
 
         $error = PermissionTemplateContentGuard::apply(
             $this->userRepository,
@@ -151,6 +170,27 @@ readonly class PermissionTemplateWriteService
         $uberuserPermIds = $this->userRepository->getPermissionIdsByName(PermissionTemplateContentGuard::UBERUSER_PERMISSION);
 
         return array_intersect($permIds, $uberuserPermIds) !== [];
+    }
+
+    /** @param list<int>|null $permIds */
+    private function checkApiKeyTemplateWrite(int $callerId, ?array $permIds): ?array
+    {
+        if (!$this->userRepository->hasAdminPermission($callerId)) {
+            return ['success' => false, 'message' => 'Only administrators may manage API key permission templates', 'status' => 403];
+        }
+        if ($permIds === null) {
+            return null;
+        }
+        $allowedIds = [];
+        foreach ($this->templateRepository->getPermissionsByTemplateId() as $permission) {
+            if (PermissionService::isApiKeyPermission($permission['name'])) {
+                $allowedIds[] = (int)$permission['id'];
+            }
+        }
+        if (array_diff($permIds, $allowedIds) !== []) {
+            return ['success' => false, 'message' => 'API key templates only support zone and API key management permissions', 'status' => 400];
+        }
+        return null;
     }
 
     /**

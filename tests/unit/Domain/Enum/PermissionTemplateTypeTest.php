@@ -34,7 +34,7 @@ class PermissionTemplateTypeTest extends TestCase
      */
     public function testValuesMatchThePublishedApiVocabulary(): void
     {
-        $this->assertSame(['user', 'group'], PermissionTemplateType::values());
+        $this->assertSame(['user', 'group', 'api_key'], PermissionTemplateType::values());
     }
 
     public function testValidation(): void

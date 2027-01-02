@@ -56,6 +56,11 @@ use Poweradmin\Domain\Service\Zone\ChangeApprovalPolicy;
  */
 class ZonesRecordsBulkController extends PublicApiController
 {
+    protected function acceptsPermissionTemplateKey(): bool
+    {
+        return true;
+    }
+
     private ZoneReadRepositoryInterface $zoneRepository;
     private RecordRepositoryInterface $recordRepository;
     /** @var array<int, true> Reverse zones that received a PTR in this batch, finalized once at the end */

@@ -158,7 +158,7 @@ CREATE TABLE "public"."perm_templ" (
                                        "descr" character varying(1024),
                                        "template_type" character varying(10) DEFAULT 'user' NOT NULL,
                                        CONSTRAINT "perm_templ_pkey" PRIMARY KEY ("id"),
-                                       CONSTRAINT "perm_templ_template_type_check" CHECK (template_type IN ('user', 'group'))
+                                       CONSTRAINT "perm_templ_template_type_check" CHECK (template_type IN ('user', 'group', 'api_key'))
 ) WITH (oids = false);
 
 -- BEGIN generated seed: perm_templ (composer sql:seed)
@@ -386,8 +386,10 @@ CREATE TABLE "public"."api_keys" (
     "expires_at" timestamp,
     "is_readonly" boolean DEFAULT false NOT NULL,
     "allowed_operations" character varying(255),
+    "permission_template_id" integer,
     CONSTRAINT "api_keys_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "fk_api_keys_users" FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    CONSTRAINT "fk_api_keys_users" FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT "fk_api_keys_permission_template" FOREIGN KEY (permission_template_id) REFERENCES perm_templ(id) ON DELETE RESTRICT
 ) WITH (oids = false);
 
 CREATE UNIQUE INDEX "idx_api_keys_secret_key" ON "public"."api_keys" USING btree ("secret_key");
